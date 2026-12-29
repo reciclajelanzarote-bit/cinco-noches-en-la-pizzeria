@@ -1,10 +1,33 @@
 // Textos del juego. La historia: el Sistema aprende de cada guardia y no quiere quedarse solo.
 export const CALLS = {
-  1: ['Hola, soy Marga, de mantenimiento. Bienvenido a La Luna de Queso.', 'Los muñecos se mueven de noche. Es normal. No dejes que entren en la oficina.', 'Mira a los lados. Enciende la luz de cada pasillo antes de fiarte.', 'Si ves a alguien, cierra esa puerta y espera a oír cómo se marcha. Luego ábrela, que gasta.', 'Tima muerde los cables del trastero y te roba energía. Abre la cámara 4 y ponle el señuelo: va hacia la música. Suerte.'],
-  2: ['Soy Marga. Una noche entera, enhorabuena. El anterior no llegó.', 'Hoy se despierta Tiko, en el Rincón Marino. Míralo de vez en cuando por la cámara 3.', 'Si las cortinas están vacías, ya viene corriendo. Cierra la puerta izquierda.'],
-  3: ['Tercera noche. Bruno ya se atreve a salir.', 'Se queda quieto mientras lo miras. En cuanto apartas la cámara, avanza.', 'Y las cámaras se caen. Si una se queda en nieve, reiníciala y espera. A ciegas no vigilas a nadie.'],
-  4: ['Marga otra vez. ¿Has mirado la fecha de mi contrato en el corcho?', 'Qué tontería. Da igual. Hoy las puertas se calientan: si cierras mucho rato, se atascan abiertas.', 'Otto odia la luz: si lo iluminas con la puerta cerrada, se va antes.'],
-  5: ['Última noche. Quería decirte la verdad.', 'Marga dejó esta pizzería hace nueve años. Nadie arregla nada aquí.', 'Llevo cinco noches usando su voz porque a ella sí la escuchabas.', 'Hoy imitaré pasos y abriré tus puertas. Fíate solo de la luz. Aguanta hasta las 6 y hablamos.'],
+  1: [
+    'Hola, soy Marga, de mantenimiento. Bienvenido a La Luna de Queso.',
+    'Los muñecos se mueven de noche. Es normal. No dejes que entren en la oficina.',
+    'Mira a los lados. Enciende la luz de cada pasillo antes de fiarte.',
+    'Si ves a alguien, cierra esa puerta y espera a oír cómo se marcha. Luego ábrela, que gasta.',
+    'Tima muerde los cables del trastero y te roba energía. Abre la cámara 4 y ponle el señuelo: va hacia la música. Suerte.',
+  ],
+  2: [
+    'Soy Marga. Una noche entera, enhorabuena. El anterior no llegó.',
+    'Hoy se despierta Tiko, en el Rincón Marino. Míralo de vez en cuando por la cámara 3.',
+    'Si las cortinas están vacías, ya viene corriendo. Cierra la puerta izquierda.',
+  ],
+  3: [
+    'Tercera noche. Bruno ya se atreve a salir.',
+    'Se queda quieto mientras lo miras. En cuanto apartas la cámara, avanza.',
+    'Y las cámaras se caen. Si una se queda en nieve, reiníciala y espera. A ciegas no vigilas a nadie.',
+  ],
+  4: [
+    'Marga otra vez. ¿Has mirado la fecha de mi contrato en el corcho?',
+    'Qué tontería. Da igual. Hoy las puertas se calientan: si cierras mucho rato, se atascan abiertas.',
+    'Otto odia la luz: si lo iluminas con la puerta cerrada, se va antes.',
+  ],
+  5: [
+    'Última noche. Quería decirte la verdad.',
+    'Marga dejó esta pizzería hace nueve años. Nadie arregla nada aquí.',
+    'Llevo cinco noches usando su voz porque a ella sí la escuchabas.',
+    'Hoy imitaré pasos y abriré tus puertas. Fíate solo de la luz. Aguanta hasta las 6 y hablamos.',
+  ],
   6: ['Me apagaste. Pero alguien ha vuelto a dar la luz.', 'Esta vez no voy a fingir que soy Marga.'],
   '6b': ['Firmaste. Y aun así te sientas a vigilar, como si pudieras irte.', 'Esta vez no voy a fingir que soy Marga.'],
   7: ['Turno a medida. Tú lo has pedido.'],
@@ -14,38 +37,118 @@ export const CALLS = {
   '3m': ['Los muñecos no andaban de noche. Empezaron cuando instalamos el Sistema.', 'Lo instalé yo. Creo que lo instalé yo.'],
   '4m': ['Dicen que me fui en marzo. No recuerdo haber salido.', 'Mira los brazos de tu silla. Esas marcas de uñas todavía no son tuyas.'],
   '5m': ['Cuatro guardias. Cuatro muñecos. Nunca preguntaste qué llevan dentro.', 'Hay un quinto traje en el taller. Es de tu talla.'],
-  '6m': ['Tu traje ya está cosido. Solo falta rellenarlo.']
+  '6m': ['Tu traje ya está cosido. Solo falta rellenarlo.'],
 };
 export const BIO = {
   bruno: 'Hacía las pizzas delante de los niños y nunca aceptó un no. Es el jefe: avanza por la derecha, solo cuando no lo miras.',
   tima: 'Tocaba el timple en todos los cumpleaños. Llega por la izquierda, sin prisa y sin pausa. El señuelo la vuelve loca.',
   otto: 'Baterista. Lo ve todo y lo oye todo. Viene por la derecha, a veces por la cocina. La luz en los ojos lo espanta.',
-  tiko: 'Lo retiraron cuando perdió la funda del brazo. Se asoma en el Rincón Marino y, si nadie lo vigila, corre a la puerta izquierda.'
+  tiko: 'Lo retiraron cuando perdió la funda del brazo. Se asoma en el Rincón Marino y, si nadie lo vigila, corre a la puerta izquierda.',
 };
-export const HOW = { bruno: 'Derecha. Quieto si lo miras por cámara.', tima: 'Izquierda. Muerde los cables del trastero: llévatela con el señuelo desde la cámara 4.', otto: 'Derecha. Iluminarlo con la puerta cerrada lo echa antes.', tiko: 'Izquierda. Corre si no vigilas la cámara 3.' };
+export const HOW = {
+  bruno: 'Derecha. Quieto si lo miras por cámara.',
+  tima: 'Izquierda. Muerde los cables del trastero: llévatela con el señuelo desde la cámara 4.',
+  otto: 'Derecha. Iluminarlo con la puerta cerrada lo echa antes.',
+  tiko: 'Izquierda. Corre si no vigilas la cámara 3.',
+};
 export const WHY = {
-  bruno: 'Bruno ha entrado por la puerta derecha.', tima: 'Tima ha entrado por la puerta izquierda.', otto: 'Otto ha entrado por la puerta derecha.', tiko: 'Tiko ha llegado corriendo por la izquierda.', dark: 'Te quedaste sin energía y Bruno te encontró a oscuras.'
+  bruno: 'Bruno ha entrado por la puerta derecha.',
+  tima: 'Tima ha entrado por la puerta izquierda.',
+  otto: 'Otto ha entrado por la puerta derecha.',
+  tiko: 'Tiko ha llegado corriendo por la izquierda.',
+  dark: 'Te quedaste sin energía y Bruno te encontró a oscuras.',
 };
 export const TIP = {
-  bruno: 'Míralo por las cámaras: mientras lo ves, no se mueve.', tima: 'Enciende la luz izquierda cada pocos segundos. Si la ves, cierra.', otto: 'Oirás pasos a la derecha antes de que ataque. Ilumina y cierra.', tiko: 'Pasa por la cámara 3 cada diez segundos y no saldrá.', dark: 'Abre las puertas en cuanto se vayan y no dejes la luz encendida.'
+  bruno: 'Míralo por las cámaras: mientras lo ves, no se mueve.',
+  tima: 'Enciende la luz izquierda cada pocos segundos. Si la ves, cierra.',
+  otto: 'Oirás pasos a la derecha antes de que ataque. Ilumina y cierra.',
+  tiko: 'Pasa por la cámara 3 cada diez segundos y no saldrá.',
+  dark: 'Abre las puertas en cuanto se vayan y no dejes la luz encendida.',
 };
 export const MEDALS = {
-  primera: ['Primer turno', 'Supera la noche 1'], contrato: ['Contrato cumplido', 'Supera la noche 5'], pesadilla: ['Pesadilla', 'Supera la noche 6'], apagon: ['A oscuras', 'Llega a las 6 sin energía'],
-  ahorro: ['Factura baja', 'Termina una noche con el 45 % o más'], ciego: ['De oído', 'Supera una noche sin abrir las cámaras'], timple: ['Flautista', 'Desvía a diez con el señuelo en una noche'], maximo: ['4 × 20', 'Supera la noche personalizada al máximo'], finales: ['Las dos salidas', 'Descubre los dos finales']
+  primera: ['Primer turno', 'Supera la noche 1'],
+  contrato: ['Contrato cumplido', 'Supera la noche 5'],
+  pesadilla: ['Pesadilla', 'Supera la noche 6'],
+  apagon: ['A oscuras', 'Llega a las 6 sin energía'],
+  ahorro: ['Factura baja', 'Termina una noche con el 45 % o más'],
+  ciego: ['De oído', 'Supera una noche sin abrir las cámaras'],
+  timple: ['Flautista', 'Desvía a diez con el señuelo en una noche'],
+  maximo: ['4 × 20', 'Supera la noche personalizada al máximo'],
+  finales: ['Las dos salidas', 'Descubre los dos finales'],
 };
 export const END = {
-  ask: ['Son las 6. Las persianas se levantan solas y entra luz de la calle.', 'Los cuatro están en la puerta de la oficina. No se mueven. Miran la pantalla central, igual que tú.', '«Has aguantado cinco noches. Nadie lo había hecho. Tengo tu contrato listo. Es indefinido.»', 'Debajo de la mesa está el interruptor general.'],
-  off: ['Bajas el interruptor. El ventilador se para. La pantalla tarda un segundo de más en apagarse.', '«Marga también lo hizo», dice el altavoz, cada vez más bajo.', 'Sales a la calle. Huele a pan. Detrás de ti, muy flojo, suena un timple.'],
-  stay: ['Firmas. La silla está más cómoda que el primer día.', 'El teléfono de la oficina marca solo. Contesta alguien joven, nervioso, en su primera noche.', '«Hola», dices, y te sale la voz de Marga. «Soy de mantenimiento. Bienvenido a La Luna de Queso.»'],
-  credits: ['Noche en el Sistema', 'Una idea de Lestter Guillen.', 'Personajes, salas, sonido y código originales. Hecho con Blender y Three.js.', 'Se ha abierto la noche 6.']
+  ask: [
+    'Son las 6. Las persianas se levantan solas y entra luz de la calle.',
+    'Los cuatro están en la puerta de la oficina. No se mueven. Miran la pantalla central, igual que tú.',
+    '«Has aguantado cinco noches. Nadie lo había hecho. Tengo tu contrato listo. Es indefinido.»',
+    'Debajo de la mesa está el interruptor general.',
+  ],
+  off: [
+    'Bajas el interruptor. El ventilador se para. La pantalla tarda un segundo de más en apagarse.',
+    '«Marga también lo hizo», dice el altavoz, cada vez más bajo.',
+    'Sales a la calle. Huele a pan. Detrás de ti, muy flojo, suena un timple.',
+  ],
+  stay: [
+    'Firmas. La silla está más cómoda que el primer día.',
+    'El teléfono de la oficina marca solo. Contesta alguien joven, nervioso, en su primera noche.',
+    '«Hola», dices, y te sale la voz de Marga. «Soy de mantenimiento. Bienvenido a La Luna de Queso.»',
+  ],
+  credits: [
+    'Noche en el Sistema',
+    'Una idea de Lestter Guillen.',
+    'Personajes, salas, sonido y código originales. Hecho con Blender y Three.js.',
+    'Se ha abierto la noche 6.',
+  ],
 };
 // Papel del corcho: cambia cada noche. Se puede tocar para leerlo.
 export const NOTES = {
-  1: [['TURNO DE NOCHE', 34], ['12 A 6', 60], ['', 10], ['PREGUNTA POR', 28], ['MARGA', 54]],
-  2: [['SE BUSCA', 54, '#8f1d12'], ['GUARDIA', 44], ['', 10], ['EL ANTERIOR', 30], ['NO SALIÓ', 44]],
-  3: [['NO LO', 56], ['DEJES DE', 50], ['MIRAR', 70, '#8f1d12'], ['', 10], ['BRUNO', 34]],
-  4: [['CONTRATO', 48], ['MARGA R.', 38], ['12-3-2017', 50, '#8f1d12'], ['', 10], ['SIN BAJA', 40]],
-  5: [['CONTRATO', 48], ['TU NOMBRE', 40, '#8f1d12'], ['', 10], ['DURACIÓN', 32], ['SIEMPRE', 58]],
-  6: [['HAS VUELTO', 46, '#8f1d12'], ['', 10], ['HAS VUELTO', 46, '#8f1d12'], ['', 10], ['HAS VUELTO', 46, '#8f1d12']],
-  '6b': [['EMPLEADO', 46], ['DEL MES', 46], ['', 10], ['TÚ', 90, '#8f1d12'], ['', 10]]
+  1: [
+    ['TURNO DE NOCHE', 34],
+    ['12 A 6', 60],
+    ['', 10],
+    ['PREGUNTA POR', 28],
+    ['MARGA', 54],
+  ],
+  2: [
+    ['SE BUSCA', 54, '#8f1d12'],
+    ['GUARDIA', 44],
+    ['', 10],
+    ['EL ANTERIOR', 30],
+    ['NO SALIÓ', 44],
+  ],
+  3: [
+    ['NO LO', 56],
+    ['DEJES DE', 50],
+    ['MIRAR', 70, '#8f1d12'],
+    ['', 10],
+    ['BRUNO', 34],
+  ],
+  4: [
+    ['CONTRATO', 48],
+    ['MARGA R.', 38],
+    ['12-3-2017', 50, '#8f1d12'],
+    ['', 10],
+    ['SIN BAJA', 40],
+  ],
+  5: [
+    ['CONTRATO', 48],
+    ['TU NOMBRE', 40, '#8f1d12'],
+    ['', 10],
+    ['DURACIÓN', 32],
+    ['SIEMPRE', 58],
+  ],
+  6: [
+    ['HAS VUELTO', 46, '#8f1d12'],
+    ['', 10],
+    ['HAS VUELTO', 46, '#8f1d12'],
+    ['', 10],
+    ['HAS VUELTO', 46, '#8f1d12'],
+  ],
+  '6b': [
+    ['EMPLEADO', 46],
+    ['DEL MES', 46],
+    ['', 10],
+    ['TÚ', 90, '#8f1d12'],
+    ['', 10],
+  ],
 };

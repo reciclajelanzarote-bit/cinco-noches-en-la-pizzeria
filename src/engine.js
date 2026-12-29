@@ -10,22 +10,46 @@ export const CAMS = [
   { id: 'CAM-04', room: 'hallL', name: 'Pasillo izquierdo' },
   { id: 'CAM-05', room: 'cornerL', name: 'Trastero izquierdo' },
   { id: 'CAM-06', room: 'hallR', name: 'Pasillo derecho' },
-  { id: 'CAM-07', room: 'kitchen', name: 'Cocina' }
+  { id: 'CAM-07', room: 'kitchen', name: 'Cocina' },
 ];
 
 export const CAST = {
   bruno: { name: 'Bruno', role: 'El toro pizzero' },
   tima: { name: 'Tima', role: 'La cabra del timple' },
   otto: { name: 'Otto', role: 'El búho batería' },
-  tiko: { name: 'Tiko', role: 'El tiburón marinero' }
+  tiko: { name: 'Tiko', role: 'El tiburón marinero' },
 };
 export const KINDS = Object.keys(CAST);
 
 // Hacia dónde puede avanzar cada uno desde cada sala. DL y DR son las puertas de la oficina.
 const NEXT = {
-  bruno: { stage: ['dining'], dining: ['kitchen'], kitchen: ['hallR'], hallR: ['DR'], hallL: ['dining'], cornerL: ['hallL'], reef: ['dining'] },
-  tima: { stage: ['dining'], dining: ['hallL'], hallL: ['cornerL'], cornerL: ['DL'], kitchen: ['dining'], hallR: ['dining'], reef: ['hallL'] },
-  otto: { stage: ['dining'], dining: ['kitchen', 'hallR'], kitchen: ['hallR'], hallR: ['DR'], hallL: ['dining'], cornerL: ['hallL'], reef: ['dining'] }
+  bruno: {
+    stage: ['dining'],
+    dining: ['kitchen'],
+    kitchen: ['hallR'],
+    hallR: ['DR'],
+    hallL: ['dining'],
+    cornerL: ['hallL'],
+    reef: ['dining'],
+  },
+  tima: {
+    stage: ['dining'],
+    dining: ['hallL'],
+    hallL: ['cornerL'],
+    cornerL: ['DL'],
+    kitchen: ['dining'],
+    hallR: ['dining'],
+    reef: ['hallL'],
+  },
+  otto: {
+    stage: ['dining'],
+    dining: ['kitchen', 'hallR'],
+    kitchen: ['hallR'],
+    hallR: ['DR'],
+    hallL: ['dining'],
+    cornerL: ['hallL'],
+    reef: ['dining'],
+  },
 };
 // Salas comunicadas: el señuelo solo se oye en las contiguas.
 export const ADJACENT = {
@@ -35,7 +59,7 @@ export const ADJACENT = {
   hallL: ['dining', 'cornerL', 'reef', 'DL'],
   cornerL: ['hallL', 'DL'],
   hallR: ['dining', 'kitchen', 'DR'],
-  kitchen: ['dining', 'hallR']
+  kitchen: ['dining', 'hallR'],
 };
 
 export const NIGHT_LEVELS = {
@@ -44,11 +68,18 @@ export const NIGHT_LEVELS = {
   3: { bruno: 2, tima: 5, otto: 4, tiko: 3 },
   4: { bruno: 3, tima: 6, otto: 5, tiko: 5 },
   5: { bruno: 4, tima: 6, otto: 6, tiko: 6 },
-  6: { bruno: 6, tima: 8, otto: 7, tiko: 8 }
+  6: { bruno: 6, tima: 8, otto: 7, tiko: 8 },
 };
 
 // Cada noche el Sistema añade un truco. 1: Tima muerde los cables del trastero hasta que la alejas con el señuelo. 2: Tiko. 3: Bruno y cámaras que se caen. 4: puertas que se calientan. 5 y 6: además miente y abre puertas.
-export const RULES = { 1: { gnaw: true }, 2: { gnaw: true }, 3: { gnaw: true, fault: true }, 4: { gnaw: true, heat: true }, 5: { gnaw: true, fault: true, heat: true, lies: true }, 6: { gnaw: true, fault: true, heat: true, lies: true } };
+export const RULES = {
+  1: { gnaw: true },
+  2: { gnaw: true },
+  3: { gnaw: true, fault: true },
+  4: { gnaw: true, heat: true },
+  5: { gnaw: true, fault: true, heat: true, lies: true },
+  6: { gnaw: true, fault: true, heat: true, lies: true },
+};
 export const GNAW_WAIT = 3;
 export const HEAT_MAX = 13;
 export const JAM_TIME = 4.5;
@@ -108,19 +139,37 @@ export class Night {
     Object.assign(this.c.tiko, { stage: 0, seen: 0, run: 0, hits: 0 });
   }
 
-  emit(type, data = {}) { this.events.push({ type, ...data }); }
-  drain() { const e = this.events; this.events = []; return e; }
-  between(a, b) { return a + this.rng() * (b - a); }
+  emit(type, data = {}) {
+    this.events.push({ type, ...data });
+  }
+  drain() {
+    const e = this.events;
+    this.events = [];
+    return e;
+  }
+  between(a, b) {
+    return a + this.rng() * (b - a);
+  }
 
   get usage() {
     if (this.blackout) return 0;
     return +this.door.L + +this.door.R + +this.light.L + +this.light.R + +this.camOpen + (this.gnawing ? 2 : 0);
   }
-  get gnawing() { return !!this.rules.gnaw && this.c.tima.at === 'cornerL' && this.c.tima.gnaw >= GNAW_WAIT; }
-  get dead() { return this.camOpen && this.fault?.cam === this.cam; }
-  get room() { return this.camOpen && !this.dead ? CAMS[this.cam].room : null; } // con la cámara caída no vigilas a nadie
-  watching(room) { return this.room === room; }
-  get active() { return !this.result && !this.blackout; }
+  get gnawing() {
+    return !!this.rules.gnaw && this.c.tima.at === 'cornerL' && this.c.tima.gnaw >= GNAW_WAIT;
+  }
+  get dead() {
+    return this.camOpen && this.fault?.cam === this.cam;
+  }
+  get room() {
+    return this.camOpen && !this.dead ? CAMS[this.cam].room : null;
+  } // con la cámara caída no vigilas a nadie
+  watching(room) {
+    return this.room === room;
+  }
+  get active() {
+    return !this.result && !this.blackout;
+  }
 
   level(k) {
     const base = this.levels[k];
@@ -131,7 +180,10 @@ export class Night {
   // --- acciones del jugador ---
   toggleDoor(side) {
     if (!this.active) return false;
-    if (this.jam[side] > 0) { this.emit('stuck', { side }); return false; }
+    if (this.jam[side] > 0) {
+      this.emit('stuck', { side });
+      return false;
+    }
     this.door[side] = !this.door[side];
     this.emit('door', { side, closed: this.door[side] });
     return true;
@@ -167,7 +219,9 @@ export class Night {
     this.emit('fixing');
     return true;
   }
-  lureChance() { return clamp(0.95 - this.lures * 0.05, 0.4, 0.95); }
+  lureChance() {
+    return clamp(0.95 - this.lures * 0.05, 0.4, 0.95);
+  }
   lure() {
     if (!this.active || !this.room || this.lureCd > 0) return false;
     const room = CAMS[this.cam].room;
@@ -196,7 +250,10 @@ export class Night {
   move(k, to) {
     const c = this.c[k];
     const from = c.at;
-    if (k === 'tima') { if (this.gnawing) this.emit('gnawend', { lured: to === 'hallL' }); c.gnaw = 0; }
+    if (k === 'tima') {
+      if (this.gnawing) this.emit('gnawend', { lured: to === 'hallL' });
+      c.gnaw = 0;
+    }
     c.at = to;
     if (to === 'DL' || to === 'DR') {
       c.wait = this.between(6.5, 9) - this.level(k) * 0.07 - Math.max(0, this.level(k) - 12) * 0.185 + Math.max(0, 5 - this.night) * 0.8; // más margen al empezar
@@ -258,21 +315,41 @@ export class Night {
     this.stepRunner(dt);
   }
 
-  forceOpen(side) { this.door[side] = false; this.emit('door', { side, closed: false }); }
+  forceOpen(side) {
+    this.door[side] = false;
+    this.emit('door', { side, closed: false });
+  }
   // Los trucos del Sistema. Todos avisan y todos tienen respuesta.
   stepTricks(dt) {
-    const R_ = this.rules, T = this.c.tima;
-    if (R_.gnaw && T.at === 'cornerL') { const was = T.gnaw || 0; T.gnaw = was + dt; if (Math.floor((T.gnaw - GNAW_WAIT) / 4) > Math.floor((was - GNAW_WAIT) / 4) && T.gnaw >= GNAW_WAIT) this.emit('gnaw', { first: was < GNAW_WAIT }); }
-    if (R_.heat) for (const s of ['L', 'R']) {
-      this.jam[s] = Math.max(0, this.jam[s] - dt);
-      const was = this.heat[s];
-      this.heat[s] = this.door[s] ? was + dt : Math.max(0, was - dt * 1.6);
-      if (was < HEAT_MAX * 0.6 && this.heat[s] >= HEAT_MAX * 0.6) this.emit('hot', { side: s });
-      if (this.heat[s] >= HEAT_MAX) { this.jam[s] = JAM_TIME; this.heat[s] = HEAT_MAX * 0.5; this.forceOpen(s); this.emit('jam', { side: s }); }
+    const R_ = this.rules,
+      T = this.c.tima;
+    if (R_.gnaw && T.at === 'cornerL') {
+      const was = T.gnaw || 0;
+      T.gnaw = was + dt;
+      if (Math.floor((T.gnaw - GNAW_WAIT) / 4) > Math.floor((was - GNAW_WAIT) / 4) && T.gnaw >= GNAW_WAIT)
+        this.emit('gnaw', { first: was < GNAW_WAIT });
     }
+    if (R_.heat)
+      for (const s of ['L', 'R']) {
+        this.jam[s] = Math.max(0, this.jam[s] - dt);
+        const was = this.heat[s];
+        this.heat[s] = this.door[s] ? was + dt : Math.max(0, was - dt * 1.6);
+        if (was < HEAT_MAX * 0.6 && this.heat[s] >= HEAT_MAX * 0.6) this.emit('hot', { side: s });
+        if (this.heat[s] >= HEAT_MAX) {
+          this.jam[s] = JAM_TIME;
+          this.heat[s] = HEAT_MAX * 0.5;
+          this.forceOpen(s);
+          this.emit('jam', { side: s });
+        }
+      }
     if (R_.fault) {
       if (this.fault) {
-        if (this.fault.fix > 0 && (this.fault.fix += dt) >= FIX_TIME) { const { cam } = this.fault; this.fault = null; this.nextFault = this.between(26, 42); this.emit('fixed', { cam }); }
+        if (this.fault.fix > 0 && (this.fault.fix += dt) >= FIX_TIME) {
+          const { cam } = this.fault;
+          this.fault = null;
+          this.nextFault = this.between(26, 42);
+          this.emit('fixed', { cam });
+        }
       } else if ((this.nextFault -= dt) <= 0) {
         // la que más falta hace es la que más falla
         this.fault = { cam: this.levels.tiko > 0 && this.rng() < 0.5 ? 2 : Math.floor(this.rng() * CAMS.length), fix: 0 };
@@ -282,12 +359,22 @@ export class Night {
     if (R_.lies) {
       if (this.hack) {
         this.hack.t -= dt;
-        if (this.hack.t <= 0) { const { side } = this.hack; this.hack = null; if (this.door[side]) { this.forceOpen(side); this.emit('override', { side }); } }
+        if (this.hack.t <= 0) {
+          const { side } = this.hack;
+          this.hack = null;
+          if (this.door[side]) {
+            this.forceOpen(side);
+            this.emit('override', { side });
+          }
+        }
       } else if ((this.nextLie -= dt) <= 0) {
         this.nextLie = this.between(20, 34);
         const shut = ['L', 'R'].filter((s) => this.door[s]);
-        if (shut.length && this.rng() < 0.6) { const side = shut[Math.floor(this.rng() * shut.length)]; this.hack = { side, t: 1.6 }; this.emit('hack', { side }); }
-        else this.emit('lie', { side: this.rng() < 0.5 ? 'L' : 'R' });
+        if (shut.length && this.rng() < 0.6) {
+          const side = shut[Math.floor(this.rng() * shut.length)];
+          this.hack = { side, t: 1.6 };
+          this.emit('hack', { side });
+        } else this.emit('lie', { side: this.rng() < 0.5 ? 'L' : 'R' });
       }
     }
   }
@@ -299,9 +386,13 @@ export class Night {
     if (b.t < b.until) return;
     b.t = 0;
     b.stage += 1;
-    if (b.stage === 1) { b.until = this.between(7, 15) * (this.night >= 5 ? 0.6 : 1); this.emit('eyes'); }
-    else if (b.stage === 2) { b.until = this.between(2, 5); this.emit('dark'); }
-    else this.attack('bruno');
+    if (b.stage === 1) {
+      b.until = this.between(7, 15) * (this.night >= 5 ? 0.6 : 1);
+      this.emit('eyes');
+    } else if (b.stage === 2) {
+      b.until = this.between(2, 5);
+      this.emit('dark');
+    } else this.attack('bruno');
   }
 
   stepWalker(k, dt) {
@@ -325,7 +416,10 @@ export class Night {
       return;
     }
     // Bruno se queda quieto mientras lo miras.
-    if (k === 'bruno' && this.watching(c.at)) { c.next = Math.max(c.next, 1.2); return; }
+    if (k === 'bruno' && this.watching(c.at)) {
+      c.next = Math.max(c.next, 1.2);
+      return;
+    }
     c.next -= dt;
     if (c.next > 0) return;
     c.next = this.between(4.4, 5.6);
@@ -355,7 +449,10 @@ export class Night {
       } else this.attack('tiko');
       return;
     }
-    if (this.watching('reef')) { if ((t.mira = (t.mira || 0) + dt) >= 0.4) t.seen = 5; return; } // un vistazo de verdad, no un parpadeo
+    if (this.watching('reef')) {
+      if ((t.mira = (t.mira || 0) + dt) >= 0.4) t.seen = 5;
+      return;
+    } // un vistazo de verdad, no un parpadeo
     t.mira = 0;
     t.seen = Math.max(0, t.seen - dt);
     if (t.seen > 0) return;

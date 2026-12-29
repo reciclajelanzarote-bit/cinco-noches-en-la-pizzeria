@@ -8,13 +8,50 @@ const PASOS = [
   ['Abre las cámaras para saber dónde están.', 'b-cam', (e) => e.type === 'monitor' && e.open],
   ['Pulsa la cámara 4, el pasillo izquierdo.', 3, (e) => e.type === 'cam' && e.i === 3],
   ['El señuelo atrae a quien esté al lado. Úsalo.', 'b-lure', (e) => e.type === 'lure'],
-  ['Baja el monitor.', 'b-close', (e) => e.type === 'monitor' && !e.open]
+  ['Baja el monitor.', 'b-close', (e) => e.type === 'monitor' && !e.open],
 ];
 export function guia({ click, fin }) {
-  let i = -1, foco = null; const caja = $('guia'), txt = $('guia-txt');
-  const suelta = () => { foco?.classList.remove('pista'); foco = null; };
-  const pon = () => { suelta(); const [t, id] = PASOS[i]; txt.textContent = t; $('guia-n').textContent = `${i + 1} de ${PASOS.length}`; foco = typeof id === 'number' ? $('map').querySelectorAll('button')[id] : $(id); foco?.classList.add('pista'); };
-  const fuera = (hecho) => { suelta(); caja.hidden = true; $('guia-no').onclick = null; if (i >= 0) { i = -1; if (hecho !== null) fin(hecho); } };
-  $('guia-no').onclick = () => { click(); fuera(false); }; caja.hidden = false; i = 0; pon();
-  return { pasa(e) { if (i < 0 || !PASOS[i][2](e)) return; i++; if (i >= PASOS.length) fuera(true); else pon(); }, quita() { fuera(null); } };
+  let i = -1,
+    foco = null;
+  const caja = $('guia'),
+    txt = $('guia-txt');
+  const suelta = () => {
+    foco?.classList.remove('pista');
+    foco = null;
+  };
+  const pon = () => {
+    suelta();
+    const [t, id] = PASOS[i];
+    txt.textContent = t;
+    $('guia-n').textContent = `${i + 1} de ${PASOS.length}`;
+    foco = typeof id === 'number' ? $('map').querySelectorAll('button')[id] : $(id);
+    foco?.classList.add('pista');
+  };
+  const fuera = (hecho) => {
+    suelta();
+    caja.hidden = true;
+    $('guia-no').onclick = null;
+    if (i >= 0) {
+      i = -1;
+      if (hecho !== null) fin(hecho);
+    }
+  };
+  $('guia-no').onclick = () => {
+    click();
+    fuera(false);
+  };
+  caja.hidden = false;
+  i = 0;
+  pon();
+  return {
+    pasa(e) {
+      if (i < 0 || !PASOS[i][2](e)) return;
+      i++;
+      if (i >= PASOS.length) fuera(true);
+      else pon();
+    },
+    quita() {
+      fuera(null);
+    },
+  };
 }
