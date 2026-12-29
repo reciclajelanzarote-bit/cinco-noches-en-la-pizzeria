@@ -32,9 +32,9 @@ export function voz({ snd, save, persist, toast, send, name, color }) {
   function suena(id, c, stream) {
     const x = snd.ctx; if (!x) return; c.el = new Audio(); c.el.muted = true; c.el.srcObject = stream; c.el.play().catch(() => {}); // Chrome no entrega el sonido si nadie lo reproduce
     c.src = x.createMediaStreamSource(stream); c.an = x.createAnalyser(); c.an.fftSize = 512; c.gain = x.createGain(); c.pan = x.createPanner(); Object.assign(c.pan, { panningModel: 'HRTF', refDistance: 1, rolloffFactor: 0 }); const lado = otros().findIndex((q) => q.id === id) === 0 ? -1 : 1, p = c.pan; if (p.positionX) { p.positionX.value = 0.8 * lado; p.positionZ.value = -0.75; } else p.setPosition(0.8 * lado, 0, -0.75);
-    c.src.connect(c.an); c.src.connect(c.gain).connect(p).connect(x.destination); volumen();
+    c.src.connect(c.an); c.src.connect(c.gain).connect(p).connect(snd.lim); volumen();
   }
-  function volumen() { for (const c of L.values()) if (c.gain) c.gain.gain.value = (save.voz ?? 1) ** 2 * 1.4; }
+  function volumen() { for (const c of L.values()) if (c.gain) c.gain.gain.value = (save.voz ?? 1) ** 2 * 1.9; }
   const nivel = (an) => { const b = (an.b ||= new Float32Array(an.fftSize)); an.getFloatTimeDomainData(b); let s = 0; for (const v of b) s += v * v; return Math.sqrt(s / b.length); };
   function mide() { let alto = 0; for (const [id, c] of L) if (c.an) { c.nivel = Math.max(nivel(c.an), c.nivel * 0.8); if (c.nivel > 0.02) alto = 1; const e = $('mp-voz').querySelector(`[data-p="${id}"]`); if (e) e.classList.toggle('habla', c.nivel > 0.02); } if (V.an) { hablo = Math.max(nivel(V.an), hablo * 0.8); $('v-mic').classList.toggle('habla', abierto && hablo > 0.02); if ($('d-voz').open) $('v-niv').style.width = clamp(hablo * 500, 0, 100) + '%'; } suave += (alto - suave) * (alto ? 0.5 : 0.12); snd.baja?.(1 - 0.42 * suave); } // el juego baja un poco mientras alguien habla
 

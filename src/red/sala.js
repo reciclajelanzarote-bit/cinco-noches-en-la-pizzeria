@@ -3,7 +3,10 @@
 import { JUEGOS, ORDEN } from './juegos.js';
 
 export const MAX = 3, COLORES = ['#ffbf3f', '#67e0d0', '#ff7f6e'];
-const limpio = (t) => String(t ?? '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+const limpio = (t) => (typeof t === 'string' ? t : '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+// Un mensaje solo trae valores sencillos: nada de objetos, ni nombres internos de JavaScript, ni números raros.
+const sano = (m) => { const o = {}; for (const k of Object.keys(m).slice(0, 12)) { const v = m[k]; if (k === 'd' && m.t === 'voz') o.d = v; else if (typeof v === 'string' ? v.length <= 60 && !(v in Object.prototype) : typeof v === 'boolean' || v === null || Number.isFinite(v)) o[k] = v; } if (o.i !== undefined && !(Number.isInteger(o.i) && o.i >= 0)) delete o.i; return o; };
+export const mismoSitio = (origen, host) => { if (!origen) return true; try { return new URL(origen).host === host; } catch { return false; } };
 export const CAMPANA = [['control', { nivel: 1 }], ['mantenimiento', {}], ['control', { nivel: 2 }], ['mantenimiento', {}], ['control', { nivel: 3 }]];
 
 export class Sala {
@@ -28,7 +31,7 @@ export class Sala {
   // --- mensajes ---
   message(id, m) {
     const q = this.p.find((x) => x.id === id); if (!q || !q.on || !m || typeof m !== 'object') return; const t = this.now(); q.tk = Math.min(60, q.tk + ((t - (q.tt ?? t)) / 1000) * 40); q.tt = t; if (q.tk < 1) return; q.tk--; const jefe = id === this.host;
-    if (m.t === 'p') return q.send({ t: 'p', n: m.n });
+    m = sano(m); if (m.t === 'p') return q.send({ t: 'p', n: m.n });
     if (m.t === 'i') { if (this.g && this.fase === 'juego') { this.g.input(id, m); this.empuja(); } else if (this.g && this.fase === 'reglas') { this.g.pre(id, m); for (const x of this.vivos) this.vista(x, true); } return; }
     if (m.t === 'voz') { const x = this.p.find((y) => y.id === m.a && y.on && y.id !== id); if (x && m.d && typeof m.d === 'object') x.send({ t: 'voz', de: id, d: m.d }); return; }
     if (m.t === 'mic') { q.mic = m.on === 2 ? 2 : m.on === 1 ? 1 : 0; return this.sync(); }
@@ -37,7 +40,7 @@ export class Sala {
     if (m.t === 'listo' && this.fase === 'reglas') { q.ok = true; this.checkReady(); return this.sync(); }
     if (m.t === 'salir') { q.on = false; this.quita(q); if (this.g && this.fase !== 'sala') { q.auto = q.bot = true; q.on = false; q.token = null; q.send = () => {}; this.p.push(q); } if (this.host === id) this.host = this.vivos[0]?.id || null; return this.sync(); }
     if (!jefe) return;
-    if (m.t === 'elige' && this.fase === 'sala' && JUEGOS[m.j]) this.juego = m.j;
+    if (m.t === 'elige' && this.fase === 'sala' && typeof m.j === 'string' && JUEGOS[m.j]) this.juego = m.j;
     else if (m.t === 'nivel' && this.fase === 'sala' && [1, 2, 3, 4, 5].includes(m.n)) this.nivel = m.n;
     else if (m.t === 'bot') { const b = this.p.find((x) => x.bot && x.id === m.p); if (b && this.fase === 'sala') this.quita(b); else if (!m.p) return this.addBot(); }
     else if (m.t === 'echa' && this.fase === 'sala') { const x = this.p.find((y) => y.id === m.p && y.id !== id); if (x) { if (x.on) x.send({ t: 'adios', por: 'echado' }); this.quita(x); } }
@@ -66,7 +69,10 @@ export class Sala {
     this.fin = { gana: r.winners.length > 0, winners: r.winners, text: r.text, by: r.by || null, scare: r.scare || [], pts: r.pts || null, malo: r.malo || null, orden: r.orden || null, suma: gan, camp: this.camp ? { i: this.camp.i, n: CAMPANA.length, fin: r.winners.length > 0 && this.camp.i === CAMPANA.length - 1 } : null };
     for (const q of this.vivos) this.vista(q); this.sync();
   }
-  tick(dt) {
+  // Si un juego falla, esa partida se corta y la sala sigue viva.
+  tick(dt) { try { this.paso(dt); } catch (e) { this.rompe(e); } }
+  rompe(e) { this.errores = (this.errores || 0) + 1; console.error('Sala', this.code, this.actual, e); if (this.fase !== 'sala') { this.camp = null; this.aSala(); this.all({ t: 'aviso', txt: 'Ese juego ha fallado y se ha cerrado. Podéis elegir otro.' }); } }
+  paso(dt) {
     dt = Math.min(dt, 0.25); if (!this.vivos.length) { this.empty += dt; return; } this.empty = 0;
     if (this.fase === 'reglas' || this.fase === 'cuenta') { this.t -= dt; if (this.t <= 0) { if (this.fase === 'reglas') this.arranca(); else { this.fase = 'juego'; this.sync(); } } return; }
     if (this.fase !== 'juego') return;
@@ -83,7 +89,8 @@ export class Sala {
 export const CODIGO = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/;
 export function atiende(sala, send, { crea }) {
   let id = null; return {
-    recibe(txt) { if (typeof txt !== 'string' || txt.length > 9000 || (txt.length > 600 && !txt.startsWith('{"t":"voz"'))) return; let m; try { m = JSON.parse(txt); } catch { return; } if (!m || typeof m !== 'object') return; if (id) return sala.message(id, m); if (m.t !== 'hola') return; if (!sala.p.length && !crea) return send({ t: 'adios', por: 'noexiste' }); const r = sala.join(m.n, typeof m.k === 'string' ? m.k.slice(0, 40) : null, send); if (r.error) send({ t: 'adios', por: r.error }); else id = r.id; },
+    get dentro() { return !!id; },
+    recibe(txt) { if (typeof txt !== 'string' || txt.length > 9000 || (txt.length > 600 && !txt.startsWith('{"t":"voz"'))) return; let m; try { m = JSON.parse(txt); } catch { return; } if (!m || typeof m !== 'object') return; if (id) { try { sala.message(id, m); } catch (e) { sala.rompe(e); } return; } if (m.t !== 'hola') return; if (!sala.p.length && !crea) return send({ t: 'adios', por: 'noexiste' }); const r = sala.join(m.n, typeof m.k === 'string' ? m.k.slice(0, 40) : null, send); if (r.error) send({ t: 'adios', por: r.error }); else id = r.id; },
     cierra() { if (id) sala.leave(id, send); }
   };
 }

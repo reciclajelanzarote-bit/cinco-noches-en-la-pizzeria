@@ -34,7 +34,7 @@ export class Sound {
       this.master = c.createGain();
             // Techo de seguridad: por mucho que coincidan sonidos, la salida nunca pasa de -3 dB y los picos se frenan en un milisegundo.
       const lim = c.createDynamicsCompressor(), roof = c.createWaveShaper(), rc = new Float32Array(1025); lim.threshold.value = -6; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.14; for (let i = 0; i < 1025; i++) rc[i] = 0.84 * Math.tanh((i / 512 - 1) / 0.84); roof.curve = rc;
-      const trim = c.createGain(); trim.gain.value = 0.72; this.master.connect(lim).connect(trim).connect(roof).connect(c.destination);
+      const trim = c.createGain(); trim.gain.value = 0.72; this.lim = lim; this.master.connect(lim).connect(trim).connect(roof).connect(c.destination);
       const len = c.sampleRate * 2; this.noise = c.createBuffer(1, len, c.sampleRate);
       const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       // reverberación de local vacío
