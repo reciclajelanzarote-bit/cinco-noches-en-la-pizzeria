@@ -252,3 +252,17 @@ body[data-mp~=nodoor] .ctrl.door,body[data-mp~=nolight] .ctrl.lamp,body[data-mp~
 .pzf{display:flex;gap:16px;align-items:center}.pizza{width:112px;flex:none}.pizza svg{display:block;width:100%;filter:drop-shadow(0 6px 10px #000a)}.pzf .mped{flex:1;margin:0}.ming b{display:flex;align-items:center;gap:8px}.tz{width:34px;height:34px;flex:none}.tz svg{display:block;width:100%}
 @media (min-width:861px) and (min-height:621px){.pgrid.ing{align-items:end;padding-bottom:6px}.pgrid.ing .pizq{align-content:end}}
 @media (max-height:620px){.pizza{width:74px}.tz{width:24px;height:24px}}
+
+/* En compañía desde el móvil: una franja arriba solo para Menú, Avisar y el micrófono; nada del juego entra en ella */
+@media (max-height:520px) and (orientation:landscape),(max-width:760px){
+body:has(.m-panel:not([hidden])) #mp-voz{top:calc(12px + var(--st));right:calc(186px + var(--sr))}body:has(.m-panel:not([hidden])) #v-mic span,body:has(.m-panel:not([hidden])) #v-otros,body:has(.m-panel:not([hidden])) #v-aj,body:has(.m-panel:not([hidden])) #v-mic kbd{display:none}body:has(.m-panel:not([hidden])) #v-mic{min-height:44px;min-width:46px;justify-content:center}
+.pie{top:calc(12px + var(--st));right:calc(12px + var(--sr))}.pie .chip,.pie .btn{min-height:44px}
+.m-panel{padding-top:calc(64px + var(--st))!important}.m-panel .pgrid{padding-top:0!important}.m-panel .mmap,.m-panel .fz>:last-child{margin-top:0!important}.m-panel .pder{padding-top:0!important}
+body:has(.m-panel:not([hidden])) #toast,body:has(.m-reglas:not([hidden])) #toast{top:calc(12px + var(--st));bottom:auto;left:calc(12px + var(--sl));right:auto;transform:none;font-size:14px;line-height:1.15;padding:6px 10px;max-width:calc(100vw - 270px);max-height:44px;overflow:hidden}
+.mbox{max-height:calc(100dvh - 24px)}.mbox .acts,.mbox>.btn.main:last-child{position:sticky;bottom:0}}
+@media (max-height:520px) and (orientation:landscape){.m-panel .mmap{width:min(100%,calc((100dvh - 84px)*1.33))}.map button{width:54px!important;height:44px}.map{opacity:.88}}
+
+.phone.guia{border:2px solid var(--moon);z-index:8}.guia p{min-height:0}.guia small{color:var(--moon);flex:none;font-size:16px}.pista{outline:3px solid var(--moon);outline-offset:3px;animation:pista 1.1s infinite alternate}@keyframes pista{to{outline-offset:8px;box-shadow:0 0 26px var(--moon)}}@media (prefers-reduced-motion:reduce){.pista{animation:none}}
+
+.fusw{position:relative}.fus{background:linear-gradient(160deg,#4a4540,#23201f 45%,#36312d);border:3px solid #15110f;border-radius:10px;padding:14px;box-shadow:inset 0 2px 0 #7a716655,inset 0 -8px 22px #000a,0 18px 40px #000c}.fus button{background:radial-gradient(circle at 40% 30%,#2b2627,#100d0f);box-shadow:inset 0 2px 8px #000}.fus button.on{box-shadow:inset 0 0 18px #ffc23a66}
+@media (max-width:760px) and (orientation:portrait){.pgrid,.pizq,.pder{grid-template-columns:minmax(0,1fr)!important;min-width:0}.caja{min-width:0;padding:14px}.ming>div{grid-template-columns:repeat(3,minmax(0,1fr))}.ming>div>b{grid-column:1/-1}body:has(.m-panel:not([hidden])) #cap{top:auto!important;bottom:calc(14px + var(--sb))!important}}

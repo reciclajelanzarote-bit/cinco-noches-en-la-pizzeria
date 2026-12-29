@@ -21,6 +21,8 @@ Cada fallo encontrado por los jueces o en las pruebas se apunta aquí con la for
 | La voz de Marga decía otra cosa que el texto | Se cambió la frase sin volver a grabarla | Al tocar `CALLS`, ejecutar `blender/voces.py` con esa frase, por ejemplo `1_4` |
 | Una sala de prueba desaparecía a mitad de partida | Se tocó el código con `wrangler dev` abierto y se reinició solo | No editar `src/` mientras corre `test/tres.mjs` contra Wrangler |
 | La prueba de guardado agotaba el tiempo | Dejaba páginas abiertas dibujando de fondo | `test/e2e.mjs` cierra cada página antes de abrir otra |
+| Un comentario `//` en mitad de una línea larga anulaba el resto (dos veces) | Los archivos tienen líneas largas | Dentro de una línea, solo `/* */`; y `node --check` antes de lanzar una prueba |
+| En el móvil vertical los botones de la cocina se salían por la derecha | La prueba solo miraba los tapados | `node test/apaisado.mjs comanda` mira también los lados |
 
 ## Reglas de trabajo
 1. Una nota no se da por buena sin mirar capturas nuevas a tamaño real.

@@ -95,8 +95,20 @@ export class Sound {
     this.loop('cam', (c, g, o_) => { o_.connect(this.master); noiseLoop(c, g, 5200, 0.5); const o = c.createOscillator(), h = c.createGain(); o.frequency.value = 7800; h.gain.value = 0.04; o.connect(h).connect(g); o.start(); });
     this.loop('breath', (c, g, o_) => { o_.connect(this.master); o_.connect(this.rev); const n = c.createGain(); n.gain.value = 0.45; const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 0.42; lg.gain.value = 0.45; l.connect(lg).connect(n.gain); l.start(); n.connect(g); noiseLoop(c, n, 620, 2.2, 'bandpass', 0.7); });
     this.loop('dread', (c, g, o_) => { o_.connect(this.rev); o_.connect(this.master); for (const f of [233, 247, 262, 277.5]) { const o = c.createOscillator(), h = c.createGain(), l = c.createOscillator(), lg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; h.gain.value = 0.05; l.frequency.value = 0.2 + Math.random() * 0.5; lg.gain.value = 4; l.connect(lg).connect(o.frequency); const q = c.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = 900; o.connect(q).connect(h).connect(g); o.start(); l.start(); } });
+    // un fondo propio por cámara: nevera, letreros, tubo que parpadea, máquinas viejas, agua, viento en el telón
+    const zumba = (c, g, fs, type, v, f0 = 1800) => { const q = c.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = f0; q.connect(g); for (const f of fs) { const o = c.createOscillator(), h = c.createGain(); o.type = type; o.frequency.value = f; h.gain.value = v; o.connect(h).connect(q); o.start(); } return q; }, late = (c, param, hz, v) => { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = hz; lg.gain.value = v; l.connect(lg).connect(param); l.start(); };
+    const SALA = {
+      kitchen: (c, g) => { zumba(c, g, [120, 240, 361, 480], 'triangle', 0.16); noiseLoop(c, g, 900, 0.8); },
+      dining: (c, g) => { late(c, noiseLoop(c, g, 520, 3).frequency, 0.13, 260); zumba(c, g, [311, 312.6], 'sine', 0.05); },
+      stage: (c, g) => { late(c, noiseLoop(c, g, 380, 2).frequency, 0.09, 190); zumba(c, g, [440, 443, 659], 'sine', 0.03); },
+      reef: (c, g) => { late(c, noiseLoop(c, g, 700, 6, 'bandpass', 0.6).frequency, 0.31, 420); late(c, zumba(c, g, [180, 271], 'sawtooth', 0.07, 700).frequency, 0.2, 350); },
+      hallL: (c, g) => { late(c, zumba(c, g, [200, 300, 500, 1100], 'sawtooth', 0.05, 2600).frequency, 7.3, 1500); },
+      cornerL: (c, g) => { noiseLoop(c, g, 1500, 1.4); zumba(c, g, [150, 226], 'square', 0.05, 900); },
+      hallR: (c, g) => { const q = zumba(c, g, [262, 330, 392, 523.5], 'square', 0.025, 1600); late(c, q.frequency, 3.1, 1100); late(c, q.detune, 0.23, 900); }
+    }; this.salas = Object.keys(SALA); for (const r of this.salas) this.loop('sala_' + r, (c, g, o_) => { o_.connect(this.master); o_.connect(this.rev); SALA[r](c, g); });
     for (const n of ['ambiente', 'respira']) if (this.buf[n]) this.bed(n);
   }
+  sala(r) { for (const k of this.salas || []) this.level('sala_' + k, k === r ? 0.16 : 0, 0.25); }
   hush(time = 0.1) { for (const k in this.loops) this.level(k, 0, time); }
 
   // --- efectos ---

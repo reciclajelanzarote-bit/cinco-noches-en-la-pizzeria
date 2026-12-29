@@ -3,6 +3,7 @@ import { World, JUMP } from './world.js';
 import { Sound } from './audio.js';
 import { multi } from './multi.js';
 import { instala } from './instala.js';
+import { guia } from './guia.js'; import { mando } from './mando.js';
 import { CALLS, BIO, HOW, WHY, TIP, MEDALS, END, NOTES } from './story.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,11 +12,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- partida guardada ----------
 const KEY = 'noche_sistema_v2', OLD = 'noche_sistema_3d_v1';
-const fresh = () => ({ volume: 0.7, bright: 1, muted: false, quality: 'auto', captions: true, gore: true, reduced: matchMedia('(prefers-reduced-motion:reduce)').matches, fps: false, unlocked: 1, beaten: [], custom: { bruno: 4, tima: 4, otto: 4, tiko: 4 }, medals: [], endings: [], deaths: 0, wins: 0, nombre: '', voz: 1, micro: '' });
+const fresh = () => ({ volume: 0.7, bright: 1, muted: false, quality: 'auto', captions: true, gore: true, reduced: matchMedia('(prefers-reduced-motion:reduce)').matches, fps: false, guia: false, unlocked: 1, beaten: [], custom: { bruno: 4, tima: 4, otto: 4, tiko: 4 }, medals: [], endings: [], deaths: 0, wins: 0, nombre: '', voz: 1, micro: '' });
 function clean(s) {
   const d = fresh(), num = (v, a, b, f) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : f), arr = (v, ok) => (Array.isArray(v) ? [...new Set(v.filter(ok))] : []); if (!s || typeof s !== 'object') return d;
   const o = { volume: num(s.volume, 0, 1, d.volume), bright: num(s.bright, 0.7, 1.8, 1), unlocked: Math.round(num(s.unlocked, 1, 6, 1)), deaths: Math.round(num(s.deaths, 0, 1e6, 0)), wins: Math.round(num(s.wins, 0, 1e6, 0)), quality: ['auto', '0', '1', '2'].includes(s.quality) ? s.quality : 'auto', custom: {}, beaten: arr(s.beaten, (n) => Number.isInteger(n) && n >= 1 && n <= 6), medals: arr(s.medals, (m) => m in MEDALS), endings: arr(s.endings, (e) => e === 'off' || e === 'stay'), nombre: typeof s.nombre === 'string' ? s.nombre.slice(0, 12) : '', voz: num(s.voz, 0, 1, 1), micro: typeof s.micro === 'string' ? s.micro.slice(0, 200) : '' };
-  for (const k of ['muted', 'captions', 'gore', 'reduced', 'fps']) o[k] = typeof s[k] === 'boolean' ? s[k] : d[k]; for (const k of KINDS) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4)); return o;
+  for (const k of ['muted', 'captions', 'gore', 'reduced', 'fps', 'guia']) o[k] = typeof s[k] === 'boolean' ? s[k] : d[k]; for (const k of KINDS) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4)); return o;
 }
 function load() {
   try {
@@ -50,7 +51,7 @@ function applySettings() { snd.set(save.volume, save.muted); world.reduced = sav
 
 // ---------- menú ----------
 function toMenu() {
-  clearTimeout(timer); jumpEnd = null; screamed = null; stopCall(); game = null; phase = 'menu'; setPause(false); snd.cut(); snd.hush(0.4); snd.level('ambient', 0.45); world.jump && world.endJump(); world.on = { L: false, R: false }; world.closed = { L: false, R: false }; world.powerT = world.power = 1;
+  curso?.quita(); curso = null; clearTimeout(timer); jumpEnd = null; screamed = null; stopCall(); game = null; phase = 'menu'; setPause(false); snd.cut(); snd.hush(0.4); snd.level('ambient', 0.45); world.jump && world.endJump(); world.on = { L: false, R: false }; world.closed = { L: false, R: false }; world.powerT = world.power = 1;
   snd.hangUp(); snd.turn(0); world.clearBlood(); world.stains(1); world.isMenu = true; world.zoom = 1.12; world.setView('stage'); world.showStage(); for (const c of Object.values(world.chars)) { c.singing = false; c.crane = 0; } Object.assign(world.look, { ty: 0, tp: 0 }); world.fx.fade = 0; world.fx.fadeT = 1; $('hud').classList.remove('out');
   const n = save.unlocked, done = save.beaten.includes(5); $('m-play').textContent = n === 1 && !save.beaten.length ? 'Empezar la noche 1' : `Jugar la noche ${n}`;
   $('m-nights').replaceChildren(...Array.from({ length: done ? 6 : 5 }, (_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.disabled = i + 1 > save.unlocked; b.className = save.beaten.includes(i + 1) ? 'done' : ''; b.setAttribute('aria-label', `Noche ${i + 1}${b.disabled ? ', bloqueada' : save.beaten.includes(i + 1) ? ', superada' : ''}`); b.onclick = () => startNight(i + 1); return b; }));
@@ -96,10 +97,10 @@ async function startNight(n) {
 }
 function beginNight() {
   game = new Night({ night, levels: night === 7 ? save.custom : null }); phase = 'play'; world.jump && world.endJump(); world.isMenu = false; world.zoom = 1; world.on = { L: false, R: false }; world.closed = { L: false, R: false }; world.lights = { L: 0, R: 0 }; world.doors = { L: 0, R: 0 }; world.power = world.powerT = 1; Object.assign(world.look, { yaw: 0, pitch: 0, ty: 0, tp: 0 }); world.fx.fade = 0; world.fx.fadeT = 1; world.setView('office'); hud = {}; lastSync = ''; fright = night === 1 ? 45 : 24; risen.clear(); revealed.clear(); fakeDone = false; world.clearBlood(); world.stains(night); world?.setDecay(Math.min(1, 0.45 + night * 0.1)); $('hud').classList.remove('out');
-  for (const c of Object.values(world.chars)) c.singing = false; show('hud'); snd.level('ambient', 0.5); snd.level('fan', 0.09); nextAmb = 9; beat = 0; startCall(); world.note(NOTES[night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night] || NOTES[1]); checkRotate(); if (document.hidden && !paused) pause();
+  for (const c of Object.values(world.chars)) c.singing = false; show('hud'); snd.level('ambient', 0.5); snd.level('fan', 0.09); nextAmb = 9; beat = 0; curso?.quita(); curso = null; if (night === 1 && !save.guia && !save.beaten.length && (!TEST || window.__guia)) curso = guia({ click: () => snd.click(), fin: (ok) => { curso = null; save.guia = true; persist(); if (!game) return; if (game.camOpen) monitor(false); game.power = 100; game.lureCd = 0; game.lures = 0; if (ok) { snd.medal(); caption('Eso es todo. Aguanta hasta las 6.'); } startCall(); } }); else startCall(); world.note(NOTES[night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night] || NOTES[1]); checkRotate(); if (document.hidden && !paused) pause();
 }
 // llamada de Marga
-let call = null; function startCall(mitad) { stopCall(); const id = mitad ? night + 'm' : night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night, lines = CALLS[id]; if (!lines) return; call = { id, lines, i: 0, c: 0, hold: 0, wait: 2.2 }; snd.voices(CALLS, id); }
+let curso = null, call = null; function startCall(mitad) { stopCall(); const id = mitad ? night + 'm' : night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night, lines = CALLS[id]; if (!lines) return; call = { id, lines, i: 0, c: 0, hold: 0, wait: 2.2 }; snd.voices(CALLS, id); }
 function stopCall() { call = null; snd.hangUp(); $('phone').hidden = true; }
 $('phone-skip').onclick = () => { stopCall(); snd.click(); };
 function stepCall(dt) {
@@ -125,7 +126,7 @@ $('map').append(...CAMS.map((c, i) => { const b = document.createElement('button
 const sideName = (s) => (s === 'L' ? 'izquierda' : 'derecha');
 function showCam() { const c = CAMS[game.cam]; world.distract(); world.setView(c.room); $('c-name').textContent = c.name; $('c-id').textContent = c.id; [...$('map').querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-pressed', i === game.cam)); }
 function events() {
-  if (!game) return; const ev = game.drain(); for (const e of ev) switch (e.type) {
+  if (!game) return; const ev = game.drain(); if (curso) for (const e of ev) curso?.pasa(e); if (!game) return; for (const e of ev) switch (e.type) {
     case 'door': world.closed[e.side] = e.closed; snd.door(e.side, e.closed); world.fx.shake = save.reduced ? 0 : e.closed ? 0.012 : 0.004; vib(e.closed ? 30 : 10); break;
     case 'light': world.on = { ...game.light }; snd.light(e.side, e.on); break;
     case 'reveal': if (!revealed.has(e.who + e.side)) { revealed.add(e.who + e.side); snd.sting(); world.fx.shake = save.reduced ? 0 : 0.01; vib([20, 30, 60]); } caption(`[algo respira en la puerta ${sideName(e.side)}]`); break;
@@ -228,7 +229,7 @@ function spook(force) {
 function lens(who) { world.lens(who); snd.sting(); snd.glitch(); if (!save.reduced) vib(60); }
 const NEAR = { stage: 0, reef: 0.35, dining: 0.35, kitchen: 0.5, hallL: 0.7, hallR: 0.7, cornerL: 0.85, DL: 1, DR: 1 };
 function atmosphere(dt) {
-  const g = game, out = !!g.blackout; snd.level('ambient', out ? 0.12 : 0.5 + g.hour * 0.06, 1); snd.level('fan', out || g.camOpen ? 0 : 0.09); snd.level('cam', g.camOpen ? 0.025 : 0, 0.05); snd.level('buzz', g.light.L || g.light.R ? 0.035 : 0, 0.02);
+  const g = game, out = !!g.blackout; snd.level('ambient', out ? 0.12 : 0.5 + g.hour * 0.06, 1); snd.level('fan', out || g.camOpen ? 0 : 0.09); snd.level('cam', g.camOpen ? 0.025 : 0, 0.05); snd.sala(out ? null : g.room); snd.level('buzz', g.light.L || g.light.R ? 0.035 : 0, 0.02);
   const near = g.atDoor('L') || g.atDoor('R'); snd.level('breath', near && !g.camOpen ? 0.16 : 0, 0.8); const danger = (near ? 0.3 : 0) + (g.c.tiko.at === 'hallL' ? 0.5 : 0) + (g.power < 15 ? 0.3 : 0); snd.level('dread', out ? 0 : Math.min(0.7, danger) * 0.35, 1.2);
   if (danger > 0.45 || out) { beat -= dt; if (beat <= 0) { beat = g.c.tiko.at === 'hallL' ? 0.5 : 0.95; snd.heart(0.7); } } nextAmb -= dt; if (nextAmb <= 0) { nextAmb = 7 + Math.random() * 12; if (!out) snd.creak(); } snd.turn(g.camOpen ? 0 : world.look.yaw); if (near) snd.breathAt(g.atDoor('L') ? 'L' : 'R');
   for (const s of ['L', 'R']) { const w = g.atDoor(s), c = w && g.c[w]; if (c && !g.door[s] && c.wait < 3 && !risen.has(w)) { risen.add(w); snd.riser(); caption('[un zumbido que crece]'); } if (!c || g.door[s]) for (const k of [...risen]) if (g.c[k].at !== 'DL' && g.c[k].at !== 'DR') risen.delete(k); }
@@ -239,11 +240,11 @@ function atmosphere(dt) {
 function frame(now) {
   requestAnimationFrame(frame); if (TEST && now - last < (window.__cada || 0)) return; const raw = Math.min(1, (now - last) / 1000 || 0); last = now; if (!world || document.hidden || window.__noche?.frozen) return; const dt = Math.min(raw, 0.1);
   if (phase === 'play' && !paused) {
-    stepCall(raw); game.tick(raw * speed); events(); if (hold > 0) { hold -= raw; }
+    stepCall(raw); if (!curso) game.tick(raw * speed); else game.lureCd = 0; events(); if (hold > 0) { hold -= raw; }
     if (keys.size) world.look.ty = clamp(world.look.ty + (keys.has('arrowright') ? 1 : -1) * raw * 2.2, -yawMax(), yawMax());
     if (phase === 'play') { drawHud(); atmosphere(raw); world.sync(game); }
   } 
-  M.frame(dt); world.render(paused ? 0 : dt, phase === 'play' ? game : null); if (phase === 'scare' || phase === 'demo') stepScare();
+  lee(dt); M.frame(dt); world.render(paused ? 0 : dt, phase === 'play' ? game : null); if (phase === 'scare' || phase === 'demo') stepScare();
   fpsN++; fpsT += raw; if (fpsT >= 1.5) { const f = fpsN / fpsT; fpsN = fpsT = 0; $('fps').textContent = `${Math.round(f)} FPS · ${Math.round(world.scale * 100)}%`; world.fps = f; if (save.quality === 'auto' && ready && !paused && !TEST) { slow = f < 52 ? Math.max(0, slow) + 1 : f > 57 ? Math.min(0, slow) - 1 : 0; if (slow >= 2) { slow = 0; world.adapt(f); } else if (slow <= -8) { slow = 0; world.recover(); } } }
 }
 
@@ -256,6 +257,7 @@ const M = multi({ snd, save, persist, toast, caption, show, options, test: TEST,
   async playRemote(g) { night = 3; game = g; phase = 'play'; world.jump && world.endJump(); world.isMenu = false; world.zoom = 1; world.on = { L: false, R: false }; world.closed = { L: false, R: false }; world.lights = { L: 0, R: 0 }; world.doors = { L: 0, R: 0 }; world.power = world.powerT = 1; Object.assign(world.look, { yaw: 0, pitch: 0, ty: 0, tp: 0 }); world.fx.fade = 0; world.fx.fadeT = 1; world.setView('office'); hud = {}; fright = 22; risen.clear(); revealed.clear(); world.clearBlood(); world.stains(3); world.setDecay(0.85); $('hud').classList.remove('out'); $('ctl').hidden = false; for (const c of Object.values(world.chars)) c.singing = false; show('hud'); snd.level('ambient', 0.5); nextAmb = 9; beat = 0; } });
 $('m-multi').onclick = () => { snd.click(); M.open(); };
 
+const lee = mando({ despierta() { kb = true; snd.start(); }, jugando: () => phase === 'play' && !paused && !anyDialog() && !document.querySelector('#mp.m-panel:not([hidden])'), pausa: () => pause(), puerta: door, luz: lamp, monitor: (v) => { if (v === false) { if (game.camOpen) monitor(false); } else monitor(!game.camOpen); }, senuelo: lure, arregla: fix, camaras: () => game.camOpen, camara: (d) => pick((game.cam + d + CAMS.length) % CAMS.length), mira: (x) => { world.look.ty = x * yawMax(); hold = 0.3; } });
 // ---------- arranque ----------
 let loading; async function boot() {
   try { world = new World($('view')); } catch { return bootFail('Este navegador no puede mostrar gráficos 3D. Activa la aceleración por hardware o prueba con otro navegador.'); }

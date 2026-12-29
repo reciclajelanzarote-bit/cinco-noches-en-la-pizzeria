@@ -72,7 +72,7 @@ void main(){
   gl_FragColor = vec4(c,1.);
 }`;
 const POST_FRAG = `
-precision highp float; varying vec2 vUv; uniform sampler2D tS; uniform sampler2D tB; uniform float uT,uCam,uStat,uVig,uAb,uFlash,uFade,uExp,uGrain,uBloom; uniform vec2 uRes; uniform vec3 uTint; uniform sampler2D tBl; uniform float uBl,uBt; uniform vec4 uBf;
+precision highp float; varying vec2 vUv; uniform sampler2D tS; uniform sampler2D tB; uniform float uT,uCam,uStat,uVig,uAb,uFlash,uFade,uExp,uGrain,uBloom; uniform vec2 uRes; uniform vec3 uTint; uniform sampler2D tBl; uniform float uBl,uBt,uLift; uniform vec4 uBf;
 float h(vec2 p){ p=fract(p*vec2(443.897,441.423)); p+=dot(p,p.yx+19.19); return fract((p.x+p.y)*p.x); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 void main(){
@@ -85,7 +85,7 @@ void main(){
   vec3 c = vec3(texture2D(tS,uv+vec2(a,0.)).r, texture2D(tS,uv).g, texture2D(tS,uv-vec2(a,0.)).b);
   c += texture2D(tB,uv).rgb*uBloom;
   c = aces(c*uExp);
-  c = pow(c,vec3(1./2.2));
+  c = pow(c,vec3(1./2.2)); c = mix(c, pow(c,vec3(.74))*vec3(.94,.97,1.05), uLift*(1.-smoothstep(.0,.55,dot(c,vec3(.33))))); // abre solo las sombras, un punto frías
   if(uCam>.01){
     float l=dot(c,vec3(.3,.59,.11)); c = mix(c, mix(vec3(l),c,.52)*uTint, uCam);
     c *= 1.-uCam*(.10+.06*sin(uv.y*uRes.y*1.6)); c += uCam*.028*smoothstep(.94,1.,sin(uv.y*3.2-uT*.9));
@@ -148,6 +148,7 @@ vec3 leg(vec3 p,inout vec3 n,vec3 q0){ // cadera y rodilla: solo la pieza del cu
 }`;
 // cada uno con su planta: Bruno ancho, Tima alta y flaca, Otto bajo y redondo, Tiko grande. En el ataque manda el encuadre y van a tamaño natural
 const PLANTA = { bruno: [1.16, 0.99, 1.14], tima: [0.86, 1.07, 0.9], otto: [1.13, 0.87, 1.12], tiko: [1.05, 1.06, 1.05] };
+const ROTULO = { office: ['EL SISTEMA TE VE', -0.55, 2.3, -3.3, 0.66, 0.13, '#ff3a22', '#120303'], stage: ['LA LUNA DE QUESO', 0, 2.47, -4.95, 1.62, 0.3, '#ff4a2e', '#2a0803'], reef: ['RINCÓN MARINO', 0, 2.72, -3.48, 1.5, 0.3, '#5fe9ff', '#03141c'] };
 const STAIN = `precision highp float;varying vec2 vUv;uniform float a,k,sd,l;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+sd)*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float f4(vec2 p){return n(p)*.5+n(p*2.1)*.27+n(p*4.3)*.15+n(p*9.1)*.08;}
@@ -178,7 +179,7 @@ export class World {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; this.scene.add(this.amb, this.key, this.key.target, this.rim, this.fill, this.fill.target);
     this.rt = null; const quad = new THREE.PlaneGeometry(2, 2); this.fsScene = new THREE.Scene(); this.fsCam = new THREE.Camera(); this.fsQuad = new THREE.Mesh(quad); this.fsQuad.frustumCulled = false; this.fsScene.add(this.fsQuad);
     const U = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
-    this.post = new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false, uniforms: U({ tS: null, tB: null, uT: 0, uCam: 0, uStat: 0, uVig: 0.75, uAb: 1, uFlash: 0, uFade: 1, uExp: 1.15, uGrain: 0.045, uBloom: 0.5, uRes: new THREE.Vector2(), uTint: new THREE.Vector3(0.88, 1.04, 0.98), tBl: this.lensBlood(), uBl: 0, uBt: 0, uBf: new THREE.Vector4(1, 1, 0, 0) }) });
+    this.post = new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false, uniforms: U({ tS: null, tB: null, uT: 0, uCam: 0, uStat: 0, uVig: 0.75, uAb: 1, uFlash: 0, uFade: 1, uExp: 1.15, uGrain: 0.045, uBloom: 0.5, uLift: 0, uRes: new THREE.Vector2(), uTint: new THREE.Vector3(0.88, 1.04, 0.98), tBl: this.lensBlood(), uBl: 0, uBt: 0, uBf: new THREE.Vector4(1, 1, 0, 0) }) });
     this.blur = new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: BLUR_FRAG, depthTest: false, depthWrite: false, uniforms: U({ tS: null, uD: new THREE.Vector2(), uTh: 0 }) });
     this.initBlood(); this.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     this.shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 6, 64, 64, 62); q.addColorStop(0, 'rgba(0,0,0,.92)'); q.addColorStop(0.45, 'rgba(0,0,0,.55)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
@@ -250,8 +251,13 @@ export class World {
       const m = new THREE.Mesh(o.geometry, shell); m.applyMatrix4(o.matrixWorld); m.frustumCulled = false; const nm = o.name + (o.parent?.name || '');
       const d = /door([LR])/.exec(nm); if (d) { m.material = mk({ uDoor: { value: 1 } }); m.userData.y0 = m.position.y; room['door' + d[1]] = m; } group.add(m);
     }
-    this.roomStains(room, STAINS[k]); room.env = this.envOf(tx[0].image, v); if (off) this.officeExtras(room);
+    this.roomStains(room, STAINS[k]); room.env = this.envOf(tx[0].image, v); if (off) this.officeExtras(room); if (ROTULO[k]) this.rotulo(room, ROTULO[k]);
     this.scene.add(group); this.rooms[k] = room; for (const t of tx) this.r.initTexture(t); return room;
+  }
+  rotulo(room, [txt, x, y, z, w, h, c, bg]) { // letras de neón nítidas delante de las del fondo, que a esa distancia se empastan
+    const H = 128, W = Math.round((H * w) / h), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = bg; g.beginPath(); g.roundRect(2, 2, W - 4, H - 4, 26); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 96; do g.font = `${--s}px Bungee, Impact, sans-serif`; while (g.measureText(txt).width > W - 44);
+    g.lineJoin = 'round'; g.shadowColor = c; g.shadowBlur = 22; g.fillStyle = c; g.fillText(txt, W / 2, H / 2 + 6); g.shadowBlur = 6; g.fillText(txt, W / 2, H / 2 + 6); g.shadowBlur = 0; g.globalAlpha = 0.75; g.fillStyle = '#fff1e4'; g.save(); g.translate(W / 2, H / 2 + 6); g.lineWidth = 7; g.strokeStyle = c; g.fillText(txt, 0, 0); g.globalAlpha = 1; g.strokeText(txt, 0, 0); g.restore();
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true })); m.position.set(x, y, z); m.onBeforeRender = () => { m.material.color.setScalar(clamp(room.uni?.uK.value.x ?? 1, 0, 1.1) * 0.95); }; room.group.add(m);
   }
   envOf(img, v) { // la propia sala ilumina y se refleja en los muñecos
     const W = 256, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), x = (0.25 - v.lon / 360) * W, w = (v.lon / 180) * W, y = (0.5 - v.lat[1] / 180) * H, h = ((v.lat[1] - v.lat[0]) / 180) * H;
@@ -377,7 +383,7 @@ export class World {
     const sn = Math.random() < 0.05 ? 0.25 : 0; c.over = { head: [-1.45 + 0.08 * Math.sin(q * 31), 0.12 * Math.sin(q * 17) + sn, turned * Math.PI + 0.1 * Math.sin(q * 13)], jaw: 0.35 + 0.25 * Math.abs(Math.sin(q * 5)), neck: 0.05, arm: [1.5 + a * s, 1.5 - a * s, 0.12 + 0.25 * Math.max(0, k)] }; c.legs = [0.45 - a * s, 0.45 + a * s, 1.25 + 0.3 * a * k, 1.25 - 0.3 * a * k]; }
   walkIn(c) { if (c.crawlIn && (c.arrive > 0 || c.stay)) { const y = c.root.rotation.y; let a = Math.max(0, c.arrive) * (this.view === 'dining' ? 0.12 : 0.85); const hu = Math.max(0, c.arrive) * 2.3, fu = hu % 1, hop = (Math.floor(hu) + clamp((fu - 0.3) / 0.5, 0, 1) ** 2 * (3 - 2 * clamp((fu - 0.3) / 0.5, 0, 1))) / 2.3; c.crawl = hop; a *= hop / Math.max(0.001, c.arrive > 0 ? c.arrive : 1); c.root.position.x -= Math.sin(y) * a; c.root.position.z -= Math.cos(y) * a; c.root.position.y = 0; this.spider(c, c.kind === 'otto', c.arrive > 0, clamp(1 - Math.floor((c.arrive - 0.2) * 6) / 6, 0, 1)); return; } if (!(c.arrive > 0)) { c.walk = 0; return; } const a = c.arrive * 0.62, y = c.root.rotation.y; c.root.position.x -= Math.sin(y) * a; c.root.position.z -= Math.cos(y) * a; c.walk = 1; c.stare = 0; }
   // Escenas del juego para tres: [quién, giro extra, cuánto se acerca]. Se llama en cada fotograma.
-  tableau(view, list, run, dim = 1, still) { this.isMenu = false; this.zoom = 1; if (this.view !== view) { this.setView(view); this.fx.stat = Math.max(this.fx.stat, 0.8); } this.hideAll(); this.foco = dim; for (const [k, yaw = 0, near = 0, dx = 0] of list) { const s = still ? (FOTO[view] || FOTO.hall)[k] : view === 'reef' && k === 'tiko' ? REEF[2] : SPOT[view]?.[k] || SPOT[view]?.[{ tiko: 'tima', bruno: 'otto', otto: 'bruno', tima: 'otto' }[k]] || SPOT.hallL.tima; const c = this.chars[k]; if (!c) continue; const v = this.rooms[view].v, a = near * 0.6; this.place(k, [(s[0] + dx) * (1 - a), s[1] + (-v.y - s[1]) * a, s[2] + yaw, yaw && Math.abs(yaw) > 1.5 ? 'loom' : s[3], s[4]]); c.walk = 0; c.arrive = 0; c.running = false; if (still) { c.stare = 0; c.crane = 0; } } }
+  tableau(view, list, run, dim = 1, still) { this.isMenu = false; this.zoom = 1; if (this.view !== view) { this.setView(view); this.fx.stat = Math.max(this.fx.stat, 0.8); } this.hideAll(); this.foco = dim; for (const [k, yaw = 0, near = 0, dx = 0] of list) { const s = still ? (FOTO[view] || FOTO.hall)[k] : view === 'reef' && k === 'tiko' ? REEF[2] : SPOT[view]?.[k] || SPOT[view]?.[{ tiko: 'tima', bruno: 'otto', otto: 'bruno', tima: 'otto' }[k]] || SPOT.hallL.tima; const c = this.chars[k]; if (!c) continue; const v = this.rooms[view].v, a = near * 0.6; this.place(k, [(s[0] + dx) * (1 - a), s[1] + (-v.y - s[1]) * a, s[2] + yaw, yaw && Math.abs(yaw) > 1.5 ? 'loom' : s[3], s[4]]); if (Math.abs(yaw) > 1.2) c.look = 0; c.walk = 0; c.arrive = 0; c.running = false; if (still) { c.stare = 0; c.crane = 0; } } }
   banda(list) { this.isMenu = true; this.zoom = 1; this.setView('stage'); this.hideAll(); list.forEach(([k, on], i) => { const s = [-2.2 + i * 1.16, -3.95 + (i === 0 || i === 3 ? 0.25 : 0), 0.3 - i * 0.2, 'show', 0.45]; this.place(k, s); const c = this.chars[k]; if (!c) return; c.singing = on; c.crane = damp(c.crane || 0, on ? 1.6 : 0, 14, 0.016); }); }
   showStage(list = ['bruno', 'tima', 'otto']) { this.hideAll(); for (const k of list) if (this.chars[k]) this.place(k, SPOT.stage[k]); }
   showOne(k) { this.hideAll(); if (!this.chars[k]) return; this.place(k, this.w > this.h * 1.1 ? [-0.32, -2.55, 0.12, 'loom'] : [0, -3.1, 0, 'loom'], 0.12); this.chars[k].crane = 0; this.solo = k; }
@@ -489,6 +495,6 @@ export class World {
     this.apunta(); const r = this.r; r.info.reset(); r.setRenderTarget(this.rt); r.setClearColor('#000'); r.clear(); r.render(this.scene, this.cam);
     const pass = (mat, target) => { this.fsQuad.material = mat; r.setRenderTarget(target); r.render(this.fsScene, this.fsCam); }, bu = this.blur.uniforms;
     if (this.quality > 0) { bu.tS.value = this.rt.texture; bu.uTh.value = 1.05; bu.uD.value.set(1.6 / this.b1.width, 0); pass(this.blur, this.b1); bu.tS.value = this.b1.texture; bu.uTh.value = 0; bu.uD.value.set(0, 1.6 / this.b1.height); pass(this.blur, this.b2); bu.tS.value = this.b2.texture; bu.uD.value.set(3 / this.b1.width, 0); pass(this.blur, this.b1); bu.tS.value = this.b1.texture; bu.uD.value.set(0, 3 / this.b1.height); pass(this.blur, this.b2); }
-    pu.uBloom.value = this.quality > 0 ? (cam ? 0.24 : 0.34) : 0; pu.tS.value = this.rt.texture; pu.tB.value = this.b2.texture; pass(this.post, null);
+    pu.uBloom.value = this.quality > 0 ? (cam ? 0.13 : 0.2) : 0; pu.uLift.value = J || this.eyesOnly ? 0 : (office ? 1 : 0.6) * this.power; pu.tS.value = this.rt.texture; pu.tB.value = this.b2.texture; pass(this.post, null);
   }
 }

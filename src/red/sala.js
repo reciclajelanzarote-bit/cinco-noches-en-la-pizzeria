@@ -35,7 +35,7 @@ export class Sala {
     if (m.t === 'i') { if (this.g && this.fase === 'juego') { this.g.input(id, m); this.empuja(); } else if (this.g && this.fase === 'reglas') { this.g.pre(id, m); for (const x of this.vivos) this.vista(x, true); } return; }
     if (m.t === 'voz') { const x = this.p.find((y) => y.id === m.a && y.on && y.id !== id); if (x && m.d && typeof m.d === 'object') x.send({ t: 'voz', de: id, d: m.d }); return; }
     if (m.t === 'mic') { q.mic = m.on === 2 ? 2 : m.on === 1 ? 1 : 0; return this.sync(); }
-    if (m.t === 'gesto' && [0, 1, 2, 3, 4, 5].includes(m.g) && t - (q.ge || 0) > 700) { q.ge = t; return this.all({ t: 'gesto', p: id, g: m.g }); }
+    if (m.t === 'gesto' && Number.isInteger(m.g) && m.g >= 0 && m.g < 30 && (m.g < 6 || m.g >= 10) && t - (q.ge || 0) > 700) { q.ge = t; return this.all({ t: 'gesto', p: id, g: m.g }); }
     if (m.t === 'nombre' && this.fase === 'sala' && limpio(m.n)) { q.name = this.unico(limpio(m.n), q); return this.sync(); }
     if (m.t === 'listo' && this.fase === 'reglas') { q.ok = true; this.checkReady(); return this.sync(); }
     if (m.t === 'salir') { q.on = false; this.quita(q); if (this.g && this.fase !== 'sala') { q.auto = q.bot = true; q.on = false; q.token = null; q.send = () => {}; this.p.push(q); } if (this.host === id) this.host = this.vivos[0]?.id || null; return this.sync(); }

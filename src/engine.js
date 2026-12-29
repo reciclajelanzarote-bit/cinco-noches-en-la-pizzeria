@@ -43,8 +43,8 @@ export const NIGHT_LEVELS = {
   2: { bruno: 1, tima: 5, otto: 3, tiko: 2 },
   3: { bruno: 2, tima: 5, otto: 4, tiko: 3 },
   4: { bruno: 3, tima: 6, otto: 5, tiko: 5 },
-  5: { bruno: 4, tima: 7, otto: 6, tiko: 6 },
-  6: { bruno: 7, tima: 9, otto: 9, tiko: 8 }
+  5: { bruno: 4, tima: 6, otto: 6, tiko: 6 },
+  6: { bruno: 6, tima: 8, otto: 7, tiko: 8 }
 };
 
 // Cada noche el Sistema añade un truco. 1: Tima muerde los cables del trastero hasta que la alejas con el señuelo. 2: Tiko. 3: Bruno y cámaras que se caen. 4: puertas que se calientan. 5 y 6: además miente y abre puertas.
@@ -55,6 +55,7 @@ export const JAM_TIME = 4.5;
 export const FIX_TIME = 2.2;
 export const LURE_COOLDOWN = 12;
 export const LURE_COST = 1.2;
+export const TOQUE = 0.05;
 const STEP = 0.05;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -140,6 +141,7 @@ export class Night {
     const on = !this.light[side];
     this.light.L = this.light.R = false;
     this.light[side] = on;
+    if (on) this.power = Math.max(0.01, this.power - TOQUE); // encender cuesta: dar toques no sale gratis
     this.emit('light', { side, on });
     if (on && this.atDoor(side)) this.emit('reveal', { side, who: this.atDoor(side) });
     return true;
@@ -197,7 +199,7 @@ export class Night {
     if (k === 'tima') { if (this.gnawing) this.emit('gnawend', { lured: to === 'hallL' }); c.gnaw = 0; }
     c.at = to;
     if (to === 'DL' || to === 'DR') {
-      c.wait = this.between(6.5, 9) - this.level(k) * 0.13 + Math.max(0, 5 - this.night) * 0.9; // más margen al empezar
+      c.wait = this.between(6.5, 9) - this.level(k) * 0.07 - Math.max(0, this.level(k) - 12) * 0.185 + Math.max(0, 5 - this.night) * 0.8; // más margen al empezar
       c.leave = this.between(4.5, 8);
     }
     this.emit('move', { who: k, from, to });
@@ -238,7 +240,7 @@ export class Night {
     if (this.door.L || this.door.R) this.stats.doorTime += dt;
 
     const n = Math.min(6, this.night);
-    this.power -= (0.125 + n * 0.01 + this.usage * 0.165) * dt * this.drainK;
+    this.power -= (0.12 + n * 0.002 + this.usage * 0.142) * dt * this.drainK;
     if (this.power <= 0) {
       this.power = 0;
       this.door = { L: false, R: false };
@@ -353,7 +355,8 @@ export class Night {
       } else this.attack('tiko');
       return;
     }
-    if (this.watching('reef')) { t.seen = 5; return; }
+    if (this.watching('reef')) { if ((t.mira = (t.mira || 0) + dt) >= 0.4) t.seen = 5; return; } // un vistazo de verdad, no un parpadeo
+    t.mira = 0;
     t.seen = Math.max(0, t.seen - dt);
     if (t.seen > 0) return;
     t.next -= dt;

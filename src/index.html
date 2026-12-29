@@ -53,6 +53,7 @@
     <div class="sys"><button id="b-full" class="ic" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="b-pause" class="ic" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></div>
   </div>
   <div class="phone" id="phone" hidden><p id="phone-txt" aria-hidden="true"></p><span id="phone-sr" class="sr" aria-live="polite"></span><button id="phone-skip" class="link">Colgar</button></div>
+  <div class="phone guia" id="guia" hidden><small id="guia-n"></small><p id="guia-txt" role="status"></p><button id="guia-no" class="link">Saltar</button></div>
   <div class="ctl" id="ctl">
     <div class="side"><button id="b-dL" class="ctrl door" aria-pressed="false"><i></i><span>Puerta</span><kbd>A</kbd><em class="heat"></em></button><button id="b-lL" class="ctrl lamp" aria-pressed="false"><i></i><span>Luz</span><kbd>Q</kbd></button></div>
     <button id="b-cam" class="ctrl camb"><span>Cámaras</span><kbd>Espacio</kbd></button>
@@ -102,7 +103,7 @@
 <dialog id="d-how"><form method="dialog"><h2>Cómo se juega</h2>
   <ol><li><b>Aguanta de 12 a 6.</b> Cada hora dura 45 segundos.</li><li><b>Mira los pasillos con la luz.</b> Si hay alguien, cierra esa puerta y espera a oír cómo se va.</li><li><b>Todo gasta energía.</b> Puertas, luces y cámaras. Si llega a cero, te quedas a oscuras.</li><li><b>Usa el señuelo.</b> Suena en la sala que estás viendo y atrae a quien esté en una sala contigua. Cada uso funciona un poco peor.</li><li><b>El Sistema hace trampas.</b> Desde la noche 3 se caen cámaras: reinícialas. Desde la 4, una puerta cerrada demasiado rato se atasca abierta. En la 5 imita pasos y abre puertas.</li></ol>
   <dl id="how-cast"></dl>
-  <p class="mut keys"><kbd>A</kbd> <kbd>D</kbd> puertas · <kbd>Q</kbd> <kbd>E</kbd> luces · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>7</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados.</p>
+  <p class="mut keys"><kbd>A</kbd> <kbd>D</kbd> puertas · <kbd>Q</kbd> <kbd>E</kbd> luces · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>7</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados. Con mando: <kbd>LB</kbd> <kbd>RB</kbd> puertas, <kbd>LT</kbd> <kbd>RT</kbd> luces, <kbd>A</kbd> cámaras, <kbd>X</kbd> señuelo.</p>
   <div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
 
 <section id="extras" class="screen" hidden>

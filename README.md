@@ -86,7 +86,7 @@ Bruno (toro pizzero), Tima (cabra del timple), Otto (búho batería) y Tiko (tib
 
 ## Qué se ha probado
 
-- Reglas del juego (`npm test`) y mil partidas por noche con jugadores automáticos. Quien vigila bien gana siempre las noches 1 a 6; un jugador normal gana cerca del 80 % en la 1 y del 6 % en la 6.
+- Reglas del juego (`npm test`) y mil partidas por noche con jugadores automáticos. Quien vigila bien gana casi siempre las noches 1 a 4, el 92 % de las veces la 5 y el 87 % la 6; un jugador normal gana cerca del 84 % en la 1 y del 9 % en la 6.
 - En navegador (`npm run e2e`): todos los menús, el guardado, las noches 1 a 6 perdiendo por cada camino y ganando, los dos finales, la noche personalizada, la pausa, el apagón, los fallos de carga y dos tamaños de móvil simulados.
 - Una noche 1 entera a velocidad normal, sin trucos.
 - Los doce juegos en compañía, de principio a fin, con tres navegadores a la vez (`npm run juegos`), y los cortes de conexión, recargas y salidas.
