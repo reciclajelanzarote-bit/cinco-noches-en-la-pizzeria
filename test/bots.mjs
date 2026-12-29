@@ -21,7 +21,7 @@ export function makeBot(kind, rng) {
       return;
     }
     if (phase % 6 === 4) {
-      if (g.levels.tiko > 0) { g.setCam(true); g.selectCam(2); next = 0.8; }
+      if (g.levels.tiko > 0) { g.setCam(true); g.selectCam(2); next = 0.8; if (g.dead) { g.repair(); next = 2.6; } }
       phase++; return;
     }
     g.setCam(false); phase++; next = Math.max(o.react, o.check - 4 * o.react);

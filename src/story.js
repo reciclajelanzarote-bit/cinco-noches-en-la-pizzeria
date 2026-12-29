@@ -2,9 +2,9 @@
 export const CALLS = {
   1: ['Hola, soy Marga, de mantenimiento. Bienvenido a La Luna de Queso.', 'Los muñecos se mueven de noche. Es normal. No dejes que entren en la oficina.', 'Mira a los lados. Enciende la luz de cada pasillo antes de fiarte.', 'Si ves a alguien, cierra esa puerta y espera a oír cómo se marcha. Luego ábrela, que gasta.', 'Y prueba el señuelo de las cámaras: van hacia la música. Suerte.'],
   2: ['Soy Marga. Una noche entera, enhorabuena. El anterior no llegó.', 'Hoy se despierta Tiko, en el Rincón Marino. Míralo de vez en cuando por la cámara 3.', 'Si las cortinas están vacías, ya viene corriendo. Cierra la puerta izquierda.'],
-  3: ['Tercera noche. Bruno ya se atreve a salir.', 'Se queda quieto mientras lo miras. En cuanto apartas la cámara, avanza.', 'He notado que el señuelo falla más. El Sistema aprende de lo que haces.'],
-  4: ['Marga otra vez. ¿Has mirado la fecha de mi contrato en el corcho?', 'Qué tontería. Da igual. Hoy vendrán varios a la vez.', 'Otto odia la luz: si lo iluminas con la puerta cerrada, se va antes.'],
-  5: ['Última noche. Quería decirte la verdad.', 'Marga dejó esta pizzería hace nueve años. Nadie arregla nada aquí.', 'Llevo cinco noches usando su voz porque a ella sí la escuchabas.', 'Solo quiero que se quede alguien. Aguanta hasta las 6 y hablamos.'],
+  3: ['Tercera noche. Bruno ya se atreve a salir.', 'Se queda quieto mientras lo miras. En cuanto apartas la cámara, avanza.', 'Y las cámaras se caen. Si una se queda en nieve, reiníciala y espera. A ciegas no vigilas a nadie.'],
+  4: ['Marga otra vez. ¿Has mirado la fecha de mi contrato en el corcho?', 'Qué tontería. Da igual. Hoy las puertas se calientan: si cierras mucho rato, se atascan abiertas.', 'Otto odia la luz: si lo iluminas con la puerta cerrada, se va antes.'],
+  5: ['Última noche. Quería decirte la verdad.', 'Marga dejó esta pizzería hace nueve años. Nadie arregla nada aquí.', 'Llevo cinco noches usando su voz porque a ella sí la escuchabas.', 'Hoy imitaré pasos y abriré tus puertas. Fíate solo de la luz. Aguanta hasta las 6 y hablamos.'],
   6: ['Me apagaste. Pero alguien ha vuelto a dar la luz.', 'Esta vez no voy a fingir que soy Marga.'],
   '6b': ['Firmaste. Y aun así te sientas a vigilar, como si pudieras irte.', 'Esta vez no voy a fingir que soy Marga.'],
   7: ['Turno a medida. Tú lo has pedido.']

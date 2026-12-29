@@ -43,10 +43,15 @@ export const NIGHT_LEVELS = {
   2: { bruno: 1, tima: 5, otto: 3, tiko: 2 },
   3: { bruno: 2, tima: 5, otto: 4, tiko: 3 },
   4: { bruno: 3, tima: 6, otto: 5, tiko: 5 },
-  5: { bruno: 5, tima: 8, otto: 7, tiko: 7 },
-  6: { bruno: 10, tima: 12, otto: 12, tiko: 11 }
+  5: { bruno: 4, tima: 7, otto: 6, tiko: 6 },
+  6: { bruno: 7, tima: 9, otto: 9, tiko: 8 }
 };
 
+// Cada noche el Sistema añade un truco. 1: lo básico. 2: Tiko. 3: Bruno y cámaras que se caen. 4: puertas que se calientan. 5 y 6: además miente y abre puertas.
+export const RULES = { 3: { fault: true }, 4: { heat: true }, 5: { fault: true, heat: true, lies: true }, 6: { fault: true, heat: true, lies: true } };
+export const HEAT_MAX = 13;
+export const JAM_TIME = 4.5;
+export const FIX_TIME = 2.2;
 export const LURE_COOLDOWN = 12;
 export const LURE_COST = 1.2;
 const STEP = 0.05;
@@ -64,7 +69,7 @@ export function seededRng(seed) {
 }
 
 export class Night {
-  constructor({ night = 1, levels = null, rng = Math.random } = {}) {
+  constructor({ night = 1, levels = null, rng = Math.random, rules = null, hourSeconds = HOUR_SECONDS, drain = 1 } = {}) {
     this.night = night; // 1..6, o 7 para la noche personalizada
     this.rng = rng;
     const base = levels || NIGHT_LEVELS[night] || NIGHT_LEVELS[1];
@@ -84,6 +89,16 @@ export class Night {
     this.events = [];
     this.stats = { repelled: 0, lured: 0, camTime: 0, doorTime: 0 };
     this.acc = 0;
+    this.hourSeconds = hourSeconds;
+    this.length = hourSeconds * 6;
+    this.drainK = drain;
+    this.rules = rules || RULES[night] || {};
+    this.heat = { L: 0, R: 0 };
+    this.jam = { L: 0, R: 0 };
+    this.fault = null; // { cam, fix } cámara caída; fix cuenta el reinicio
+    this.hack = null; // { side, t } el Sistema avisa y abre una puerta
+    this.nextFault = this.rules.fault ? this.between(22, 34) : Infinity;
+    this.nextLie = this.rules.lies ? this.between(16, 28) : Infinity;
     this.c = {};
     for (const k of KINDS) {
       this.c[k] = { at: k === 'tiko' ? 'reef' : 'stage', next: 4 + rng() * 3, wait: 0, leave: 0 };
@@ -99,7 +114,9 @@ export class Night {
     if (this.blackout) return 0;
     return +this.door.L + +this.door.R + +this.light.L + +this.light.R + +this.camOpen;
   }
-  get room() { return this.camOpen ? CAMS[this.cam].room : null; }
+  get dead() { return this.camOpen && this.fault?.cam === this.cam; }
+  get room() { return this.camOpen && !this.dead ? CAMS[this.cam].room : null; } // con la cámara caída no vigilas a nadie
+  watching(room) { return this.room === room; }
   get active() { return !this.result && !this.blackout; }
 
   level(k) {
@@ -111,6 +128,7 @@ export class Night {
   // --- acciones del jugador ---
   toggleDoor(side) {
     if (!this.active) return false;
+    if (this.jam[side] > 0) { this.emit('stuck', { side }); return false; }
     this.door[side] = !this.door[side];
     this.emit('door', { side, closed: this.door[side] });
     return true;
@@ -127,19 +145,27 @@ export class Night {
   setCam(open) {
     if (!this.active || this.camOpen === open) return false;
     this.camOpen = open;
+    if (this.fault) this.fault.fix = 0;
     if (open) this.light.L = this.light.R = false;
     this.emit('monitor', { open });
     return true;
   }
   selectCam(i) {
     if (!this.active || !CAMS[i]) return false;
+    if (this.fault && i !== this.cam) this.fault.fix = 0;
     this.cam = i;
     this.emit('cam', { i });
     return true;
   }
+  repair() {
+    if (!this.active || !this.dead || this.fault.fix > 0) return false;
+    this.fault.fix = 0.001;
+    this.emit('fixing');
+    return true;
+  }
   lureChance() { return clamp(0.95 - this.lures * 0.05, 0.4, 0.95); }
   lure() {
-    if (!this.active || !this.camOpen || this.lureCd > 0) return false;
+    if (!this.active || !this.room || this.lureCd > 0) return false;
     const room = CAMS[this.cam].room;
     const chance = this.lureChance(); // el Sistema aprende: cada uso funciona un poco peor
     this.lures += 1;
@@ -191,7 +217,7 @@ export class Night {
 
   step(dt) {
     this.time += dt;
-    const h = Math.min(6, Math.floor(this.time / HOUR_SECONDS + 1e-9));
+    const h = Math.min(6, Math.floor(this.time / this.hourSeconds + 1e-9));
     if (h !== this.hour) {
       this.hour = h;
       if (h >= 6) {
@@ -209,7 +235,7 @@ export class Night {
     if (this.door.L || this.door.R) this.stats.doorTime += dt;
 
     const n = Math.min(6, this.night);
-    this.power -= (0.125 + n * 0.01 + this.usage * 0.165) * dt;
+    this.power -= (0.125 + n * 0.01 + this.usage * 0.165) * dt * this.drainK;
     if (this.power <= 0) {
       this.power = 0;
       this.door = { L: false, R: false };
@@ -219,11 +245,45 @@ export class Night {
       this.emit('blackout');
       return;
     }
+    this.stepTricks(dt);
     for (const k of ['bruno', 'tima', 'otto']) {
       this.stepWalker(k, dt);
       if (this.result) return;
     }
     this.stepRunner(dt);
+  }
+
+  forceOpen(side) { this.door[side] = false; this.emit('door', { side, closed: false }); }
+  // Los trucos del Sistema. Todos avisan y todos tienen respuesta.
+  stepTricks(dt) {
+    const R_ = this.rules;
+    if (R_.heat) for (const s of ['L', 'R']) {
+      this.jam[s] = Math.max(0, this.jam[s] - dt);
+      const was = this.heat[s];
+      this.heat[s] = this.door[s] ? was + dt : Math.max(0, was - dt * 1.6);
+      if (was < HEAT_MAX * 0.6 && this.heat[s] >= HEAT_MAX * 0.6) this.emit('hot', { side: s });
+      if (this.heat[s] >= HEAT_MAX) { this.jam[s] = JAM_TIME; this.heat[s] = HEAT_MAX * 0.5; this.forceOpen(s); this.emit('jam', { side: s }); }
+    }
+    if (R_.fault) {
+      if (this.fault) {
+        if (this.fault.fix > 0 && (this.fault.fix += dt) >= FIX_TIME) { const { cam } = this.fault; this.fault = null; this.nextFault = this.between(26, 42); this.emit('fixed', { cam }); }
+      } else if ((this.nextFault -= dt) <= 0) {
+        // la que más falta hace es la que más falla
+        this.fault = { cam: this.levels.tiko > 0 && this.rng() < 0.5 ? 2 : Math.floor(this.rng() * CAMS.length), fix: 0 };
+        this.emit('fault', { cam: this.fault.cam });
+      }
+    }
+    if (R_.lies) {
+      if (this.hack) {
+        this.hack.t -= dt;
+        if (this.hack.t <= 0) { const { side } = this.hack; this.hack = null; if (this.door[side]) { this.forceOpen(side); this.emit('override', { side }); } }
+      } else if ((this.nextLie -= dt) <= 0) {
+        this.nextLie = this.between(20, 34);
+        const shut = ['L', 'R'].filter((s) => this.door[s]);
+        if (shut.length && this.rng() < 0.6) { const side = shut[Math.floor(this.rng() * shut.length)]; this.hack = { side, t: 1.6 }; this.emit('hack', { side }); }
+        else this.emit('lie', { side: this.rng() < 0.5 ? 'L' : 'R' });
+      }
+    }
   }
 
   // Sin luz: silencio, luego los ojos y la cajita de música de Bruno, oscuridad total y ataque.
@@ -259,7 +319,7 @@ export class Night {
       return;
     }
     // Bruno se queda quieto mientras lo miras.
-    if (k === 'bruno' && this.room === c.at) { c.next = Math.max(c.next, 1.2); return; }
+    if (k === 'bruno' && this.watching(c.at)) { c.next = Math.max(c.next, 1.2); return; }
     c.next -= dt;
     if (c.next > 0) return;
     c.next = this.between(4.4, 5.6);
@@ -289,7 +349,7 @@ export class Night {
       } else this.attack('tiko');
       return;
     }
-    if (this.room === 'reef') { t.seen = 5; return; }
+    if (this.watching('reef')) { t.seen = 5; return; }
     t.seen = Math.max(0, t.seen - dt);
     if (t.seen > 0) return;
     t.next -= dt;

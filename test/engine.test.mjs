@@ -81,3 +81,19 @@ test('no hay dos en la misma puerta, ni posiciones imposibles, ni energía fuera
 test('niveles raros se corrigen', () => {
   const g = new Night({ night: 7, levels: { bruno: 99, tima: -4, otto: 'x', tiko: NaN } }); assert.deepEqual(g.levels, { bruno: 20, tima: 0, otto: 0, tiko: 0 });
 });
+
+const solo = { ...off, bruno: 0 };
+test('cámara caída: no vigila a nadie hasta reiniciarla, y soltarla cancela el reinicio', () => {
+  const g = new Night({ night: 7, levels: { ...off, tiko: 20 }, rules: { fault: true }, rng: seededRng(4) }); g.setCam(true); g.selectCam(2);
+  g.fault = { cam: 2, fix: 0 }; g.nextFault = 999; assert.equal(g.room, null); assert.equal(g.lure(), false); run(g, 20); assert.ok(g.c.tiko.stage > 0 || g.c.tiko.at !== 'reef' || g.result);
+  const q = new Night({ night: 7, levels: solo, rules: { fault: true }, rng: seededRng(4) }); q.fault = { cam: 2, fix: 0 }; q.setCam(true); assert.equal(q.repair(), false, 'solo desde esa cámara'); q.selectCam(2); assert.equal(q.repair(), true); run(q, 1); q.selectCam(1); assert.equal(q.fault.fix, 0); q.selectCam(2); q.repair(); run(q, 2.4); assert.equal(q.fault, null); assert.equal(q.room, 'reef');
+});
+test('puerta caliente: avisa, se atasca abierta y luego vuelve a funcionar', () => {
+  const g = new Night({ night: 7, levels: solo, rules: { heat: true }, rng: seededRng(4) }); g.toggleDoor('L'); const seen = []; run(g, 13.2, (x) => seen.push(...types(x)));
+  assert.ok(seen.indexOf('hot') >= 0 && seen.indexOf('jam') > seen.indexOf('hot')); assert.equal(g.door.L, false); assert.equal(g.toggleDoor('L'), false); assert.equal(g.toggleDoor('R'), true); run(g, 4.6); assert.equal(g.toggleDoor('L'), true);
+});
+test('el Sistema avisa antes de abrir una puerta y se puede volver a cerrar', () => {
+  const g = new Night({ night: 7, levels: solo, rules: { lies: true }, rng: seededRng(4) }); let warned = 0, opened = 0, lied = 0; run(g, 240, (x) => { if (!x.door.L) x.toggleDoor('L'); for (const e of x.drain()) { if (e.type === 'hack') warned = x.time; if (e.type === 'override') { opened++; assert.ok(x.time - warned >= 1.5); } if (e.type === 'lie') lied++; } g.power = 90; });
+  assert.ok(opened > 0 && lied > 0); assert.equal(g.result, null);
+});
+test('las noches 1 y 2 no llevan trucos', () => { for (const n of [1, 2, 7]) assert.deepEqual(new Night({ night: n }).rules, {}); });

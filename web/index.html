@@ -33,6 +33,7 @@
   <nav aria-label="Menú principal">
     <button id="m-play" class="btn main"></button>
     <div id="m-nights" class="nights" role="group" aria-label="Elegir noche"></div>
+    <button id="m-multi" class="btn mm">Jugar en compañía <small>de 2 a 3 personas, 12 juegos</small></button>
     <button id="m-custom" class="link">Noche personalizada</button>
     <button id="m-how" class="link">Cómo se juega</button>
     <button id="m-extras" class="link">Personajes y logros</button>
@@ -50,9 +51,9 @@
   </div>
   <div class="phone" id="phone" hidden><p id="phone-txt" aria-hidden="true"></p><span id="phone-sr" class="sr" aria-live="polite"></span><button id="phone-skip" class="link">Colgar</button></div>
   <div class="ctl" id="ctl">
-    <div class="side"><button id="b-dL" class="ctrl door" aria-pressed="false"><i></i><span>Puerta</span><kbd>A</kbd></button><button id="b-lL" class="ctrl lamp" aria-pressed="false"><i></i><span>Luz</span><kbd>Q</kbd></button></div>
+    <div class="side"><button id="b-dL" class="ctrl door" aria-pressed="false"><i></i><span>Puerta</span><kbd>A</kbd><em class="heat"></em></button><button id="b-lL" class="ctrl lamp" aria-pressed="false"><i></i><span>Luz</span><kbd>Q</kbd></button></div>
     <button id="b-cam" class="ctrl camb"><span>Cámaras</span><kbd>Espacio</kbd></button>
-    <div class="side r"><button id="b-lR" class="ctrl lamp" aria-pressed="false"><i></i><span>Luz</span><kbd>E</kbd></button><button id="b-dR" class="ctrl door" aria-pressed="false"><i></i><span>Puerta</span><kbd>D</kbd></button></div>
+    <div class="side r"><button id="b-lR" class="ctrl lamp" aria-pressed="false"><i></i><span>Luz</span><kbd>E</kbd></button><button id="b-dR" class="ctrl door" aria-pressed="false"><i></i><span>Puerta</span><kbd>D</kbd><em class="heat"></em></button></div>
   </div>
 </section>
 
@@ -62,8 +63,14 @@
     <div class="map" id="map" role="group" aria-label="Plano de cámaras"><svg viewBox="0 0 200 150" aria-hidden="true"><path class="ln" d="M100 20v38M100 58h74M100 58L62 98M100 58L138 98M174 58L138 98M26 48L62 98M62 98L24 132M24 132h60M62 98l26 24M138 98l-26 24"/><rect x="82" y="118" width="36" height="26" rx="3"/><text x="100" y="135">TÚ</text></svg></div>
     <button id="b-lure" class="ctrl lure"><span>Señuelo</span><kbd>S</kbd><em id="lure-cd"></em></button>
   </div>
+  <button id="b-fix" class="ctrl fix" hidden><span>Reiniciar cámara</span><kbd>R</kbd><em id="fix-bar"></em></button>
   <button id="b-close" class="ctrl camb"><span>Bajar el monitor</span><kbd>Espacio</kbd></button>
 </section>
+
+<section id="mp" class="screen" hidden aria-label="En compañía"></section>
+<aside id="mpo" hidden aria-label="Tu puesto"></aside>
+<div id="mp-gestos" aria-live="polite"></div>
+<div id="mp-net" role="status" hidden></div>
 
 <div id="cap" role="status" aria-live="polite"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -89,9 +96,9 @@
   <div class="acts"><button class="link">Volver</button><button id="cu-go" type="button" class="btn main">Empezar la noche</button></div></form></dialog>
 
 <dialog id="d-how"><form method="dialog"><h2>Cómo se juega</h2>
-  <ol><li><b>Aguanta de 12 a 6.</b> Cada hora dura 45 segundos.</li><li><b>Mira los pasillos con la luz.</b> Si hay alguien, cierra esa puerta y espera a oír cómo se va.</li><li><b>Todo gasta energía.</b> Puertas, luces y cámaras. Si llega a cero, te quedas a oscuras.</li><li><b>Usa el señuelo.</b> Suena en la sala que estás viendo y atrae a quien esté en una sala contigua. Cada uso funciona un poco peor.</li></ol>
+  <ol><li><b>Aguanta de 12 a 6.</b> Cada hora dura 45 segundos.</li><li><b>Mira los pasillos con la luz.</b> Si hay alguien, cierra esa puerta y espera a oír cómo se va.</li><li><b>Todo gasta energía.</b> Puertas, luces y cámaras. Si llega a cero, te quedas a oscuras.</li><li><b>Usa el señuelo.</b> Suena en la sala que estás viendo y atrae a quien esté en una sala contigua. Cada uso funciona un poco peor.</li><li><b>El Sistema hace trampas.</b> Desde la noche 3 se caen cámaras: reinícialas. Desde la 4, una puerta cerrada demasiado rato se atasca abierta. En la 5 imita pasos y abre puertas.</li></ol>
   <dl id="how-cast"></dl>
-  <p class="mut keys"><kbd>A</kbd> <kbd>D</kbd> puertas · <kbd>Q</kbd> <kbd>E</kbd> luces · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>7</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados.</p>
+  <p class="mut keys"><kbd>A</kbd> <kbd>D</kbd> puertas · <kbd>Q</kbd> <kbd>E</kbd> luces · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>7</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados.</p>
   <div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
 
 <section id="extras" class="screen" hidden>
@@ -101,6 +108,7 @@
 </section>
 
 <dialog id="d-pause"><form method="dialog"><h2>Pausa</h2><div class="stack"><button class="btn main">Reanudar</button><button id="p-options" type="button" class="btn">Opciones</button><button id="p-how" type="button" class="btn">Cómo se juega</button><button id="p-exit" type="button" class="link">Salir al menú</button></div></form></dialog>
+<dialog id="d-mpausa"><form method="dialog"><h2>Menú</h2><p class="mut">La partida sigue mientras tanto.</p><div class="stack"><button class="btn main">Seguir jugando</button><button id="mq-op" type="button" class="btn">Opciones</button><button id="mq-lista" type="button" class="btn">Dejar este juego y elegir otro</button><button id="mq-salir" type="button" class="link">Salir de la sala</button></div></form></dialog>
 <dialog id="d-rotate"><form method="dialog"><h2>Gira el móvil</h2><p>En horizontal se ven las dos puertas a la vez.</p><div class="acts"><button class="link">Jugar así de todos modos</button></div></form></dialog>
 <dialog id="d-reset"><form method="dialog"><h2>¿Borrar la partida?</h2><p>Se pierden las noches superadas y los logros. No se puede deshacer.</p><div class="acts"><button class="link">Cancelar</button><button id="r-yes" type="button" class="btn bad">Borrar la partida</button></div></form></dialog>
 <noscript><p class="noscript">Este juego necesita JavaScript.</p></noscript>

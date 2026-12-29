@@ -134,3 +134,26 @@ def drop(f): u = T(.16); return np.sin(2 * np.pi * np.cumsum(f * (1 + 1.7 * (u /
 x = np.zeros(int(3.2 * SR))
 for i, q in enumerate((0, .9, 1.62, 2.7)): d = drop(620 + 90 * (i % 3)); k = int(q * SR); x[k:k + len(d)] += d * (1 - .15 * i)
 save('goteo', rev(x, HALL, .8), .6, 64, True)
+
+# --- un tema por muñeco, en bucle de 9,6 s: se oye antes de verlo. Medios claros para que llegue también en un móvil.
+def loop(n, x, p):
+    d = int(9.6 * SR); x = rev(x, HALL, .5); y = np.zeros((2, d))
+    for i in range(0, x.shape[1], d): q = x[:, i:i + d]; y[:, :q.shape[1]] += q
+    save(n, y, p, 72, fade=0)
+def pluck(f, d=1.6, damp=.996): # cuerda pulsada
+    N = int(SR / f); n = int(d * SR); b = np.zeros(n); b[:N] = nz(N); a = np.zeros(N + 2); a[0] = 1; a[N] = a[N + 1] = -.5 * damp; return hp(lfilter([1.], a, b), 120)
+def tuba(f, d): t = T(d); p = 2 * np.pi * np.cumsum(f * (1 + .004 * np.sin(2 * np.pi * 5 * t) + .01 * slow(len(t), 3))) / SR; return sum(np.sin(p * k) / k ** .8 for k in range(1, 9)) * env(len(t), .12, .6, .3) * (1 + .3 * slow(len(t), 40))
+x = np.zeros(1)
+for q, f, d in ((0, 55, 1.1), (1.2, 58.3, 1.1), (2.4, 55, .5), (3.0, 77.8, 1.5), (4.8, 55, 1.1), (6.0, 51.9, 1.1), (7.2, 82.4, 1.9)): x = add(x, tuba(f, d) * .3, q); x = add(x, tuba(f * 2.01, d) * .1, q)
+for i in range(8): x = add(x, step(i % 4) * .5, i * 1.2)
+loop('tema_bruno', x, .6)
+x = np.zeros(1)
+for i, f in enumerate((440, 523, 659, 622, 523, 440, 415, 523, 440, 349, 415, 622)): x = add(x, pluck(f * (1 + R.uniform(-.012, .012)), 1.5, .994), i * .8 + R.uniform(0, .05)); x = add(x, pluck(f * 1.5 * (1 + R.uniform(-.02, .02)), .8, .985) * .3, i * .8 + .07) if i % 3 == 0 else x
+loop('tema_tima', x, .5)
+x = np.zeros(1); BR = lambda d, g: bp(nz(int(d * SR)), 1500, 7000) * np.exp(-T(d) * 14) * g
+for i, g in enumerate((1, .3, .6, .3, 1, .3, .3, .8, 1, .3, .6, .3, .9, .9, .2, .7)): x = add(x, BR(.3, g * .5), i * .6 + (.09 if i % 2 else 0)); x = add(x, thump(.35, 170, 70, 30) * .9, i * .6) if g >= .8 else x
+for q, f in ((2.4, 392), (2.9, 330), (7.2, 392), (7.8, 311)): n = int(.42 * SR); t = T(.42); x = add(x, np.sin(2 * np.pi * np.cumsum(f * (1 + .05 * np.sin(np.pi * t / .42))) / SR) * np.hanning(len(t)) * .5, q)
+loop('tema_otto', x, .5)
+x = np.zeros(1)
+for i, f in enumerate((294, 294, 349, 392, 440, 392, 349, 277, 294, 220, 277, 330)): d = .78; t = T(d); y = sum(((np.cumsum(np.full(len(t), f * k)) / SR) % 1 * 2 - 1) for k in (1, 1.013, .5, .498)); x = add(x, bp(y, 250, 2600) * env(len(t), .15, .7, .2) * (1 + .4 * np.sin(2 * np.pi * 7 * t)) * .25, i * .8); x = add(x, bp(nz(len(t)), 400, 1500) * np.hanning(len(t)) * .06, i * .8)
+loop('tema_tiko', x, .5)

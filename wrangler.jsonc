@@ -1,0 +1,10 @@
+{
+  // Publicar con salas para tres: npx wrangler deploy   (plan gratuito de Cloudflare)
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "noche-en-el-sistema",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "SALAS", "class_name": "SalaDO" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SalaDO"] }]
+}

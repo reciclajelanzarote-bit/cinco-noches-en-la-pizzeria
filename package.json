@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test test/engine.test.mjs",
+    "test": "node --test test/engine.test.mjs test/sala.test.mjs",
     "sim": "node test/balance.mjs",
-    "e2e": "node test/e2e.mjs"
+    "e2e": "node test/e2e.mjs",
+    "juegos": "node test/juegos.mjs",
+    "wifi": "node server/wifi.mjs",
+    "publicar": "node build.mjs && wrangler deploy"
   },
   "devDependencies": {
     "@fontsource/barlow-condensed": "^6.0.1",
@@ -16,6 +19,8 @@
     "@gltf-transform/cli": "^4.5.1",
     "@playwright/test": "^1.63.0",
     "esbuild": "^0.28.2",
-    "three": "^0.188.0"
+    "three": "^0.188.0",
+    "wrangler": "^4.177.0",
+    "ws": "^8.23.4"
   }
 }
