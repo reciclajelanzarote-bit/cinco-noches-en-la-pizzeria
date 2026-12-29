@@ -48,7 +48,8 @@ export class Sound {
   // Los efectos puntuales van por un canal que se puede cortar de golpe (susto, fin de noche, menú).
   newBus() { this.fx = this.ctx.createGain(); this.fx.connect(this.master); this.fxWet = this.ctx.createGain(); this.fxWet.connect(this.rev); }
   cut(time = 0.05) { if (!this.ctx) return; for (const b of [this.fx, this.fxWet]) { b.gain.setTargetAtTime(0, this.ctx.currentTime, time); setTimeout(() => b.disconnect(), 1500); } this.newBus(); }
-  apply() { if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume * this.volume * 1.5, this.ctx.currentTime, 0.02); }
+  apply() { if (this.ctx) this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume * this.volume * 1.5 * (this.duck ?? 1), this.ctx.currentTime, 0.05); }
+  baja(v) { if (Math.abs(v - (this.duck ?? 1)) < 0.015) return; this.duck = v; this.apply(); } // deja sitio a las voces
   set(volume, muted) { this.volume = clamp(volume, 0, 1); this.muted = muted; this.apply(); }
   hold(on) { this.held = on; if (!this.ctx) return; (on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {}); }
 

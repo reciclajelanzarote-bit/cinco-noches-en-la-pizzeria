@@ -12,7 +12,7 @@ export class Sala {
   // --- entrar, salir y volver ---
   join(name, token, send) {
     let q = this.p.find((x) => x.token === token && token);
-    if (q) { if (q.on && q.send !== send) q.send({ t: 'adios', por: 'otra' }); q.on = true; q.send = send; q.auto = false; if (limpio(name)) q.name = this.unico(limpio(name), q); }
+    if (q) { if (q.on && q.send !== send) q.send({ t: 'adios', por: 'otra' }); q.on = true; q.send = send; q.auto = false; q.mic = 0; if (limpio(name)) q.name = this.unico(limpio(name), q); }
     else {
       if (this.p.length >= MAX) { const gone = this.p.find((x) => !x.on && (this.fase === 'sala' || x.bot)); if (!gone) return { error: 'llena' }; if (this.fase !== 'sala') return { error: 'empezada' }; this.quita(gone); }
       if (this.fase !== 'sala') return { error: 'empezada' };
@@ -30,6 +30,8 @@ export class Sala {
     const q = this.p.find((x) => x.id === id); if (!q || !q.on || !m || typeof m !== 'object') return; const t = this.now(); q.tk = Math.min(60, q.tk + ((t - (q.tt ?? t)) / 1000) * 40); q.tt = t; if (q.tk < 1) return; q.tk--; const jefe = id === this.host;
     if (m.t === 'p') return q.send({ t: 'p', n: m.n });
     if (m.t === 'i') { if (this.g && this.fase === 'juego') { this.g.input(id, m); this.empuja(); } else if (this.g && this.fase === 'reglas') { this.g.pre(id, m); for (const x of this.vivos) this.vista(x, true); } return; }
+    if (m.t === 'voz') { const x = this.p.find((y) => y.id === m.a && y.on && y.id !== id); if (x && m.d && typeof m.d === 'object') x.send({ t: 'voz', de: id, d: m.d }); return; }
+    if (m.t === 'mic') { q.mic = m.on === 2 ? 2 : m.on === 1 ? 1 : 0; return this.sync(); }
     if (m.t === 'gesto' && [0, 1, 2, 3, 4, 5].includes(m.g) && t - (q.ge || 0) > 700) { q.ge = t; return this.all({ t: 'gesto', p: id, g: m.g }); }
     if (m.t === 'nombre' && this.fase === 'sala' && limpio(m.n)) { q.name = this.unico(limpio(m.n), q); return this.sync(); }
     if (m.t === 'listo' && this.fase === 'reglas') { q.ok = true; this.checkReady(); return this.sync(); }
@@ -73,7 +75,7 @@ export class Sala {
   }
   empuja() { if (this.g.result) return this.acaba(); for (const q of this.vivos) this.vista(q); }
   vista(q, quiet) { if (!q.on || !this.g) return; q.send({ t: 'v', s: this.g.view(q.id), ev: quiet ? [] : this.g.take(q.id) }); }
-  estado(q) { return { t: 'sala', code: this.code, yo: q.id, jefe: this.host, fase: this.fase, seg: Math.ceil(this.t), juego: this.fase === 'sala' ? this.juego : this.actual, nivel: this.nivel, camp: this.camp ? { i: this.camp.i, n: CAMPANA.length } : null, fin: this.fin, jugadas: this.jugadas, p: this.p.map(({ id, name, c, on, bot, pts, wins, ok }) => ({ id, name, c, on, bot, pts, wins, ok })) }; }
+  estado(q) { return { t: 'sala', code: this.code, yo: q.id, jefe: this.host, fase: this.fase, seg: Math.ceil(this.t), juego: this.fase === 'sala' ? this.juego : this.actual, nivel: this.nivel, camp: this.camp ? { i: this.camp.i, n: CAMPANA.length } : null, fin: this.fin, jugadas: this.jugadas, p: this.p.map(({ id, name, c, on, bot, pts, wins, ok, mic }) => ({ id, name, c, on, bot, pts, wins, ok, mic: on ? mic || 0 : 0 })) }; }
   sync() { for (const q of this.vivos) q.send(this.estado(q)); }
   all(m) { for (const q of this.vivos) q.send(m); }
 }
@@ -81,7 +83,7 @@ export class Sala {
 export const CODIGO = /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/;
 export function atiende(sala, send, { crea }) {
   let id = null; return {
-    recibe(txt) { if (typeof txt !== 'string' || txt.length > 600) return; let m; try { m = JSON.parse(txt); } catch { return; } if (!m || typeof m !== 'object') return; if (id) return sala.message(id, m); if (m.t !== 'hola') return; if (!sala.p.length && !crea) return send({ t: 'adios', por: 'noexiste' }); const r = sala.join(m.n, typeof m.k === 'string' ? m.k.slice(0, 40) : null, send); if (r.error) send({ t: 'adios', por: r.error }); else id = r.id; },
+    recibe(txt) { if (typeof txt !== 'string' || txt.length > 9000 || (txt.length > 600 && !txt.startsWith('{"t":"voz"'))) return; let m; try { m = JSON.parse(txt); } catch { return; } if (!m || typeof m !== 'object') return; if (id) return sala.message(id, m); if (m.t !== 'hola') return; if (!sala.p.length && !crea) return send({ t: 'adios', por: 'noexiste' }); const r = sala.join(m.n, typeof m.k === 'string' ? m.k.slice(0, 40) : null, send); if (r.error) send({ t: 'adios', por: r.error }); else id = r.id; },
     cierra() { if (id) sala.leave(id, send); }
   };
 }

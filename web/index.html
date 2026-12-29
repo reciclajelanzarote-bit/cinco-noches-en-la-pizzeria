@@ -70,6 +70,7 @@
 <section id="mp" class="screen" hidden aria-label="En compañía"></section>
 <aside id="mpo" hidden aria-label="Tu puesto"></aside>
 <div id="mp-gestos" aria-live="polite"></div>
+<div id="mp-voz" hidden role="group" aria-label="Chat de voz"><button type="button" id="v-mic" data-s="no" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3"/><path class="no" d="M3 3l18 18"/></svg><span>Activar la voz</span><kbd>M</kbd></button><button type="button" id="v-aj" hidden>Ajustes de voz</button><div id="v-otros"></div></div>
 <div id="mp-net" role="status" hidden></div>
 
 <div id="cap" role="status" aria-live="polite"></div>
@@ -109,6 +110,7 @@
 
 <dialog id="d-pause"><form method="dialog"><h2>Pausa</h2><div class="stack"><button class="btn main">Reanudar</button><button id="p-options" type="button" class="btn">Opciones</button><button id="p-how" type="button" class="btn">Cómo se juega</button><button id="p-exit" type="button" class="link">Salir al menú</button></div></form></dialog>
 <dialog id="d-mpausa"><form method="dialog"><h2>Menú</h2><p class="mut">La partida sigue mientras tanto.</p><div class="stack"><button class="btn main">Seguir jugando</button><button id="mq-op" type="button" class="btn">Opciones</button><button id="mq-lista" type="button" class="btn">Dejar este juego y elegir otro</button><button id="mq-salir" type="button" class="link">Salir de la sala</button></div></form></dialog>
+<dialog id="d-voz"><form method="dialog"><h2>Chat de voz</h2><p id="v-msg" role="status"></p><p><a id="v-seg" hidden>Abrir esta sala en la dirección segura</a></p><div id="v-solo"><div class="mbar"><i id="v-niv"></i></div><label class="row">Micrófono<select id="v-sel"></select></label><label class="row">Volumen de las voces<input id="v-vol" type="range" min="0" max="100" step="5"></label></div><div class="acts"><button class="btn main">Cerrar</button></div></form></dialog>
 <dialog id="d-rotate"><form method="dialog"><h2>Gira el móvil</h2><p>En horizontal se ven las dos puertas a la vez.</p><div class="acts"><button class="link">Jugar así de todos modos</button></div></form></dialog>
 <dialog id="d-reset"><form method="dialog"><h2>¿Borrar la partida?</h2><p>Se pierden las noches superadas y los logros. No se puede deshacer.</p><div class="acts"><button class="link">Cancelar</button><button id="r-yes" type="button" class="btn bad">Borrar la partida</button></div></form></dialog>
 <noscript><p class="noscript">Este juego necesita JavaScript.</p></noscript>

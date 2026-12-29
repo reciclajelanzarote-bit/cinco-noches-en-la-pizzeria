@@ -10,10 +10,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- partida guardada ----------
 const KEY = 'noche_sistema_v2', OLD = 'noche_sistema_3d_v1';
-const fresh = () => ({ volume: 0.7, bright: 1, muted: false, quality: 'auto', captions: true, gore: true, reduced: matchMedia('(prefers-reduced-motion:reduce)').matches, fps: false, unlocked: 1, beaten: [], custom: { bruno: 4, tima: 4, otto: 4, tiko: 4 }, medals: [], endings: [], deaths: 0, wins: 0, nombre: '' });
+const fresh = () => ({ volume: 0.7, bright: 1, muted: false, quality: 'auto', captions: true, gore: true, reduced: matchMedia('(prefers-reduced-motion:reduce)').matches, fps: false, unlocked: 1, beaten: [], custom: { bruno: 4, tima: 4, otto: 4, tiko: 4 }, medals: [], endings: [], deaths: 0, wins: 0, nombre: '', voz: 1, micro: '' });
 function clean(s) {
   const d = fresh(), num = (v, a, b, f) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : f), arr = (v, ok) => (Array.isArray(v) ? [...new Set(v.filter(ok))] : []); if (!s || typeof s !== 'object') return d;
-  const o = { volume: num(s.volume, 0, 1, d.volume), bright: num(s.bright, 0.7, 1.8, 1), unlocked: Math.round(num(s.unlocked, 1, 6, 1)), deaths: Math.round(num(s.deaths, 0, 1e6, 0)), wins: Math.round(num(s.wins, 0, 1e6, 0)), quality: ['auto', '0', '1', '2'].includes(s.quality) ? s.quality : 'auto', custom: {}, beaten: arr(s.beaten, (n) => Number.isInteger(n) && n >= 1 && n <= 6), medals: arr(s.medals, (m) => m in MEDALS), endings: arr(s.endings, (e) => e === 'off' || e === 'stay'), nombre: typeof s.nombre === 'string' ? s.nombre.slice(0, 12) : '' };
+  const o = { volume: num(s.volume, 0, 1, d.volume), bright: num(s.bright, 0.7, 1.8, 1), unlocked: Math.round(num(s.unlocked, 1, 6, 1)), deaths: Math.round(num(s.deaths, 0, 1e6, 0)), wins: Math.round(num(s.wins, 0, 1e6, 0)), quality: ['auto', '0', '1', '2'].includes(s.quality) ? s.quality : 'auto', custom: {}, beaten: arr(s.beaten, (n) => Number.isInteger(n) && n >= 1 && n <= 6), medals: arr(s.medals, (m) => m in MEDALS), endings: arr(s.endings, (e) => e === 'off' || e === 'stay'), nombre: typeof s.nombre === 'string' ? s.nombre.slice(0, 12) : '', voz: num(s.voz, 0, 1, 1), micro: typeof s.micro === 'string' ? s.micro.slice(0, 200) : '' };
   for (const k of ['muted', 'captions', 'gore', 'reduced', 'fps']) o[k] = typeof s[k] === 'boolean' ? s[k] : d[k]; for (const k of KINDS) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4)); return o;
 }
 function load() {

@@ -6,7 +6,55 @@ Juego de terror para web y móvil. Trabajas de noche en la pizzería La Luna de 
 
 ## Publicarlo
 
-Sube **la carpeta `web/`** tal cual. No hace falta nada más: es una web estática y no usa servicios externos. La versión antigua sigue entera dentro del ZIP.
+Hay dos formas de publicar el juego. Las dos son gratis.
+
+**Con salas para tres y chat de voz (recomendada).** Hace falta una cuenta de Cloudflare.
+
+```
+npm install
+npx wrangler login     # abre el navegador para dar permiso
+npm run publicar       # crea la web y la sube
+```
+
+Al terminar sale una dirección que acaba en `workers.dev`. No hay que configurar nada más: `wrangler.jsonc` ya crea la web y las salas.
+
+**Solo las noches de una persona.** Sube la carpeta `web/` a cualquier alojamiento, por ejemplo Cloudflare Pages. El botón «Jugar en compañía» avisará de que esa copia no tiene salas.
+
+## Jugar por el Wi-Fi de casa, sin internet
+
+Un solo ordenador hace de servidor y necesita [Node](https://nodejs.org).
+
+```
+npm install
+npm run wifi
+```
+
+Sale una dirección para los demás ordenadores. La que empieza por `https` permite el chat de voz. El navegador avisa la primera vez porque el certificado lo ha creado tu ordenador: elige «Avanzado» y «Continuar».
+
+Con `node build.mjs wifi` se crea `dist/noche-wifi`, una carpeta que se abre con doble clic en Mac o Windows.
+
+## Jugar en compañía
+
+Una persona crea la sala y pasa el enlace. Entran de dos a tres personas, cada una en su ordenador. Los huecos se pueden llenar con jugadores automáticos.
+
+| Juego | Tipo |
+| --- | --- |
+| Un guardia contra dos muñecos | 2 contra 1 |
+| Sala de control dividida | Cooperativo |
+| El saboteador | Con traidor |
+| Carrera de señuelos | Todos contra todos |
+| Mantenimiento a ciegas | Cooperativo |
+| Relevo (variante de la sala de control) | Cooperativo |
+| No te muevas | Todos contra todos |
+| La orquesta | Todos contra todos |
+| Escondite | Todos contra todos |
+| Ojo a la cámara | Todos contra todos |
+| Cuadro de fusibles | Todos contra todos |
+| Comanda maldita | Cooperativo |
+
+«Tres noches seguidas» encadena la sala de control con el mantenimiento entre noche y noche.
+
+Todo lo decide el servidor de la sala y a cada pantalla solo le llega lo que su papel puede saber. La voz va directa de un ordenador a otro. Para encontrarse, los navegadores preguntan su dirección a un servidor público de Cloudflare (`stun.cloudflare.com`).
 
 ## Tocar el código
 
@@ -15,6 +63,9 @@ Sube **la carpeta `web/`** tal cual. No hace falta nada más: es una web estáti
 | `src/` | El juego: `engine.js` (reglas), `world.js` (3D), `audio.js`, `story.js` (textos), `main.js` (pantallas) |
 | `web/` | Lo que se publica. `game.js` se genera, no se edita a mano |
 | `blender/` | Guiones que crean personajes, salas, carteles, sonidos y voces |
+| `src/red/` | Los juegos para tres y la sala. Lo usan los dos servidores |
+| `src/multi.js`, `src/voz.js` | Pantallas en compañía y chat de voz |
+| `server/` | `worker.js` para Cloudflare y `wifi.mjs` para casa |
 | `test/` | Pruebas |
 
 ```
@@ -22,7 +73,10 @@ npm install
 npm run build     # src/ -> web/
 npm test          # reglas del juego
 npm run sim       # mil partidas por noche con jugadores automáticos
+npm run juegos    # partidas de los juegos para tres entre jugadores automáticos
 npm run e2e       # recorre el juego en un navegador (necesita Playwright)
+node test/tres.mjs http://localhost:8080        # tres navegadores en la misma sala, todos los juegos
+node test/tres.mjs https://localhost:8081 voz   # chat de voz con micrófonos simulados
 ```
 
 ## Personajes
