@@ -138,6 +138,8 @@ function events() {
     case 'bang': snd.bang(e.side); caption(`[golpes en la puerta ${sideName(e.side || 'L')}, energía −${e.drain} %]`); if (!save.reduced) world.fx.shake = 0.05; vib([90, 60, 90]); break;
     case 'repelled': break;
     case 'stuck': snd.denied(); snd.creak(); caption(e.luz ? `[la luz ${sideName(e.side)} no responde]` : `[la puerta ${sideName(e.side)} está atascada]`); vib(40); break;
+    case 'gnaw': snd.strain('L'); if (game.room === 'cornerL') { world.fx.stat = 0.8; snd.glitch(); } if (e.first) caption('[Tima muerde los cables del trastero: gastas más. Señuelo desde la cámara 4]'); break;
+    case 'gnawend': snd.monitor(true); caption('[los cables dejan de chisporrotear]'); break;
     case 'hot': snd.strain(e.side); caption(`[el motor de la puerta ${sideName(e.side)} se calienta]`); break;
     case 'jam': snd.strain(e.side, true); caption(`[la puerta ${sideName(e.side)} se atasca abierta]`); vib([60, 40, 60]); break;
     case 'fault': snd.glitch(); caption(`[se ha caído la cámara ${e.cam + 1}]`); if (game.camOpen && game.cam === e.cam) world.fx.stat = 1.2; break;

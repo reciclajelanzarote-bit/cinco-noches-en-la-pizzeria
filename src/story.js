@@ -1,6 +1,6 @@
 // Textos del juego. La historia: el Sistema aprende de cada guardia y no quiere quedarse solo.
 export const CALLS = {
-  1: ['Hola, soy Marga, de mantenimiento. Bienvenido a La Luna de Queso.', 'Los muñecos se mueven de noche. Es normal. No dejes que entren en la oficina.', 'Mira a los lados. Enciende la luz de cada pasillo antes de fiarte.', 'Si ves a alguien, cierra esa puerta y espera a oír cómo se marcha. Luego ábrela, que gasta.', 'Y prueba el señuelo de las cámaras: van hacia la música. Suerte.'],
+  1: ['Hola, soy Marga, de mantenimiento. Bienvenido a La Luna de Queso.', 'Los muñecos se mueven de noche. Es normal. No dejes que entren en la oficina.', 'Mira a los lados. Enciende la luz de cada pasillo antes de fiarte.', 'Si ves a alguien, cierra esa puerta y espera a oír cómo se marcha. Luego ábrela, que gasta.', 'Tima muerde los cables del trastero y te roba energía. Abre la cámara 4 y ponle el señuelo: va hacia la música. Suerte.'],
   2: ['Soy Marga. Una noche entera, enhorabuena. El anterior no llegó.', 'Hoy se despierta Tiko, en el Rincón Marino. Míralo de vez en cuando por la cámara 3.', 'Si las cortinas están vacías, ya viene corriendo. Cierra la puerta izquierda.'],
   3: ['Tercera noche. Bruno ya se atreve a salir.', 'Se queda quieto mientras lo miras. En cuanto apartas la cámara, avanza.', 'Y las cámaras se caen. Si una se queda en nieve, reiníciala y espera. A ciegas no vigilas a nadie.'],
   4: ['Marga otra vez. ¿Has mirado la fecha de mi contrato en el corcho?', 'Qué tontería. Da igual. Hoy las puertas se calientan: si cierras mucho rato, se atascan abiertas.', 'Otto odia la luz: si lo iluminas con la puerta cerrada, se va antes.'],
@@ -15,7 +15,7 @@ export const BIO = {
   otto: 'Baterista. Lo ve todo y lo oye todo. Viene por la derecha, a veces por la cocina. La luz en los ojos lo espanta.',
   tiko: 'Lo retiraron cuando perdió la funda del brazo. Se asoma en el Rincón Marino y, si nadie lo vigila, corre a la puerta izquierda.'
 };
-export const HOW = { bruno: 'Derecha. Quieto si lo miras por cámara.', tima: 'Izquierda. Constante.', otto: 'Derecha. Iluminarlo con la puerta cerrada lo echa antes.', tiko: 'Izquierda. Corre si no vigilas la cámara 3.' };
+export const HOW = { bruno: 'Derecha. Quieto si lo miras por cámara.', tima: 'Izquierda. Muerde los cables del trastero: llévatela con el señuelo desde la cámara 4.', otto: 'Derecha. Iluminarlo con la puerta cerrada lo echa antes.', tiko: 'Izquierda. Corre si no vigilas la cámara 3.' };
 export const WHY = {
   bruno: 'Bruno ha entrado por la puerta derecha.', tima: 'Tima ha entrado por la puerta izquierda.', otto: 'Otto ha entrado por la puerta derecha.', tiko: 'Tiko ha llegado corriendo por la izquierda.', dark: 'Te quedaste sin energía y Bruno te encontró a oscuras.'
 };

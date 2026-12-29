@@ -96,4 +96,9 @@ test('el Sistema avisa antes de abrir una puerta y se puede volver a cerrar', ()
   const g = new Night({ night: 7, levels: solo, rules: { lies: true }, rng: seededRng(4) }); let warned = 0, opened = 0, lied = 0; run(g, 240, (x) => { if (!x.door.L) x.toggleDoor('L'); for (const e of x.drain()) { if (e.type === 'hack') warned = x.time; if (e.type === 'override') { opened++; assert.ok(x.time - warned >= 1.5); } if (e.type === 'lie') lied++; } g.power = 90; });
   assert.ok(opened > 0 && lied > 0); assert.equal(g.result, null);
 });
-test('las noches 1 y 2 no llevan trucos', () => { for (const n of [1, 2, 7]) assert.deepEqual(new Night({ night: n }).rules, {}); });
+test('las noches 1 y 2 solo llevan el truco de los cables y la personalizada ninguno', () => { for (const n of [1, 2]) assert.deepEqual(new Night({ night: n }).rules, { gnaw: true }); assert.deepEqual(new Night({ night: 7 }).rules, {}); });
+test('Tima muerde los cables del trastero, gasta más y el señuelo desde el pasillo la aparta', () => {
+  const mk = () => { const g = new Night({ night: 7, levels: { bruno: 0, otto: 0, tiko: 0, tima: 1 }, rules: { gnaw: true }, rng: () => 0.99 }); g.move('tima', 'cornerL'); g.drain(); return g; };
+  const g = mk(), seen = []; for (let t = 0; t < 2.8; t += 0.05) { g.tick(0.05); seen.push(...g.drain()); } assert.ok(!g.gnawing && !seen.some((e) => e.type === 'gnaw')); const u = g.usage; g.tick(0.5); assert.ok(g.gnawing); assert.equal(g.usage, u + 2); assert.ok(g.drain().some((e) => e.type === 'gnaw' && e.first));
+  g.rng = () => 0; g.setCam(true); g.selectCam(3); assert.ok(g.lure()); assert.equal(g.c.tima.at, 'hallL'); assert.ok(!g.gnawing); assert.ok(g.drain().some((e) => e.type === 'gnawend' && e.lured));
+});

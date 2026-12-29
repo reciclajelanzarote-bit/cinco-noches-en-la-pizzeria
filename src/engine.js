@@ -47,8 +47,9 @@ export const NIGHT_LEVELS = {
   6: { bruno: 7, tima: 9, otto: 9, tiko: 8 }
 };
 
-// Cada noche el Sistema añade un truco. 1: lo básico. 2: Tiko. 3: Bruno y cámaras que se caen. 4: puertas que se calientan. 5 y 6: además miente y abre puertas.
-export const RULES = { 3: { fault: true }, 4: { heat: true }, 5: { fault: true, heat: true, lies: true }, 6: { fault: true, heat: true, lies: true } };
+// Cada noche el Sistema añade un truco. 1: Tima muerde los cables del trastero hasta que la alejas con el señuelo. 2: Tiko. 3: Bruno y cámaras que se caen. 4: puertas que se calientan. 5 y 6: además miente y abre puertas.
+export const RULES = { 1: { gnaw: true }, 2: { gnaw: true }, 3: { gnaw: true, fault: true }, 4: { gnaw: true, heat: true }, 5: { gnaw: true, fault: true, heat: true, lies: true }, 6: { gnaw: true, fault: true, heat: true, lies: true } };
+export const GNAW_WAIT = 3;
 export const HEAT_MAX = 13;
 export const JAM_TIME = 4.5;
 export const FIX_TIME = 2.2;
@@ -112,8 +113,9 @@ export class Night {
 
   get usage() {
     if (this.blackout) return 0;
-    return +this.door.L + +this.door.R + +this.light.L + +this.light.R + +this.camOpen;
+    return +this.door.L + +this.door.R + +this.light.L + +this.light.R + +this.camOpen + (this.gnawing ? 2 : 0);
   }
+  get gnawing() { return !!this.rules.gnaw && this.c.tima.at === 'cornerL' && this.c.tima.gnaw >= GNAW_WAIT; }
   get dead() { return this.camOpen && this.fault?.cam === this.cam; }
   get room() { return this.camOpen && !this.dead ? CAMS[this.cam].room : null; } // con la cámara caída no vigilas a nadie
   watching(room) { return this.room === room; }
@@ -192,9 +194,10 @@ export class Night {
   move(k, to) {
     const c = this.c[k];
     const from = c.at;
+    if (k === 'tima') { if (this.gnawing) this.emit('gnawend', { lured: to === 'hallL' }); c.gnaw = 0; }
     c.at = to;
     if (to === 'DL' || to === 'DR') {
-      c.wait = this.between(6.5, 9) - this.level(k) * 0.13 + Math.max(0, 3 - this.night) * 1.6; // más margen al empezar
+      c.wait = this.between(6.5, 9) - this.level(k) * 0.13 + Math.max(0, 5 - this.night) * 0.9; // más margen al empezar
       c.leave = this.between(4.5, 8);
     }
     this.emit('move', { who: k, from, to });
@@ -256,7 +259,8 @@ export class Night {
   forceOpen(side) { this.door[side] = false; this.emit('door', { side, closed: false }); }
   // Los trucos del Sistema. Todos avisan y todos tienen respuesta.
   stepTricks(dt) {
-    const R_ = this.rules;
+    const R_ = this.rules, T = this.c.tima;
+    if (R_.gnaw && T.at === 'cornerL') { const was = T.gnaw || 0; T.gnaw = was + dt; if (Math.floor((T.gnaw - GNAW_WAIT) / 4) > Math.floor((was - GNAW_WAIT) / 4) && T.gnaw >= GNAW_WAIT) this.emit('gnaw', { first: was < GNAW_WAIT }); }
     if (R_.heat) for (const s of ['L', 'R']) {
       this.jam[s] = Math.max(0, this.jam[s] - dt);
       const was = this.heat[s];
