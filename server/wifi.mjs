@@ -72,7 +72,13 @@ const web = async (q, r) => {
   }
   try {
     const a = await archivo(f),
-      cab = { ...CAB, 'content-type': T[extname(f)] || 'application/octet-stream', etag: a.marca, 'cache-control': 'no-cache', vary: 'accept-encoding' };
+      cab = {
+        ...CAB,
+        'content-type': T[extname(f)] || 'application/octet-stream',
+        etag: a.marca,
+        'cache-control': 'no-cache',
+        vary: 'accept-encoding',
+      };
     if (q.headers['if-none-match'] === a.marca) return r.writeHead(304, cab).end();
     const zip = a.zip && /\bgzip\b/.test(q.headers['accept-encoding'] || '');
     r.writeHead(200, zip ? { ...cab, 'content-encoding': 'gzip' } : cab);
@@ -138,7 +144,10 @@ setInterval(() => {
   const n = Date.now();
   for (const [c, s] of salas) {
     for (let i = 0; i < RITMO; i++) s.tick((n - last) / 1000);
-    if (s.empty > (s.p.length ? 120 : 12)) salas.delete(c);
+    if (s.empty > (s.p.length ? 120 : 12)) {
+      s.apaga();
+      salas.delete(c);
+    }
   }
   last = n;
 }, 50);

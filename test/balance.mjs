@@ -1,6 +1,7 @@
 import { Night, modo, seededRng, HOUR_SECONDS } from '../src/engine.js';
 import { play } from './bots.mjs';
-const N = Number(process.argv[2] || 1000), dif = process.argv[3] || 'normal';
+const N = Number(process.argv[2] || 1000),
+  dif = process.argv[3] || 'normal';
 for (const kind of ['quieto', 'normal', 'atento'])
   for (let night = 1; night <= 7; night++) {
     let win = 0,

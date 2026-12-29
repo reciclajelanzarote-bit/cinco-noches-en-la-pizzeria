@@ -58,6 +58,7 @@ export class SalaDO extends DurableObject {
       if (this.sala.empty > (this.sala.p.length ? 120 : 12)) {
         clearInterval(this.reloj);
         this.reloj = null;
+        this.sala.apaga();
         this.sala = null;
       }
     }, 50);

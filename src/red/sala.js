@@ -2,6 +2,7 @@
 // No sabe de red: recibe mensajes con message() y contesta con la función send() de cada persona.
 import { JUEGOS, ORDEN } from './juegos.js';
 
+export const CALLADO = 20000;
 export const MAX = 3,
   COLORES = ['#ffbf3f', '#67e0d0', '#ff7f6e'];
 const limpio = (t) =>
@@ -69,7 +70,8 @@ export class Sala {
       if (q.on && q.send !== send) q.send({ t: 'adios', por: 'otra' });
       q.on = true;
       q.send = send;
-      q.auto = false;
+      q.auto = q.mudo = false;
+      q.oido = null;
       q.mic = 0;
       if (limpio(name)) q.name = this.unico(limpio(name), q);
     } else {
@@ -77,6 +79,7 @@ export class Sala {
         const gone = this.p.find((x) => !x.on && (x.bot || (this.fase === 'sala' && this.now() - (x.off || 0) > 90000)));
         if (!gone) return { error: 'llena' };
         if (this.fase !== 'sala') return { error: 'empezada' };
+        if (gone.mudo) gone.send({ t: 'adios', por: 'llena' });
         this.quita(gone);
       }
       if (this.fase !== 'sala') return { error: 'empezada' };
@@ -101,12 +104,16 @@ export class Sala {
   leave(id, send) {
     const q = this.p.find((x) => x.id === id);
     if (!q || (send && q.send !== send)) return;
-    q.on = false;
+    q.on = q.mudo = false;
     q.off = this.now();
     if (this.fase === 'sala') q.ok = false;
     if (this.host === id) this.host = this.vivos[0]?.id || id;
     if (this.fase === 'reglas') this.checkReady();
     this.sync();
+  }
+  // La sala se borra: quien siga enganchado sin dar señales recibe el aviso
+  apaga() {
+    for (const q of this.p) if (q.mudo) q.send({ t: 'adios', por: 'noexiste' });
   }
   quita(q) {
     this.p = this.p.filter((x) => x !== q);
@@ -133,15 +140,28 @@ export class Sala {
   // --- mensajes ---
   message(id, m) {
     const q = this.p.find((x) => x.id === id);
-    if (!q || !q.on || !m || typeof m !== 'object') return;
+    if (!q || !m || typeof m !== 'object') return;
     const t = this.now();
+    if (q.mudo) {
+      // Vuelve a oírse: recupera su sitio sin tener que entrar otra vez
+      q.mudo = false;
+      q.on = true;
+      q.oido = t;
+      if (!this.p.find((x) => x.id === this.host)?.on) this.host = q.id;
+      this.sync();
+      if (this.g) this.vista(q, true);
+    }
+    if (!q.on) return;
     q.tk = Math.min(60, q.tk + ((t - (q.tt ?? t)) / 1000) * 40);
     q.tt = t;
     if (q.tk < 1) return;
     q.tk--;
     const jefe = id === this.host;
     m = sano(m);
-    if (m.t === 'p') return q.send({ t: 'p', n: m.n });
+    if (m.t === 'p') {
+      q.oido = t;
+      return q.send({ t: 'p', n: m.n });
+    }
     if (m.t === 'i') {
       if (this.g && this.fase === 'juego') {
         this.g.input(id, m);
@@ -326,6 +346,12 @@ export class Sala {
   }
   paso(dt) {
     dt = Math.min(dt, 0.25);
+    // Un corte de internet no siempre cierra la conexión: quien lleva 20 segundos callado cuenta como desconectado
+    for (const q of this.vivos)
+      if (q.oido != null && this.now() - q.oido > CALLADO) {
+        this.leave(q.id);
+        q.mudo = true;
+      }
     if (!this.vivos.length) {
       this.empty += dt;
       return;

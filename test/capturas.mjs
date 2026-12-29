@@ -123,17 +123,20 @@ if (what === 'poseidos') {
     await p.evaluate(() => vivo());
   }
   await p.addStyleTag({ content: '.screen{display:none!important}' });
-  await p.evaluate(() => {
-    __noche.frozen = null;
-    const w = __noche.world;
-    w.jumpscare('tiko', 0);
-    w.jump.ceil = true;
-    w.jump.pre = 1.3;
-    w.jump.m = 1;
-    for (let i = 0; i < 1.18; i += 0.05) w.render(0.05, null);
-    __noche.frozen = true;
-  });
-  await shot('poseido_espera');
+  for (const k of ['bruno', 'tima', 'otto', 'tiko']) {
+    await p.evaluate((k) => {
+      __noche.frozen = null;
+      const w = __noche.world;
+      if (w.jump) w.endJump();
+      w.jumpscare(k, 0);
+      w.jump.ceil = true;
+      w.jump.pre = 1.3;
+      w.jump.m = 1;
+      for (let i = 0; i < 1.18; i += 0.05) w.render(0.05, null);
+      __noche.frozen = true;
+    }, k);
+    await shot(`poseido_espera_${k}`);
+  }
 }
 if (what === 'vivo') {
   for (const k of ['bruno', 'tima', 'otto']) {

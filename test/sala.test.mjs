@@ -341,6 +341,23 @@ test('a quien se cae con la sala llena se le guarda el sitio 90 segundos', () =>
   M.pasa(80);
   assert.equal(pide('y').t, 'sala');
 });
+test('un corte de internet sin aviso se nota a los 20 segundos y la vuelta es sola', () => {
+  const M = mesa(3),
+    late = (qs, seg) => {
+      for (let i = 0; i < seg; i += 4) {
+        for (const q of qs) q.di({ t: 'p', n: 1 });
+        M.pasa(4);
+      }
+    };
+  late(M.g, 4);
+  late(M.g.slice(1), 24);
+  assert.equal(M.s.p[0].on, false);
+  assert.equal(M.s.host, M.s.p[1].id);
+  M.g[0].di({ t: 'p', n: 2 });
+  assert.equal(M.s.p[0].on, true);
+  assert.equal(M.g[0].rx.at(-1).t, 'p');
+  assert.equal(M.g[0].sala().p[0].on, true);
+});
 test('los nombres pierden los caracteres invisibles', () => {
   const M = mesa(1);
   M.g[0].di({ t: 'nombre', n: 'A\u202Eb\u200Bc' });

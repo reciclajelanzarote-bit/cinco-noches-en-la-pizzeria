@@ -66,8 +66,7 @@ function clean(s) {
     micro: typeof s.micro === 'string' ? s.micro.slice(0, 200) : '',
   };
   o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
-  for (const k of ['muted', 'captions', 'gore', 'reduced', 'fps', 'guia', 'grande'])
-    o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
+  for (const k of ['muted', 'captions', 'gore', 'reduced', 'fps', 'guia', 'grande']) o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
   for (const k of KINDS) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));
   return o;
 }
@@ -338,8 +337,7 @@ $('o-reset').onclick = () => open('d-reset');
 $('r-yes').onclick = () => {
   const k = save;
   save = fresh();
-  for (const p of ['volume', 'bright', 'muted', 'quality', 'captions', 'gore', 'reduced', 'fps', 'grande', 'dif', 'teclas'])
-    save[p] = k[p];
+  for (const p of ['volume', 'bright', 'muted', 'quality', 'captions', 'gore', 'reduced', 'fps', 'grande', 'dif', 'teclas']) save[p] = k[p];
   persist();
   $('d-reset').close();
   $('d-options').close();

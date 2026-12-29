@@ -65,7 +65,11 @@ export const ADJACENT = {
 // Tres maneras de jugar las noches: con ayuda, normal y experta (todos más activos y algo más de gasto)
 export function modo(night, dif = 'normal') {
   const b = NIGHT_LEVELS[night];
-  if (dif === 'experto' && b) return { levels: Object.fromEntries(KINDS.map((k) => [k, b[k] ? Math.min(20, b[k] + [8, 8, 8, 6, 3, 2][night - 1]) : 0])), drain: 1.04 };
+  if (dif === 'experto' && b)
+    return {
+      levels: Object.fromEntries(KINDS.map((k) => [k, b[k] ? Math.min(20, b[k] + [8, 8, 8, 6, 3, 2][night - 1]) : 0])),
+      drain: 1.04,
+    };
   return { levels: null, drain: dif === 'ayuda' ? 0.7 : 1 };
 }
 export const NIGHT_LEVELS = {
