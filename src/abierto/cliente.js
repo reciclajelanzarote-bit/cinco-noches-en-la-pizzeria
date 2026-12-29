@@ -464,6 +464,23 @@ export class Cliente {
         mu.fx('ya');
         H.aviso(this.V.d?.busca === yo ? '¡A buscar!' : '¡Ya vienen!', 'ya', 1.5);
         break;
+      case 'olfato':
+        this.son('pita', e.x, 0.6, e.z, 1.6);
+        F.echa(e.x, 1.2, e.z, 26, { col: ['#6dff4a', '#d8ff9a'], v: 1.4, up: 5, g: -1, tam: 0.3, luz: 4, vida: 1.1 });
+        break;
+      case 'fantasma':
+        this.son('caida', e.x, e.y, e.z, 1);
+        F.echa(e.x, e.y, e.z, 18, { col: ['#c9b8ff', '#ffffff'], v: 3, up: 2, tam: 0.24, luz: 3, vida: 0.8 });
+        if (mia) H.pop('¡Baldosa rota!', 'mas');
+        break;
+      case 'acecho':
+        // silencio, luces que fallan y una respiración a la espalda
+        this.calla = 4;
+        this.ac = 16;
+        this.snd.play('susurro0', { at: [e.x - this.me.x, 0, e.z - this.me.z], g: 1.3 });
+        this.miedo = max(this.miedo || 0, 0.55);
+        H.sub('[alguien respira detrás de ti]');
+        break;
       case 'pita':
         this.son('pita', e.x, e.y, e.z, 1.3);
         break;
@@ -476,12 +493,13 @@ export class Cliente {
         break;
       case 'cae':
         this.dice(e.p, 'cae', 1.3);
-        if (e.n === 0) H.aviso(mia ? 'Sin vidas. Mira cómo caen los demás' : `${nm(e.p)}, fuera`, mia ? 'mal' : 'aviso', 2.4);
-        else if (mia) H.pop(e.n === 1 ? 'Te queda una vida' : 'Te quedan dos vidas', 'aviso');
-        H.pop(
-          mia ? '¡Al vacío!' : `${nm(e.p)} se cae${e.de ? `, gracias a ${e.de === yo ? 'ti' : this.name(e.de)}` : ''}`,
-          mia ? 'mal' : 'bien',
-        );
+        if (e.n === 0) H.aviso(mia ? 'Sin vidas. ¡Golpea y rompe baldosas!' : `${nm(e.p)}, fuera`, mia ? 'mal' : 'aviso', 2.4);
+        else if (mia) H.aviso(e.n === 1 ? 'Te queda una vida' : 'Te quedan dos vidas', 'mal', 1.6);
+        if (!mia || e.n > 1 || e.n === undefined)
+          H.pop(
+            mia ? '¡Al vacío!' : `${nm(e.p)} se cae${e.de ? `, gracias a ${e.de === yo ? 'ti' : this.name(e.de)}` : ''}`,
+            mia ? 'mal' : 'bien',
+          );
         break;
       case 'arco':
         mu.fx('punto');
@@ -631,7 +649,12 @@ export class Cliente {
     return b;
   }
   pegar() {
-    const q = this.mio();
+    const q = this.mio(),
+      V = this.V;
+    if (V?.f === 'ronda' && (V.yo.fuera > 20 || (V.m === 'escondite' && V.d.busca === this.yo && !V.d.fase))) {
+      if (!V.yo.fuera) this.son('empuja', this.me.x, 1, this.me.z, 0.5);
+      return this.manda({ a: 'p' });
+    }
     if (!this.puede() || !q || q.pa < PALO) return;
     this.suelto = 0;
     if ((this.V.p[this.yo][9] ?? -1) < 0) {

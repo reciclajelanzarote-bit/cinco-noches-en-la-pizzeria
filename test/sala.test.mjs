@@ -525,3 +525,77 @@ test('Tima se queda quieta si alguien la mira y avanza si no', () => {
   assert.equal(B.quieta, false);
   assert(B.z < 22);
 });
+const enRonda = (solo, n) => {
+  const { M, g, a, b, B } = campo();
+  void n;
+  g.i = 0;
+  g.modo = solo;
+  g.limpia();
+  g['ini_' + solo]();
+  g.pon('ronda', 60);
+  return { M, g, a, b, B };
+};
+test('en «Bolazo» gana el equipo que marca más, y el empate se decide con un gol de oro', () => {
+  const { g } = enRonda('bolazo');
+  const d = g.d,
+    uno = g.ids.filter((p) => d.eq[p] === 1);
+  g.bichos = [];
+  g.t = 0.01;
+  g.tick(0.05);
+  assert.equal(g.fase, 'ronda');
+  assert.equal(d.oro, true);
+  Object.assign(d, { x: d.cx, z: d.cz, y: 1.2, vx: 0, vz: 0, ult: uno[0], e: 0 });
+  d[d.g ? 'z' : 'x'] = (d.g ? d.cz : d.cx) - 17.6;
+  g.tick(0.03);
+  assert.equal(g.fase, 'podio');
+  assert.match(g.dicho, /^Gana/);
+  for (const p of g.ids) assert.equal(g.gan[p], uno.includes(p) ? 4 : 0);
+});
+test('no se puede cruzar una pared aunque sobren metros', () => {
+  const { M, g, a } = campo(),
+    c = g.c[a];
+  M.pasa(3);
+  g.bichos = [];
+  g.losas = null;
+  const o =
+    g.M.o?.find?.((q) => q.t === 'muro' && q.h > 2.5) ||
+    Object.values(g.M)
+      .flat()
+      .find((q) => q?.w && q.h > 2.5 && q.y === 0 && Math.min(q.w, q.d) >= 0.5 && Math.min(q.w, q.d) < 6);
+  assert(o, 'hay una pared');
+  const x = o.w > o.d,
+    l = (x ? o.d : o.w) / 2 + 0.8;
+  Object.assign(c, { x: o.x - (x ? 0 : l), z: o.z - (x ? l : 0), y: 0, preT: g.time, alto: 0, base: 0, pre: 16, pisa: g.time });
+  const k = c.tp;
+  M.g[0].di({ t: 'i', a: 'm', x: o.x + (x ? 0 : l), y: 0, z: o.z + (x ? l : 0), r: 0, s: 0, k });
+  assert.equal(c.tp, k + 1);
+});
+test('un animatrónico aparece a la espalda, espera y ataca', () => {
+  const { M, g, a, b, B } = campo();
+  M.pasa(3);
+  g.bichos = [B];
+  Object.assign(B, { e: 0, des: 0, hielo: 0, va: null, x: 45, z: 45 });
+  for (const p of g.ids) Object.assign(g.c[p], { x: -45, z: -45, y: 0, fuera: 999 });
+  Object.assign(g.c[a], { x: 0, y: 0, z: 27, r: Math.PI, fuera: 0, prot: 0, preso: null, efe: null });
+  void b;
+  g.acecha();
+  assert.equal(B.ace, a);
+  assert(Math.hypot(B.x - g.c[a].x, B.z - g.c[a].z) > 6);
+  for (let i = 0; i < 34; i++) g.paso_bichos(0.1);
+  assert.equal(B.va, a);
+});
+test('sin vidas se rompen baldosas y a ciegas se afina el olfato', () => {
+  const { g, a } = enRonda('molinillo');
+  g.c[a].fuera = 999;
+  g.palazo(a);
+  assert.equal(g.losas.filter((l) => l.e === 1).length, 1);
+  g.palazo(a);
+  assert.equal(g.losas.filter((l) => l.e === 1).length, 1);
+  const h = enRonda('escondite').g,
+    p = h.d.busca;
+  for (let i = 0; i < 20; i++) {
+    h.time += 0.12;
+    h.palazo(p);
+  }
+  assert.equal(h.d.car, 12);
+});

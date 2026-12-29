@@ -419,15 +419,24 @@ export class Marcador {
   // ---------- textos ----------
   sub(t) {
     if (!this.C.save.captions) return;
+    if (t.startsWith('Megafonía') && t.toLowerCase().includes(this.tit.textContent.toLowerCase())) return; // ya está escrito arriba
     this.subt.textContent = t;
     this.subt.classList.add('on');
     clearTimeout(this.subT);
     this.subT = setTimeout(() => this.subt.classList.remove('on'), 2600);
   }
+  // Un solo mensaje grande a la vez y, como mucho, dos pequeños
   pop(t, c = '') {
+    const P = this.pops,
+      ko = P.querySelector('.ko');
+    if (!this.ciego.hidden) return;
+    if (c === 'ko' || c === 'ya') P.replaceChildren();
+    else if (ko && (c === 'hab' || c === 'aviso' || !c)) return;
+    for (const x of [...P.children]) if (x.textContent === t || (c === 'hab' && x.classList.contains('hab'))) x.remove();
     const e = el('p', 'pop ' + c, t);
-    this.pops.append(e);
-    while (this.pops.children.length > 4) this.pops.firstChild.remove();
+    P.append(e);
+    while (P.children.length > 2) (P.querySelector('.hab') || P.firstChild).remove();
+    if (c === 'ko') this.av.className = 'w-aviso';
     setTimeout(() => e.remove(), c === 'ko' ? 1700 : 1900);
   }
   aviso(t, c = '', d = 2) {
@@ -511,7 +520,19 @@ export class Marcador {
     const ci = ro && V.m === 'escondite' && V.d?.busca === C.yo && !V.d.fase;
     this.ciego.hidden = !ci;
     this.plano.parentNode.style.visibility = this.marcas.style.visibility = ci ? 'hidden' : '';
-    if (ci) set(this.ciego.firstChild, String(Math.ceil(V.d.t)));
+    if (ci) {
+      set(this.ciego.firstChild, String(Math.ceil(V.d.t)));
+      set(
+        this.ciego.lastChild,
+        V.d.car >= 12
+          ? '¡Olfato listo! Al abrir los ojos verás un rastro verde.'
+          : `¡Da golpes con el bate para afinar el olfato! ${V.d.car} de 12`,
+      );
+      this.ciego.style.setProperty('--u', V.d.car / 12);
+      this.pops.replaceChildren();
+      this.av.className = 'w-aviso';
+    }
+    this.el.classList.toggle('enpodio', V.f === 'podio');
     if (ro && s === 10 && this.us === 11) C.megafono('p_diez');
     const fk = V.i + V.f;
     if (fk !== this.fk) {
@@ -780,7 +801,7 @@ export class Marcador {
             C.ps[id].y + 2.3,
             C.ps[id].z,
             C.color(id),
-            `${i + 1}. ${id === C.yo ? 'Tú' : C.name(id)} +${V.gan[id]}`,
+            `${V.podio.findIndex((q) => V.gan[q] === V.gan[id]) + 1}. ${id === C.yo ? 'Tú' : C.name(id)} +${V.gan[id]}`,
             '',
           ),
       );
