@@ -1088,7 +1088,7 @@ export class Cliente {
       Z += (this.koP[1] - Z) * 0.78 * this.koA;
       lado *= 1 - this.koA;
       alto += (1.5 - alto) * this.koA;
-      dist += 0.3 * this.koA;
+      dist -= 0.75 * this.koA;
     }
     this.tCara = bic ? (this.tCara || 0) + dt : 0;
     const cara = bic && this.tCara < 0.6 && !this.world.reduced;
@@ -1561,7 +1561,7 @@ export class Cliente {
         b.suena = null;
         this.son('caida', x, 0.3, z, 1.4);
         for (let i = -1; i < 2; i++)
-          this.fx.echa(x + sin(a) * i, 0.12, z + cos(a) * i, 7, {
+          this.fx.echa(x + sin(a) * i, 0.12, z + cos(a) * i, 3, {
             col: ['#6e675d', '#8a8276'],
             tipo: 1,
             v: 3.4,
@@ -1616,6 +1616,13 @@ export class Cliente {
         // en sus manos, la linterna cae y le alumbra la cara desde abajo
         li.position.set(de[1] + sin(de[3]) * 1.5 + cos(de[3]) * 0.8, 0.5, de[2] + cos(de[3]) * 1.5 - sin(de[3]) * 0.8);
         li.target.position.set(de[1], 2.1, de[2]);
+      }
+      // foco de teatro sobre quien sale volando
+      this.E.foco = this.E.ap < 0.1 && !de ? this.koA || 0 : 0;
+      if (this.E.foco > 0.01 && this.koP) {
+        const a = this.cyS ?? this.cy;
+        li.position.set(this.koP[0] - sin(a) * 4 + cos(a) * 2.5, 6.5, this.koP[1] - cos(a) * 4 - sin(a) * 2.5);
+        li.target.position.set(this.koP[0], 1, this.koP[1]);
       }
       li.target.updateMatrixWorld();
     }

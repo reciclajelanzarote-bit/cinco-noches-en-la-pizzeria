@@ -1326,7 +1326,7 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
     if (this.M.tema !== 'lluvia' || !(this.ra > 0.02)) this.hemi.intensity = this.te.hemi[2] * (0.22 + 0.78 * luz);
     this.skyM.uniforms.os.value = 1 - 0.75 * this.ap;
     this.halos.visible = luz > 0.5;
-    this.linterna.intensity = this.ap * 260;
+    this.linterna.intensity = this.ap * 260 + (this.foco || 0) * 150;
     // focos a las lámparas más cercanas
     if ((this.tl = (this.tl || 0) - dt) <= 0) {
       this.tl = 0.35;

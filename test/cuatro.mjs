@@ -263,7 +263,7 @@ if (lista[0] === 'cortes') {
     await P[2].waitForFunction(() => __noche.phase === 'play' && !__noche.game.remote);
     console.log('ok    sale de la sala y juega una noche de una persona');
     // cierra la página del todo: con un corte breve vuelve a tiempo y sigue eligiendo ella
-    await a.goto('about:blank');
+    await a.context().close();
     await L.waitForFunction(() => __noche.M.dbg.S.jefe === __noche.M.dbg.S.yo);
     assert(await L.isEnabled('[data-f="corona3"]'));
     console.log('ok    si se cae quien elige juego, elige la otra persona');
