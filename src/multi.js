@@ -549,7 +549,7 @@ export function multi(A) {
           if (o && !o.on && q.on && !q.bot) A.toast(`${q.name} ha vuelto.`);
           if (!o && prev.fase === 'sala' && q.id !== S.yo) {
             snd.knock(0.3);
-            A.toast(`${q.name} ha entrado.`);
+            if (!mundo && !q.bot) A.toast(`${q.name} ha entrado.`);
           }
         }
       vz.sala(S);
@@ -674,6 +674,7 @@ export function multi(A) {
     creando = false;
     if (fase !== 'juego') return c.quita();
     mundo = c;
+    A.toast.limpia?.();
     snd.level('ambient', 0.12);
     paint('mundo', c.hud.el);
     for (const m of cola) c.recibe(...m);
@@ -736,7 +737,9 @@ export function multi(A) {
     const mio = P(S.yo)?.sk ?? 0,
       asp = ASPECTOS[LISTA_ASP[mio]],
       otro = (d) => {
-        const k = (mio + d + LISTA_ASP.length) % LISTA_ASP.length;
+        const N = LISTA_ASP.length;
+        let k = (mio + d + N) % N;
+        while (S.p.some((q) => q.id !== S.yo && !q.bot && q.sk === k)) k = (k + d + N) % N;
         snd.click();
         try {
           localStorage.setItem('noche_aspecto', k);

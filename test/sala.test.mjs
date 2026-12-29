@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { Sala, atiende, mismoSitio, CODIGO, CAMPANA } from '../src/red/sala.js';
 import { JUEGOS, ORDEN } from '../src/red/juegos.js';
 import { seededRng } from '../src/engine.js';
-// Tres personas de mentira con reloj propio
+// Personas de mentira con reloj propio
 function mesa(n = 3, seed = 1) {
   let t = 0;
   const s = new Sala('BCDF', { rng: seededRng(seed), now: () => t }),
-    g = ['Ana', 'Leo', 'Eva'].slice(0, n).map((name, i) => {
+    g = ['Ana', 'Leo', 'Eva', 'Noa'].slice(0, n).map((name, i) => {
       const q = { name, k: 'tok' + i, rx: [] };
       q.c = atiende(s, (m) => q.rx.push(JSON.parse(JSON.stringify(m))), { crea: true });
       q.di = (m) => q.c.recibe(JSON.stringify(m));
@@ -33,7 +33,7 @@ const lanza = (M, j) => {
   M.pasa(3.2);
   assert.equal(M.s.fase, 'juego');
 };
-const bots = (M, max = 6000) => {
+const bots = (M, max = 40000) => {
   let i = 0;
   while (M.s.fase === 'juego' && i++ < max) {
     for (const q of M.s.p) if (q.on) M.s.g.bot(q.id, 0.05);
@@ -42,9 +42,13 @@ const bots = (M, max = 6000) => {
   assert.equal(M.s.fase, 'final');
 };
 
-test('entran tres, la cuarta persona no cabe y los nombres repetidos se distinguen', () => {
-  const M = mesa(3);
-  assert.equal(M.s.p.length, 3);
+test('entran cuatro con aspectos distintos, la quinta persona no cabe y los nombres repetidos se distinguen', () => {
+  const M = mesa(4);
+  assert.equal(M.s.p.length, 4);
+  assert.equal(new Set(M.s.p.map((q) => q.sk)).size, 4);
+  M.g[1].di({ t: 'skin', n: 5 });
+  M.g[1].di({ t: 'skin', n: 99 });
+  assert.equal(M.g[0].sala().p[1].sk, 5);
   const rx = [];
   const c = atiende(M.s, (m) => rx.push(m), {});
   c.recibe(JSON.stringify({ t: 'hola', n: 'Otro', k: 'x' }));
@@ -64,7 +68,7 @@ test('una sala que nadie ha creado no existe', () => {
 });
 for (const j of ORDEN)
   test(`${j}: de la sala al resultado, y los puntos cuadran`, () => {
-    const M = mesa(3, 7);
+    const M = mesa(4, 7);
     lanza(M, j);
     bots(M);
     const S = M.g.map((q) => q.sala());
@@ -178,7 +182,7 @@ test('salir a mitad de partida deja un automático en su lugar', () => {
 test('solo quien manda puede elegir, empezar o echar', () => {
   const M = mesa(3);
   for (const m of [{ t: 'elige', j: 'ojo' }, { t: 'empieza' }, { t: 'echa', p: M.s.p[0].id }, { t: 'lista' }]) M.g[1].di(m);
-  assert.equal(M.s.juego, 'caza');
+  assert.equal(M.s.juego, 'noche');
   assert.equal(M.s.fase, 'sala');
   assert.equal(M.s.p.length, 3);
 });
@@ -301,7 +305,7 @@ test('un nombre o un juego que no son texto no tiran la sala', () => {
   const M = mesa(2);
   M.g[0].di({ t: 'elige', j: { toString: 1, valueOf: 1 } });
   M.g[0].di({ t: 'elige', j: 'constructor' });
-  assert.equal(M.s.juego, 'caza');
+  assert.equal(M.s.juego, 'noche');
   const c = atiende(M.s, () => {}, { crea: false });
   c.recibe('{"t":"hola","n":{"toString":1,"valueOf":1}}');
   assert.equal(M.s.p.length, 3);
@@ -329,7 +333,7 @@ test('los fusibles son distintos para cada persona y miden lo mismo', () => {
   }
 });
 test('a quien se cae con la sala llena se le guarda el sitio 90 segundos', () => {
-  const M = mesa(3);
+  const M = mesa(4);
   M.g[2].c.cierra();
   const pide = (k) => {
     const rx = [];
@@ -385,4 +389,101 @@ test('el generador no acepta una posición de la aguja que no puede ser', () => 
     }
   }
   assert(n > 5);
+});
+// --- mundo abierto ---
+const campo = (seed = 3) => {
+  const M = mesa(2, seed);
+  lanza(M, 'noche');
+  const g = M.s.g,
+    [a, b] = g.ids,
+    B = g.bichos[0];
+  g.bichos = [B];
+  const junta = (frente) => {
+    // el animatrónico mira hacia +z; quien pega está detrás o delante
+    Object.assign(B, { e: 0, x: 0, z: 16, r: 0, vida: 3, des: 99, ruta: [], hielo: 0, va: null });
+    Object.assign(g.c[a], {
+      x: 0,
+      y: 0,
+      z: frente ? 17.6 : 14.4,
+      r: frente ? Math.PI : 0,
+      pega: 0,
+      caido: 0,
+      fuera: 0,
+      prot: 0,
+      efe: null,
+    });
+    Object.assign(g.c[b], { x: 30, y: 0, z: 30 });
+  };
+  return { M, g, a, b, B, junta };
+};
+test('el palazo por la espalda tumba a la primera; de frente hacen falta tres', () => {
+  const { M, g, a, B, junta } = campo();
+  junta(false);
+  M.g[0].di({ t: 'i', a: 'p' });
+  assert.equal(B.e, 4);
+  assert.equal(g.c[a].ko, 1);
+  junta(true);
+  M.g[0].di({ t: 'i', a: 'p' });
+  assert.equal(B.e, 2);
+  g.c[a].pega = 0;
+  M.g[0].di({ t: 'i', a: 'p' });
+  assert.equal(B.e, 2);
+  g.c[a].pega = 0;
+  M.g[0].di({ t: 'i', a: 'p' });
+  assert.equal(B.e, 4);
+});
+test('las granadas y el bate no hacen nada a otra persona, y sí a los animatrónicos', () => {
+  const { M, g, a, b, B, junta } = campo();
+  junta(false);
+  Object.assign(g.c[a], { z: 12.4, gr: 3 });
+  Object.assign(g.c[b], { x: 0, z: 13.6, caido: 0 });
+  M.g[0].di({ t: 'i', a: 'p' });
+  g.gran.push({ i: 1, p: a, x: 0, y: 0.4, z: 15.6, vx: 0, vy: 0, vz: 0, t: 0.01 });
+  g.vuelan(0.05);
+  assert.equal(B.e, 4);
+  assert(!(g.c[b].fuera > 0));
+  assert(!(g.c[b].caido > 0));
+  assert(!g.ev[b].some((e) => e.type === 'imp'));
+});
+test('nadie puede cruzar el mapa de golpe ni salirse mintiendo', () => {
+  const { M, g, a } = campo(),
+    c = g.c[a];
+  M.pasa(2);
+  const x = c.x,
+    k = c.tp;
+  M.g[0].di({ t: 'i', a: 'm', x: x + 40, y: 0, z: c.z, r: 0, s: 0, k });
+  assert.equal(c.x, x);
+  assert.notEqual(c.tp, k);
+  M.g[0].di({ t: 'i', a: 'm', x: 'a', y: 0, z: 0, r: 0, s: 0, k: c.tp });
+  assert.equal(c.x, x);
+});
+test('las diez habilidades salen al azar y todas se pueden usar sin fallar', () => {
+  const { M, g, a } = campo(),
+    vistas = new Set();
+  for (let i = 0; i < 300; i++) {
+    g.sortea(a);
+    vistas.add(g.c[a].hab);
+  }
+  assert.equal(vistas.size, 10);
+  for (const k of vistas) {
+    Object.assign(g.c[a], { hab: k, hcd: 0, caido: 0, fuera: 0, disf: null, preso: null });
+    M.g[0].di({ t: 'i', a: 'u', r: 1, i: 0.3 });
+    assert(g.c[a].hcd > 0, k);
+    M.pasa(0.5);
+  }
+  assert.equal(M.s.errores, undefined);
+});
+test('a quien atrapan se le libera pegando al animatrónico, y si no, reaparece con otra habilidad', () => {
+  const { M, g, a, b, B, junta } = campo();
+  junta(false);
+  g.agarra(B, b);
+  assert(g.c[b].preso);
+  M.g[0].di({ t: 'i', a: 'p' });
+  assert.equal(g.c[b].preso, null);
+  B.e = 0;
+  g.agarra(B, b);
+  const h = g.c[b].hab;
+  M.pasa(4);
+  assert.equal(g.c[b].preso, null);
+  assert.notEqual(g.c[b].hab, h);
 });

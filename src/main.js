@@ -169,6 +169,11 @@ function toast(t) {
   toasts.push(t);
   if (toasts.length === 1) nextToast();
 }
+toast.limpia = () => {
+  toasts.length = 0;
+  clearTimeout(toastT);
+  $('toast').classList.remove('on');
+};
 function nextToast() {
   const e = $('toast');
   if (!toasts.length) return;

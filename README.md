@@ -8,7 +8,7 @@ Juego de terror para web y móvil. Trabajas de noche en la pizzería La Luna de 
 
 Hay dos formas de publicar el juego. Las dos son gratis.
 
-**Con salas para tres y chat de voz (recomendada).** Hace falta una cuenta de Cloudflare.
+**Con salas para cuatro y chat de voz (recomendada).** Hace falta una cuenta de Cloudflare.
 
 ```
 npm install
@@ -44,26 +44,36 @@ En el menú, «Instalar como aplicación». En el móvil se abre a pantalla comp
 - Se pueden cambiar las teclas, agrandar el texto, describir los sonidos en pantalla, quitar la sangre y reducir los destellos.
 - Se juega con teclado y ratón, con el dedo o con un mando de consola.
 
-## Jugar en compañía
+## Jugar en compañía: el recinto abierto
 
-Una persona crea la sala y pasa el enlace. Entran de dos a tres personas, cada una en su ordenador. Los huecos se pueden llenar con jugadores automáticos.
+Una persona crea la sala y pasa el enlace. Entran de dos a cuatro personas, cada una en su ordenador o móvil y desde cualquier casa. Los huecos se pueden llenar con jugadores automáticos.
+
+«La noche entera» es un recinto que cambia en cada partida: seis rondas de juegos distintos con recreo libre entre una y otra. También se puede elegir un solo juego.
 
 | Juego | Tipo |
 | --- | --- |
-| Un guardia contra dos muñecos | 2 contra 1 |
-| Sala de control dividida | Cooperativo |
-| El saboteador | Con traidor |
-| Carrera de señuelos | Todos contra todos |
-| Mantenimiento a ciegas | Cooperativo |
-| Relevo (variante de la sala de control) | Cooperativo |
-| No te muevas | Todos contra todos |
-| La orquesta | Todos contra todos |
-| Escondite | Todos contra todos |
-| Ojo a la cámara | Todos contra todos |
-| Cuadro de fusibles | Todos contra todos |
-| Comanda maldita | Cooperativo |
+| Reparto salvaje | Todos contra todos |
+| La careta | Todos contra todos |
+| Trastos vivos (escondite) | Uno contra el resto |
+| Chatarra maldita | Cooperativo |
+| Se hunde | Todos contra todos |
+| Carrera de medianoche | Todos contra todos |
+| La corona de queso | Todos contra todos |
+| El molinillo | Todos contra todos |
+| Que no te vea | Todos contra todos |
+| Bolazo | Por equipos |
 
-«Tres noches seguidas» encadena la sala de control con el mantenimiento entre noche y noche.
+Los animatrónicos andan sueltos. Un palazo por la espalda los tumba; de frente hacen falta tres. El bate y las granadas solo les dañan a ellos: entre personas solo hay empujones. Cada vez que alguien reaparece le toca una de diez habilidades al azar.
+
+| Tecla | Acción | Tecla | Acción |
+| --- | --- | --- | --- |
+| WASD | Moverse | Q | Habilidad |
+| Espacio | Saltar | G | Granada |
+| Mayús | Correr | C | Lanzarse |
+| Clic o F | Bate | B (mantener) | Rueda de 12 bailes |
+| Clic derecho o E | Empujar | M | Voz |
+
+Hay 14 aspectos. Los juegos, los bailes, la música y los aspectos son originales.
 
 Todo lo decide el servidor de la sala y a cada pantalla solo le llega lo que su papel puede saber. La voz va directa de un ordenador a otro. Para encontrarse, los navegadores preguntan su dirección a un servidor público de Cloudflare (`stun.cloudflare.com`).
 
@@ -74,7 +84,8 @@ Todo lo decide el servidor de la sala y a cada pantalla solo le llega lo que su 
 | `src/` | El juego: `engine.js` (reglas), `world.js` (3D), `audio.js`, `story.js` (textos), `main.js` (pantallas) |
 | `web/` | Lo que se publica. `game.js` se genera, no se edita a mano |
 | `blender/` | Guiones que crean personajes, salas, carteles, sonidos y voces |
-| `src/red/` | Los juegos para tres y la sala. Lo usan los dos servidores |
+| `src/red/` | Las reglas del recinto y la sala. Lo usan los dos servidores |
+| `src/abierto/` | Lo que se ve del recinto: cámara, personajes, animatrónicos, bailes, efectos y marcador |
 | `src/multi.js`, `src/voz.js` | Pantallas en compañía y chat de voz |
 | `server/` | `worker.js` para Cloudflare y `wifi.mjs` para casa |
 | `test/` | Pruebas |
@@ -84,10 +95,9 @@ npm install
 npm run build     # src/ -> web/
 npm test          # reglas del juego
 npm run sim       # mil partidas por noche con jugadores automáticos
-npm run juegos    # partidas de los juegos para tres entre jugadores automáticos
 npm run e2e       # recorre el juego en un navegador (necesita Playwright)
-node test/tres.mjs http://localhost:8080        # tres navegadores en la misma sala, todos los juegos
-node test/tres.mjs https://localhost:8081 voz   # chat de voz con micrófonos simulados
+node test/cuatro.mjs http://localhost:8080 mando,noche,corona3   # cuatro navegadores en la misma sala
+node test/cuatro.mjs https://localhost:8081 voz                  # chat de voz con micrófonos simulados
 node test/ataque.mjs 8080                       # mensajes rotos y conexiones falsas contra el servidor de casa
 node test/guia.mjs                              # guía de la primera noche y mando simulado
 node test/escenas.mjs                           # la escena propia de cada noche

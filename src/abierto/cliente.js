@@ -776,7 +776,7 @@ export class Cliente {
     R.rotation.set(0, q.r, -q.inc);
     R.scale.setScalar(q.esc);
     const ver = !fuera && disf < 0;
-    const cerca1 = soy && this.cam.position.distanceTo(TV.set(q.x, q.y + 1.3, q.z)) < 1.25;
+    const cerca1 = this.cam.position.distanceTo(TV.set(q.x, q.y + 1.3, q.z)) < 1.25;
     a.root.visible = ver && !cerca1 && !(efe === 'capa' && !soy);
     q.aro.visible = ver && q.y > -1 && !(efe === 'capa' && !soy);
     const su = suelo(this.M, q.x, q.z, q.y + 0.3);
@@ -954,7 +954,7 @@ export class Cliente {
       lado = 0;
       alto = 1.2;
       if (this.bailo && !this.rueda) {
-        this.orb = (this.orb || 0) + dt * 0.35;
+        this.orb = (this.orb || 0) + dt * (this.D < 2.4 ? 1.6 : 0.35);
         yaw = this.cy + this.orb;
       }
     } else if (bic) {
@@ -998,20 +998,13 @@ export class Cliente {
     const fx = sin(yaw) * cos(pit),
       fz = cos(yaw) * cos(pit),
       fy = -sin(pit),
-      hx = K.x - cos(yaw) * this.la,
-      hy = K.y + this.al,
-      hz = K.z + sin(yaw) * this.la;
-    let D = this.dd;
-    // que no se meta en paredes
-    for (let d = 0.3; d <= this.dd + 0.25; d += 0.2) {
-      const x = hx - fx * d,
-        y = hy - fy * d,
-        z = hz - fz * d;
-      if (y < 0.25 || this.dentro(x, y, z)) {
-        D = max(0.35, d - 0.4);
-        break;
-      }
-    }
+      hy = K.y + this.al;
+    let la = this.la;
+    while (la > 0.05 && this.dentro(K.x - cos(yaw) * la, hy, K.z + sin(yaw) * la)) la -= 0.2;
+    this.lr = am(this.lr ?? la, max(0, la), 14, dt);
+    const hx = K.x - cos(yaw) * this.lr,
+      hz = K.z + sin(yaw) * this.lr,
+      D = this.hueco(hx, hy, hz, fx, fy, fz, this.dd);
     this.D = D < (this.D ?? D) ? am(this.D, D, 30, dt) : am(this.D ?? D, D, 4.5, dt);
     const g = this.giba * this.giba * (this.world.reduced ? 0.15 : 0.32),
       t = this.T * 34;
@@ -1020,6 +1013,12 @@ export class Cliente {
       max(0.2, hy - fy * this.D + sin(t * 1.3 + 1) * g),
       hz - fz * this.D + sin(t * 0.9 + 2) * g,
     );
+    // con una pared detrás la cámara sube y mira hacia abajo, para no perder de vista el cuerpo
+    const sube = max(0, 1 - this.D / 2.6);
+    if (sube > 0 && !bic && !this.dentro(c.position.x, c.position.y + sube, c.position.z)) {
+      c.position.y += sube;
+      pit += sube * 0.42;
+    }
     c.rotation.set(-pit, yaw + PI, sin(t * 0.8) * g * 0.35, 'YXZ');
     this.giba = max(0, this.giba - dt * 1.9);
     this.fovK = am(this.fovK, 0, 6, dt);
@@ -1029,6 +1028,25 @@ export class Cliente {
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
     this.snd.turn(PI - yaw);
+  }
+  // Cuánto puede alejarse la cámara antes de tocar una pared
+  hueco(hx, hy, hz, fx, fy, fz, l) {
+    for (let d = 0.3; d <= l + 0.25; d += 0.2) {
+      const y = hy - fy * d;
+      if (y < 0.25 || this.dentro(hx - fx * d, y, hz - fz * d)) return max(0.35, d - 0.4);
+    }
+    return l;
+  }
+  // El ángulo más parecido al pedido desde el que se ve el cuerpo entero
+  despejado(yaw) {
+    let m = [0, yaw];
+    for (const o of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, PI]) {
+      const a = yaw + o,
+        d = this.hueco(this.me.x, this.me.y + 1.2, this.me.z, sin(a), 0, cos(a), 5.2);
+      if (d > 4.6) return a;
+      if (d > m[0]) m = [d, a];
+    }
+    return m[1];
   }
   dentro(x, y, z) {
     for (const o of cerca(this.M, x, z)) {
@@ -1170,6 +1188,7 @@ export class Cliente {
       const l = a.length();
       if (l > 1e-4) o.quaternion.premultiply(QA.setFromAxisAngle(TV.set(a.z / l, 0, -a.x / l), l / 1.15));
       o.position.copy(u.p);
+      if (u.p.distanceTo(this.cam.position) < 2.6) o.visible = false;
     });
     // plataformas
     if (this.losas && ['suelo', 'molinillo'].includes(m)) this.baldosas(dt);
@@ -1251,7 +1270,7 @@ export class Cliente {
       m.castShadow = m.receiveShadow = true;
       m.frustumCulled = false;
       m.material.onBeforeCompile = (s) =>
-        (s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor.rgb*.35;'));
+        (s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor.rgb*.16;'));
       this.lt = L.map(() => 0);
       L.forEach((_, i) => m.setColorAt(i, CO.set('#fff')));
       this.s.add(m);
@@ -1272,7 +1291,7 @@ export class Cliente {
       );
       m.setMatrixAt(i, M4);
       const n = (Math.round(l[0] / 2.3) + Math.round(l[2] / 2.3)) & 1;
-      m.setColorAt(i, k ? CO.set('#ff3a1a') : CO.set(l[1] > 14 ? (n ? '#4fb8ff' : '#dff2ff') : n ? '#ff8ad0' : '#ffe6f4'));
+      m.setColorAt(i, k ? CO.set('#ff3a1a') : CO.set(l[1] > 14 ? (n ? '#1f78c8' : '#8fc4e6') : n ? '#b8387c' : '#e39ac0'));
     });
     m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   }
@@ -1365,7 +1384,17 @@ export class Cliente {
           z = b.z + cos(a) * 1.5;
         b.suena = null;
         this.son('caida', x, 0.3, z, 1.4);
-        for (let i = -1; i < 2; i++) this.fx.echa(x + sin(a) * i, 0.12, z + cos(a) * i, 7, { col: ['#6e675d', '#8a8276'], tipo: 1, v: 3.4, up: 0.5, tam: 0.6, g: -0.2, vida: 0.9, roce: 3 });
+        for (let i = -1; i < 2; i++)
+          this.fx.echa(x + sin(a) * i, 0.12, z + cos(a) * i, 7, {
+            col: ['#6e675d', '#8a8276'],
+            tipo: 1,
+            v: 3.4,
+            up: 0.5,
+            tam: 0.6,
+            g: -0.2,
+            vida: 0.9,
+            roce: 3,
+          });
         this.fx.onda(x, 0, z, 3.2, '#8a6a3a', 0.45);
         this.giba = max(this.giba, 0.6 * max(0, 1 - hypot(x - this.me.x, z - this.me.z) / 18));
       }

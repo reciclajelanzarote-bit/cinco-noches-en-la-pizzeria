@@ -196,6 +196,10 @@ export class Sala {
       return this.sync();
     }
     if (m.t === 'skin' && this.fase === 'sala' && Number.isInteger(m.n) && m.n >= 0 && m.n < ASPECTO_N) {
+      // dos personas no pueden ir iguales; si lo lleva un automático, el automático se cambia
+      const o = this.p.find((x) => x !== q && x.sk === m.n);
+      if (o && !o.bot) return;
+      if (o) o.sk = this.skin();
       q.sk = m.n;
       return this.sync();
     }

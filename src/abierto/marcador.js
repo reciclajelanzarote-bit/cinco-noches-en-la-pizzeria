@@ -382,7 +382,7 @@ export class Marcador {
     this.C.rueda = true;
     this.C.previo = this.sel + 1;
     this.cy0 = this.C.cy;
-    this.C.cy = this.C.me.r + PI; // de frente, para verse
+    this.C.cy = this.C.despejado(this.C.me.r + PI); // de frente, para verse
     this.rue.hidden = false;
     this.el.classList.add('bailando');
     this.pinta1();
@@ -481,9 +481,7 @@ export class Marcador {
       case 'muneca':
         return d.mira === 2 ? '¡QUIETO!' : d.mira === 1 ? 'Se gira…' : '¡Corre, no mira!';
       case 'bolazo':
-        return d.eq
-          ? `${d.m[0]} a ${d.m[1]}. Marca en ${d.eq[yo] ? 'la portería contraria' : 'la portería contraria'}`
-          : 'Mete la bola en cualquier portería';
+        return d.eq ? `Vais ${d.m[d.eq[yo]]} a ${d.m[1 - d.eq[yo]]}. Marca en la portería verde` : 'Mete la bola en cualquier portería';
     }
     return MODOS[V.m]?.corto || '';
   }
@@ -661,7 +659,14 @@ export class Marcador {
       const p = V.p[d.quien];
       return [{ x: p[0], y: p[1] + 2.7, z: p[2], c: '#ff4a3a', t: 'Careta' }];
     }
-    if (V.m === 'bolazo') return [{ x: d.b[0], y: d.b[1] + 1.8, z: d.b[2], c: '#ffffff', t: '' }];
+    if (V.m === 'bolazo') {
+      const L = [{ x: d.b[0], y: d.b[1] + 1.8, z: d.b[2], c: '#ffffff', t: 'Bola' }];
+      if (d.eq) {
+        const s = d.eq[yo] ? -16.5 : 16.5;
+        L.push({ x: d.c[0] + (d.g ? 0 : s), y: 3.2, z: d.c[1] + (d.g ? s : 0), c: '#9be86a', t: 'Marca aquí' });
+      }
+      return L;
+    }
     return [];
   }
   marca(k, x, y, z, c, t, borde) {
