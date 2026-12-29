@@ -251,3 +251,21 @@ test('la dificultad experta sube a todos y la ayuda gasta menos', async () => {
   assert.equal(modo(3).levels, null);
   assert.ok(modo(3, 'ayuda').drain < 1);
 });
+test('amago: desde la noche 3 alguno hace que se va, avisa y vuelve enseguida a la misma puerta', () => {
+  const g = new Night({ night: 7, levels: { ...off, otto: 1 }, rules: { amago: 1 }, rng: seededRng(5) });
+  g.toggleDoor('R');
+  g.move('otto', 'DR');
+  g.drain();
+  let vuelve = 0,
+    avisos = 0;
+  for (let i = 0; i < 400 && !g.result; i++) {
+    g.tick(0.05);
+    for (const e of g.drain()) {
+      if (e.type === 'amago') avisos++;
+      if (e.type === 'move' && e.to === 'DR') vuelve++;
+    }
+  }
+  assert.equal(avisos, 1); // nunca dos amagos seguidos
+  assert.equal(vuelve, 1);
+  assert.equal(g.c.otto.at !== 'DR', true);
+});

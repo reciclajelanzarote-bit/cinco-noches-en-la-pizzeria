@@ -801,6 +801,9 @@ function events() {
         break;
       case 'repelled':
         break;
+      case 'amago':
+        caption(`[unos pasos se alejan de la puerta ${sideName(e.side)} y se paran]`);
+        break;
       case 'stuck':
         snd.denied();
         snd.creak();

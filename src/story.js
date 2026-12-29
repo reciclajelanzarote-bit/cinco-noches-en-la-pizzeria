@@ -16,6 +16,7 @@ export const CALLS = {
     'Tercera noche. Bruno ya se atreve a salir.',
     'Se queda quieto mientras lo miras. En cuanto apartas la cámara, avanza.',
     'Y las cámaras se caen. Si una se queda en nieve, reiníciala y espera. A ciegas no vigilas a nadie.',
+    'Una cosa más: algunos hacen como que se van y vuelven. Mira con la luz antes de abrir.',
   ],
   4: [
     'Marga otra vez. ¿Has mirado la fecha de mi contrato en el corcho?',

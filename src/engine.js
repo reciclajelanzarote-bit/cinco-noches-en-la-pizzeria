@@ -81,14 +81,14 @@ export const NIGHT_LEVELS = {
   6: { bruno: 6, tima: 8, otto: 7, tiko: 8 },
 };
 
-// Cada noche el Sistema añade un truco. 1: Tima muerde los cables del trastero hasta que la alejas con el señuelo. 2: Tiko. 3: Bruno y cámaras que se caen. 4: puertas que se calientan. 5 y 6: además miente y abre puertas.
+// Cada noche el Sistema añade un truco. 1: Tima muerde los cables del trastero hasta que la alejas con el señuelo. 2: Tiko. 3: Bruno y cámaras que se caen. 4: puertas que se calientan. 5 y 6: además miente y abre puertas. Desde la 3 hay amagos: hace como que se va y vuelve.
 export const RULES = {
   1: { gnaw: true },
   2: { gnaw: true },
-  3: { gnaw: true, fault: true },
-  4: { gnaw: true, heat: true },
-  5: { gnaw: true, fault: true, heat: true, lies: true },
-  6: { gnaw: true, fault: true, heat: true, lies: true },
+  3: { gnaw: true, fault: true, amago: 0.2 },
+  4: { gnaw: true, heat: true, amago: 0.25 },
+  5: { gnaw: true, fault: true, heat: true, lies: true, amago: 0.15 },
+  6: { gnaw: true, fault: true, heat: true, lies: true, amago: 0.2 },
 };
 export const GNAW_WAIT = 3;
 export const HEAT_MAX = 13;
@@ -98,6 +98,9 @@ export const LURE_COOLDOWN = 12;
 export const LURE_COST = 1.2;
 export const TOQUE = 0.05;
 const STEP = 0.05;
+// Margen extra ante la puerta (segundos) y gasto de base (% por segundo) de cada noche. La 7 es la personalizada
+const MARGEN = [0, 3.2, 2.9, 2.6, 2.4, 1.6, 0.9, 0],
+  BASE = [0, 0.122, 0.13, 0.142, 0.15, 0.142, 0.134];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function seededRng(seed) {
@@ -266,7 +269,7 @@ export class Night {
     }
     c.at = to;
     if (to === 'DL' || to === 'DR') {
-      c.wait = this.between(6.5, 9) - this.level(k) * 0.07 - Math.max(0, this.level(k) - 12) * 0.185 + Math.max(0, 5 - this.night) * 0.8; // más margen al empezar
+      c.wait = this.between(6.5, 9) - this.level(k) * 0.07 - Math.max(0, this.level(k) - 12) * 0.185 + MARGEN[this.night] + (c.amago ? 2.5 : 0); // más margen al empezar y tras un amago
       c.leave = this.between(4.5, 8);
     }
     this.emit('move', { who: k, from, to });
@@ -307,7 +310,7 @@ export class Night {
     if (this.door.L || this.door.R) this.stats.doorTime += dt;
 
     const n = Math.min(6, this.night);
-    this.power -= (0.12 + n * 0.002 + this.usage * 0.142) * dt * this.drainK;
+    this.power -= (BASE[n] + this.usage * 0.142) * dt * this.drainK;
     if (this.power <= 0) {
       this.power = 0;
       this.door = { L: false, R: false };
@@ -416,8 +419,11 @@ export class Night {
         if (c.leave <= 0) {
           this.stats.repelled += 1;
           this.emit('repelled', { who: k, side });
-          this.move(k, 'dining');
-          c.next = this.between(5, 9);
+          // Amago: se aleja solo unos pasos y vuelve enseguida a por quien abre sin mirar
+          c.amago = !c.amago && this.rng() < (this.rules.amago || 0);
+          this.move(k, c.amago ? (side === 'L' ? 'cornerL' : 'hallR') : 'dining');
+          c.next = c.amago ? this.between(1.8, 3) : this.between(5, 9);
+          if (c.amago) this.emit('amago', { who: k, side });
         }
       } else {
         c.wait -= dt;
@@ -433,7 +439,7 @@ export class Night {
     c.next -= dt;
     if (c.next > 0) return;
     c.next = this.between(4.4, 5.6);
-    if (this.rng() * 20 >= this.level(k)) return;
+    if (!c.amago && this.rng() * 20 >= this.level(k)) return;
     const opts = NEXT[k][c.at];
     const to = opts[Math.floor(this.rng() * opts.length)];
     if ((to === 'DL' && this.atDoor('L')) || (to === 'DR' && this.atDoor('R'))) return;
