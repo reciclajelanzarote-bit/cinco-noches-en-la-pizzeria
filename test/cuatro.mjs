@@ -301,7 +301,15 @@ if (lista[0] === 'mando') {
     await empieza('noche');
     const de = await lugar(a, ids[0]);
     await a.keyboard.down('KeyW');
-    await a.waitForTimeout(2500);
+    await a.waitForFunction(
+      ([x, z]) => {
+        const c = __noche.M.dbg.mundo;
+        c.cy += Math.abs(c.me.vx) + Math.abs(c.me.vz) < 0.5 ? 0.4 : 0;
+        return Math.hypot(c.me.x - x, c.me.z - z) > 2.5;
+      },
+      de,
+      { timeout: 30000, polling: 700 },
+    );
     await a.keyboard.up('KeyW');
     await a.waitForTimeout(1500);
     const yo = await lugar(a, ids[0]);
@@ -332,6 +340,8 @@ if (lista[0] === 'mando') {
   } catch (e) {
     mal++;
     console.log('FALLO mando', e.stack, JSON.stringify(P.map((p) => p.errs)));
+    await ev(a, () => __noche.M.dbg.send({ t: 'lista' }));
+    await todos((p) => fase(p, 'sala'));
   }
 }
 for (const j of lista) {

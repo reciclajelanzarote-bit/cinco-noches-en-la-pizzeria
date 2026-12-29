@@ -327,6 +327,15 @@ export class Cliente {
         this.destello(e.x, e.y + 1.5, e.z);
         break;
       }
+      case 'apagon':
+        H.aviso('¡Se ha ido la luz!', 'mal', 3);
+        mu.fx('trueno', null, 1.1);
+        setTimeout(() => this.E && mu.fx('mira', [-sin(this.cy) * 7, 0, -cos(this.cy) * 7], 1.4), 1900);
+        break;
+      case 'luz':
+        mu.fx('ya', null, 0.6);
+        H.pop('Vuelve la luz', 'bien');
+        break;
       case 'pilla':
         H.aviso(mia ? '¡Te tiene!' : `¡${this.name(e.p)} está en apuros! Pégale por detrás`, 'mal', 3);
         if (mia) {
@@ -1426,6 +1435,23 @@ export class Cliente {
     }
     this.objetos(dt);
     this.fx.paso(ld, (this.world.h * this.world.r.getPixelRatio()) / (2 * Math.tan((this.cam.fov * PI) / 360)));
+    // apagón: parpadea, se va y cada cual alumbra adonde mira
+    const ob = this.V.ap > 0 ? 1 : 0;
+    this.apU = ob ? (this.apU || 0) + dt : 0;
+    this.E.ap = ob && this.apU < 0.9 ? (sin(this.apU * 37) > 0 ? 0.9 : 0.1) : am(this.E.ap, ob, ob ? 9 : 4, dt);
+    const li = this.E.linterna,
+      yq = this.mio();
+    if (yq) {
+      li.position.set(yq.x + cos(this.cy) * -0.35, yq.y + 1.75, yq.z + sin(this.cy) * 0.35);
+      li.target.position.set(yq.x + sin(this.cy) * 9, yq.y + 0.9 - this.cp * 5, yq.z + cos(this.cy) * 9);
+      const de = V.bi?.find((b) => b[4] === 3 && b[6] === this.yo);
+      if (de) {
+        // en sus manos, la linterna cae y le alumbra la cara desde abajo
+        li.position.set(de[1] + sin(de[3]) * 1.5 + cos(de[3]) * 0.8, 0.5, de[2] + cos(de[3]) * 1.5 - sin(de[3]) * 0.8);
+        li.target.position.set(de[1], 2.1, de[2]);
+      }
+      li.target.updateMatrixWorld();
+    }
     this.E.paso(dt, this.cam, this.camS || this.me);
     this.sonidos(dt);
     this.hud.frame(dt);
@@ -1433,8 +1459,8 @@ export class Cliente {
     this.fade = min(1, (this.fade ?? 1) + dt * 1.6);
     this.hiela = max(0, (this.hiela || 0) - dt);
     this.world.pinta3d(this.s, this.cam, {
-      exp: this.E.te.exp,
-      vig: 0.34 + this.miedo * 0.5,
+      exp: this.E.te.exp * (1 - 0.45 * this.E.ap),
+      vig: 0.34 + this.miedo * 0.5 + this.E.ap * 0.25,
       ab: 0.3 + this.giba * 1.6 + this.miedo + abs(this.fovK) * 0.12,
       flash: min(0.6, this.flash + this.miedo * 0.1),
       fade: this.fade,

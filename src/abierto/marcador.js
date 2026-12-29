@@ -705,6 +705,7 @@ export class Marcador {
     const C = this.C,
       V = C.V;
     this.t += dt;
+    if (this.tec.has('b')) this.abre(); // si al pulsar no se podía (en el suelo o atrapado), se abre en cuanto se pueda
     if ((this.tp = (this.tp || 0) - dt) <= 0) {
       this.tp = 0.05;
       this.dibuja();

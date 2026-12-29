@@ -93,6 +93,7 @@ export const MODOS = {
 };
 const LISTA = Object.keys(MODOS);
 
+const OSCUROS = ['reparto', 'careta', 'chatarra', 'corona']; // juegos en los que se puede ir la luz
 export class Abierto extends Juego {
   constructor(o) {
     super(o);
@@ -179,6 +180,25 @@ export class Abierto extends Juego {
       this.lleva(p, Math.cos(a) * 3 + 4, 0, Math.sin(a) * 1.6 + 12.2, a + Math.PI);
     });
   }
+  // Se va la luz: 15 segundos de linternas, los animatrónicos oyen más y sale otro detrás de alguien
+  apagon() {
+    this.ap = 15;
+    const k = ['tiko', 'tima', 'otto', 'bruno'].find((q) => !this.bichos.some((b) => b.k === q));
+    if (k) {
+      this.suelta_bicho(k, 1);
+      const b = this.bichos.at(-1),
+        c = this.c[this.pick(this.ids)],
+        [x, z] = this.lim ? [b.x, b.z] : this.hueco(c.x - Math.sin(c.r) * 13, c.z - Math.cos(c.r) * 13, 4);
+      Object.assign(b, { x, z, extra: true, des: 2.5 });
+    }
+    this.emit(null, 'apagon', { k });
+  }
+  vuelveLuz() {
+    this.ap = 0;
+    for (const b of this.bichos) if (b.extra && b.e === 3) this.libera(b);
+    this.bichos = this.bichos.filter((b) => !b.extra);
+    this.emit(null, 'luz', {});
+  }
   sueltos() {
     // en el recreo también andan sueltos
     this.suelta_bicho('bruno', 0.95);
@@ -209,6 +229,7 @@ export class Abierto extends Juego {
     this.mul = {};
     this.sucia = [];
     this.bichos = [];
+    this.ap = this.apT = 0;
     this.gran = [];
     this.dobles = [];
     this.d = null;
@@ -272,6 +293,7 @@ export class Abierto extends Juego {
         this.vuelve?.(p);
       }
     }
+    if (this.ap > 0 && (this.ap -= dt) <= 0) this.vuelveLuz();
     this.contactos();
     this.recoge(dt);
     this.vuelan(dt);
@@ -293,10 +315,13 @@ export class Abierto extends Juego {
     } else if (this.fase === 'anuncio') {
       if (this.t <= 0) {
         this.pon('ronda', MODOS[this.modo].dur * (this.modo === 'escondite' ? this.ids.length : 1));
+        // a mitad de ronda se puede ir la luz
+        this.apT = OSCUROS.includes(this.modo) && (this.solo || this.rng() < 0.75) ? 18 + this.rng() * (this.t - 55) : 0;
         this.emit(null, 'ya', {});
       }
     } else if (this.fase === 'ronda') {
       this['paso_' + this.modo](dt);
+      if (this.apT > 0 && (this.apT -= dt) <= 0) this.apagon();
       if (this.t <= 0 || this.d?.fin) this.acabaRonda();
     } else if (this.fase === 'podio' && this.t <= 0) {
       if (this.i + 1 >= this.N) return this.final();
@@ -1413,7 +1438,7 @@ export class Abierto extends Juego {
           const c = this.c[p],
             d = hyp(c.x - b.x, c.z - b.z);
           if (c.fuera || c.prot > 0.2 || c.y > 3 || c.efe === 'capa' || !this.interesa(p)) continue;
-          const oye = d < (c.vh > 7 ? 12 : c.vh > 1 ? 5.5 : 2.2),
+          const oye = d < (c.vh > 7 ? 12 : c.vh > 1 ? 5.5 : 2.2) * (this.ap > 0 ? 1.6 : 1),
             ve = d < bd && Math.abs(dang(Math.atan2(c.x - b.x, c.z - b.z), b.r)) < (b.e ? 1.5 : 1) && !tapado(this.M, b.x, b.z, c.x, c.z);
           // ya persigue a alguien: no cambia de presa salvo que otra esté mucho más cerca, así se le puede ir por detrás
           if ((oye || ve) && d < bd * (b.e && b.va !== p ? 0.45 : 1)) {
@@ -1794,6 +1819,7 @@ export class Abierto extends Juego {
     if (this.sucia.length) o.su = this.sucia.map((q) => [r1(q.x), r1(q.y), r1(q.z)]);
     if (this.bichos?.length)
       o.bi = this.bichos.map((b) => [b.k, r2(b.x), r2(b.z), r2(b.r), b.e, b.hielo > 0 ? 1 : 0, b.va, r2(b.dir), r1(b.t)]);
+    if (this.ap > 0) o.ap = r1(this.ap);
     if (this.gran.length) o.gr = this.gran.map((g) => [g.i, r1(g.x), r1(g.y), r1(g.z)]);
     if (this.dobles.length) o.db = this.dobles.map((d) => [d.p, r1(d.x), r1(d.y), r1(d.z), r1(d.r), d.b]);
     if (this.fase === 'libre') o.cu = this.cunas.map((q) => (q.on ? 1 : 0)).join('');

@@ -445,6 +445,16 @@ test('las granadas y el bate no hacen nada a otra persona, y sí a los animatró
   assert(!(g.c[b].caido > 0));
   assert(!g.ev[b].some((e) => e.type === 'imp'));
 });
+test('se va la luz: sale otro animatrónico, dura quince segundos y se marcha al volver', () => {
+  const { M, g } = campo(),
+    n = g.bichos.length;
+  g.apagon();
+  assert.equal(g.bichos.length, n + 1);
+  assert(g.view(g.ids[0]).ap > 0);
+  M.pasa(16);
+  assert.equal(g.bichos.filter((b) => b.extra).length, 0);
+  assert.equal(g.view(g.ids[0]).ap, undefined);
+});
 test('nadie puede cruzar el mapa de golpe ni salirse mintiendo', () => {
   const { M, g, a } = campo(),
     c = g.c[a];

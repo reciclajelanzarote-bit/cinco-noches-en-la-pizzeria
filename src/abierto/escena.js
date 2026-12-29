@@ -73,7 +73,7 @@ export const TEMA = {
     mojado: 0.15,
   },
   neon: {
-    cielo: ['#07061a', '#2a1060', '#8a1f86'],
+    cielo: ['#07061a', '#231050', '#651d6e'],
     niebla: '#2c1450',
     fd: 0.013,
     sol: '#7fd4ff',
@@ -880,6 +880,10 @@ export class Escena {
       s.add(p);
       return p;
     });
+    // la linterna solo alumbra cuando se va la luz
+    const li = (this.linterna = new THREE.SpotLight('#ffe9c4', 0, 34, 0.42, 0.55, 1.1));
+    s.add(li, li.target);
+    this.ap = 0;
     this.clima(M.tema);
   }
   cielo(r) {
@@ -897,16 +901,17 @@ export class Escena {
           e: { value: te.est },
           uT: this.U.uT,
           ra: { value: 0 },
+          os: { value: 1 },
           so: { value: this.M.tema === 'atardecer' ? 1 : 0 },
         },
         vertexShader:
           'varying vec3 v;void main(){v=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-        fragmentShader: `varying vec3 v;uniform vec3 a,b,c,d,sc;uniform float e,uT,ra,so;${RUIDO}
+        fragmentShader: `varying vec3 v;uniform vec3 a,b,c,d,sc;uniform float e,uT,ra,so,os;${RUIDO}
 void main(){vec3 n=normalize(v);float h=max(n.y,0.);vec3 k=mix(c,b,smoothstep(0.,.22,h));k=mix(k,a,smoothstep(.16,.75,h));
 vec2 p=n.xz/(n.y+.22);float cl=f2(p*1.3+uT*.008),c2=f2(p*3.1-uT*.012+4.);float nu=smoothstep(.45,.8,cl*.72+c2*.33)*smoothstep(.02,.2,n.y);k=mix(k,mix(b*.8,c*1.15,c2),nu*.75);
 vec3 q=n*190.;vec3 i=floor(q);float s=h2(i.xy+i.z*7.3);k+=vec3(.9,.95,1.)*step(.9975,s)*smoothstep(.55,.1,length(fract(q)-.5))*e*(1.-nu)*(1.2+sin(uT*3.+s*900.))*1.4;
 float m=dot(n,d);float r=so>.5?.985:.9955;vec3 lu=sc*(so>.5?3.2:1.7);float di=smoothstep(r,r+.0012,m);vec3 cr=lu*(so>.5?1.:.72+.4*f2(n.xy*36.+n.z*20.));k=mix(k,cr,di*(1.-nu*.6));k+=sc*(pow(max(m,0.),so>.5?18.:90.)*.55+pow(max(m,0.),6.)*.12);
-k+=vec3(.7,.8,1.)*ra*(.4+nu);gl_FragColor=vec4(k,1.);}`,
+k+=vec3(.7,.8,1.)*ra*(.4+nu);gl_FragColor=vec4(k*os,1.);}`,
       });
     this.skyM = m;
     const o = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 20), m);
@@ -1126,6 +1131,12 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
       this.skyM.uniforms.ra.value = f * 0.9;
       this.hemi.intensity = this.te.hemi[2] + f * 3.2;
     }
+    const luz = 1 - this.ap;
+    this.sol.intensity = this.te.si * (0.12 + 0.88 * luz);
+    if (this.M.tema !== 'lluvia' || !(this.ra > 0.02)) this.hemi.intensity = this.te.hemi[2] * (0.22 + 0.78 * luz);
+    this.skyM.uniforms.os.value = 1 - 0.75 * this.ap;
+    this.halos.visible = luz > 0.5;
+    this.linterna.intensity = this.ap * 260;
     // focos a las lámparas más cercanas
     if ((this.tl = (this.tl || 0) - dt) <= 0) {
       this.tl = 0.35;
@@ -1152,7 +1163,7 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
         p.color.set(l.c);
         p.intensity = 0;
       }
-      const q = l.i * (l.f ? 0.85 + 0.2 * sin(t * 11 + l.x) + 0.12 * sin(t * 23) : 1);
+      const q = (1 - this.ap) * l.i * (l.f ? 0.85 + 0.2 * sin(t * 11 + l.x) + 0.12 * sin(t * 23) : 1);
       p.intensity += (q - p.intensity) * Math.min(1, dt * 6);
     }
     for (const n of this.nor || []) {
