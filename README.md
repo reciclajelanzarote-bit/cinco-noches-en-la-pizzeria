@@ -77,6 +77,7 @@ npm run juegos    # partidas de los juegos para tres entre jugadores automático
 npm run e2e       # recorre el juego en un navegador (necesita Playwright)
 node test/tres.mjs http://localhost:8080        # tres navegadores en la misma sala, todos los juegos
 node test/tres.mjs https://localhost:8081 voz   # chat de voz con micrófonos simulados
+node test/ataque.mjs 8080                       # mensajes rotos y conexiones falsas contra el servidor de casa
 ```
 
 ## Personajes

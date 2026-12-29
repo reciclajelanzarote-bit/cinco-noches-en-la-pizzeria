@@ -198,7 +198,7 @@ export function multi(A) { // A: lo que comparte main.js
 
   // ---------- avisos comunes ----------
   M.event = (e) => {
-    if (panel?.ev) panel.ev(e); const W = A.world();
+    if (panel?.ev) panel.ev(e); const W = A.world(); if (['blackout', 'attack', 'reveal', 'fundido', 'cerca', 'falla', 'mira', 'cae'].includes(e.type)) vz.miedo(e.type === 'attack' || e.type === 'blackout' ? 2 : 1.1);
     switch (e.type) {
       case 'falla': if (!e.f) break; snd.powerDown(); snd.level('ambient', 0.5); A.caption(`${falloTxt(e.f)}.`); break; case 'arreglado': if (e.f) { snd.monitor(true); A.caption(`${FALLOS[e.f]}: ${e.f === 'senuelo' ? 'arreglado' : 'arregladas'}.`); } if (e.r) { snd.monitor(true); A.caption(`${name(e.p)} ha arreglado: ${RN[e.r]}.`); } break;
       case 'relevo': snd.hour(); A.toast(`Tu puesto: ${ROL[e.rol]}`); break; case 'fuga': snd.strain('R', true); A.caption('Fuga de energía.'); break; case 'fundido': W.on = { L: false, R: false }; snd.glitch(); A.caption('Se han fundido las luces.'); break; case 'llamada': snd.lure(0); A.caption('Alguien los está llamando.'); break; case 'hecho': snd.click(); break;

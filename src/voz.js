@@ -6,7 +6,7 @@ export function voz({ snd, save, persist, toast, send, name, color }) {
   const V = { get abierto() { return abierto; }, get micro() { return !!mic; }, L, set seguro(v) { seguro = v; } };
 
   // --- conexión con cada persona: llama siempre quien entró antes ---
-  function cierra(id) { const c = L.get(id); if (!c) return; clearTimeout(c.t); c.pc.onicecandidate = c.pc.ontrack = c.pc.onconnectionstatechange = null; c.pc.close(); try { c.src?.disconnect(); c.gain?.disconnect(); c.pan?.disconnect(); } catch { /* ya estaba suelto */ } if (c.el) c.el.srcObject = null; L.delete(id); }
+  function cierra(id) { const c = L.get(id); if (!c) return; clearTimeout(c.t); c.pc.onicecandidate = c.pc.ontrack = c.pc.onconnectionstatechange = null; c.pc.close(); try { c.src?.disconnect(); c.gain?.disconnect(); c.lp?.disconnect(); c.pan?.disconnect(); c.wet?.disconnect(); } catch { /* ya estaba suelto */ } if (c.el) c.el.srcObject = null; L.delete(id); }
   function nueva(id, e) {
     cierra(id); const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] }), c = { pc, e, cola: [], nivel: 0, t: null }; L.set(id, c);
     pc.onicecandidate = (x) => { if (x.candidate) send({ t: 'voz', a: id, d: { k: 'c', e, c: x.candidate.toJSON() } }); }; pc.ontrack = (x) => suena(id, c, new MediaStream([x.track]));
@@ -32,8 +32,10 @@ export function voz({ snd, save, persist, toast, send, name, color }) {
   function suena(id, c, stream) {
     const x = snd.ctx; if (!x) return; c.el = new Audio(); c.el.muted = true; c.el.srcObject = stream; c.el.play().catch(() => {}); // Chrome no entrega el sonido si nadie lo reproduce
     c.src = x.createMediaStreamSource(stream); c.an = x.createAnalyser(); c.an.fftSize = 512; c.gain = x.createGain(); c.pan = x.createPanner(); Object.assign(c.pan, { panningModel: 'HRTF', refDistance: 1, rolloffFactor: 0 }); const lado = otros().findIndex((q) => q.id === id) === 0 ? -1 : 1, p = c.pan; if (p.positionX) { p.positionX.value = 0.8 * lado; p.positionZ.value = -0.75; } else p.setPosition(0.8 * lado, 0, -0.75);
-    c.src.connect(c.an); c.src.connect(c.gain).connect(p).connect(snd.lim); volumen();
+    c.src.connect(c.an); c.lp = x.createBiquadFilter(); c.lp.type = 'lowpass'; c.lp.frequency.value = 18000; c.wet = x.createGain(); c.wet.gain.value = 0; c.src.connect(c.gain).connect(c.lp).connect(p).connect(snd.lim); p.connect(c.wet).connect(snd.rev); volumen();
   }
+  // Cuando pasa algo malo, las voces de los demás se hunden un momento en la sala, como por una radio que falla. Se siguen entendiendo.
+  V.miedo = (seg = 1.2) => { const x = snd.ctx; if (!x) return; const t = x.currentTime; for (const c of L.values()) if (c.lp) { const f = c.lp.frequency, g = c.wet.gain; f.cancelScheduledValues(t); g.cancelScheduledValues(t); f.setValueAtTime(18000, t); f.exponentialRampToValueAtTime(900, t + 0.08); f.setValueAtTime(900, t + seg * 0.6); f.exponentialRampToValueAtTime(18000, t + seg); g.setValueAtTime(0, t); g.linearRampToValueAtTime(0.8, t + 0.08); g.setValueAtTime(0.8, t + seg * 0.6); g.linearRampToValueAtTime(0, t + seg); } };
   function volumen() { for (const c of L.values()) if (c.gain) c.gain.gain.value = (save.voz ?? 1) ** 2 * 1.9; }
   const nivel = (an) => { const b = (an.b ||= new Float32Array(an.fftSize)); an.getFloatTimeDomainData(b); let s = 0; for (const v of b) s += v * v; return Math.sqrt(s / b.length); };
   function mide() { let alto = 0; for (const [id, c] of L) if (c.an) { c.nivel = Math.max(nivel(c.an), c.nivel * 0.8); if (c.nivel > 0.02) alto = 1; const e = $('mp-voz').querySelector(`[data-p="${id}"]`); if (e) e.classList.toggle('habla', c.nivel > 0.02); } if (V.an) { hablo = Math.max(nivel(V.an), hablo * 0.8); $('v-mic').classList.toggle('habla', abierto && hablo > 0.02); if ($('d-voz').open) $('v-niv').style.width = clamp(hablo * 500, 0, 100) + '%'; } suave += (alto - suave) * (alto ? 0.5 : 0.12); snd.baja?.(1 - 0.42 * suave); } // el juego baja un poco mientras alguien habla
