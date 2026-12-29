@@ -111,6 +111,7 @@ export const MODOS = {
 };
 const LISTA = Object.keys(MODOS);
 
+const DOBLES = ['reparto', 'corona', 'bolazo']; // juegos con final a puntos dobles
 const OSCUROS = ['reparto', 'careta', 'chatarra', 'corona', 'carrera']; // juegos en los que se puede ir la luz
 export class Abierto extends Juego {
   constructor(o) {
@@ -231,7 +232,7 @@ export class Abierto extends Juego {
   }
   // Se va la luz: 15 segundos de linternas, los animatrónicos oyen más y sale otro detrás de alguien
   apagon() {
-    this.ap = 15;
+    this.ap = 20;
     const k = ['tiko', 'tima', 'otto', 'bruno'].find((q) => !this.bichos.some((b) => b.k === q));
     if (k) {
       this.suelta_bicho(k, 1);
@@ -291,6 +292,7 @@ export class Abierto extends Juego {
     this.emit(null, 'txt', { txt, tono });
   }
   suma(p, n, de = null) {
+    if (this.dob) n *= 2;
     this.pts[p] += n;
     this.emit(p, 'mas', { n, de });
   }
@@ -301,6 +303,7 @@ export class Abierto extends Juego {
     this.sucia = [];
     this.bichos = [];
     this.ap = this.apT = 0;
+    this.dob = false;
     this.gran = [];
     this.dobles = [];
     this.d = null;
@@ -406,12 +409,16 @@ export class Abierto extends Juego {
       if (this.t <= 0) {
         this.pon('ronda', MODOS[this.modo].dur * (this.modo === 'escondite' ? this.ids.length : 1));
         // a mitad de ronda se puede ir la luz
-        this.apT = OSCUROS.includes(this.modo) && (this.solo || this.rng() < 0.75) ? 18 + this.rng() * (this.t - 55) : 0;
+        this.apT = OSCUROS.includes(this.modo) && (this.solo || this.rng() < 0.9) ? 18 + this.rng() * (this.t - 55) : 0;
         this.emit(null, 'ya', {});
       }
     } else if (this.fase === 'ronda') {
       this['paso_' + this.modo](dt);
       if (this.apT > 0 && (this.apT -= dt) <= 0) this.apagon();
+      if (!this.dob && this.t <= 20 && DOBLES.includes(this.modo) && !this.d.oro) {
+        this.dob = true;
+        this.avisa('¡Últimos 20 segundos: todo vale doble!', 'bien');
+      }
       if (this.t <= 0 && this.d?.eq && this.d.m[0] === this.d.m[1] && !this.d.oro) {
         this.d.oro = true;
         this.t = 25;
@@ -518,7 +525,7 @@ export class Abierto extends Juego {
         this.emit(null, 'pum', { p, x: r1(c.x), y: r1(c.y), z: r1(c.z), k: 'meteoro' });
         for (const b of this.bichos) if (hyp(b.x - c.x, b.z - c.z) < 6.5) this.tumba(b, p, Math.atan2(b.x - c.x, b.z - c.z), 'meteoro');
       }
-      if (c.s !== 3 || c.fuera) continue;
+      if (c.s !== 3 || c.fuera || (this.modo === 'escondite' && this.fase === 'ronda' && !this.d.fase && this.d.busca === p)) continue;
       for (const b of this.bichos) if (hyp(b.x - c.x, b.z - c.z) < 1.5 && c.y < 2 && !(b.tocado > this.time)) this.golpea(b, p, 'cuerpo');
       for (const q of this.others(p)) {
         const t = this.c[q],
@@ -684,10 +691,7 @@ export class Abierto extends Juego {
     if (c.fuera > 20) return this.fantasma(p);
     if (c.pega > 0 || c.caido > 0 || c.fuera) return;
     if (c.disf != null) return this.empuja(p);
-    if (this.modo === 'escondite' && this.fase === 'ronda' && this.d.busca === p && !this.d.fase) {
-      if (!(c.cie > this.time)) ((c.cie = this.time + 0.1), (this.d.car = Math.min(12, this.d.car + 1)));
-      return;
-    }
+    if (this.modo === 'escondite' && this.fase === 'ronda' && this.d.busca === p && !this.d.fase) return;
     if (this.modo === 'escondite' && this.fase === 'ronda' && this.d.busca === p) this.golpea_escondite(p);
     if (this.modo === 'bolazo' && this.fase === 'ronda') this.golpea_bolazo(p);
     c.pega = 0.62;
@@ -937,6 +941,7 @@ export class Abierto extends Juego {
     d.t = 8;
     d.car = 0;
     d.olf = 0;
+    d.lu = Array.from({ length: 11 }, () => this.hueco(this.lim[0], this.lim[1], 15, 2).map(r1));
     d.vistos = [];
     d.pita = 8;
     d.base = 0;
@@ -948,12 +953,20 @@ export class Abierto extends Juego {
     const d = this.d,
       e = this.others(d.busca);
     d.t -= dt;
-    for (const p of this.ids) this.mul[p] = p === d.busca ? (d.fase ? 1.12 : 0) : 0.92;
+    for (const p of this.ids) this.mul[p] = p === d.busca ? (d.fase ? 1.12 : 1.2) : 0.92;
     if (!d.fase) {
+      // mientras los demás se esconden, quien busca corre a por luciérnagas (no ve a nadie)
+      d.lu = d.lu.filter(([x, z]) => {
+        if (!this.junto(d.busca, x, z, 1.5)) return true;
+        d.car = Math.min(6, d.car + 1);
+        this.emit(d.busca, 'luci', { x, z, n: d.car });
+        return false;
+      });
       if (d.t <= 0) {
         d.fase = 1;
         d.t = 28;
-        d.olf = d.car >= 12 ? 3.4 : 0;
+        d.olf = d.car >= 6 ? 3.4 : 0;
+        this.lleva(d.busca, ...this.centro(), 0);
         this.emit(null, 'busca', {});
       }
       return;
@@ -985,6 +998,10 @@ export class Abierto extends Juego {
       d.busca = this.ids[(this.ids.indexOf(d.busca) + 1) % this.ids.length];
       this.turno();
     }
+  }
+  centro() {
+    const [x, z] = libre(this.M, this.lim[0], this.lim[1]) ? this.lim : this.hueco(this.lim[0], this.lim[1], 5);
+    return [x, 0, z];
   }
   golpea_escondite(p) {
     const d = this.d,
@@ -1480,7 +1497,7 @@ export class Abierto extends Juego {
       const l = lejos > 0 ? 0 : 1; // en la portería de la derecha marca el equipo 0
       let quien = d.ult;
       if (d.eq) {
-        d.m[l]++;
+        d.m[l] += this.dob ? 2 : 1;
         for (const p of this.ids) if (d.eq[p] === l) this.suma(p, 1);
         if (quien && d.eq[quien] !== l) quien = null;
       } else if (quien) this.suma(quien, 1);
@@ -1567,6 +1584,7 @@ export class Abierto extends Juego {
   interesa(p) {
     // a quién persigue en cada juego
     if (this.fase !== 'ronda') return true;
+    if (this.modo === 'escondite' && !this.d.fase && this.d.busca === p) return false;
     if (this.modo === 'escondite') return this.c[p].disf == null || this.c[p].vh > 2.5;
     return true;
   }
@@ -1907,7 +1925,17 @@ export class Abierto extends Juego {
         return this.huye(p, m, d.quien);
       case 'escondite':
         if (d.busca === p) {
-          if (!d.fase) return null;
+          if (!d.fase)
+            return d.lu.length
+              ? {
+                  ...this.cercano(
+                    p,
+                    d.lu.map(([x, z]) => ({ x, z })),
+                  ),
+                  corre: true,
+                  cerca: 0.3,
+                }
+              : null;
           const v = this.others(p).find(
             (q) => !d.vistos.includes(q) && hyp(this.c[q].x - c.x, this.c[q].z - c.z) < (this.c[q].vh > 1 ? 9 : 3.2),
           );
@@ -2081,7 +2109,15 @@ export class Abierto extends Juego {
       case 'careta':
         return { quien: d.quien, t: r1(d.t), T: r1(d.T) };
       case 'escondite':
-        return { busca: d.busca, fase: d.fase, car: d.car, t: r1(d.t), vistos: d.vistos, quedan: this.ids.length - 1 - d.vistos.length };
+        return {
+          busca: d.busca,
+          fase: d.fase,
+          car: d.car,
+          lu: d.busca === yo && !d.fase ? d.lu : undefined,
+          t: r1(d.t),
+          vistos: d.vistos,
+          quedan: this.ids.length - 1 - d.vistos.length,
+        };
       case 'chatarra':
         return { hecho: d.hecho, meta: d.meta, cam: d.cam, c: d.cosas.map((q) => [q.i, r1(q.x), r1(q.z), q.g ? 1 : 0, q.k, q.de]) };
       case 'suelo':

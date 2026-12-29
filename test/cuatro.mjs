@@ -264,8 +264,12 @@ if (lista[0] === 'cortes') {
     console.log('ok    sale de la sala y juega una noche de una persona');
     // cierra la página del todo: con un corte breve vuelve a tiempo y sigue eligiendo ella
     await a.context().close();
-    await L.waitForFunction(() => __noche.M.dbg.S.jefe === __noche.M.dbg.S.yo);
-    assert(await L.isEnabled('[data-f="corona3"]'));
+    await L.waitForFunction(() => __noche.M.dbg.S.p.filter((q) => q.on).length === 2);
+    // elige quien entró antes de los que quedan, sea quien sea
+    const ma = [];
+    for (const p of [L, P[3]]) if (await ev(p, () => __noche.M.dbg.S.jefe === __noche.M.dbg.S.yo)) ma.push(p);
+    assert.equal(ma.length, 1);
+    assert(await ma[0].isEnabled('[data-f="corona3"]'));
     console.log('ok    si se cae quien elige juego, elige la otra persona');
     for (const p of P) assert.deepEqual(p.errs, []);
   } catch (e) {

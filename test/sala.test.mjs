@@ -445,13 +445,13 @@ test('las granadas y el bate no hacen nada a otra persona, y sí a los animatró
   assert(!(g.c[b].caido > 0));
   assert(!g.ev[b].some((e) => e.type === 'imp'));
 });
-test('se va la luz: sale otro animatrónico, dura quince segundos y se marcha al volver', () => {
+test('se va la luz: sale otro animatrónico, dura veinte segundos y se marcha al volver', () => {
   const { M, g } = campo(),
     n = g.bichos.length;
   g.apagon();
   assert.equal(g.bichos.length, n + 1);
   assert(g.view(g.ids[0]).ap > 0);
-  M.pasa(16);
+  M.pasa(21);
   assert.equal(g.bichos.filter((b) => b.extra).length, 0);
   assert.equal(g.view(g.ids[0]).ap, undefined);
 });
@@ -584,7 +584,7 @@ test('un animatrónico aparece a la espalda, espera y ataca', () => {
   for (let i = 0; i < 34; i++) g.paso_bichos(0.1);
   assert.equal(B.va, a);
 });
-test('sin vidas se rompen baldosas y a ciegas se afina el olfato', () => {
+test('sin vidas se rompen baldosas y las luciérnagas afinan el olfato', () => {
   const { g, a } = enRonda('molinillo');
   g.c[a].fuera = 999;
   g.palazo(a);
@@ -593,11 +593,11 @@ test('sin vidas se rompen baldosas y a ciegas se afina el olfato', () => {
   assert.equal(g.losas.filter((l) => l.e === 1).length, 1);
   const h = enRonda('escondite').g,
     p = h.d.busca;
-  for (let i = 0; i < 20; i++) {
-    h.time += 0.12;
-    h.palazo(p);
+  for (const [x, z] of [...h.d.lu].slice(0, 6)) {
+    Object.assign(h.c[p], { x, z, y: 0, fuera: 0 });
+    h.paso_escondite(0.01);
   }
-  assert.equal(h.d.car, 12);
+  assert(h.d.car >= 6);
 });
 test('la noche acaba con un premio distinto para cada persona', () => {
   const { g, a, b } = campo();

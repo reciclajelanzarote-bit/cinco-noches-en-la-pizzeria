@@ -3998,25 +3998,6 @@ body:has(.w.bailando) #toast {
 .w-subt.on {
   opacity: 1;
 }
-.w-ciego {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, #16060a, #000 70%);
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 8px;
-  font-size: 22px;
-}
-.w-ciego[hidden] {
-  display: none;
-}
-.w-ciego b {
-  font:
-    400 min(34vh, 220px) / 1 Bungee,
-    sans-serif;
-  color: #e8483a;
-}
 
 @media (max-width: 1100px) and (min-width: 701px) {
   body:has(.m-mundo:not([hidden])) #mp-voz {
@@ -4024,13 +4005,6 @@ body:has(.w.bailando) #toast {
   }
 }
 
-.w-ciego::after {
-  content: '';
-  width: 260px;
-  height: 12px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #6dff4a calc(var(--u, 0) * 100%), #2a1a1e 0);
-}
 .w.enpodio .w-lista,
 .w.enpodio .w-der,
 .w.enpodio .w-inf {
@@ -4123,4 +4097,17 @@ body:has(.w.bailando) #toast {
 }
 .mprem small {
   font-size: 15px;
+}
+
+.w.oscuro .w-lista,
+.w.oscuro .w-plano,
+.w.oscuro .w-zona,
+.w.oscuro .mk.gente,
+.w.preso .w-subt,
+.w.preso .w-obj {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.m-final .mbox .acts {
+  position: static;
 }

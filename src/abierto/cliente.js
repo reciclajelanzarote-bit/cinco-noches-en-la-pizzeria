@@ -458,11 +458,16 @@ export class Cliente {
         H.pop(mia ? '¡Te ha reventado en la cara!' : `¡${nm(e.p)} por los aires!`, mia ? 'mal' : 'bien');
         break;
       case 'turno':
-        H.aviso(mia ? 'Te toca buscar. Espera a que se escondan' : `Busca ${nm(e.p)}. ¡Escóndete!`, 'aviso', 3.4);
+        H.aviso(mia ? 'Te toca buscar. ¡Caza luciérnagas!' : `Busca ${nm(e.p)}. ¡Escóndete!`, 'aviso', 3.4);
         break;
       case 'busca':
         mu.fx('ya');
         H.aviso(this.V.d?.busca === yo ? '¡A buscar!' : '¡Ya vienen!', 'ya', 1.5);
+        break;
+      case 'luci':
+        mu.fx('punto');
+        H.pop(e.n >= 6 ? '¡Olfato listo!' : `${e.n} de 6`, 'mas');
+        F.echa(e.x, 1.1, e.z, 16, { col: ['#c8ff5a', '#fff'], v: 3.5, up: 1.5, tam: 0.18, luz: 4, vida: 0.7 });
         break;
       case 'olfato':
         this.son('pita', e.x, 0.6, e.z, 1.6);
@@ -494,6 +499,8 @@ export class Cliente {
       case 'cae':
         if (this.V.f !== 'ronda') break;
         this.dice(e.p, 'cae', 1.3);
+        // el cuerpo sigue cayendo a la vista de todos hasta estamparse
+        if (q) q.tum = { t: 0, x: q.x, y: q.y, z: q.z, vy: min(-6, q.vy || 0), g: Math.random() < 0.5 ? 1 : -1, r: q.r };
         if (e.n === 0) H.aviso(mia ? 'Sin vidas. ¡Golpea y rompe baldosas!' : `${nm(e.p)}, fuera`, mia ? 'mal' : 'aviso', 2.4);
         else if (mia) H.aviso(e.n === 1 ? 'Te queda una vida' : 'Te quedan dos vidas', 'mal', 1.6);
         if (!mia || e.n > 1 || e.n === undefined)
@@ -652,10 +659,7 @@ export class Cliente {
   pegar() {
     const q = this.mio(),
       V = this.V;
-    if (V?.f === 'ronda' && (V.yo.fuera > 20 || (V.m === 'escondite' && V.d.busca === this.yo && !V.d.fase))) {
-      if (!V.yo.fuera) this.son('empuja', this.me.x, 1, this.me.z, 0.5);
-      return this.manda({ a: 'p' });
-    }
+    if (V?.f === 'ronda' && V.yo.fuera > 20) return this.manda({ a: 'p' });
     if (!this.puede() || !q || q.pa < PALO) return;
     this.suelto = 0;
     if ((this.V.p[this.yo][9] ?? -1) < 0) {
@@ -830,12 +834,34 @@ export class Cliente {
       q.s = b[6];
     }
   }
+  // Caída al vacío: el cuerpo da vueltas hasta el suelo, se aplasta y rebota
+  tumbo(q, dt) {
+    const u = q.tum;
+    u.t += dt;
+    if (u.t > 2.1 || (q.s !== 5 && u.t > 0.6)) return void (q.tum = null);
+    if (!u.pum) {
+      u.vy = max(-24, u.vy - 23 * dt);
+      const s = suelo(this.M, u.x, u.z, u.y);
+      u.y += u.vy * dt;
+      if (u.y <= s) {
+        u.y = s;
+        u.pum = 0.001;
+        this.son('caida', u.x, s, u.z, 1.6);
+        this.son('boing', u.x, s, u.z, 1);
+        this.fx.onda(u.x, s, u.z, 3, '#ffe08a', 0.5);
+        this.fx.echa(u.x, s + 0.3, u.z, 16, { col: ['#ffe45a', '#fff', '#ff8a5a'], tipo: 2, v: 5, up: 4, g: 9, tam: 0.13, vida: 1 });
+        if (q.id === this.yo) this.giba = 0.8;
+      }
+    } else u.pum += dt;
+    Object.assign(q, { x: u.x, y: u.y, z: u.z, v: 0, vy: u.vy });
+  }
   persona(q, dt) {
     const V = this.V,
       d = V.p[q.id],
       soy = q.id === this.yo,
       s0 = q.s;
     this.sigue(q, dt);
+    if (q.tum) this.tumbo(q, dt);
     q.ts = q.s === s0 ? q.ts + dt : 0;
     q.pa += dt;
     q.em += dt;
@@ -844,7 +870,8 @@ export class Cliente {
     const efe = HABS[d[8] - 1] || null,
       disf = d[9] ?? -1,
       bic = V.bi?.find((b) => b[4] === 3 && b[6] === q.id),
-      fuera = q.s === 5 && !bic;
+      tum = q.tum,
+      fuera = q.s === 5 && !bic && !tum;
     let n = soy && this.rueda ? this.previo || 0 : d[6];
     if (soy && !this.rueda && this.bailo) n = this.bailo;
     if (q.s || bic || disf >= 0) n = 0;
@@ -856,7 +883,8 @@ export class Cliente {
     q.tb += dt;
     let p,
       w = 20;
-    if (bic) p = preso(this.T);
+    if (tum) ((p = tum.pum ? cae(0.3 + tum.pum, tum.g) : preso(this.T * 1.7)), (w = 30));
+    else if (bic) p = preso(this.T);
     else if (n) {
       const B = BAILES[n - 1],
         t = soy && (this.rueda || d[6] !== n) ? this.T - q.bt : performance.now() / 1000 + this.desf - d[10];
@@ -883,6 +911,12 @@ export class Cliente {
     R.position.set(q.x, q.y + (bic ? 0.15 : 0), q.z);
     R.rotation.set(0, q.r, -q.inc);
     R.scale.setScalar(q.esc);
+    if (tum) {
+      const u = tum.pum ? min(1, tum.pum * 5) : 0,
+        ap = tum.pum ? 1 - 0.62 * exp(-tum.pum * 7) * cos(tum.pum * 26) : 1;
+      if (!u) R.rotation.set(tum.t * 6.5 * tum.g, tum.r, sin(tum.t * 5) * 0.7);
+      R.scale.set(q.esc * (2 - ap), q.esc * ap, q.esc * (2 - ap));
+    }
     const ver = !fuera && disf < 0;
     const cerca1 = this.cam.position.distanceTo(TV.set(q.x, q.y + 1.3, q.z)) < 1.25;
     a.root.visible = ver && !cerca1 && !(bic && soy && this.cara) && !(efe === 'capa' && !soy);
@@ -1055,7 +1089,7 @@ export class Cliente {
       yaw = PI - 0.42 + u * 0.5;
       pit = 0.03;
       dist = 4 - u * 0.4;
-      alto = 1.35;
+      alto = 1.75;
       lado = 0;
     } else if (this.rueda || (this.bailo && !q.s)) {
       dist = this.rueda ? 5.2 : 4;
@@ -1116,14 +1150,14 @@ export class Cliente {
         else [X, Y, Z] = [0, pisos, 0];
         pit = max(pit, 0.35);
       } else if (q.y < pisos - 1.5 || V.yo.fuera) {
-        // al caer la cámara se queda arriba, mirando cómo te hundes
-        this.pY ??= [X, Z];
-        const l = 11 / max(0.5, hypot(...this.pY));
-        [X, Y, Z] = [this.pY[0] * l, pisos - 1, this.pY[1] * l];
-        yaw = atan2(-X, -Z);
-        pit = 0.95;
+        // al caer, la cámara baja contigo y te mira desde arriba
+        this.pY = true;
+        const c = q.tum || q;
+        [X, Y, Z] = [c.x, c.y, c.z];
+        pit = 0.62;
         lado = 0;
-        dist = 5;
+        alto = 0.7;
+        dist = 4.4;
       }
     }
     if (!alta || q.y > 14 || V.yo.fuera > 20) this.pY = null;
@@ -1138,7 +1172,7 @@ export class Cliente {
     const K = this.camS || (this.camS = V3(X, Y, Z));
     K.x = am(K.x, X, 26, dt);
     K.z = am(K.z, Z, 26, dt);
-    K.y = am(K.y, Y, this.me.suelo ? 13 : 9, dt);
+    K.y = am(K.y, Y, this.pY ? 34 : this.me.suelo ? 13 : 9, dt);
     if (abs(K.y - Y) > 3 && !this.pY) K.y = Y + Math.sign(K.y - Y) * 3;
     const fx = sin(yaw) * cos(pit),
       fz = cos(yaw) * cos(pit),
@@ -1148,8 +1182,10 @@ export class Cliente {
     while (la > 0.05 && this.dentro(K.x - cos(yaw) * la, hy, K.z + sin(yaw) * la)) la -= 0.2;
     this.lr = am(this.lr ?? la, max(0, la), 14, dt);
     const hx = K.x - cos(yaw) * this.lr,
-      hz = K.z + sin(yaw) * this.lr,
-      D = this.hueco(hx, hy, hz, fx, fy, fz, this.dd);
+      hz = K.z + sin(yaw) * this.lr;
+    let D = this.hueco(hx, hy, hz, fx, fy, fz, this.dd);
+    // y si aun así un coche o un puesto tapa el cuerpo, más cerca
+    if (!bic && !this.pY && V.f !== 'podio') while (D > 1.4 && this.tapa(hx - fx * D, hy - fy * D, hz - fz * D, X, Y + 0.7, Z)) D -= 0.35;
     this.D = D < (this.D ?? D) ? am(this.D, D, 30, dt) : am(this.D ?? D, D, 4.5, dt);
     const g = this.giba * this.giba * (this.world.reduced ? 0.15 : 0.32),
       t = this.T * 34;
@@ -1193,6 +1229,10 @@ export class Cliente {
     }
     return m[1];
   }
+  tapa(x, y, z, a, b, c) {
+    for (let i = 1; i < 12; i++) if (this.dentro(x + ((a - x) * i) / 13, y + ((b - y) * i) / 13, z + ((c - z) * i) / 13)) return true;
+    return false;
+  }
   dentro(x, y, z) {
     for (const o of cerca(this.M, x, z)) {
       if (y < o.y - 0.15 || y > o.y + o.h + 0.15) continue;
@@ -1216,6 +1256,12 @@ export class Cliente {
       o.position.set(x, 0.6 + sin(T * 2.4 + i) * 0.1, z);
       o.rotation.y = T * 2 + i;
       o.scale.setScalar(1.25);
+    });
+    const lu = V.f === 'ronda' && V.d?.lu;
+    this.pon('luci', 'luciernaga', lu || [], (o, [x, z]) => {
+      o.position.set(x + sin(T * 1.3 + x) * 0.5, suelo(this.M, x, z, 1) + 1.1 + sin(T * 3 + z) * 0.3, z + cos(T * 1.1 + z) * 0.5);
+      o.rotation.y = T * 2 + x;
+      o.scale.setScalar(1.7);
     });
     // granadas en el aire: siguen su parábola entre aviso y aviso
     this.pon('granadas', 'granada', V.gr || [], (o, [i, x, y, z]) => {
@@ -1507,7 +1553,8 @@ export class Cliente {
       this.mk = null;
       const cz = Object.values(this.bi).some((b) => b.e === 1 && hypot(b.x - this.me.x, b.z - this.me.z) < 26);
       if (V.f === 'podio') this.mu.pon('house', 122, 0, 0.6);
-      else if (V.f === 'ronda') this.mu.pon('caza', cz ? 168 : 138, 0, cz ? 0.7 : this.calla ? 0.05 : 0.42);
+      else if (V.f === 'ronda')
+        this.mu.pon('caza', cz ? 168 : 138, 0, this.E.ap > 0.5 ? (cz ? 0.4 : 0.02) : cz ? 0.7 : this.calla ? 0.05 : 0.42);
       else this.mu.pon('paseo', 92, 0, this.calla ? 0.03 : 0.45);
     }
     this.mu.frame();

@@ -106,6 +106,11 @@ export const COSA = {
       P.mete(new THREE.ConeGeometry(0.028, 0.09, 5), i * 0.045, -0.13 + Math.abs(i) * 0.012, 0.2, T.liso, '#fff7dc', { rx: PI });
     P.cil(0, 0.28, 0, 0.012, 0.22, T.paja, '#caa', { n: 6 });
   }),
+  luciernaga: pz((P) => {
+    P.esf(0, 0, 0, 0.13, T.luz, '#c8ff5a', { ex: 7, n: 12, n2: 8 });
+    P.esf(0, 0.1, 0.12, 0.09, T.liso, '#2a2016', { n: 10, n2: 8 });
+    for (const a of [-1, 1]) P.esf(a * 0.17, 0.13, 0, 0.13, T.luz, '#e8ffd0', { ex: 1.2, n: 10, n2: 6, s: [1.3, 0.12, 0.7] });
+  }),
   sorpresa: pz((P) => {
     P.caja(0, -0.45, 0, 0.9, 0.9, 0.9, T.pintura, '#7a2bd8', { r: 0.12 });
     for (const [x, y, z, w, h, d] of [

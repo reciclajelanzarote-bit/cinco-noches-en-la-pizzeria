@@ -59,8 +59,6 @@ export class Marcador {
     this.mira = el('i', 'w-mira');
     this.marcas = el('div', 'w-marcas');
     this.subt = el('p', 'w-subt');
-    this.ciego = el('div', 'w-ciego', el('b'), el('span', '', 'Cuenta con los ojos cerrados. Nada de mirar.'));
-    this.ciego.hidden = true;
     this.carta = el('div', 'w-carta');
     this.carta.hidden = true;
     this.hab = el('div', 'w-hab');
@@ -79,7 +77,6 @@ export class Marcador {
       'w' + (this.tactil ? ' tac' : ''),
       this.velo,
       this.marcas,
-      this.ciego,
       this.subt,
       this.mira,
       el('div', 'w-sup', el('div', 'w-hora', this.reloj, this.tit), this.obj),
@@ -429,7 +426,6 @@ export class Marcador {
   pop(t, c = '') {
     const P = this.pops,
       ko = P.querySelector('.ko');
-    if (!this.ciego.hidden) return;
     if (c === 'ko' || c === 'ya') P.replaceChildren();
     else if (ko && (c === 'hab' || c === 'aviso' || !c)) return;
     for (const x of [...P.children]) if (x.textContent === t || (c === 'hab' && x.classList.contains('hab'))) x.remove();
@@ -487,7 +483,7 @@ export class Marcador {
         return d.busca === yo
           ? d.fase
             ? `Dales un palazo. Quedan ${d.quedan}`
-            : `Espera: ${Math.ceil(d.t)}`
+            : `Caza luciérnagas: ${d.car} de 6. Buscas en ${Math.ceil(d.t)}`
           : d.vistos.includes(yo)
             ? 'Te han encontrado'
             : d.fase
@@ -517,21 +513,8 @@ export class Marcador {
     this.us = s;
     set(this.tit, ro ? MODOS[V.m].n : FASE[V.f] || '');
     set(this.obj, this.objetivo());
-    const ci = ro && V.m === 'escondite' && V.d?.busca === C.yo && !V.d.fase;
-    this.ciego.hidden = !ci;
-    this.plano.parentNode.style.visibility = this.marcas.style.visibility = ci ? 'hidden' : '';
-    if (ci) {
-      set(this.ciego.firstChild, String(Math.ceil(V.d.t)));
-      set(
-        this.ciego.lastChild,
-        V.d.car >= 12
-          ? '¡Olfato listo! Al abrir los ojos verás un rastro verde.'
-          : `¡Da golpes con el bate para afinar el olfato! ${V.d.car} de 12`,
-      );
-      this.ciego.style.setProperty('--u', V.d.car / 12);
-      this.pops.replaceChildren();
-      this.av.className = 'w-aviso';
-    }
+    this.el.classList.toggle('oscuro', V.ap > 0);
+    this.el.classList.toggle('preso', !!V.bi?.some((b) => b[4] === 3 && b[6] === C.yo));
     this.el.classList.toggle('enpodio', V.f === 'podio');
     if (ro && s === 10 && this.us === 11) C.megafono('p_diez');
     const fk = V.i + V.f;
@@ -748,6 +731,7 @@ export class Marcador {
       if (!o) break;
       Y = o[1] - 18;
     }
+    if (this.C.V.f === 'podio') Y = max(Y, 118);
     this.pl.push([X, Y]);
     e.style.transform = `translate(${X}px,${Y}px)`;
     e.style.setProperty('--c', c);
