@@ -156,7 +156,7 @@ m*=e*a;gl_FragColor=vec4(mix(vec3(1.),mix(vec3(.42,.05,.04),vec3(.10,.008,.006),
 const FL = -Math.PI / 2, STAINS = { // tipo (0 charco, 1 arrastre, 2 mano), sitio, giro, tamaño, desde qué noche, azar
   dining: [[1, [0.35, 0.012, -3.3], [FL, 0, 0.5], [0.8, 2.6], 0.25, 3], [0, [0.7, 0.014, -2.6], [FL, 0, 0], [1.2, 1.0], 0.5, 5]], kitchen: [[0, [0.35, 0.012, -2.75], [FL, 0, 0], [1.5, 1.1], 0.25, 8], [1, [-0.6, 0.014, -3.4], [FL, 0, 1.1], [0.7, 2.2], 0.5, 2]],
   hallL: [[1, [0.1, 0.012, -4.6], [FL, 0, 0.06], [0.95, 4.6], 0.25, 7], [0, [-0.1, 0.014, -2.5], [FL, 0, 0], [1.2, 1.1], 0.75, 4]], hallR: [[1, [0.05, 0.012, -4.2], [FL, 0, -0.08], [0.85, 3.8], 0.25, 9]], cornerL: [[0, [0.1, 0.012, -2.5], [FL, 0, 0], [1.6, 1.3], 0.25, 6]], reef: [[1, [0.1, 0.012, -3.1], [FL, 0, 0.12], [0.8, 2.4], 0.5, 1]],
-  office: [[2, [-0.86, 1.62, -3.285], [0, 0, 0.18], [0.36, 0.64], 0.25, 2], [2, [-0.24, 1.7, -3.28], [0, 0, -0.3], [0.32, 0.58], 0.5, 5], [2, [1.62, 1.12, -2.7], [0, 0, 0.3], [0.34, 0.6], 0.75, 9]] };
+  office: [[2, [-1.5, 1.6, -3.27], [0, 0, 0.18], [0.36, 0.64], 0.25, 2], [2, [0.75, 1.56, -3.27], [0, 0, -0.3], [0.28, 0.5], 0.5, 5], [2, [1.62, 1.12, -2.7], [0, 0, 0.3], [0.34, 0.6], 0.75, 9]] };
 export class World {
   constructor(canvas, base = 'assets/') {
     this.canvas = canvas; this.base = base; this.t = 0; this.rooms = {}; this.chars = {}; this.view = null; this.quality = 2; this.scale = 1;
@@ -185,8 +185,9 @@ export class World {
   lensBlood() { // rojo: cuánta hay; verde: cuándo llega (primero salpica, luego escurre); azul: grosor
     const W = 896, H = 504, a = new Uint8Array(W * H * 4), th = new Float32Array(W * H), at = new Float32Array(W * H).fill(1), R = Math.random;
     const dab = (x, y, r, t, k = 1, st = 1, an = 0) => { const p1 = R() * 6.3, p2 = R() * 6.3, ir = r > 5 ? 0.24 : 0.08, e = r * st * 1.35, c = Math.cos(an), s = Math.sin(an); for (let j = Math.max(0, y - e | 0); j < Math.min(H, y + e + 1); j++) for (let i = Math.max(0, x - e | 0); i < Math.min(W, x + e + 1); i++) { const u = ((i - x) * c + (j - y) * s) / st, v = -(i - x) * s + (j - y) * c, g = Math.atan2(v, u), q = r * (1 + ir * (Math.sin(g * 3 + p1) * 0.6 + Math.sin(g * 7 + p2) * 0.4)), d = 1 - (u * u + v * v) / (q * q); if (d > 0) { const n = j * W + i, z = Math.sqrt(d) * k; if (z > th[n]) th[n] = z; if (t < at[n]) at[n] = t; } } };
-    for (let s = 0; s < 46; s++) { const an = R() * 6.283, f = 0.55 + R() * 0.5, x = W * (0.5 + Math.cos(an) * f * 0.5), y = H * (0.5 + Math.sin(an) * f * 0.52), r = 2.5 + R() ** 3.2 * 22, t = R() * 0.07; dab(x, y, r, t, 1, 1 + R() * 0.8, an); for (let k = 0; k < 16; k++) { const q = r * (1 + R() * 4.5), b = an + (R() - 0.5) * 0.9, z = 0.7 + R() * r * 0.2; dab(x + Math.cos(b) * q, y + Math.sin(b) * q, z, t + 0.01, 0.9, 1 + q / r * 0.7, b); } // cada salpicadura se estira en la dirección del golpe
+    for (let s = 0; s < 46; s++) { const an = R() * 6.283, f = 0.55 + R() * 0.5, x = W * (0.5 + Math.cos(an) * f * 0.5), y = H * (0.5 + Math.sin(an) * f * 0.52), r = 2.5 + R() ** 3.2 * 22, t = R() * 0.07; dab(x, y, r, t, 1, 1 + R() * 0.8, an); for (let k = 0; k < 11; k++) { const q = r * (1 + R() * 3.6), b = an + (R() - 0.5) * 0.9, z = 0.7 + R() * r * 0.2; dab(x + Math.cos(b) * q, y + Math.sin(b) * q, z, t + 0.01, 0.9, 1 + q / r * 0.22, b); } // cada salpicadura se estira en la dirección del golpe
       if (r > 8) for (let n = 1 + (R() * 2.4 | 0); n--;) { let px = x + (R() - 0.5) * r, w = 1.6 + R() * 2.2, L = 30 + R() * 210, dr = 0; for (let d = 0; d < L; d += 1.2) { dr = dr * 0.96 + (R() - 0.5) * 0.09; px += dr; dab(px, y - r * 0.5 - d, w * (0.8 + 0.2 * Math.sin(d * 0.09)), 0.1 + 0.85 * Math.pow(d / 240, 0.7), 0.7); } dab(px, y - r * 0.5 - L, w * 1.6, 0.1 + 0.85 * Math.pow(L / 240, 0.7), 1, 1.4, 1.57); } }
+    const box = (o, d) => { const c = o.slice(); for (let n = d; n < c.length - d; n++) o[n] = (c[n - d] + 2 * c[n] + c[n + d]) / 4; }, low = (d) => { const c = at.slice(); for (let n = d; n < c.length - d; n++) at[n] = Math.min(c[n - d], c[n], c[n + d]); }; for (let i = 0; i < 2; i++) { box(th, 1); box(th, W); } for (let i = 0; i < 3; i++) { low(1); low(W); } // bordes suaves
     for (let n = 0; n < W * H; n++) { a[n * 4] = Math.min(1, th[n] * 2.4) * 255; a[n * 4 + 1] = at[n] * 255; a[n * 4 + 2] = th[n] * 255; a[n * 4 + 3] = 255; } const t = new THREE.DataTexture(a, W, H); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
   }
   initBlood() { // gotas con gravedad, roce del aire y choque con mesa, suelo y lente
@@ -299,8 +300,13 @@ export class World {
     this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.quality === 0 ? 0 : 4 }); const bo = { type: THREE.HalfFloatType, depthBuffer: false }; this.b1 = new THREE.WebGLRenderTarget(W >> 2 || 1, H >> 2 || 1, bo); this.b2 = new THREE.WebGLRenderTarget(W >> 2 || 1, H >> 2 || 1, bo);
     this.post.uniforms.uRes.value.set(w, h); this.w = w; this.h = h; this.cam.aspect = w / h;
   }
-  setQuality(q) { this.quality = q; this.scale = 1; this.resize(); }
+  setQuality(q) { this.quality = this.maxQ = q; this.fails = {}; this.last = null; this.scale = 1; this.resize(); }
+  recover() { // va sobrado: recupera nitidez; si un nivel ya falló dos veces, no insiste
+    const top = this.maxQ ?? 2, k = `${this.quality}/${this.scale.toFixed(1)}`; if ((this.fails?.[k] || 0) >= 2 || (this.scale >= 1 && this.quality >= top)) return false; this.last = k;
+    if (this.scale < 1) this.scale = Math.min(1, this.scale + 0.1); else { this.quality++; this.scale = 0.7; } this.resize(); return true;
+  }
   adapt(fps) { // si el aparato no llega, baja resolución antes que fluidez
+    if (this.last) { (this.fails ||= {})[this.last] = (this.fails[this.last] || 0) + 1; this.last = null; }
     if (fps < 52 && this.scale > 0.5) { this.scale = Math.max(0.5, this.scale - (fps < 35 ? 0.2 : 0.1)); this.resize(); return true; }
     if (fps < 45 && this.quality > 0) { this.quality--; this.scale = 0.85; this.resize(); return true; } return false;
   }

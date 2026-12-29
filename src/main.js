@@ -86,6 +86,7 @@ function stepScare() { const J = world.jump; if (!J) return; if (screamed && J.t
 
 // ---------- noche ----------
 async function startNight(n) {
+  if (n === 6 && !save.endings.length && save.beaten.includes(5)) { show(); return ending(); } // cerró la página sin elegir final
   if (phase === 'intro' || phase === 'play') return; snd.start(); snd.ensureLoops(); snd.click(); clearTimeout(timer); night = n; phase = 'intro'; snd.hush(0.2); snd.cut();
   if (coarse && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
   $('intro-hour').textContent = '12:00 AM'; $('intro-night').textContent = n === 7 ? 'Turno a medida' : `Noche ${n}`; show('intro'); snd.glitch(); if (!ready) { $('intro-hour').textContent = 'Preparando las salas…'; await loading; $('intro-hour').textContent = '12:00 AM'; }
@@ -166,7 +167,8 @@ const story = (lines) => $('e-text').replaceChildren(...lines.map((t, i) => { co
 const act = (t, fn, main) => { const b = document.createElement('button'); b.className = main ? 'btn main' : 'btn'; b.textContent = t; b.onclick = () => { snd.click(); fn(); }; return b; };
 function ending() { phase = 'ending'; world.fx.fade = 0; world.fx.fadeT = 1; world.isMenu = true; world.zoom = 1.1; world.setView('stage'); world.showStage(); snd.level('ambient', 0.5); story(END.ask); snd.voices(null, 'fin'); later(() => snd.say('voz_fin_ask_0'), save.reduced ? 400 : 3000); $('e-acts').replaceChildren(act('Apagar el Sistema', () => finish('off')), act('Firmar el contrato', () => finish('stay'))); show('ending'); }
 function finish(k) {
-  if (!save.endings.includes(k)) save.endings.push(k); persist(); if (save.endings.length === 2) medal('finales'); story(END[k]); clearTimeout(timer); snd.hangUp(); later(() => snd.say(`voz_fin_${k}_0`), save.reduced ? 400 : k === 'off' ? 1900 : 3000); if (k === 'off') { snd.powerDown(); world.fx.fadeT = 0.12; world.hideAll(); } else { snd.level('ambient', 0.3); snd.musicBox(); for (const c of Object.values(world.chars)) c.singing = true; }
+  save.endings = [...save.endings.filter((e) => e !== k), k]; persist(); // el último es el que vale en la noche 6
+  if (save.endings.length === 2) medal('finales'); story(END[k]); clearTimeout(timer); snd.hangUp(); later(() => snd.say(`voz_fin_${k}_0`), save.reduced ? 400 : k === 'off' ? 1900 : 3000); if (k === 'off') { snd.powerDown(); world.fx.fadeT = 0.12; world.hideAll(); } else { snd.level('ambient', 0.3); snd.musicBox(); for (const c of Object.values(world.chars)) c.singing = true; }
   $('e-acts').replaceChildren(act('Seguir', () => { world.fx.fadeT = 0.6; story(END.credits); $('e-acts').replaceChildren(act('Volver al menú', toMenu, true)); $('e-acts').firstChild.focus(); }, true)); $('e-acts').firstChild.focus();
 }
 
@@ -220,7 +222,7 @@ function frame(now) {
     if (phase === 'play') { drawHud(); atmosphere(raw); world.sync(game); }
   } 
   world.render(paused ? 0 : dt, phase === 'play' ? game : null); if (phase === 'scare' || phase === 'demo') stepScare();
-  fpsN++; fpsT += raw; if (fpsT >= 1.5) { const f = fpsN / fpsT; fpsN = fpsT = 0; $('fps').textContent = `${Math.round(f)} FPS · ${Math.round(world.scale * 100)}%`; world.fps = f; if (save.quality === 'auto' && ready && !paused && !TEST) { slow = f < 52 ? slow + 1 : 0; if (slow >= 2) { slow = 0; world.adapt(f); } } }
+  fpsN++; fpsT += raw; if (fpsT >= 1.5) { const f = fpsN / fpsT; fpsN = fpsT = 0; $('fps').textContent = `${Math.round(f)} FPS · ${Math.round(world.scale * 100)}%`; world.fps = f; if (save.quality === 'auto' && ready && !paused && !TEST) { slow = f < 52 ? Math.max(0, slow) + 1 : f > 57 ? Math.min(0, slow) - 1 : 0; if (slow >= 2) { slow = 0; world.adapt(f); } else if (slow <= -8) { slow = 0; world.recover(); } } }
 }
 
 // ---------- arranque ----------

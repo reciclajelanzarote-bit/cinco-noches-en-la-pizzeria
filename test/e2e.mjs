@@ -35,10 +35,15 @@ await test('noches', 'mandos: puertas, luces, cámaras, señuelo, teclado y Espa
   const seen = new Set(); for (let i = 1; i <= 7; i++) { await p.click(`#map button:nth-of-type(${i})`); seen.add(await p.textContent('#c-name')); assert.equal(await ev(p, () => __noche.world.view === __noche.game.room), true); } assert.equal(seen.size, 7); await p.keyboard.press('2'); await p.keyboard.press('s'); assert((await g('lureCd')) > 0); await p.click('#b-close'); assert.equal(await g('camOpen'), false); clean(p);
 });
 for (let n = 1; n <= 6; n++) await test("noche" + n, `noche ${n}: empezar, perder con cada camino, ganar y seguir`, async () => {
-  const p = await page({}, { noche_sistema_v2: JSON.stringify({ unlocked: n, beaten: Array.from({ length: n - 1 }, (_, i) => i + 1) }) }); await enter(p); await ready(p); await p.click('#m-play'); await phase(p, 'play'); assert.equal(await ev(p, () => __noche.game.night), n);
+  const p = await page({}, { noche_sistema_v2: JSON.stringify({ unlocked: n, beaten: Array.from({ length: n - 1 }, (_, i) => i + 1), endings: n === 6 ? ['off'] : [] }) }); await enter(p); await ready(p); await p.click('#m-play'); await phase(p, 'play'); assert.equal(await ev(p, () => __noche.game.night), n);
   const kinds = n === 1 ? ['bruno', 'tima'] : n % 2 ? ['otto', 'tiko'] : ['tima', 'bruno', 'tiko']; for (const k of kinds.slice(0, 2)) { await ev(p, (k) => { __noche.game.result = { type: 'loss' }; __noche.game.emit('attack', { who: k }); }, k); await phase(p, 'lost'); assert((await p.textContent('#lost-why')).length > 10); await p.click('#l-again'); await phase(p, 'play'); }
   let r; for (let i = 0; i < 12; i++) { r = await bot(p); if (r === 'win') break; await phase(p, 'lost'); await p.click('#l-again'); await phase(p, 'play'); } assert.equal(r, 'win'); await phase(p, 'won'); const s = await sv(p); assert(s.beaten.includes(n)); assert.equal(s.unlocked, Math.min(6, n + 1));
   await p.click('#w-next'); if (n === 5) await phase(p, 'ending'); else { await phase(p, 'play'); assert.equal(await ev(p, () => __noche.game.night), Math.min(6, n + 1)); } clean(p);
+});
+await test('final', 'cerrar sin elegir final vuelve a preguntarlo, y vale el último elegido', async () => {
+  const save = { unlocked: 6, beaten: [1, 2, 3, 4, 5] }, go = async (o) => { const p = await page({}, { noche_sistema_v2: JSON.stringify({ ...save, ...o }) }); await enter(p); await ready(p); return p; };
+  let p = await go({ endings: [] }); await p.click('#m-play'); await phase(p, 'ending'); await p.click('#e-acts button:nth-child(2)'); assert.deepEqual((await sv(p)).endings, ['stay']); clean(p);
+  p = await go({ endings: ['off', 'stay'] }); await p.click('#m-nights button:nth-child(5)'); await phase(p, 'play'); await ev(p, () => { __noche.game.result = { type: 'win' }; __noche.game.emit('win'); }); await phase(p, 'won'); await p.click('#w-next'); await phase(p, 'ending'); await p.click('#e-acts button:nth-child(1)'); assert.deepEqual((await sv(p)).endings, ['stay', 'off']); clean(p);
 });
 await test('final', 'los dos finales, los créditos y la sexta noche', async () => {
   const p = await page({}, { noche_sistema_v2: JSON.stringify({ unlocked: 5, beaten: [1, 2, 3, 4] }) }); await enter(p); await ready(p);
