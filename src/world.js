@@ -2073,7 +2073,8 @@ export class World {
   // --- animación ---
   animate(c, dt) {
     const t = this.t + c.seed,
-      p = c.pose === 'show' && !c.singing && !c.over ? reposo(c, t) : POSE[c.pose],
+      libre = (c.pose === 'show' || c.pose === 'loom' || c.pose === 'tilt') && !c.singing && !c.over,
+      p = libre ? reposo(c, t) : POSE[c.pose],
       j = this.jump?.kind === c.kind,
       tr = (c.cur ||= {
         lean: p.lean,
@@ -2105,7 +2106,10 @@ export class World {
     };
     for (const n of ['head', 'armL', 'armR', 'foreL', 'foreR']) for (let i = 0; i < 3; i++) tr[n][i] = damp(tr[n][i], p[n][i], 6, dt);
     tr.jaw = damp(tr.jaw, p.jaw + sing + 0, 9, dt);
-    tr.lean = damp(tr.lean, p.lean, 6, dt);
+    tr.lean = damp(tr.lean, p.lean + (libre && c.pose === 'loom' ? 0.05 : 0), 6, dt);
+    // Parado carga el peso en una pierna: cadera ladeada, torso girado y la otra rodilla floja. Cambia de pierna con la postura
+    c.peso = damp(c.peso || 0, libre && !c.walk && !c.running ? (Math.floor(t / 7.3) % 2 ? 1 : -1) : 0, 1.8, dt);
+    const ps = c.peso;
     // la cabeza sigue al jugador
     let yaw = 0;
     if (c.look) {
@@ -2134,8 +2138,8 @@ export class World {
     else
       set('body', [
         tr.lean + 0.05 * gw * (1 + Math.cos(gp * 2)) + near * 0.16 + br * 0.4 + (show ? Math.sin(t * 3.6) * 0.02 : 0),
-        run * 0.12 + tw,
-        (show ? Math.sin(t * 1.8) * 0.045 : 0) + run * 0.05 + idle - Math.cos(gp) * G.sway * 0.7 * gw,
+        run * 0.12 + tw + ps * 0.17,
+        (show ? Math.sin(t * 1.8) * 0.045 : 0) + run * 0.05 + idle + ps * 0.075 - Math.cos(gp) * G.sway * 0.7 * gw,
       ]);
     // brazos y cabeza pesan: al frenar o girar se quedan atrás, se pasan y rebotan (muelle amortiguado)
     const I = (c.iner ||= { p: c.root.position.clone(), vx: 0, vz: 0, x: 0, z: 0, dx: 0, dz: 0 }),
@@ -2173,8 +2177,8 @@ export class World {
         ? [O.head[0] - I.x * 0.3, O.head[1], O.head[2] + I.z * 0.4]
         : [
             h[0] + br + w[0] - tr.lean * 0.5,
-            h[1] + c.yaw + w[1] - tw,
-            h[2] + w[2] - idle + Math.cos(gp) * G.sway * 0.9 * gw + Math.sin(t * 0.5) * 0.02 + near * 0.55,
+            h[1] + c.yaw + w[1] - tw - ps * 0.17,
+            h[2] + w[2] - idle - ps * 0.1 + Math.cos(gp) * G.sway * 0.9 * gw + Math.sin(t * 0.5) * 0.02 + near * 0.55,
           ],
     );
     set('jaw', [O ? O.jaw : tr.jaw + near * 0.4, 0, 0]);
@@ -2220,10 +2224,10 @@ export class World {
     c.gait = damp(c.gait || 0, gait, 10, dt);
     const A = 0.95 * c.gait; // zancada
     L4.set(
-      -Math.sin(ph) * A + (c.pose === 'show' ? 0 : -0.1),
-      Math.sin(ph) * A + (c.pose === 'loom' || c.pose === 'reach' ? 0.13 : 0),
-      Math.max(0, Math.cos(ph)) * A * 1.3 + 0.08,
-      Math.max(0, -Math.cos(ph)) * A * 1.3 + 0.08,
+      -Math.sin(ph) * A + (c.pose === 'show' ? 0 : -0.1) - Math.max(0, ps) * 0.3,
+      Math.sin(ph) * A + (c.pose === 'loom' || c.pose === 'reach' ? 0.13 : 0) - Math.max(0, -ps) * 0.3,
+      Math.max(0, Math.cos(ph)) * A * 1.3 + 0.08 + Math.max(0, ps) * 0.5,
+      Math.max(0, -Math.cos(ph)) * A * 1.3 + 0.08 + Math.max(0, -ps) * 0.5,
     );
     if (c.walk && !c.running && !c.spider) {
       const y = c.root.rotation.y,

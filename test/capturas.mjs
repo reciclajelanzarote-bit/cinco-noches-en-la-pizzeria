@@ -18,8 +18,19 @@ const shot = (n) => p.screenshot({ path: `${out}/${n}.jpg`, type: 'jpeg', qualit
 if (what === 'sustos') {
   await p.addStyleTag({ content: '.screen{display:none!important}' });
   for (const k of ['bruno', 'tima', 'otto', 'tiko'])
-    for (const t of process.argv[4] ? process.argv[4].split(',').map(Number) : [0.62, 1.05, 1.6]) {
-      await p.evaluate(([k, t]) => __noche.freeze(k, k === 'tiko' && t === 1.6 ? 1.52 : t), [k, t]);
+    for (const t of process.argv[4] ? process.argv[4].split(',').map(Number) : [0.62, 1.05, 1.5, 1.9, 2.3]) {
+      await p.evaluate(
+        ([k, t]) => {
+          // los pasos intermedios no se dibujan: solo hace falta el último
+          const w = __noche.world,
+            dibuja = w.r.render;
+          w.r.render = () => {};
+          __noche.freeze(k, t);
+          w.r.render = dibuja;
+          w.render(1e-4, null);
+        },
+        [k, t],
+      );
       await shot(`susto_${k}_${t}`);
     }
   await b.close();
