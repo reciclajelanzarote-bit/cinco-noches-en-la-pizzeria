@@ -1488,7 +1488,12 @@ export class Cliente {
           ? CO.set('#ff3a1a')
           : CO.set(
               this.V.f === 'podio'
-                ? ['#ffc832', '#c9d3e0', '#d0824a', '#4a4452'][i]
+                ? ['#ffc832', '#c9d3e0', '#d0824a', '#4a4452'][
+                    max(
+                      0,
+                      this.V.podio.findIndex((q) => this.V.gan[q] === this.V.gan[this.V.podio[i]]),
+                    )
+                  ]
                 : l[1] > 14
                   ? n
                     ? '#1f78c8'

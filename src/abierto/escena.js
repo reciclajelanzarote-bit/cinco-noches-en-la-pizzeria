@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { seededRng } from '../engine.js';
-import { LADO, PASO } from '../red/mapa.js';
+import { LADO, PASO, libre } from '../red/mapa.js';
 const { PI, sin, cos } = Math;
 export const TEMA = {
   luna: {
@@ -197,6 +197,76 @@ function hojas(r, n, k) {
   }
   return malla(P, N);
 }
+// Hoja larga que sale hacia +z, sube y se dobla por su peso
+function lamina(l, a, cae) {
+  const P = [],
+    N = [],
+    n = 4,
+    q = (i) => {
+      const u = i / n;
+      return [u * l * 0.75, l * (0.75 * u - cae * u * u * 1.15), a * (1 - u * u) * (0.45 + 1.5 * u * (1 - u) + (i ? 0 : -0.1))];
+    },
+    V = (x, y, z) => new THREE.Vector3(x, y, z),
+    o = V(0, 0.9, 0.4);
+  for (let i = 0; i < n; i++) {
+    const [z0, y0, a0] = q(i),
+      [z1, y1, a1] = q(i + 1);
+    doble(P, N, V(-a0, y0, z0), V(a0, y0, z0), V(a1, y1, z1), V(-a1, y1, z1), o);
+  }
+  return malla(P, N);
+}
+// Hojas sueltas sobre las caras de un seto
+function hojasCaja(w, h, d, k) {
+  const R = seededRng(Math.floor(Math.abs(k) * 8123) + 1),
+    P = [],
+    N = [],
+    V = (x, y, z) => new THREE.Vector3(x, y, z),
+    caras = [
+      [w * h, () => [V((R() - 0.5) * w, R() * h, d / 2), V(0, 0.25, 1)]],
+      [w * h, () => [V((R() - 0.5) * w, R() * h, -d / 2), V(0, 0.25, -1)]],
+      [d * h, () => [V(w / 2, R() * h, (R() - 0.5) * d), V(1, 0.25, 0)]],
+      [d * h, () => [V(-w / 2, R() * h, (R() - 0.5) * d), V(-1, 0.25, 0)]],
+      [w * d, () => [V((R() - 0.5) * w, h, (R() - 0.5) * d), V(0, 1, 0)]],
+    ];
+  for (const [m, f] of caras)
+    for (let i = 0; i < Math.min(260, m * 9); i++) {
+      const [c, o] = f(),
+        t = V(R() - 0.5, R() - 0.3, R() - 0.5)
+          .cross(o)
+          .normalize(),
+        b = t
+          .clone()
+          .cross(o)
+          .normalize()
+          .multiplyScalar(0.07 + R() * 0.05),
+        e = t.multiplyScalar(0.13 + R() * 0.1).addScaledVector(o, 0.1 + R() * 0.09);
+      doble(P, N, c.clone(), c.clone().addScaledVector(e, 0.5).add(b), c.clone().add(e), c.clone().addScaledVector(e, 0.5).sub(b), o);
+    }
+  return malla(P, N);
+}
+// Matas de hierba repartidas por una zona
+function hierba(M, z, R, n) {
+  const P = [],
+    N = [],
+    V = (x, y, zz) => new THREE.Vector3(x, y, zz),
+    o = V(0, 1, 0.15);
+  for (let i = 0; i < n; i++) {
+    const x = z.x + (R() - 0.5) * 38,
+      y = z.z + (R() - 0.5) * 38;
+    if (!libre(M, x, y) || M.agua.some((a) => Math.hypot(a.x - x, a.z - y) < a.r + 0.3)) continue;
+    for (let j = 0; j < 4; j++) {
+      const a = R() * 6.3,
+        h = 0.16 + R() * 0.3,
+        r = 0.05 + R() * 0.13,
+        w = 0.022 + R() * 0.02,
+        c = V(x + sin(a) * r, 0, y + cos(a) * r),
+        l = V(sin(a) * h * 0.45, h, cos(a) * h * 0.45),
+        b = V(cos(a) * w, 0, -sin(a) * w);
+      doble(P, N, c.clone().sub(b), c.clone().add(b), c.clone().add(l), c.clone().addScaledVector(l, 0.55).sub(b), o);
+    }
+  }
+  return P.length ? malla(P, N) : null;
+}
 function ramasPino(h, r, k) {
   const R = seededRng(Math.floor(Math.abs(k) * 7919) + 1),
     P = [],
@@ -240,7 +310,7 @@ function perfil(p, ancho, bisel = 0.08) {
   return g;
 }
 const RELIEVE = (k) =>
-  `{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hx=dFdx(gA)*${k},hy=dFdy(gA)*${k};vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);if(abs(dt)>1e-9){vec3 g=sign(dt)*(hx*r1+hy*r2);float lim=abs(dt)*.85;g*=clamp(1.3-length(fwidth(vW))*16.,0.,1.)*min(1.,lim/max(length(g),1e-9));normal=normalize(abs(dt)*normal-g);}}`;
+  `{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hx=dFdx(gA)*${k},hy=dFdy(gA)*${k};vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);if(abs(dt)>1e-9){vec3 g=sign(dt)*(hx*r1+hy*r2);float lim=abs(dt)*.85;g*=clamp(1.2-length(fwidth(vW))*24.,0.,1.)*min(1.,lim/max(length(g),1e-9));normal=normalize(abs(dt)*normal-g);}}`;
 // --- constructor de piezas ---
 export class Piezas {
   constructor() {
@@ -552,6 +622,23 @@ function pieza(P, o, R, L, N) {
       C(T.fachada, COL.casa[c % 4], { r: 0 });
       P.caja(x, y, z + d / 2 + 0.04, 1.1, 2.1, 0.1, T.tablas, '#6a2e22', { k: s });
       P.caja(x, y, z - d / 2 - 0.04, 1.1, 2.1, 0.1, T.tablas, '#2e4a5a', { k: s });
+      // esquinas, zócalo, cornisa, canalones y portal con tejadillo y farolillo
+      for (const a of [-1, 1]) {
+        for (const b of [-1, 1]) {
+          P.caja(x + (a * w) / 2, y, z + (b * d) / 2, 0.24, h, 0.24, T.tablas, '#e2d8c0', { k: s, r: 0.02 });
+          P.cil(x + a * (w / 2 - 0.3), y, z + b * (d / 2 + 0.1), 0.055, h, T.metal, '#6b6f76', { n: 8 });
+        }
+        P.caja(x, y, z + (a * d) / 2, w + 0.12, 0.42, 0.14, T.piedra, '#6d6a66', { k: s, r: 0.02 });
+        P.caja(x + (a * w) / 2, y, z, 0.14, 0.42, d + 0.12, T.piedra, '#6d6a66', { k: s, r: 0.02 });
+        P.caja(x, y + h - 0.24, z + (a * d) / 2, w + 0.3, 0.2, 0.22, T.tablas, '#e2d8c0', { r: 0.02 });
+        P.caja(x + (a * w) / 2, y + h - 0.24, z, 0.22, 0.2, d + 0.3, T.tablas, '#e2d8c0', { r: 0.02 });
+        const u = z + a * (d / 2 + 0.1);
+        for (const b of [-0.68, 0.68]) P.caja(x + b, y, u, 0.16, 2.25, 0.16, T.tablas, '#e2d8c0', { r: 0.02 });
+        P.caja(x, y + 2.2, u, 1.6, 0.18, 0.2, T.tablas, '#e2d8c0', { r: 0.02 });
+        P.caja(x, y + 2.42, u + a * 0.35, 1.9, 0.1, 0.95, T.tejas, '#54433c', { rx: a * 0.3, r: 0.02 });
+        P.esf(x + 0.42, y + 1.05, u + a * 0.03, 0.05, T.metal, '#d8b45a', { n: 8, n2: 6 });
+        P.esf(x + 0.98, y + 1.95, u + a * 0.12, 0.11, T.luz, '#ffc56a', { ex: 4, n: 10, n2: 8 });
+      }
       break;
     case 'alero':
       C(T.tejas, ['#8a3b2c', '#54433c', '#7a3f55', '#3f5560'][c % 4]);
@@ -586,7 +673,8 @@ function pieza(P, o, R, L, N) {
       break;
     }
     case 'seto':
-      P.caja(x, y, z, w, h, d, T.seto, '#3f7a34', { k: s, r: 0.2 });
+      P.caja(x, y, z, w - 0.1, h - 0.06, d - 0.1, T.seto, '#356a2c', { k: s, r: 0.2 });
+      P.mete(hojasCaja(w, h, d, s), x, y, z, T.hoja, '#4a8a3a', { k: s });
       break;
     case 'viga':
       C(T.metal, '#c9592a', { r: 0.02 });
@@ -811,11 +899,8 @@ function adorno(P, o, R, L, A) {
       case 'maiz':
         P.cil(0, 0, 0, 0.05, 2 * s, T.hoja, '#7f9a3a', { n: 5, k });
         for (let i = 0; i < 5; i++)
-          P.mete(new THREE.ConeGeometry(0.1, 1.1, 4), sin(i * 2.4) * 0.35, 0.6 + i * 0.35, cos(i * 2.4) * 0.35, T.hoja, '#8aa83f', {
-            rx: cos(i * 2.4) * 1.1,
-            rz: -sin(i * 2.4) * 1.1,
-            k,
-          });
+          P.mete(lamina(1.25, 0.1, 0.75), 0, 0.35 + i * 0.32, 0, T.hoja, i % 2 ? '#8aa83f' : '#7a9a38', { ry: i * 2.4 + k * 9, k });
+        for (let i = 0; i < 5; i++) P.mete(lamina(0.45, 0.02, 0.2), 0, 1.95 * s, 0, T.hoja, '#d8b86a', { ry: i * 1.25, k });
         P.esf(0.1, 1.5, 0.08, 0.12, T.liso, '#f0c23a', { s: [0.8, 1.8, 0.8], n: 8 });
         break;
       case 'hoguera':
@@ -886,7 +971,7 @@ function adorno(P, o, R, L, A) {
 const SUELO_F = `
 {vec2 p=vW.xz;float g=f2(p*.13),d=f2(p*3.1),e=n2(p*15.);vec3 hi=uS0,ce=uS1,c;float ro=.95,al=0.;
 vec2 zi=floor(p/${PASO}.+.5);vec2 q=p-zi*${PASO}.;int id=int(zi.x+1.)*3+int(zi.y+1.);float zo=id>=0&&id<9?uZ[id]:0.;
-float bl=smoothstep(.35,.7,n2(p*26.)*.6+d*.5);c=hi*(.6+.5*g+.35*d)*(.72+.45*bl);al=bl*2.;
+float bl=smoothstep(.35,.7,n2(p*9.)*.6+d*.5);c=hi*(.6+.5*g+.35*d)*(.78+.34*bl);al=bl*1.6+d;
 float ca=max(smoothstep(3.1,2.5,abs(abs(p.x)-22.)+d*.8),smoothstep(3.1,2.5,abs(abs(p.y)-22.)+d*.8));
 vec2 a=p*vec2(1.5,1.5);a.x+=.5*mod(floor(a.y),2.);vec2 f=abs(fract(a)-.5);float ju=smoothstep(.41,.48,max(f.x,f.y));vec3 ad=ce*(.7+.45*h2(floor(a))+.2*d)*(1.-.5*ju);
 float pl=0.;vec3 zc=c;
@@ -897,7 +982,7 @@ else if(zo>3.5&&zo<4.5){pl=.8;zc=vec3(.24,.19,.16)*(.6+.8*d);}                  
 else if(zo>4.5&&zo<5.5){pl=1.;vec2 b=abs(q);float gi=uG.x;vec2 r_=gi>.5?q.yx:q;float ba=mod(floor((r_.x+17.)/3.4),2.);zc=mix(vec3(.13,.36,.15),vec3(.18,.45,.18),ba)*(.75+.35*e);b=abs(r_);float l=smoothstep(.09,.05,abs(b.x-16.4))*step(b.y,11.6)+smoothstep(.09,.05,abs(b.y-11.4))*step(b.x,16.6)+smoothstep(.09,.05,b.x)*step(b.y,11.4)+smoothstep(.09,.05,abs(length(q)-3.4));zc=mix(zc,vec3(.9),min(l,1.)*.85);}
 else if(zo>5.5&&zo<6.5){pl=.85;zc=vec3(.38,.31,.18)*(.6+.6*d);}                      // granja
 float en=smoothstep(20.5,19.2,max(abs(q.x),abs(q.y))+d*1.4);c=mix(c,zc,pl*en);c=mix(c,ad,ca);al=mix(al,-ju*2.+d,max(ca,zo>.5&&zo<1.5?en:0.));
-c=mix(c,vec3(.8,.86,.97)*(.86+.2*g),uNieve*(1.-.72*ca*smoothstep(.35,.6,d)));al=mix(al,g*3.+e*.4,uNieve*.8);ro=mix(ro,.72,uNieve);
+c=mix(c,vec3(.8,.86,.97)*(.86+.2*g),uNieve*(1.-.72*ca*smoothstep(.35,.6,d)));al=mix(al,g*3.+d*.5,uNieve*.8);ro=mix(ro,.72,uNieve);
 float ch=smoothstep(.52,.6,f2(p*.33+11.)+.12*ca)*uMojado*(1.-uNieve);ro=mix(ro,.05,ch);c=mix(c,c*.35,ch);al*=1.-ch;al+=ch*sin(length(fract(p*.8)-.5)*40.-uT*9.)*.05*uLl;
 if(uLim.z>0.){float r=length(p-uLim.xy);float b=smoothstep(.5,0.,abs(r-uLim.z));gE=vec3(1.,.3,.12)*b*(1.4+sin(uT*4.)*.4);c*=1.-.35*step(uLim.z,r);}
 diffuseColor.rgb=c;gR=ro;gM=0.;gA=al;}`;
@@ -984,6 +1069,15 @@ export class Escena {
       P.cil(b.x + 1.1, b.y, b.z, 0.05, 1, T.metal, '#3a3d44', { n: 8 });
       P.caja(b.x + 1.1, b.y + 1, b.z, 0.34, 0.34, 0.55, T.pintura, '#c9281d', { r: 0.12 });
     }
+    if (calidad > 0)
+      for (const z of M.zonas) {
+        const n = { bosque: 1300, laberinto: 900, estanque: 1200, granja: 700, cementerio: 800 }[z.k];
+        const g = n && hierba(M, z, R, n * (calidad > 1 ? 1 : 0.5));
+        if (g)
+          zona(z.x, z.z).mete(g, 0, 0, 0, T.hoja, te.nieve ? '#a8b89a' : ['#5a8a3a', '#6b8a3a', '#4c7d3c'][Math.floor(R() * 3)], {
+            k: 0.3,
+          });
+      }
     // horizonte: siluetas fuera de la tapia
     const H = new Piezas();
     for (let i = 0; i < 46; i++) {
@@ -1142,7 +1236,7 @@ k+=vec3(.7,.8,1.)*ra*(.4+nu);gl_FragColor=vec4(k*os,1.);}`,
         .replace('#include <map_fragment>', SUELO_F)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;')
-        .replace('#include <normal_fragment_maps>', RELIEVE('.02'))
+        .replace('#include <normal_fragment_maps>', RELIEVE('.012'))
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gE;');
     };
     // agujeros para el agua
