@@ -5,6 +5,7 @@ from lib import *
 
 OUT = sys.argv[1]; ONLY = [a for a in sys.argv[2:] if not a.startswith('--')]; PREV = '--prev' in sys.argv
 TEX = 2048
+FUR = set()  # materiales con pelo: se marcan en el color de vértice para que el juego les ponga pelaje
 BAKE = {}  # nombre de material -> sockets para hornear
 
 def surf(name, col, col2=None, kind='fur', rough=0.85, metal=0.0, grime=0.55, wear=0.0, bump=0.5, patch=None):
@@ -47,6 +48,7 @@ def surf(name, col, col2=None, kind='fur', rough=0.85, metal=0.0, grime=0.55, we
     out = n('OutputMaterial', {0: bs})
     orm = n('CombineColor'); n.set(orm.inputs[0], occ); n.set(orm.inputs[1], roughS); n.set(orm.inputs[2], metalS)
     em = n('Emission')
+    FUR.add(m.name) if kind == 'fur' else None
     BAKE[m.name] = dict(n=n, out=out, bs=bs, em=em, c=c, orm=orm.outputs[0])
     return m
 
@@ -84,6 +86,23 @@ def skeleton(r, S, M, sh=(0.36, 0.0, 1.36), hip=(0.17, 0, 0.84), neck=1.55):
         r.add('body', cyl((x, 0, .5), (x, 0, .9), .035, mat=st), ell((x, 0, .47), .062, mat=st), cyl((x - .075, 0, .47), (x + .075, 0, .47), .03, mat=st),
               cyl((x, 0, .1), (x, 0, .46), .033, mat=st), cyl((x + sx * .04, .05, .32), (x + sx * .04, .05, .62), .012, mat=st, seg=10))
 
+def folds(o, amp=.006, scale=.09, squash=.5):
+    """Pliegues de tela: arrugas anchas y horizontales, distintas en cada pieza."""
+    t = bpy.data.textures.new('pl', 'CLOUDS'); t.noise_scale = scale; t.noise_depth = 2
+    e = bpy.data.objects.new('pl', None); link(e); e.location = (random.uniform(-9, 9), random.uniform(-9, 9), random.uniform(-9, 9)); e.scale = (1, 1, squash); bpy.context.view_layer.update()
+    m = o.modifiers.new('p', 'DISPLACE'); m.texture = t; m.texture_coords = 'OBJECT'; m.texture_coords_object = e; m.strength = amp * 2; m.mid_level = .5
+    active([o]); bpy.ops.object.convert(target='MESH'); bpy.data.objects.remove(e); bpy.ops.object.shade_smooth(); return bpy.context.view_layer.objects.active
+
+def sleeve(pts, radii, mat, hem=None, tris=1700, amp=.006, voxel=.0095):
+    """Funda de una extremidad: un solo volumen con pliegues; el final queda abierto y con dobladillo."""
+    pts = [Vector(p) for p in pts]; o = fuse([tube(pts, radii, 10, sides=12)], voxel, 3, tris * 3); folds(o, amp); o = bpy.context.view_layer.objects.active
+    m = o.modifiers.new('d', 'DECIMATE'); n = sum(len(p.vertices) - 2 for p in o.data.polygons); m.ratio = min(1, tris / n); active([o]); bpy.ops.object.convert(target='MESH'); bpy.ops.object.shade_smooth()
+    out = [setmat(bpy.context.view_layer.objects.active, mat)]
+    for i, k in ((0, 1), (-1, -2)):
+        if hem and (i == -1 or hem == 2):
+            d = pts[i] - pts[k]; q = torus((0, 0, 0), radii[i] * .97, .0085, mat=mat, seg=30, ring=8); q.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); q.location = pts[i] + d.normalized() * radii[i] * .35; out.append(apply(q))
+    return out
+
 def limb(r, side, M, fur, sh=(0.38, 0, 1.36), up=.31, lo=.29, w=.095, hand='paw', claws=None, bare=False):
     """Brazo entero: funda, codo mecánico, antebrazo y mano con dedos articulados."""
     sx = 1 if side == 'L' else -1; A, F = 'arm' + side, 'fore' + side
@@ -91,10 +110,10 @@ def limb(r, side, M, fur, sh=(0.38, 0, 1.36), up=.31, lo=.29, w=.095, hand='paw'
     st = M['steel']; r.pivot(**{A: a, F: e})
     l = lambda p, q, t: p.lerp(q, t)
     r.add(A, ell(a, .062, mat=st), cyl(a, e, .028, mat=st, seg=14), ell(e, .052, mat=st), cyl(e + Vector((-.065, 0, 0)), e + Vector((.065, 0, 0)), .027, mat=st, bevel=.004),
-          fuse([ell(l(a, e, .16), (w * 1.18, w * 1.15, w * 1.1)), ell(l(a, e, .45), (w, w, w * 1.35)), ell(l(a, e, .66), (w * .86, w * .86, w * .7))], .011, 6, 1500, fur))
+          *sleeve([l(a, e, .1) + Vector((-sx * .012, 0, .0)), l(a, e, .3), l(a, e, .55), l(a, e, .74)], [w * .98, w * 1.0, w * .84, w * .76], fur, 1))
     r.add(F, cyl(e, wr, .026, mat=st, seg=14), tube([e + Vector((sx * .02, .05, .03)), l(e, wr, .2) + Vector((sx * .05, .07, 0)), l(e, wr, .5) + Vector((0, .03, 0))], .009, mat=M['red']))
     if not bare:
-        r.add(F, fuse([ell(l(e, wr, .38), (w * .92, w * .92, w * .9)), ell(l(e, wr, .62), (w * .98, w * .98, w)), ell(l(e, wr, .88), (w * .84, w * .84, w * .6))], .011, 6, 1500, fur))
+        r.add(F, *sleeve([l(e, wr, .27), l(e, wr, .5), l(e, wr, .74), l(e, wr, .95)], [w * .74, w * .9, w * .84, w * .62], fur, 1))
     else:
         r.add(F, *[torus(l(e, wr, t), .045, .009, mat=st) for t in (.3, .5, .7, .9)], cyl(l(e, wr, .15) + Vector((.03, 0, 0)), l(e, wr, .95) + Vector((.03, 0, 0)), .012, mat=st, seg=10))
     h = wr + Vector((sx * .005, -.03, -.075)); mt = st if bare else fur
@@ -113,8 +132,8 @@ def limb(r, side, M, fur, sh=(0.38, 0, 1.36), up=.31, lo=.29, w=.095, hand='paw'
 def legs(r, fur, foot, M, hip=.17, w=.125, toes=3, hoof=False):
     for sx in (1, -1):
         x = sx * hip
-        r.add('body', fuse([ell((x, 0, .76), (w * 1.12, w * 1.1, .15)), ell((x, 0, .62), (w * .9, w * .92, .1))], .013, 6, 1200, fur),
-              fuse([ell((x, 0, .35), (w * .9, w * .95, .13)), ell((x, .005, .2), (w * .95, w, .12))], .013, 6, 1200, fur))
+        r.add('body', *sleeve([(x, .005, .82), (x, 0, .73), (x, -.005, .63), (x, 0, .565)], [w * 1.0, w * 1.08, w * .9, w * .78], fur, 1),
+              *sleeve([(x, 0, .385), (x, .012, .29), (x, .01, .19), (x, 0, .125)], [w * .74, w * .92, w * .84, w * .8], fur, 1))
         if hoof:
             r.add('body', fuse([ell((x - .045, -.07, .055), (.055, .13, .062)), ell((x + .045, -.07, .055), (.055, .13, .062)), ell((x, .02, .08), (.09, .1, .075))], .011, 3, 1200, foot))
         else:
@@ -169,7 +188,7 @@ def bruno():
     H = 1.82
     head = fuse([ell((0, .02, H), (.235, .215, .22)), ell((0, -.16, H - .075), (.175, .18, .105)), ell((0, -.27, H - .07), (.16, .105, .1)), ell((.1, -.17, H + .1), (.1, .065, .04), (0, 22, 0)), ell((-.1, -.17, H + .1), (.1, .065, .04), (0, -22, 0)), ell((.17, -.05, H - .08), (.085, .12, .1)), ell((-.17, -.05, H - .08), (.085, .12, .1))], .011, 7, 5200, None,
                 cuts=[ell((0, -.2, H - .155), (.145, .2, .055)), *[ell((sx * .1, -.215, H + .035), .06) for sx in (1, -1)]])
-    setmat(head, hfur)
+    head = folds(head, .0035, .05, .45); setmat(head, hfur)
     r.add('head', head, ell((0, -.1, H - .115), (.13, .16, .05), mat=M['dark']))
     r.add('head', *[ell((sx * .068, -.362, H - .055), (.03, .02, .024), (0, sx * 25, 0), mat=M['dark']) for sx in (1, -1)], torus((0, -.385, H - .11), .05, .0105, (78, 0, 0), M['gold']))
     for sx in (1, -1):
@@ -201,7 +220,7 @@ def tima():
     H = 1.79
     head = fuse([ell((0, .04, H + .02), (.165, .18, .175)), ell((0, -.1, H - .02), (.12, .17, .11)), ell((0, -.235, H - .06), (.085, .115, .075)), ell((.075, -.1, H + .1), (.06, .06, .03), (0, 18, 0)), ell((-.075, -.1, H + .1), (.06, .06, .03), (0, -18, 0)), ell((.1, -.02, H - .06), (.065, .1, .075)), ell((-.1, -.02, H - .06), (.065, .1, .075))], .0095, 6, 4600, None,
                 cuts=[ell((0, -.19, H - .13), (.075, .18, .035)), *[ell((sx * .1, -.12, H + .045), .054) for sx in (1, -1)]])
-    setmat(head, hfur)
+    head = folds(head, .0035, .05, .45); setmat(head, hfur)
     r.add('head', head, ell((0, -.1, H - .1), (.075, .15, .035), mat=M['dark']), *[ell((sx * .032, -.338, H - .035), (.015, .012, .02), (0, sx * -30, 0), mat=M['dark']) for sx in (1, -1)])
     for sx in (1, -1):
         pts = [(sx * .06, .02, H + .16), (sx * .1, .06, H + .34), (sx * .15, .2, H + .44), (sx * .2, .34, H + .38), (sx * .23, .4, H + .24)]
@@ -242,7 +261,7 @@ def otto():
     H = 1.75
     head = fuse([ell((0, .03, H), (.275, .23, .215)), ell((.115, -.12, H + .015), (.135, .09, .135)), ell((-.115, -.12, H + .015), (.135, .09, .135)), ell((.13, -.18, H + .125), (.13, .05, .032), (0, 24, 0)), ell((-.13, -.18, H + .125), (.13, .05, .032), (0, -24, 0))], .012, 6, 4600, None,
                 cuts=[*[ell((sx * .112, -.225, H + .015), .082) for sx in (1, -1)], ell((0, -.17, H - .14), (.085, .13, .04))])
-    r.add('head', setmat(head, fur), ell((0, -.08, H - .125), (.08, .13, .035), mat=M['dark']))
+    head = folds(head, .0035, .05, .45); r.add('head', setmat(head, fur), ell((0, -.08, H - .125), (.08, .13, .035), mat=M['dark']))
     for sx in (1, -1):
         r.add('head', *[torus((sx * .112, -.205 + i * .014, H + .015), .092 + i * .02, .013, (90, 0, 0), disc if i % 2 == 0 else fur) for i in range(3)])
         for j, (a, l) in enumerate(((0, .2), (.05, .16), (.1, .12))): r.add('head', tube([(sx * (.13 + a), .0, H + .15), (sx * (.18 + a * 1.2), .01, H + .15 + l * .6), (sx * (.25 + a * 1.3), .05, H + .15 + l)], [.045, .035, .003], 8, fur if j != 1 else disc))
@@ -277,7 +296,7 @@ def tiko():
     H = 1.82
     head = fuse([ell((0, .05, H), (.2, .21, .185)), ell((0, -.12, H + .01), (.175, .2, .125)), ell((0, -.3, H + .045), (.12, .17, .075)), ell((0, -.42, H + .065), (.06, .08, .04)), ell((.1, -.12, H + .1), (.075, .08, .03), (0, 20, 0)), ell((-.1, -.12, H + .1), (.075, .08, .03), (0, -20, 0))], .0105, 6, 5000, None,
                 cuts=[ell((0, -.2, H - .1), (.145, .26, .075)), *[ell((sx * .145, -.13, H + .045), .05) for sx in (1, -1)], *[box((sx * .2, .06 + i * .035, H - .06), (.09, .009, .12), (0, 0, sx * 10)) for sx in (1, -1) for i in range(3)]])
-    setmat(head, hskin)
+    head = folds(head, .003, .05, .4); setmat(head, hskin)
     r.add('head', head, ell((0, -.05, H - .08), (.13, .18, .07), mat=M['gum']), *[ell((sx * .045, -.44, H + .095), (.012, .016, .007), mat=M['dark'], seg=12) for sx in (1, -1)])
     for row, (off, n, s) in enumerate(((0, 15, .052), (.03, 12, .04))): r.add('head', *teeth(0, -.16, H - .045 - row * .006, .138 - off, .235 - off, n, False, M, (.014, .01, s), 172, True))
     eyes(r, .145, -.13, H + .045, .044, skin, M, tilt=20, open_=.5)
@@ -322,6 +341,12 @@ def finish(name, r):
     m = bpy.data.materials.new('atlas_' + name); n = N(m)
     c = n('TexImage'); c.image = imgs['color']; o_ = n('TexImage'); o_.image = imgs['orm']; nm = n('TexImage'); nm.image = imgs['normal']
     sp = n('SeparateColor', {0: o_}); nn = n('NormalMap', {'Color': nm}); n('OutputMaterial', {0: n('BsdfPrincipled', {'Base Color': c, 'Roughness': sp.outputs[1], 'Metallic': sp.outputs[2], 'Normal': nn})})
+    for o in lst:
+        ca = o.data.color_attributes.new('Color', 'BYTE_COLOR', 'CORNER'); names = [x.name if x else '' for x in o.data.materials]
+        for f in o.data.polygons:
+            v = 1. if names[f.material_index] in FUR else 0.
+            for i in f.loop_indices: ca.data[i].color = (v, v, v, 1)
+        o.data.color_attributes.active_color = ca
     for o in lst: setmat(o, m); [setattr(p, 'material_index', 0) for p in o.data.polygons]
     for b, o in objs.items():
         p = r.PARENT[b]
@@ -329,7 +354,7 @@ def finish(name, r):
     for side, (c, rad) in r.eyes.items():
         e = link(bpy.data.objects.new('eye' + side, None)); e.location = c; e.scale = (rad,) * 3; bpy.context.view_layer.update(); e.parent = objs['head']; e.matrix_parent_inverse = objs['head'].matrix_world.inverted()
     bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}.glb', export_format='GLB', use_selection=True, export_yup=True, export_apply=False, export_animations=False)
+    bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}.glb', export_format='GLB', use_selection=True, export_yup=True, export_apply=False, export_animations=False, export_vertex_color='ACTIVE')
     bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/{name}.blend')
     return objs
 
@@ -355,7 +380,7 @@ def preview(name, r, col):
 EYE = {'bruno': '#ff5a14', 'tima': '#ffd21f', 'otto': '#36e0ff', 'tiko': '#ff2020'}
 os.makedirs(OUT, exist_ok=True)
 for name in ONLY or ['bruno', 'tima', 'otto', 'tiko']:
-    reset(); BAKE.clear(); random.seed(7)
+    reset(); BAKE.clear(); FUR.clear(); random.seed(7)
     r = globals()[name]()
     if PREV:
         bpy.context.scene.render.engine = 'CYCLES'
