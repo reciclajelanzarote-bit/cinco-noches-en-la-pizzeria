@@ -5,7 +5,7 @@ import { Sala, atiende, mismoSitio, CODIGO } from '../src/red/sala.js';
 export class SalaDO extends DurableObject {
   async fetch(req) {
     const url = new URL(req.url), code = url.pathname.split('/').pop(); if (req.headers.get('Upgrade') !== 'websocket') return new Response('Hace falta un WebSocket', { status: 426 });
-    const crea = url.searchParams.has('crea'); if (crea && this.sala?.vivos.length) return new Response('ocupada', { status: 409 }); if (!this.sala || crea) this.sala = new Sala(code);
+    const crea = url.searchParams.has('crea'); if (crea && this.sala?.vivos.length) return new Response('ocupada', { status: 409 }); if (!this.sala && !crea) return new Response('No existe', { status: 404 }); if (!this.sala || crea) this.sala = new Sala(code);
     const [client, ws] = Object.values(new WebSocketPair()); ws.accept(); const send = (m) => { try { ws.send(JSON.stringify(m)); } catch { /* ya cerrado */ } if (m.t === 'adios') try { ws.close(4000, m.por); } catch { /* ya cerrado */ } }, con = atiende(this.sala, send, { crea });
     const saluda = setTimeout(() => { if (!con.dentro) try { ws.close(); } catch { /* ya cerrado */ } }, 10000); ws.addEventListener('message', (e) => { this.anda(); con.recibe(e.data); }); const fin = () => { clearTimeout(saluda); con.cierra(); }; ws.addEventListener('close', fin); ws.addEventListener('error', fin); this.anda();
     return new Response(null, { status: 101, webSocket: client });

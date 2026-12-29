@@ -17,7 +17,7 @@ export class Sala {
     let q = this.p.find((x) => x.token === token && token);
     if (q) { if (q.on && q.send !== send) q.send({ t: 'adios', por: 'otra' }); q.on = true; q.send = send; q.auto = false; q.mic = 0; if (limpio(name)) q.name = this.unico(limpio(name), q); }
     else {
-      if (this.p.length >= MAX) { const gone = this.p.find((x) => !x.on && (this.fase === 'sala' || x.bot)); if (!gone) return { error: 'llena' }; if (this.fase !== 'sala') return { error: 'empezada' }; this.quita(gone); }
+      if (this.p.length >= MAX) { const gone = this.p.find((x) => !x.on && (x.bot || (this.fase === 'sala' && this.now() - (x.off || 0) > 90000))); if (!gone) return { error: 'llena' }; if (this.fase !== 'sala') return { error: 'empezada' }; this.quita(gone); }
       if (this.fase !== 'sala') return { error: 'empezada' };
       const used = this.p.map((x) => x.c), c = [0, 1, 2].find((i) => !used.includes(i)); q = { id: 'j' + ++this.n, token, c, on: true, send, pts: 0, wins: 0, ok: false, bot: false, auto: false, tk: 60 }; q.name = this.unico(limpio(name) || `Guardia ${c + 1}`, q); this.p.push(q);
     }
