@@ -5,6 +5,7 @@ import { JUEGOS, ORDEN } from './juegos.js';
 export const CALLADO = 20000;
 export const MAX = 4,
   COLORES = ['#ffbf3f', '#4fd8ff', '#ff6a5e', '#9be86a'];
+export const ASPECTO_N = 14;
 const limpio = (t) =>
   (typeof t === 'string' ? t : '')
     .replace(/[\p{C}<>]/gu, '')
@@ -85,7 +86,7 @@ export class Sala {
       if (this.fase !== 'sala') return { error: 'empezada' };
       const used = this.p.map((x) => x.c),
         c = [0, 1, 2, 3].find((i) => !used.includes(i));
-      q = { id: 'j' + ++this.n, token, c, on: true, send, pts: 0, wins: 0, ok: false, bot: false, auto: false, tk: 60 };
+      q = { id: 'j' + ++this.n, token, c, on: true, send, pts: 0, wins: 0, ok: false, bot: false, auto: false, tk: 60, sk: this.skin() };
       q.name = this.unico(limpio(name) || `Guardia ${c + 1}`, q);
       this.p.push(q);
     }
@@ -94,6 +95,11 @@ export class Sala {
     this.sync();
     if (this.g) this.vista(q, true);
     return { id: q.id };
+  }
+  skin() {
+    const u = this.p.map((x) => x.sk),
+      l = Array.from({ length: ASPECTO_N }, (_, i) => i).filter((i) => !u.includes(i));
+    return l[Math.floor(this.rng() * l.length)];
   }
   unico(n, me) {
     const has = (v) => this.p.some((x) => x !== me && x.name.toLowerCase() === v.toLowerCase());
@@ -134,6 +140,7 @@ export class Sala {
       wins: 0,
       ok: true,
       tk: 0,
+      sk: this.skin(),
     });
     this.sync();
   }
@@ -186,6 +193,10 @@ export class Sala {
     }
     if (m.t === 'nombre' && this.fase === 'sala' && limpio(m.n)) {
       q.name = this.unico(limpio(m.n), q);
+      return this.sync();
+    }
+    if (m.t === 'skin' && this.fase === 'sala' && Number.isInteger(m.n) && m.n >= 0 && m.n < ASPECTO_N) {
+      q.sk = m.n;
       return this.sync();
     }
     if (m.t === 'listo' && this.fase === 'reglas') {
@@ -403,7 +414,18 @@ export class Sala {
       camp: this.camp ? { i: this.camp.i, n: CAMPANA.length } : null,
       fin: this.fin,
       jugadas: this.jugadas,
-      p: this.p.map(({ id, name, c, on, bot, pts, wins, ok, mic }) => ({ id, name, c, on, bot, pts, wins, ok, mic: on ? mic || 0 : 0 })),
+      p: this.p.map(({ id, name, c, sk, on, bot, pts, wins, ok, mic }) => ({
+        id,
+        name,
+        c,
+        sk,
+        on,
+        bot,
+        pts,
+        wins,
+        ok,
+        mic: on ? mic || 0 : 0,
+      })),
     };
   }
   sync() {

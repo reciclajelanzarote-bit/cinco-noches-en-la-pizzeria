@@ -16,7 +16,25 @@ const P = (o) => Object.assign(NEUTRA(), o);
 const espejo = (p) => {
   const x = (a) => [-a[0], ...a.slice(1)],
     r = (a) => [a[0], -a[1], -a[2]];
-  return { ...p, hip: x(p.hip), hr: r(p.hr), sp: r(p.sp), ch: r(p.ch), hd: r(p.hd), hL: x(p.hR), hR: x(p.hL), eL: x(p.eR), eR: x(p.eL), wL: r(p.wR), wR: r(p.wL), fL: [-p.fR[0], p.fR[1], p.fR[2], p.fR[3], -p.fR[4]], fR: [-p.fL[0], p.fL[1], p.fL[2], p.fL[3], -p.fL[4]], kn: [p.kn[1], p.kn[0]], g: [-p.g[0], p.g[1], p.g[2], p.g[3], -p.g[4], -p.g[5]], oj: [-p.oj[0], p.oj[1], p.oj[2], p.oj[3]] };
+  return {
+    ...p,
+    hip: x(p.hip),
+    hr: r(p.hr),
+    sp: r(p.sp),
+    ch: r(p.ch),
+    hd: r(p.hd),
+    hL: x(p.hR),
+    hR: x(p.hL),
+    eL: x(p.eR),
+    eR: x(p.eL),
+    wL: r(p.wR),
+    wR: r(p.wL),
+    fL: [-p.fR[0], p.fR[1], p.fR[2], p.fR[3], -p.fR[4]],
+    fR: [-p.fL[0], p.fL[1], p.fL[2], p.fL[3], -p.fL[4]],
+    kn: [p.kn[1], p.kn[0]],
+    g: [-p.g[0], p.g[1], p.g[2], p.g[3], -p.g[4], -p.g[5]],
+    oj: [-p.oj[0], p.oj[1], p.oj[2], p.oj[3]],
+  };
 };
 export const BAILES = [
   {
@@ -292,7 +310,20 @@ export const BAILES = [
       const x = 0.075 * s * c;
       if (u >= 6) {
         const g = suave(6, 7.2, u) * T2;
-        return P({ g: [0, 0, 0, 0, g, 0], hip: [0, 0.79, 0], hd: [0.05, -0.3 * (1 - suave(7, 7.4, u)), 0], ch: [-0.08, 0, 0], hL: [0.17, 1.24, 0.24], hR: [-0.17, 1.2, 0.27], eL: [1, -0.2, -0.2], eR: [-1, -0.2, -0.2], fL: [0.1, 0.13, 0, 0.4, 0], fR: [-0.13, 0.12, -0.02, 0.4, -0.2], bo: [0.05, 0.8], oj: [0, 0, 0.3, -0.25] });
+        return P({
+          g: [0, 0, 0, 0, g, 0],
+          hip: [0, 0.79, 0],
+          hd: [0.05, -0.3 * (1 - suave(7, 7.4, u)), 0],
+          ch: [-0.08, 0, 0],
+          hL: [0.17, 1.24, 0.24],
+          hR: [-0.17, 1.2, 0.27],
+          eL: [1, -0.2, -0.2],
+          eR: [-1, -0.2, -0.2],
+          fL: [0.1, 0.13, 0, 0.4, 0],
+          fR: [-0.13, 0.12, -0.02, 0.4, -0.2],
+          bo: [0.05, 0.8],
+          oj: [0, 0, 0.3, -0.25],
+        });
       }
       const tiro = u >= 4 ? 1 : 0;
       return P({

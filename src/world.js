@@ -2473,12 +2473,30 @@ export class World {
     pu.uExp.value = (cam ? 1.75 : J ? 1.4 : 1.95) * (this.tactil && !J ? 1.3 : 1) * this.bright;
     pu.uVig.value = J ? 0.95 : this.tactil ? 0.45 : 0.65;
     this.apunta();
-    const r = this.r;
+    pu.uLift.value = J || this.eyesOnly ? 0 : (office ? 1 : 0.6) * this.power;
+    this.compone(this.scene, this.cam, cam ? 0.13 : 0.2);
+  }
+  // El recinto abierto usa el mismo acabado: resplandor, color y grano
+  pinta3d(scene, cam, { exp = 1.5, vig = 0.4, ab = 0.35, stat = 0, flash = 0, fade = 1, bloom = 0.22 } = {}) {
+    const pu = this.post.uniforms;
+    pu.uT.value = (performance.now() / 1000) % 1000;
+    pu.uCam.value = pu.uBl.value = pu.uBt.value = pu.uLift.value = 0;
+    pu.uStat.value = this.reduced ? Math.min(0.15, stat) : stat;
+    pu.uFlash.value = flash;
+    pu.uFade.value = fade;
+    pu.uAb.value = ab;
+    pu.uExp.value = exp * (this.tactil ? 1.15 : 1) * this.bright;
+    pu.uVig.value = vig;
+    this.compone(scene, cam, bloom);
+  }
+  compone(scene, cam, bloom) {
+    const r = this.r,
+      pu = this.post.uniforms;
     r.info.reset();
     r.setRenderTarget(this.rt);
     r.setClearColor('#000');
     r.clear();
-    r.render(this.scene, this.cam);
+    r.render(scene, cam);
     const pass = (mat, target) => {
         this.fsQuad.material = mat;
         r.setRenderTarget(target);
@@ -2501,8 +2519,7 @@ export class World {
       bu.uD.value.set(0, 3 / this.b1.height);
       pass(this.blur, this.b2);
     }
-    pu.uBloom.value = this.quality > 0 ? (cam ? 0.13 : 0.2) : 0;
-    pu.uLift.value = J || this.eyesOnly ? 0 : (office ? 1 : 0.6) * this.power;
+    pu.uBloom.value = this.quality > 0 ? bloom : 0;
     pu.tS.value = this.rt.texture;
     pu.tB.value = this.b2.texture;
     pass(this.post, null);

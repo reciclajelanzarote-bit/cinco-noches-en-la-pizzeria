@@ -1,0 +1,188 @@
+// Los animatrónicos en el recinto: andan, corren con los brazos por delante, agarran, se tambalean y se desploman.
+import * as THREE from 'three';
+const { sin, cos, max, min, abs, PI, exp } = Math;
+const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt));
+const sv = (a, b, x) => {
+  const t = max(0, min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+export class Bicho {
+  constructor(world, k, s) {
+    this.w = world;
+    this.k = k;
+    this.c = world.chars[k];
+    this.casa = this.c.root.parent;
+    s.add(this.c.root);
+    this.c.root.traverse((o) => {
+      o.userData.ajeno = true;
+      if (o.isMesh && o.name !== 'pelo') o.castShadow = true;
+    });
+    this.c.root.visible = true;
+    this.c.root.scale.setScalar(1.22);
+    this.x = this.z = this.r = 0;
+    this.e = 0;
+    this.t = 0;
+    this.f = 0;
+    this.v = 0;
+    this.q = new THREE.Quaternion();
+    this.eu = new THREE.Euler();
+    this.cur = { b: [0, 0, 0], h: [0, 0, 0], j: 0, L: [0, 0, 0], R: [0, 0, 0], l: 0, r: 0 };
+    this.sus = { x: 0, v: 0 };
+    this.nuevo = true;
+  }
+  hueso(n, e) {
+    const b = this.c.bones[n];
+    if (b) b.quaternion.copy(this.c.rest[n]).multiply(this.q.setFromEuler(this.eu.set(e[0], e[1], e[2])));
+  }
+  // d: [tipo, x, z, r, estado, hielo, presa, dirección del golpe, tiempo que queda]
+  frame(dt, d, T, cam, cerca) {
+    const c = this.c,
+      e = d[4],
+      hielo = d[5];
+    if (this.nuevo) {
+      [this.x, this.z, this.r] = [d[1], d[2], d[3]];
+      this.nuevo = false;
+    }
+    if (e !== this.e) {
+      this.e0 = this.e;
+      this.e = e;
+      this.t = 0;
+    }
+    if (hielo) dt *= 0.04;
+    this.t += dt;
+    const k = 1 - exp(-13 * dt),
+      ox = this.x,
+      oz = this.z;
+    if (Math.hypot(d[1] - this.x, d[2] - this.z) > 6) [this.x, this.z] = [d[1], d[2]];
+    this.x += (d[1] - this.x) * k;
+    this.z += (d[2] - this.z) * k;
+    this.r += Math.atan2(sin(d[3] - this.r), cos(d[3] - this.r)) * k;
+    this.v = am(this.v, Math.hypot(this.x - ox, this.z - oz) / max(dt, 1e-3), 9, dt);
+    const v = min(this.v, 9),
+      t = T + c.seed,
+      u = this.t;
+    this.f += v * dt * (v > 4 ? 2.05 : 2.9);
+    const s = sin(this.f),
+      cf = cos(this.f),
+      an = sv(0.2, 1.4, v),
+      co = sv(3.5, 6, v);
+    const p = { b: [0, 0, 0], h: [0, 0, 0], j: 0.05, L: [0, 0, 0.1], R: [0, 0, -0.1], l: -0.3, r: -0.3 };
+    let y = 0,
+      rx = 0,
+      rz = 0,
+      ry = 0,
+      rot = 10,
+      cab = 0;
+    if (e === 0 || e === 1) {
+      const g = e ? 1 : 0;
+      p.b = [0.06 + 0.2 * co, 0.16 * s * an, -0.05 * cf * an];
+      p.h = [-0.12 * co + 0.05 * sin(t * 1.3), g ? 0 : 0.55 * sin(t * 0.7) * (1 - co), 0.12 * sin(t * 0.9) + 0.08 * cf * an];
+      p.j = g ? 0.3 + 0.22 * abs(sin(this.f * 1.0)) : 0.06;
+      // corriendo: brazos por delante, manotazos alternos
+      p.L = [-0.35 * s * an * (1 - co) - co * (1.35 + 0.35 * s), 0, 0.14 + co * 0.1];
+      p.R = [0.35 * s * an * (1 - co) - co * (1.35 - 0.35 * s), 0, -0.14 - co * 0.1];
+      p.l = p.r = -0.25 - co * (0.35 + 0.2 * abs(s));
+      y = abs(cf) * (0.03 + 0.07 * co) * an;
+      rz = -s * 0.04 * an;
+    } else if (e === 3) {
+      // zarandea a la presa
+      const z = sin(u * 15);
+      p.b = [-0.1 + 0.1 * z, 0.18 * sin(u * 9), 0.08 * z];
+      p.h = [0.12 + 0.1 * z, 0.1 * sin(u * 11), 0.15 * sin(u * 7)];
+      p.j = 0.42 + 0.18 * z;
+      p.L = [-1.55 + 0.12 * z, 0, -0.18];
+      p.R = [-1.55 - 0.12 * z, 0, 0.18];
+      p.l = p.r = -0.5;
+      rz = 0.05 * z;
+      rot = 18;
+    } else if (e === 2) {
+      // tambaleo: sale hacia donde le dieron, bracea y recupera
+      const q = exp(-u * 3.6),
+        a = Math.atan2(sin(d[7] - this.r), cos(d[7] - this.r));
+      rx = cos(a) * 0.42 * q * cos(u * 9);
+      rz = -sin(a) * 0.42 * q * cos(u * 9);
+      p.b = [0.2 * q, 0.6 * q * sin(u * 13), 0];
+      p.h = [-0.5 * q, 0.9 * q * sin(u * 17), 0.5 * q * cos(u * 15)];
+      p.j = 0.5 * q;
+      p.L = [-0.9 * q * sin(u * 14), 0, 0.9 * q + 0.1];
+      p.R = [0.9 * q * sin(u * 14 + 1), 0, -0.9 * q - 0.1];
+      cab = 0.1 * abs(sin(u * 16)) * q;
+      rot = 30;
+    } else if (e === 4) {
+      // KO: se queda tieso, gira sobre sí mismo, cae a plomo, rebota y la cabeza salta como un muelle
+      const a = Math.atan2(sin(d[7] - this.r), cos(d[7] - this.r)),
+        de = cos(a) >= 0 ? 1 : -1,
+        ti = sv(0, 0.1, u) * (1 - sv(0.42, 0.62, u)),
+        F = u < 0.16 ? 0 : min(1, ((u - 0.16) / 0.52) ** 2.1),
+        bo =
+          u > 0.68
+            ? abs(sin(min(1, (u - 0.68) / 0.36) * PI)) * 0.14 * (u < 1.04 ? 1 : 0) +
+              abs(sin(min(1, max(0, (u - 1.04) / 0.22)) * PI)) * 0.05 * (u < 1.26 ? 1 : 0)
+            : 0;
+      let L = F - bo;
+      const re = sv(5.55, 6.3, u);
+      L *= 1 - re;
+      rx = de * 1.52 * L;
+      ry = 0.9 * sv(0, 0.5, u) * (1 - re) * (sin(a) >= 0 ? 1 : -1);
+      y = 0.2 * abs(sin(rx)) + bo * 0.6;
+      const vi = u > 0.7 && u < 5.4 ? exp(-((u - 0.7) % 1.7) * 4) : 0; // espasmos en el suelo
+      const br = sv(0.1, 0.5, u) * (1 - re);
+      p.b = [0, 0.05 * vi * sin(u * 50), 0];
+      p.h = [-0.25 * de * L, 0.5 * sin(u * 3.1) * L + 0.12 * vi * sin(u * 60), 0.35 * L];
+      p.j = 0.55 * L + 0.2 * vi;
+      p.L = [-(ti * 1.2 + br * (1.1 + 0.2 * vi * sin(u * 44))) * (de > 0 ? 1.7 : 0.4), 0, 0.1 + br * 1.25];
+      p.R = [-(ti * 1.2 + br * (0.8 - 0.2 * vi * sin(u * 47))) * (de > 0 ? 1.7 : 0.4), 0, -0.1 - br * 1.25];
+      p.l = p.r = -0.4 * br;
+      this.sus.x = 0;
+      cab = u > 0.1 && u < 5.3 ? 0.42 * exp(-(u - 0.1) * 1.9) * abs(cos((u - 0.1) * 9)) + (u > 0.68 ? 0.05 : 0) : 0;
+      rot = 26;
+    }
+    for (const n of ['b', 'h', 'L', 'R']) for (let i = 0; i < 3; i++) this.cur[n][i] = am(this.cur[n][i], p[n][i], rot, dt);
+    this.cur.j = am(this.cur.j, p.j, 14, dt);
+    this.cur.l = am(this.cur.l, p.l, rot, dt);
+    this.cur.r = am(this.cur.r, p.r, rot, dt);
+    this.hueso('body', this.cur.b);
+    this.hueso('head', this.cur.h);
+    this.hueso('jaw', [this.cur.j, 0, 0]);
+    this.hueso('armL', this.cur.L);
+    this.hueso('armR', this.cur.R);
+    this.hueso('foreL', [this.cur.l, 0, 0]);
+    this.hueso('foreR', [this.cur.r, 0, 0]);
+    c.bones.head.position.copy(c.headPos);
+    c.bones.head.position.y += cab;
+    if (c.cuello) {
+      const y0 = c.headPos.y - 0.12;
+      c.cuello.position.set(c.headPos.x, y0, c.headPos.z);
+      c.cuello.scale.set(1, c.bones.head.position.y + 0.07 - y0, 1);
+    }
+    const A = e === 4 ? 0 : (0.55 + 0.5 * co) * an,
+      ko = e === 4 ? sv(0.1, 0.6, u) * (1 - sv(5.5, 6.2, u)) : 0;
+    c.uL.value.set(
+      -s * A - 0.06 - ko * (0.7 + 0.12 * sin(u * 9) * exp(-u)),
+      s * A - 0.06 - ko * 0.25,
+      max(0, cf) * A * 1.3 + 0.08 + ko * 0.9,
+      max(0, -cf) * A * 1.3 + 0.08 + ko * 0.2,
+    );
+    c.root.position.set(this.x, y, this.z);
+    c.root.rotation.set(rx, this.r + ry, rz);
+    if (c.shadow) c.shadow.visible = false;
+    c.eyeMat.emissiveIntensity = hielo ? 0.4 : e === 4 ? (sin(T * 40) > 0.4 && u < 5.4 ? 2 : 0.1) : e === 1 || e === 3 ? 7 : 3;
+    if (cerca) this.w.peina(c);
+    else if (c.pelos)
+      for (const m of c.pelos) {
+        m.visible = false;
+      }
+  }
+  suelta() {
+    const c = this.c;
+    c.root.visible = false;
+    c.root.scale.setScalar(1);
+    c.root.rotation.set(0, 0, 0);
+    c.root.position.set(0, 0, 0);
+    c.bones.head.position.copy(c.headPos);
+    c.uL.value.set(0, 0, 0, 0);
+    if (c.shadow) c.shadow.visible = true;
+    c.cur = c.iner = null;
+    this.casa.add(c.root);
+  }
+}

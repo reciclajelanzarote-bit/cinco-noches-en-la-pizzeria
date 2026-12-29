@@ -31,11 +31,22 @@ export async function cargaCuerpo(url = 'assets/jugador.glb') {
       P = new Float32Array(n * 3),
       N = new Float32Array(n * 3),
       v = new V3();
-    o.geometry.attributes.skinIndex && m4.multiplyMatrices(s.bones[o.geometry.attributes.skinIndex.getX(0)].matrixWorld, s.boneInverses[o.geometry.attributes.skinIndex.getX(0)]).multiply(o.bindMatrix);
+    o.geometry.attributes.skinIndex &&
+      m4
+        .multiplyMatrices(
+          s.bones[o.geometry.attributes.skinIndex.getX(0)].matrixWorld,
+          s.boneInverses[o.geometry.attributes.skinIndex.getX(0)],
+        )
+        .multiply(o.bindMatrix);
     const nm = new THREE.Matrix3().getNormalMatrix(m4);
     for (let i = 0; i < n; i++) {
-      v.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(m4).toArray(P, i * 3);
-      v.fromBufferAttribute(o.geometry.attributes.normal, i).applyMatrix3(nm).normalize().toArray(N, i * 3);
+      v.fromBufferAttribute(o.geometry.attributes.position, i)
+        .applyMatrix4(m4)
+        .toArray(P, i * 3);
+      v.fromBufferAttribute(o.geometry.attributes.normal, i)
+        .applyMatrix3(nm)
+        .normalize()
+        .toArray(N, i * 3);
     }
     geo.setIndex(o.geometry.index);
     geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
@@ -61,7 +72,27 @@ export async function cargaCuerpo(url = 'assets/jugador.glb') {
   });
   return (BASE = B);
 }
-const ORDEN = ['hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR', 'alaL', 'alaR'];
+const ORDEN = [
+  'hips',
+  'spine',
+  'chest',
+  'neck',
+  'head',
+  'armL',
+  'foreL',
+  'handL',
+  'armR',
+  'foreR',
+  'handR',
+  'legL',
+  'shinL',
+  'footL',
+  'legR',
+  'shinR',
+  'footR',
+  'alaL',
+  'alaR',
+];
 // --- poses ---
 export const NEUTRA = () => ({
   hip: [0, 0.85, 0],
@@ -95,8 +126,14 @@ const M4 = THREE.Matrix4,
 function matOjo(tipo) {
   const C = { brasa: '#ffb020', estrella: '#ffffff', rubi: '#ff2a10' }[tipo];
   return new THREE.ShaderMaterial({
-    uniforms: { m: { value: new THREE.Vector4() }, col: { value: new THREE.Color(C || '#fff') }, luz: { value: new THREE.Color('#fff') }, g: { value: C ? 1 : tipo === 'boton' ? 2 : 0 } },
-    vertexShader: 'varying vec3 n,w;void main(){n=position;w=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    uniforms: {
+      m: { value: new THREE.Vector4() },
+      col: { value: new THREE.Color(C || '#fff') },
+      luz: { value: new THREE.Color('#fff') },
+      g: { value: C ? 1 : tipo === 'boton' ? 2 : 0 },
+    },
+    vertexShader:
+      'varying vec3 n,w;void main(){n=position;w=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec3 n,w;uniform vec4 m;uniform vec3 col,luz;uniform float g;
 void main(){vec2 u=n.xy-m.xy*.42;float d=length(u);float lid=1.-m.z*2.1;float up=n.y+n.x*m.w*.55;
 if(g>.5&&g<1.5){float l=smoothstep(lid+.05,lid,up)*smoothstep(-lid-.02,-lid+.05,n.y+.1);gl_FragColor=vec4(col*(.25+2.6*l*smoothstep(1.05,.2,length(n.xy))),1.);return;}
@@ -110,7 +147,8 @@ const matBoca = () =>
     transparent: true,
     side: THREE.DoubleSide,
     uniforms: { b: { value: new THREE.Vector2(0.05, 0.6) }, luz: { value: new THREE.Color('#fff') } },
-    vertexShader: 'varying vec2 u;void main(){u=position.xy;vec3 p=position;p.z=-p.x*p.x*.32;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+    vertexShader:
+      'varying vec2 u;void main(){u=position.xy;vec3 p=position;p.z=-p.x*p.x*.32;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
     fragmentShader: `varying vec2 u;uniform vec2 b;uniform vec3 luz;void main(){float x=u.x/.86,k=1.-x*x;if(k<0.)discard;float mid=b.y*(x*x-.45)*.62,a=mid+.05+b.x*.12*k,z=mid-.05-b.x*.85*k*sqrt(k);float e=min(a-u.y,u.y-z);float al=smoothstep(-.01,.03,e);if(al<.01)discard;vec3 c=vec3(.13,.01,.015);float t=smoothstep(.0,.03,.2*b.x+.02-(a-u.y))*step(.12,b.x);c=mix(c,vec3(.95,.93,.86),t);c=mix(c,vec3(.75,.16,.18),smoothstep(.02,.1,(z+b.x*.33*k)-u.y)*step(.25,b.x));gl_FragColor=vec4(c*(.35+.65*luz),al);}`,
   });
 export class Avatar {
@@ -186,7 +224,12 @@ export class Avatar {
     const cache = {};
     this.capa = null;
     for (const q of cab) {
-      const mt = q.mt === 'cabeza' ? (cache.cabeza ||= [2, 4, 11].includes(A.est) ? tejido(A.est, [A.cab], true) : new THREE.MeshStandardMaterial({ color: A.cab, roughness: A.est === 5 ? 0.3 : 0.55, metalness: A.est === 5 ? 0.9 : 0 })) : (cache[q.mt] ||= materialDe(k, q.mt)),
+      const mt =
+          q.mt === 'cabeza'
+            ? (cache.cabeza ||= [2, 4, 11].includes(A.est)
+                ? tejido(A.est, [A.cab], true)
+                : new THREE.MeshStandardMaterial({ color: A.cab, roughness: A.est === 5 ? 0.3 : 0.55, metalness: A.est === 5 ? 0.9 : 0 }))
+            : (cache[q.mt] ||= materialDe(k, q.mt)),
         o = new THREE.Mesh(q.geo, mt);
       o.castShadow = !mt.transparent;
       o.receiveShadow = !mt.transparent;
@@ -251,7 +294,9 @@ void main(){vec2 p=(u-.5)*vec2(2.,1.1);p.x=abs(p.x);float d=9.;vec2 q=p-vec2(.38
     const up = VD.copy(n).cross(d), // hacia el polo
       c = Math.max(-1, Math.min(1, (K.l1 * K.l1 + L * L - K.l2 * K.l2) / (2 * K.l1 * L))),
       s = Math.sqrt(1 - c * c),
-      codo = VE.copy(d).multiplyScalar(c * K.l1).addScaledVector(up, s * K.l1),
+      codo = VE.copy(d)
+        .multiplyScalar(c * K.l1)
+        .addScaledVector(up, s * K.l1),
       d1 = VF.copy(codo).normalize(),
       d2 = VG.copy(d).multiplyScalar(L).sub(codo).normalize();
     MA.makeBasis(d1, n, VH.copy(d1).cross(n));
@@ -297,7 +342,10 @@ void main(){vec2 p=(u-.5)*vec2(2.,1.1);p.x=abs(p.x);float d=9.;vec2 q=p-vec2(.38
     }
     if (p.g.some((v) => v)) {
       g.quaternion.setFromEuler(EA.set(p.g[3], p.g[4], p.g[5], 'YXZ'));
-      g.position.set(0, cy, 0).sub(VT.set(0, cy, 0).applyQuaternion(g.quaternion)).add(VP.set(p.g[0], p.g[1], p.g[2]));
+      g.position
+        .set(0, cy, 0)
+        .sub(VT.set(0, cy, 0).applyQuaternion(g.quaternion))
+        .add(VP.set(p.g[0], p.g[1], p.g[2]));
     }
     R.position.copy(px);
     R.quaternion.copy(pr);
@@ -332,7 +380,8 @@ void main(){vec2 p=(u-.5)*vec2(2.,1.1);p.x=abs(p.x);float d=9.;vec2 q=p-vec2(.38
         u.uT.value = this.t % 600;
         u.uA.value = this.late;
       } else if (this.k === 'neon' && m.emissiveIntensity > 1) m.emissive.setHSL((this.t * 0.1) % 1, 1, 0.55);
-      else if (this.k === 'calabaza' && m.emissiveIntensity > 1) m.emissiveIntensity = 2.4 + Math.sin(this.t * 17) * 0.4 + Math.sin(this.t * 31) * 0.3;
+      else if (this.k === 'calabaza' && m.emissiveIntensity > 1)
+        m.emissiveIntensity = 2.4 + Math.sin(this.t * 17) * 0.4 + Math.sin(this.t * 31) * 0.3;
     }
     const a = 0.25 + Math.sin(this.t * (aleteo ? 26 : 2.4)) * (aleteo ? 0.75 : 0.12);
     this.h.alaL.rotation.y = -a;

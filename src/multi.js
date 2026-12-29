@@ -3,6 +3,9 @@ import { CAMS, CAST, KINDS } from './engine.js';
 import { JUEGOS, ORDEN, POWERS, FALLOS, SABOTAJES, LINKS, ROOM_NAME, ING, FC, FR } from './red/juegos.js';
 import { COLORES } from './red/sala.js';
 import { voz } from './voz.js';
+import { Cliente } from './abierto/cliente.js';
+import { ASPECTOS, LISTA_ASP } from './abierto/aspectos.js';
+import { Vitrina } from './abierto/vitrina.js';
 
 const $ = (id) => document.getElementById(id),
   clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -357,7 +360,7 @@ export function multi(A) {
       h('p', {
         text: c
           ? `Te han invitado a la sala ${c}. Pon tu nombre y entra.`
-          : 'De dos a tres personas, cada una en su ordenador. Crea una sala y pasa el enlace.',
+          : 'De dos a cuatro personas, cada una en su casa o en la misma. Crea una sala y pasa el enlace.',
       }),
       h('label', { cls: 'mf' }, 'Nombre', n),
       c ? null : h('div', { cls: 'acts' }, crear),
@@ -405,6 +408,8 @@ export function multi(A) {
       tries = 0;
       alive = performance.now();
       w.send(JSON.stringify({ t: 'hola', n: A.save.nombre, k: token }));
+      const sk = Number(localStorage.getItem('noche_aspecto') ?? -1);
+      if (localStorage.getItem('noche_aspecto') != null && sk >= 0) send({ t: 'skin', n: sk });
       clearInterval(pinger);
       pinger = setInterval(() => {
         send({ t: 'p', n: Math.round(performance.now()) });
@@ -438,7 +443,7 @@ export function multi(A) {
     };
   }
   const POR = {
-    llena: 'La sala ya tiene tres personas.',
+    llena: 'La sala ya tiene cuatro personas.',
     empezada: 'Hay una partida en marcha. Espera a que acabe y entra otra vez.',
     noexiste: 'Esa sala no existe o ya se ha cerrado.',
     otra: 'Has abierto esta sala en otra pestaña.',
@@ -463,6 +468,9 @@ export function multi(A) {
     clearTimeout(timer);
     clearInterval(pinger);
     clearInterval(cuenta);
+    quitaMundo();
+    quitaVitrina();
+    fase = '';
     ws = null;
     game = null;
     panel = null;
@@ -489,6 +497,8 @@ export function multi(A) {
   M.menu = () => {
     const d = $('d-mpausa');
     if (d.open || !S) return;
+    mundo?.hud.suelta();
+    if (document.pointerLockElement) document.exitPointerLock();
     $('mq-lista').hidden = !jefe() || S.fase === 'sala';
     d.showModal();
   };
@@ -599,7 +609,8 @@ export function multi(A) {
         fase = 'sala';
         quitaJuego();
         A.bg('stage');
-        snd.level('ambient', 0.45);
+        snd.level('ambient', 0.3);
+        abreVitrina();
       }
       return sala();
     }
@@ -617,7 +628,59 @@ export function multi(A) {
       contar();
     }
   }
+  // ---------- mundo abierto ----------
+  let mundo = null,
+    creando = false,
+    cola = [];
+  function quitaMundo() {
+    mundo?.quita();
+    mundo = null;
+    cola = [];
+    snd.level('ambient', 0.45);
+  }
+  let vitrina = null,
+    abriendo = false;
+  async function abreVitrina() {
+    if (vitrina || abriendo) return;
+    abriendo = true;
+    const v = await Vitrina.crea({
+      world: A.world(),
+      gente: () => (S ? S.p.map((q) => ({ id: q.id, sk: skinDe(q.id), color: COLORES[q.c] })) : []),
+      caja: () => root.querySelector('.mesc'),
+    });
+    abriendo = false;
+    if (fase !== 'sala') return v.quita();
+    vitrina = v;
+  }
+  function quitaVitrina() {
+    vitrina?.quita();
+    vitrina = null;
+  }
+  const skinDe = (id) => LISTA_ASP[P(id)?.sk ?? 0] || 'guardia';
+  async function abreMundo() {
+    creando = true;
+    quitaVitrina();
+    const c = await Cliente.crea({
+      world: A.world(),
+      snd,
+      act,
+      save: A.save,
+      name: (id) => P(id)?.name || '?',
+      color: col,
+      aspecto: skinDe,
+      yo: S.yo,
+      menu: () => M.menu(),
+    });
+    creando = false;
+    if (fase !== 'juego') return c.quita();
+    mundo = c;
+    snd.level('ambient', 0.12);
+    paint('mundo', c.hud.el);
+    for (const m of cola) c.recibe(...m);
+    cola = [];
+  }
   function quitaJuego() {
+    if (S?.fase !== 'sala') quitaVitrina();
     clearInterval(cuenta);
     game = null;
     panel = null;
@@ -627,6 +690,7 @@ export function multi(A) {
     over.replaceChildren();
     delete document.body.dataset.mp;
     A.stopScare();
+    quitaMundo();
     $('mp-gestos').classList.remove('alto');
   }
 
@@ -669,6 +733,18 @@ export function multi(A) {
       link = h('input', { id: 'mp-link', readonly: true, 'aria-label': 'Enlace de la sala' });
     link.value = enlace();
     link.onfocus = () => link.select();
+    const mio = P(S.yo)?.sk ?? 0,
+      asp = ASPECTOS[LISTA_ASP[mio]],
+      otro = (d) => {
+        const k = (mio + d + LISTA_ASP.length) % LISTA_ASP.length;
+        snd.click();
+        try {
+          localStorage.setItem('noche_aspecto', k);
+        } catch {
+          /* modo privado */
+        }
+        send({ t: 'skin', n: k });
+      };
     const best = Math.max(0, ...S.p.map((q) => q.pts));
     const people = h(
       'ul',
@@ -704,7 +780,7 @@ export function multi(A) {
             : null,
         ),
       ),
-      ...Array.from({ length: 3 - n }, () =>
+      ...Array.from({ length: 4 - n }, () =>
         h(
           'li',
           { cls: 'vac' },
@@ -768,8 +844,8 @@ export function multi(A) {
         h('p', {
           cls: 'mut',
           text:
-            n >= 3
-              ? 'Ya estáis los tres.'
+            n >= 4
+              ? 'Ya estáis los cuatro.'
               : seguros.length
                 ? 'Pasa el enlace. El navegador avisará la primera vez: Avanzado y Continuar. Así funciona la voz.'
                 : 'Pasa el enlace. Quien lo abra entra aquí.',
@@ -781,6 +857,17 @@ export function multi(A) {
       h(
         'div',
         { cls: 'mmain' },
+        h(
+          'div',
+          { cls: 'mesc' },
+          h(
+            'div',
+            { cls: 'mskin' },
+            h('button', { type: 'button', cls: 'btn', 'data-f': 'sk-', 'aria-label': 'Aspecto anterior', text: '‹', on: () => otro(-1) }),
+            h('p', { 'aria-live': 'polite' }, h('b', { text: asp.n }), h('span', { text: asp.detalle })),
+            h('button', { type: 'button', cls: 'btn', 'data-f': 'sk+', 'aria-label': 'Aspecto siguiente', text: '›', on: () => otro(1) }),
+          ),
+        ),
         grid,
         h(
           'div',
@@ -803,17 +890,8 @@ export function multi(A) {
                   cls: 'btn',
                   'data-f': 'azar',
                   disabled: n < 2,
-                  text: 'Al azar',
+                  text: 'Juego al azar',
                   on: () => send({ t: 'azar' }),
-                }),
-                h('button', {
-                  type: 'button',
-                  cls: 'btn',
-                  'data-f': 'camp',
-                  disabled: n < 2,
-                  text: 'Tres noches seguidas',
-                  title: 'Sala de control, con mantenimiento entre noche y noche',
-                  on: () => send({ t: 'campana' }),
                 }),
                 nivel,
               ]
@@ -969,6 +1047,15 @@ export function multi(A) {
   };
   function juega(ev) {
     if (ended) return;
+    if (V.k === 'mundo') {
+      if (mundo) mundo.recibe(V, ev);
+      else {
+        cola.push([V, ev]);
+        if (cola.length > 20) cola.shift();
+        if (!creando) abreMundo();
+      }
+      return;
+    }
     const j = S.juego,
       rk = V.noche ? 'noche' : 'panel',
       key = rk + (V.roles ? V.roles.join() : V.rol);
@@ -1043,6 +1130,7 @@ export function multi(A) {
   function acaba() {
     ended = true;
     fase = 'final';
+    quitaMundo();
     const F = S.fin;
     const fin = () => {
       if (S?.fase !== 'final') return;
@@ -2513,6 +2601,14 @@ export function multi(A) {
   };
   M.frame = (dt) => {
     if (!M.on || scared) return;
+    if (mundo && fase === 'juego') {
+      mundo.frame(dt);
+      if (mundo?.V) return 'mundo';
+    }
+    if (vitrina && fase === 'sala') {
+      vitrina.frame(dt);
+      return 'mundo';
+    }
     const W = A.world();
     // Cada juego de oficina tiene su propia luz, para que no parezcan el mismo
     W.tono = (fase === 'juego' && TONO[S?.juego]) || null;
@@ -2533,6 +2629,10 @@ export function multi(A) {
       return true;
     }
     if (fase !== 'juego') return false;
+    if (mundo) {
+      if (mundo.hud.tecla(k, true, e.repeat)) e.preventDefault();
+      return true;
+    }
     if (k >= '1' && k <= '6' && e.shiftKey) return false;
     if (!panel) return false;
     const f = panel.key2?.[k] || panel.down?.[k];
@@ -2544,9 +2644,13 @@ export function multi(A) {
     return false;
   };
   M.keyup = (k) => {
+    mundo?.hud.tecla(k, false);
     panel?.upk?.[k]?.();
   };
-  M.blur = () => panel?.blur?.();
+  M.blur = () => {
+    mundo?.hud.suelta();
+    panel?.blur?.();
+  };
   if (A.test)
     M.dbg = {
       vz,
@@ -2555,6 +2659,9 @@ export function multi(A) {
       },
       get V() {
         return V;
+      },
+      get mundo() {
+        return mundo;
       },
       get game() {
         return game;

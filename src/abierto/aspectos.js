@@ -1,20 +1,122 @@
 // Los aspectos: qué lleva cada cuerpo, de qué está hecho y cómo son su cara y sus ojos.
 import * as THREE from 'three';
 export const ASPECTOS = {
-  guardia: { n: 'Guardia de noche', est: 0, c: ['#24406e', '#1d3560', '#20242e', '#15161a', '#e9b48c', '#3a2a1c'], cab: '#e9b48c', ojos: [0.066, 1.6, 0.148, 0.047], boca: [1.508, 0.166], detalle: 'Uniforme, gorra y ninguna gana' },
-  pizza: { n: 'Porción andante', est: 9, c: ['#f4efe4', '#f4efe4', '#c9281d', '#1c1c1c', '#f0b070', '#c9281d'], sin: 1, ojos: [0.072, 1.67, 0.082, 0.058], boca: [1.575, 0.1], detalle: 'Recién hecha y con mucha prisa' },
-  astro: { n: 'Astroqueso', est: 7, c: ['#eef1f5', '#eef1f5', '#e3e7ee', '#ff7a1a', '#ff7a1a', '#ff7a1a'], sin: 1, ojos: [0.062, 1.64, 0.105, 0.04], boca: [1.55, 0.112], detalle: 'Una cuña de queso perdida en el espacio' },
-  neon: { n: 'Hueso de neón', est: 1, c: ['#08080c', '#08080c', '#08080c', '#08080c', '#08080c', '#08080c'], sin: 1, cara: 'visor', detalle: 'Un esqueleto que cambia de color al compás' },
-  lava: { n: 'Magma', est: 2, c: ['#1b1210', '#1b1210', '#1b1210', '#1b1210', '#1b1210', '#1b1210'], cab: '#1b1210', ojos: [0.066, 1.6, 0.15, 0.04, 'brasa'], detalle: 'Roca por fuera, volcán por dentro' },
-  disco: { n: 'Bola de discoteca', est: 3, c: ['#ff2fa0', '#ff2fa0', '#7a35ff', '#f5f5f5', '#ffd9b8', '#f5f5f5'], sin: 1, detalle: 'Lentejuelas de los pies a la bola' },
-  galaxia: { n: 'Galaxia', est: 4, c: ['#120a2e', '#120a2e', '#0a0a26', '#0a0a26', '#120a2e', '#120a2e'], cab: '#120a2e', ojos: [0.066, 1.6, 0.148, 0.044, 'estrella'], detalle: 'Lleva una nebulosa y un anillo de planeta' },
-  samurai: { n: 'Samurái mecánico', est: 5, c: ['#8c9099', '#6f747d', '#5c616a', '#2a2c31', '#b9bec8', '#c8963a'], cab: '#26282d', ojos: [0.068, 1.598, 0.162, 0.036, 'rubi'], detalle: 'Laca roja, cuernos de oro y mal genio' },
-  tiburon: { n: 'Tiburón de pijama', est: 6, c: ['#5d86a8', '#5d86a8', '#5d86a8', '#4b6f8d', '#5d86a8', '#e9eef0'], cab: '#e9b48c', ojos: [0.06, 1.585, 0.156, 0.044], boca: [1.51, 0.17], detalle: 'Muerde, pero de sueño' },
-  calabaza: { n: 'Cabeza de calabaza', est: 0, c: ['#1e1a22', '#1e1a22', '#2e2233', '#0f0d10', '#d9762a', '#5b2a86'], sin: 1, detalle: 'Con una vela dentro que tiembla' },
-  dragon: { n: 'Cría de dragón', est: 8, c: ['#6a2bd1', '#6a2bd1', '#6a2bd1', '#4a1c98', '#6a2bd1', '#ffb52e'], cab: '#e9b48c', ojos: [0.06, 1.585, 0.156, 0.044], boca: [1.51, 0.17], detalle: 'Alas de verdad: aletean al saltar' },
-  gominola: { n: 'Osito de gominola', est: 10, c: ['#ff2d55', '#ff2d55', '#ff2d55', '#ff2d55', '#ff2d55', '#ff2d55'], sin: 1, ojos: [0.085, 1.66, 0.185, 0.03, 'boton'], detalle: 'Transparente, blandito y temblón' },
-  rey: { n: 'Rey de oro', est: 11, c: ['#ffc23a', '#ffc23a', '#ffb01f', '#c8871a', '#ffd268', '#8a1020'], cab: '#ffc23a', ojos: [0.066, 1.6, 0.148, 0.047], boca: [1.508, 0.166], detalle: 'Oro macizo, corona y capa' },
-  flamenco: { n: 'De vacaciones', est: 12, c: ['#19b8b0', '#19b8b0', '#ff8f3f', '#e9b48c', '#e9b48c', '#ff8f3f'], cab: '#e9b48c', boca: [1.508, 0.166], detalle: 'Flotador de flamenco. En invierno.' },
+  guardia: {
+    n: 'Guardia de noche',
+    est: 0,
+    c: ['#24406e', '#1d3560', '#20242e', '#15161a', '#e9b48c', '#3a2a1c'],
+    cab: '#e9b48c',
+    ojos: [0.066, 1.6, 0.148, 0.047],
+    boca: [1.508, 0.166],
+    detalle: 'Uniforme, gorra y ninguna gana',
+  },
+  pizza: {
+    n: 'Porción andante',
+    est: 9,
+    c: ['#f4efe4', '#f4efe4', '#c9281d', '#1c1c1c', '#f0b070', '#c9281d'],
+    sin: 1,
+    ojos: [0.072, 1.67, 0.082, 0.058],
+    boca: [1.575, 0.1],
+    detalle: 'Recién hecha y con mucha prisa',
+  },
+  astro: {
+    n: 'Astroqueso',
+    est: 7,
+    c: ['#eef1f5', '#eef1f5', '#e3e7ee', '#ff7a1a', '#ff7a1a', '#ff7a1a'],
+    sin: 1,
+    ojos: [0.062, 1.64, 0.105, 0.04],
+    boca: [1.55, 0.112],
+    detalle: 'Una cuña de queso perdida en el espacio',
+  },
+  neon: {
+    n: 'Hueso de neón',
+    est: 1,
+    c: ['#08080c', '#08080c', '#08080c', '#08080c', '#08080c', '#08080c'],
+    sin: 1,
+    cara: 'visor',
+    detalle: 'Un esqueleto que cambia de color al compás',
+  },
+  lava: {
+    n: 'Magma',
+    est: 2,
+    c: ['#1b1210', '#1b1210', '#1b1210', '#1b1210', '#1b1210', '#1b1210'],
+    cab: '#1b1210',
+    ojos: [0.066, 1.6, 0.15, 0.04, 'brasa'],
+    detalle: 'Roca por fuera, volcán por dentro',
+  },
+  disco: {
+    n: 'Bola de discoteca',
+    est: 3,
+    c: ['#ff2fa0', '#ff2fa0', '#7a35ff', '#f5f5f5', '#ffd9b8', '#f5f5f5'],
+    sin: 1,
+    detalle: 'Lentejuelas de los pies a la bola',
+  },
+  galaxia: {
+    n: 'Galaxia',
+    est: 4,
+    c: ['#120a2e', '#120a2e', '#0a0a26', '#0a0a26', '#120a2e', '#120a2e'],
+    cab: '#120a2e',
+    ojos: [0.066, 1.6, 0.148, 0.044, 'estrella'],
+    detalle: 'Lleva una nebulosa y un anillo de planeta',
+  },
+  samurai: {
+    n: 'Samurái mecánico',
+    est: 5,
+    c: ['#8c9099', '#6f747d', '#5c616a', '#2a2c31', '#b9bec8', '#c8963a'],
+    cab: '#26282d',
+    ojos: [0.068, 1.598, 0.162, 0.036, 'rubi'],
+    detalle: 'Laca roja, cuernos de oro y mal genio',
+  },
+  tiburon: {
+    n: 'Tiburón de pijama',
+    est: 6,
+    c: ['#5d86a8', '#5d86a8', '#5d86a8', '#4b6f8d', '#5d86a8', '#e9eef0'],
+    cab: '#e9b48c',
+    ojos: [0.06, 1.585, 0.156, 0.044],
+    boca: [1.51, 0.17],
+    detalle: 'Muerde, pero de sueño',
+  },
+  calabaza: {
+    n: 'Cabeza de calabaza',
+    est: 0,
+    c: ['#1e1a22', '#1e1a22', '#2e2233', '#0f0d10', '#d9762a', '#5b2a86'],
+    sin: 1,
+    detalle: 'Con una vela dentro que tiembla',
+  },
+  dragon: {
+    n: 'Cría de dragón',
+    est: 8,
+    c: ['#6a2bd1', '#6a2bd1', '#6a2bd1', '#4a1c98', '#6a2bd1', '#ffb52e'],
+    cab: '#e9b48c',
+    ojos: [0.06, 1.585, 0.156, 0.044],
+    boca: [1.51, 0.17],
+    detalle: 'Alas de verdad: aletean al saltar',
+  },
+  gominola: {
+    n: 'Osito de gominola',
+    est: 10,
+    c: ['#ff2d55', '#ff2d55', '#ff2d55', '#ff2d55', '#ff2d55', '#ff2d55'],
+    sin: 1,
+    ojos: [0.085, 1.66, 0.185, 0.03, 'boton'],
+    detalle: 'Transparente, blandito y temblón',
+  },
+  rey: {
+    n: 'Rey de oro',
+    est: 11,
+    c: ['#ffc23a', '#ffc23a', '#ffb01f', '#c8871a', '#ffd268', '#8a1020'],
+    cab: '#ffc23a',
+    ojos: [0.066, 1.6, 0.148, 0.047],
+    boca: [1.508, 0.166],
+    detalle: 'Oro macizo, corona y capa',
+  },
+  flamenco: {
+    n: 'De vacaciones',
+    est: 12,
+    c: ['#19b8b0', '#19b8b0', '#ff8f3f', '#e9b48c', '#e9b48c', '#ff8f3f'],
+    cab: '#e9b48c',
+    boca: [1.508, 0.166],
+    detalle: 'Flotador de flamenco. En invierno.',
+  },
 };
 export const LISTA_ASP = Object.keys(ASPECTOS);
 const RUIDO = `
@@ -77,14 +179,25 @@ export function tejido(est, col, plano, o = {}) {
   m.userData.u = u;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;varying vec3 vP;attribute vec3 reposo;').replace('#include <project_vertex>', '#include <project_vertex>\nvR=reposo;vP=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vR;varying vec3 vP;attribute vec3 reposo;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvR=reposo;vP=(modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vR;varying vec3 vP;uniform float uT,uA;uniform vec3 uC[6];${RUIDO}\nvec3 gE,gF;float gR,gM,gA;`)
+      .replace(
+        '#include <common>',
+        `#include <common>\nvarying vec3 vR;varying vec3 vP;uniform float uT,uA;uniform vec3 uC[6];${RUIDO}\nvec3 gE,gF;float gR,gM,gA;`,
+      )
       .replace('#include <map_fragment>', `{${cuerpoFrag(est, plano)}gE=em;gF=fr;gR=ro;gM=me;gA=al;}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;')
-      .replace('#include <normal_fragment_maps>', `{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hx=dFdx(gA)*.0016,hy=dFdy(gA)*.0016;vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);if(abs(dt)>1e-9){vec3 g=sign(dt)*(hx*r1+hy*r2);normal=normalize(abs(dt)*normal-clamp(g,-abs(dt)*.9,abs(dt)*.9));}}`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gE+gF*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);');
+      .replace(
+        '#include <normal_fragment_maps>',
+        `{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hx=dFdx(gA)*.0016,hy=dFdy(gA)*.0016;vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);if(abs(dt)>1e-9){vec3 g=sign(dt)*(hx*r1+hy*r2);normal=normalize(abs(dt)*normal-clamp(g,-abs(dt)*.9,abs(dt)*.9));}}`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gE+gF*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);',
+      );
   };
   m.customProgramCacheKey = () => `asp${est}${plano ? 1 : 0}`;
   return m;
@@ -118,7 +231,16 @@ export function materialDe(k, mt) {
     salami: () => std('#b3271c', 0.42),
     hoja: () => std('#3f8f2f', 0.6),
     servilleta: () => std('#d3231a', 0.9),
-    cristal: () => new THREE.MeshPhysicalMaterial({ color: '#bfe6ff', roughness: 0.03, transparent: true, opacity: 0.2, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }),
+    cristal: () =>
+      new THREE.MeshPhysicalMaterial({
+        color: '#bfe6ff',
+        roughness: 0.03,
+        transparent: true,
+        opacity: 0.2,
+        clearcoat: 1,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
     luz: () => std('#fff', 0.4, 0, { emissive: '#40ffd0', emissiveIntensity: 2.2 }),
     neon: () => std('#fff', 0.4, 0, { emissive: '#ff2fd0', emissiveIntensity: 2.4 }),
     espejo: () => std('#dfe6f5', 0.06, 1, { flatShading: true }),

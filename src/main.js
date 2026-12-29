@@ -1685,8 +1685,7 @@ function frame(now) {
     }
   }
   lee(dt);
-  M.frame(dt);
-  world.render(paused ? 0 : dt, phase === 'play' ? game : null);
+  if (M.frame(dt) !== 'mundo') world.render(paused ? 0 : dt, phase === 'play' ? game : null);
   if (phase === 'scare' || phase === 'demo') stepScare();
   fpsN++;
   fpsT += raw;
