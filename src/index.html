@@ -64,6 +64,7 @@
 <section id="cams" class="screen" hidden aria-label="Cámaras de seguridad">
   <div class="cam-l"><span class="rec">REC</span><b id="c-name"></b><small id="c-id"></small></div>
   <div class="cam-r">
+    <button id="b-plano" class="ctrl plano" aria-controls="map" aria-expanded="true"><span>Plano</span><kbd>T</kbd></button>
     <div class="map" id="map" role="group" aria-label="Plano de cámaras"><svg viewBox="0 0 200 150" aria-hidden="true"><path class="ln" d="M100 20v38M100 58h74M100 58L62 98M100 58L138 98M174 58L138 98M26 48L62 98M62 98L24 132M24 132h60M62 98l26 24M138 98l-26 24"/><rect x="82" y="118" width="36" height="26" rx="3"/><text x="100" y="135">TÚ</text></svg></div>
     <button id="b-lure" class="ctrl lure"><span>Señuelo</span><kbd>S</kbd><em id="lure-cd"></em></button>
   </div>
@@ -94,6 +95,9 @@
   <label class="row">Describir los sonidos en pantalla<input id="o-cap" type="checkbox"></label>
   <label class="row">Reducir destellos y temblores<input id="o-red" type="checkbox"></label>
   <label class="row">Mostrar los FPS<input id="o-fps" type="checkbox"></label>
+  <label class="row">Texto más grande<input id="o-big" type="checkbox"></label>
+  <label class="row">Ayuda: la energía dura más<input id="o-easy" type="checkbox"></label>
+  <details class="teclas"><summary>Cambiar las teclas</summary><div class="tks"><label>Puerta izquierda<input id="k-dL" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Luz izquierda<input id="k-lL" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Puerta derecha<input id="k-dR" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Luz derecha<input id="k-lR" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Señuelo<input id="k-lure" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Reiniciar cámara<input id="k-fix" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Ocultar el plano<input id="k-plano" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div><p id="o-kerr" class="mal" role="alert" hidden>Hay teclas repetidas, vacías o que ya usa el juego. No se guardarán.</p><button id="k-reset" type="button" class="link">Volver a las de siempre</button></details>
   <div class="acts"><button id="o-reset" type="button" class="link bad">Borrar la partida</button><button class="btn main">Guardar y cerrar</button></div></form></dialog>
 
 <dialog id="d-custom"><form method="dialog"><h2>Noche personalizada</h2><p class="mut">0 lo apaga. 20 no perdona.</p><div id="cu-list"></div>
