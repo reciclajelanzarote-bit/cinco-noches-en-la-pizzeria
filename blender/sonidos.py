@@ -72,9 +72,9 @@ for k in ('bruno', 'tima', 'otto', 'tiko'): scream(k)
 
 # --- metal y pasos
 def step(i):
-    x = thump(.4, 105, 42, 30) * 1.2; x = add(x, lp(nz(int(.05 * SR)), 600) * np.exp(-T(.05) * 70) * 1.1); x = add(x, modal(.7, 260 + 60 * i, 14, 11) * .16, .012); x = add(x, bp(nz(int(.09 * SR)), 1200, 5000) * np.exp(-T(.09) * 45) * .55, .02); x = add(x, modal(.35, 1450 + 170 * i, 7, 26) * .3, .015)
+    x = thump(.4, 105, 42, 30) * 1.2; x = add(x, lp(nz(int(.05 * SR)), 600) * np.exp(-T(.05) * 70) * 1.1); x = add(x, modal(.7, 260 + 60 * (i % 4) - 25 * (i > 3), 14, 11) * .16, .012); x = add(x, bp(nz(int(.09 * SR)), 1200, 5000) * np.exp(-T(.09) * 45) * .55, .02); x = add(x, modal(.35, 1450 + 170 * (i % 4) + 90 * (i > 3), 7, 26) * .3, .015)
     n = int(.24 * SR); f = 360 + 210 * np.linspace(0, 1, n) + 30 * slow(n, 30); sv = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.hanning(n); return add(x, bp(sv, 500, 3400) * .07, .11)
-for i in range(4): save(f'paso{i}', rev(step(i), HALL, .55), .9, 64, True)
+for i in range(8): save(f'paso{i}', rev(step(i), HALL, .55), .9, 64, True)
 x = np.zeros(1)
 for i in range(18): x = add(x, step(i % 4) * (.12 + .88 * (i / 17) ** 1.6), i * .2 + R.uniform(0, .018))
 n = len(x); x = x + pad(norm(voice(3.7, lambda u: 62 + 26 * np.sin(u * 60), [(420, 640, 160, 1), (980, 1300, 240, .7)], .15, .8, 1.3, .9)) * np.linspace(0, .5, int(3.7 * SR)) ** 1.5, n); save('carrera', rev(x, HALL, .35), .98, 80, True)
@@ -90,7 +90,7 @@ for i, (t, g) in enumerate(((0, 1), (.27, .8), (.52, 1.1), (.9, 1.25))): x = add
 x = add(x, modal(2.4, 74, 20, 1.6, .5) * .4, .9); save('golpes', rev(x, HALL, .5), .99, 80, True)
 def scrape(d, f): # chirrido por fricción
     n = int(d * SR); p = np.cumsum(f * (1 + .22 * slow(n, 6) + .05 * slow(n, 60))) / SR; s = (p % 1 * 2 - 1) * (slow(n, 24) > -.35) * (.4 + .6 * np.abs(slow(n, 9))); y = sum(reson(s, q, 14) for q in (f * 3.1, f * 4.7, f * 7.9, 2600)); return norm(y) * np.hanning(n) ** .6
-for i, (d, f) in enumerate(((1.7, 95), (1.1, 210), (2.3, 60))): save(f'crujido{i}', rev(scrape(d, f), HUGE, .7), .6, 56, True)
+for i, (d, f) in enumerate(((1.7, 95), (1.1, 210), (2.3, 60), (1.4, 150), (.8, 320), (2.0, 120), (2.7, 78))): save(f'crujido{i}', rev(scrape(d, f), HUGE, .7), .6, 56, True)
 # --- suspense
 def cluster(d, fs, trem): 
     t = T(d); x = np.zeros_like(t)
@@ -114,7 +114,11 @@ save('respira', rev(sat(sum((np.concatenate([np.zeros(int(q * SR)), norm(voice(1
 # --- ambiente en bucle (28 s) con empalme sin costura
 d, xf = 28, 4; n = int((d + xf) * SR); t = np.arange(n) / SR; L = []
 for c in (0, 1):
-    y = sum(a * np.sin(2 * np.pi * f * t + c * .7) * (1 + .5 * slow(n, .22)) for f, a in ((36.7, 1), (38.9, .8), (55, .5), (58.3, .35), (110.4, .1))); y += 1.5 * norm(lp(nz(n), 160, 2)) * (.6 + .5 * slow(n, .3)); y += .22 * norm(bp(nz(n), 380, 900)) * np.clip(slow(n, .5), 0, 1); y += .06 * norm(reson(nz(n), 1870, 60)) * np.clip(slow(n, .4), 0, 1); y += .05 * norm(bp(cluster(d + xf, [146.8, 155.6, 220, 233], .3), 100, 1200)) * np.clip(slow(n, .25), 0, 1); L.append(y)
+    y = sum(a * np.sin(2 * np.pi * f * t + c * .7) * (1 + .5 * slow(n, .22)) for f, a in ((36.7, 1), (38.9, .8), (55, .5), (58.3, .35), (110.4, .1))); y += 1.5 * norm(lp(nz(n), 160, 2)) * (.6 + .5 * slow(n, .3)); y += .22 * norm(bp(nz(n), 380, 900)) * np.clip(slow(n, .5), 0, 1); y += .06 * norm(reson(nz(n), 1870, 60)) * np.clip(slow(n, .4), 0, 1); y += .05 * norm(bp(cluster(d + xf, [146.8, 155.6, 220, 233], .3), 100, 1200)) * np.clip(slow(n, .25), 0, 1); y = norm(y); buzz = sum(np.sin(2 * np.pi * 100 * h * t + h) / (h - 9) for h in range(12, 34, 2)); goteo = np.zeros(n)
+    for q in np.cumsum(R.uniform(1.1, 4.6, 14)):
+        if q < d + xf - 1: goteo = add(goteo, np.sin(2 * np.pi * np.cumsum(R.uniform(1500, 2900) * np.exp(T(.09) * 5)) / SR) * np.exp(-T(.09) * 55) * R.uniform(.3, 1), q)[:n]
+    # aire, fluorescente y gotas entre 1 y 5 kHz: es lo único del fondo que da el altavoz de un móvil
+    y += .42 * norm(bp(nz(n), 1100, 5200)) * (.55 + .45 * slow(n, .35)) + .16 * norm(buzz) * np.clip(slow(n, .6) + .4, 0, 1) + .5 * goteo; L.append(y)
 y = np.stack(L); k = int(xf * SR); w = np.linspace(0, 1, k); y[:, :k] = y[:, :k] * np.sqrt(w) + y[:, -k:] * np.sqrt(1 - w); save('ambiente', y[:, :-k], .8, 80, fade=0)
 # --- apagón, nana, ganar, señuelo, teléfono, estática
 t = T(3.6); f = 210 * np.exp(-t * 1.15) + 14; p = np.cumsum(f) / SR; x = lp((p % 1 * 2 - 1), 1400) * np.exp(-t * .75) + .5 * modal(3.6, 52, 12, 1.1, .5); x = add(x, slam() * .9); save('apagon', rev(x, HUGE, .5), .95, 80)

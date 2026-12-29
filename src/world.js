@@ -285,19 +285,20 @@ uniform sampler2D tA; uniform vec3 uC; uniform vec4 uR; uniform vec3 uK; uniform
 #ifdef OFFICE
 uniform sampler2D tL; uniform sampler2D tR; uniform sampler2D tD; uniform float kL; uniform float kR; uniform float uDoor; uniform vec2 uShut;
 #endif
+vec3 luz(sampler2D t,vec2 p){ return pow(max(texture2D(t,p).rgb,0.),vec3(1.6667)); } // deshace la curva de blender/comprime.py
 void main(){
   vec3 d = vP - uC; d.y += uShift; float r = length(d);
   vec2 uv = vec2((atan(d.x,-d.z)-uR.x)/uR.y, (asin(clamp(d.y/r,-1.,1.))-uR.z)/uR.w);
   if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.) { gl_FragColor=vec4(0.,0.,0.,1.); return; }
   #ifdef OFFICE
     vec3 c;
-    if(uDoor>.5) c = texture2D(tD,uv).rgb*uK*1.6;
+    if(uDoor>.5) c = luz(tD,uv)*uK*1.6;
     else { // con la puerta cerrada, la luz del pasillo solo entra por la mirilla
       float sL = vP.x<-2.3 ? 1. : 1.-.92*uShut.x, sR = vP.x>2.3 ? 1. : 1.-.92*uShut.y;
-      c = texture2D(tA,uv).rgb*uK + texture2D(tL,uv).rgb*kL*sL + texture2D(tR,uv).rgb*kR*sR;
+      c = luz(tA,uv)*uK + luz(tL,uv)*kL*sL + luz(tR,uv)*kR*sR;
     }
   #else
-    vec3 c = texture2D(tA,uv).rgb*uK;
+    vec3 c = luz(tA,uv)*uK;
   #endif
   c += c*c*uGlow; // las luces fuertes vuelven a brillar por encima de 1
   gl_FragColor = vec4(c,1.);
@@ -312,7 +313,7 @@ void main(){
   uv = .5+q*(1.+uCam*(.10*r2+.10*r2*r2)-uCam*.035);
   float tear = step(.985-uStat*.25,h(vec2(floor(uv.y*38.),floor(uT*17.))))*(uStat*.09+uCam*.0025);
   uv.x += (h(vec2(floor(uv.y*90.),floor(uT*24.)))-.5)*tear*2. + uStat*.012*sin(uv.y*9.+uT*31.);
-  float a = uAb*(.0012+.006*r2);
+  float a = uAb*(.0007+.0045*r2);
   vec3 c = vec3(texture2D(tS,uv+vec2(a,0.)).r, texture2D(tS,uv).g, texture2D(tS,uv-vec2(a,0.)).b);
   c += texture2D(tB,uv).rgb*uBloom;
   c = aces(c*uExp);
@@ -404,7 +405,7 @@ void decay(inout vec3 c){
   float drip=smoothstep(.66,.74,dn(vec3(vR.x*30.,vR.y*1.6,vR.z*30.)))*smoothstep(.36,.6,dn(vR*3.+4.));
   float mouth=uJ*smoothstep(.42,.6,dn(vR*vec3(18.,6.,18.)));
   // roturas de la funda: asoma el armazón de metal, con el borde deshilachado
-  float q=dn(vR*7.3+2.7)*.72+dn(vR*31.)*.28, th=.735-.05*g; torn=smoothstep(th,th+.012,q)*step(uR*2.6,e)*(1.-uJ)*step(.02,g); edge=smoothstep(th-.045,th,q)*(1.-torn)*step(uR*2.6,e)*(1.-uJ);
+  float q=dn(vR*5.1+2.7)*.86+dn(vR*17.)*.14, th=.735-.05*g, aa=max(fwidth(q)*1.2,.012); torn=smoothstep(th,th+aa,q)*step(uR*2.6,e)*(1.-uJ)*step(.02,g); edge=smoothstep(th-.045,th,q)*(1.-torn)*step(uR*2.6,e)*(1.-uJ);
   c=mix(c,c*1.5+.035,edge*g*.8);
   float rib=.5+.5*sin(vR.y*230.+dn(vR*20.)*3.),cab=smoothstep(.35,.5,abs(fract(vR.x*19.+vR.y*4.)-.5)*2.)*smoothstep(.2,.5,dn(vR*40.));
   c=mix(c,mix(vec3(.018,.017,.018),vec3(.16,.15,.15),rib*.7)+vec3(.13,.01,.005)*cab,torn);
@@ -436,7 +437,10 @@ if(k<.5){float d=length((u-.5)*2.);m=smoothstep(.05,-.05,d-.62+(f4(u*5.+sd)-.5)*
 else if(k<1.5){float c=.5+(n(vec2(u.y*3.,sd))-.5)*.35;float w=.14+.24*n(vec2(u.y*5.,sd+4.))*smoothstep(1.05,.2,u.y)+.07*n(vec2(u.y*31.,sd+9.));m=smoothstep(w,w-.1,abs(u.x-c)+(n(u*vec2(26.,40.))-.5)*.13)*smoothstep(.34,.74,n(vec2((u.x-c)*22.+sd,u.y*1.7))*.62+n(vec2((u.x-c)*47.,u.y*3.1+3.))*.3+f4(u*vec2(5.,16.))*.3)*smoothstep(0.,.12,u.y);}
 else {vec2 p=(u-vec2(.5,.66))*vec2(1.,1.35);m=blob(p*vec2(1.,.9),.13);for(int i=0;i<4;i++){float t=float(i),x=-.105+t*.07;for(int j=0;j<5;j++)m=max(m,blob(p-vec2(x*(1.+float(j)*.07),.14+float(j)*(.036-.004*abs(t-1.5))),.03));}for(int j=0;j<4;j++)m=max(m,blob(p-vec2(.15+float(j)*.03,-.02+float(j)*.03),.032));m*=.55+.6*f4(u*14.);
 float dr=smoothstep(.5,.72,n(vec2(u.x*26.,sd)))*smoothstep(.13,.1,abs(u.x-.5))*smoothstep(.62,.6,u.y)*smoothstep(.02+.4*n(vec2(u.x*26.,9.)),.3,u.y+.05);m=max(m,dr*.9);}
-if(k>2.5){m=0.;for(int i=0;i<26;i++){float t=float(i),an=h(vec2(t,3.))*2.2-.4,d=pow(h(vec2(t,7.)),.7)*.46;vec2 q=vec2(cos(an),sin(an)),p=u-vec2(.3,.3)-q*d;p=vec2(dot(p,q)*.55,dot(p,vec2(-q.y,q.x)));m=max(m,blob(p,.006+.03*pow(h(vec2(t,11.)),3.)));float x=u.x-.3-q.x*d,L=.3*h(vec2(t,13.));m=max(m,step(.62,h(vec2(t,17.)))*smoothstep(.007,.003,abs(x+.004*sin(u.y*40.+t)))*step(u.y,.3+q.y*d)*smoothstep(L,L*.8,.3+q.y*d-u.y));}}
+if(k>2.5){vec2 c=u-vec2(.36,.62);float an=atan(c.y,c.x),d=length(c*vec2(1.,1.15)); // golpe con rayos desiguales, gotas finas y chorretones que caen con la gravedad
+float ray=n(vec2(an*5.+sd,3.))*.6+n(vec2(an*17.+sd,8.))*.4;m=smoothstep(.02,-.02,d-.055-.20*pow(ray,3.)-(f4(u*9.+sd)-.5)*.07);
+for(int i=0;i<34;i++){float t=float(i),a2=h(vec2(t,3.))*6.283,q0=.13+.34*pow(h(vec2(t,7.)),1.4);vec2 q=vec2(cos(a2),sin(a2)),p=c-q*q0;p=vec2(dot(p,q)*(1.-1.2*q0),dot(p,vec2(-q.y,q.x)));m=max(m,blob(p,.004+.022*pow(h(vec2(t,11.)),5.)));}
+float dx=n(vec2(u.x*34.,sd+2.)),dl=.12+.5*pow(n(vec2(u.x*34.,sd+31.)),2.);m=max(m,smoothstep(.60,.70,dx)*smoothstep(.13,.09,abs(c.x))*step(c.y,.02)*smoothstep(dl,dl-.03,-c.y));}
 m*=e*a;float w=pow(clamp(f4(u*24.+3.)*1.5-.45,0.,1.),5.)*m;gl_FragColor=vec4((mix(vec3(.13,.005,.003),vec3(.055,.002,.002),smoothstep(.35,1.,m))*clamp(m*1.4,0.,1.)+vec3(.30,.10,.08)*w)*l,1.-.9*clamp(m*1.3,0.,1.));} // tapa lo que hay debajo y deja rojo húmedo encima`;
 const FL = -Math.PI / 2,
   STAINS = {
@@ -468,6 +472,7 @@ const FL = -Math.PI / 2,
 export class World {
   constructor(canvas, base = 'assets/') {
     this.canvas = canvas;
+    this.tactil = matchMedia('(pointer:coarse)').matches;
     this.base = base;
     this.t = 0;
     this.rooms = {};
@@ -531,7 +536,7 @@ export class World {
         uFlash: 0,
         uFade: 1,
         uExp: 1.15,
-        uGrain: 0.045,
+        uGrain: 0.03,
         uBloom: 0.5,
         uLift: 0,
         uRes: new THREE.Vector2(),
@@ -966,7 +971,10 @@ export class World {
   async loadRoom(k) {
     const off = k === 'office',
       names = off ? ['office_base', 'office_L', 'office_R', 'office_cerrada'] : [k];
-    const [g, ...tx] = await Promise.all([this.loader.loadAsync(this.base + k + '.glb'), ...names.map((n) => this.tex(n + '.webp'))]);
+    const [g, ...tx] = await Promise.all([
+      this.loader.loadAsync(this.base + k + '.glb'),
+      ...names.map((n) => this.tex('sala_' + n + '.webp')),
+    ]);
     const v = { ...DEF, ...V[k] },
       group = new THREE.Group();
     group.visible = false;
@@ -1961,7 +1969,7 @@ export class World {
       R: [B[0] + 0.05 * n2, B[1], B[2], B[3] - 0.06 * sh],
     };
     {
-      const t0 = { bruno: 0.86, tima: 0.98, otto: 1.0, tiko: 0.8 }[J.kind];
+      const t0 = { bruno: 0.86, tima: 0.98, otto: 1.18, tiko: 0.8 }[J.kind];
       c.grab = clamp((T - t0) / 0.14, 0, 1) ** 2 * 0.95;
     }
     J.cam = [cm[0] * m + K.x[0] + 0.3 * th, cm[1], cm[2] + K.x[1], K.x[2] * 0.6];
@@ -2457,8 +2465,9 @@ export class World {
     pu.uBl.value = this.wetL;
     pu.uBt.value = Math.min(1.1, this.lensT);
     pu.uAb.value = J && J.t > J.pre ? 1 + 3.5 * Math.exp(-(J.t - J.pre) * 11) : cam ? 1.2 : 0.8;
-    pu.uExp.value = (cam ? 1.75 : 1.4) * this.bright;
-    pu.uVig.value = J ? 0.95 : 0.8;
+    // En una pantalla táctil pequeña, a menudo con luz alrededor, se abre un poco más la imagen
+    pu.uExp.value = (cam ? 1.75 : J ? 1.4 : 1.95) * (this.tactil && !J ? 1.3 : 1) * this.bright;
+    pu.uVig.value = J ? 0.95 : this.tactil ? 0.45 : 0.65;
     this.apunta();
     const r = this.r;
     r.info.reset();

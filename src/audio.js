@@ -8,6 +8,10 @@ export const FILES = [
   'crujido0',
   'crujido1',
   'crujido2',
+  'crujido3',
+  'crujido4',
+  'crujido5',
+  'crujido6',
   'golpe_susto',
   'golpes',
   'goteo',
@@ -23,6 +27,10 @@ export const FILES = [
   'paso1',
   'paso2',
   'paso3',
+  'paso4',
+  'paso5',
+  'paso6',
+  'paso7',
   'puerta_abre',
   'puerta_cierra',
   'respira',
@@ -651,7 +659,7 @@ export class Sound {
     const peso = { bruno: 0.74, otto: 0.88, tima: 1.16, tiko: 0.97 }[who] || 1; // cada muñeco pisa distinto; tras la puerta cerrada se oye apagado
     if (this.buf.paso0) {
       for (let i = 0; i < n; i++)
-        this.play('paso' + Math.floor(Math.random() * 4), {
+        this.play('paso' + Math.floor(Math.random() * 8), {
           pan,
           g: vol * (0.85 + Math.random() * 0.3),
           rate: peso * (0.93 + Math.random() * 0.14),
@@ -744,7 +752,7 @@ export class Sound {
     });
   }
   creak() {
-    if (this.play('crujido' + Math.floor(Math.random() * 3), { pan: Math.random() * 2 - 1, g: 0.35 })) return;
+    if (this.play('crujido' + Math.floor(Math.random() * 7), { pan: Math.random() * 2 - 1, g: 0.35 })) return;
     const p = Math.random() * 2 - 1;
     if (Math.random() < 0.5)
       this.tone({
@@ -957,7 +965,7 @@ export class Sound {
   }
   overhead() {
     for (let i = 0; i < 7; i++)
-      this.play('paso' + (i % 4), {
+      this.play('paso' + (i % 8), {
         g: 1.5,
         t: i * 0.5 + (i > 4 ? 0.5 : 0),
         rate: 0.85,
@@ -970,7 +978,7 @@ export class Sound {
       e = this.spot(pan * 0.8, 1.6);
     for (let i = 0; i < 11; i++) {
       const f = i / 10;
-      this.play('crujido' + (i % 3), {
+      this.play('crujido' + (i % 7), {
         g: 0.5,
         rate: 2.2 + Math.random() * 0.8,
         t: i * 0.17 + Math.random() * 0.05,
