@@ -35,9 +35,9 @@ export const mismoSitio = (origen, host) => {
 };
 export const CAMPANA = [
   ['control', { nivel: 1 }],
-  ['mantenimiento', {}],
+  ['mantenimiento', { nivel: 1 }],
   ['control', { nivel: 2 }],
-  ['mantenimiento', {}],
+  ['mantenimiento', { nivel: 3 }],
   ['control', { nivel: 3 }],
 ];
 

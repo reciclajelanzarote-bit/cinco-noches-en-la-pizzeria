@@ -19,6 +19,7 @@ function h(tag, p = {}, ...kids) {
   e.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false));
   return e;
 }
+const TONO = { traidor: [0.62, 1.25, 0.8], carrera: [0.62, 0.95, 1.7], control: [1.05, 1.0, 0.7], relevo: [1.2, 0.8, 1.3] };
 const CAB = [
   ['▲', 'Rojo', '#ff6a55'],
   ['●', 'Azul', '#6cb8ff'],
@@ -457,6 +458,7 @@ export function multi(A) {
   }
   function limpia() {
     document.body.append($('mp-voz'));
+    if (A.world()) A.world().tono = null;
     vz.fuera();
     clearTimeout(timer);
     clearInterval(pinger);
@@ -740,7 +742,7 @@ export function multi(A) {
       }),
     );
     const nivel =
-      ['control', 'relevo'].includes(S.juego) && jefe()
+      ['control', 'relevo', 'mantenimiento', 'comanda'].includes(S.juego) && jefe()
         ? h(
             'label',
             { cls: 'mniv' },
@@ -2512,6 +2514,8 @@ export function multi(A) {
   M.frame = (dt) => {
     if (!M.on || scared) return;
     const W = A.world();
+    // Cada juego de oficina tiene su propia luz, para que no parezcan el mismo
+    W.tono = (fase === 'juego' && TONO[S?.juego]) || null;
     if (panel?.frame) panel.frame(dt);
     const b = fase === 'juego' && panel?.bg;
     if (typeof b === 'function' && V) b(W, dt);

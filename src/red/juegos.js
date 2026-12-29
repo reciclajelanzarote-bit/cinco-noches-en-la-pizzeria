@@ -430,8 +430,8 @@ class Control extends Juego {
         1: { bruno: 0, tima: 5, otto: 3, tiko: 0 },
         2: { bruno: 2, tima: 6, otto: 4, tiko: 3 },
         3: { bruno: 4, tima: 8, otto: 6, tiko: 5 },
-        4: { bruno: 6, tima: 10, otto: 8, tiko: 7 },
-        5: { bruno: 9, tima: 13, otto: 11, tiko: 9 },
+        4: { bruno: 8, tima: 12, otto: 10, tiko: 9 },
+        5: { bruno: 12, tima: 16, otto: 14, tiko: 12 },
       }[lv],
       rng: this.rng,
       rules: {},
@@ -647,7 +647,7 @@ class Control extends Juego {
 // ---------- 3. El saboteador ----------
 export const SABOTAJES = {
   luces: ['Fundir las luces', 'Seis segundos sin luz en los pasillos.', 16],
-  fuga: ['Fuga de energía', 'Se pierde un 7 % sin que nadie sepa por qué.', 14],
+  fuga: ['Fuga de energía', 'Se pierde un 9 % sin que nadie sepa por qué.', 14],
   musica: ['Llamarlos', 'El muñeco más cercano avanza una sala.', 18],
 };
 class Traidor extends Juego {
@@ -656,11 +656,11 @@ class Traidor extends Juego {
     this.malo = this.pick(this.ids);
     this.g = new NocheComun({
       night: 7,
-      levels: { bruno: 1, tima: 4, otto: 3, tiko: 1 },
+      levels: { bruno: 2, tima: 5, otto: 4, tiko: 2 },
       rng: this.rng,
       rules: {},
       hourSeconds: 25,
-      drain: 1.15,
+      drain: 1.2,
     });
     this.cam = {};
     this.ver = {};
@@ -726,7 +726,7 @@ class Traidor extends Juego {
         this.emit(null, 'fundido');
         this.note(`Sabotaje en las luces, ${desde}`);
       } else if (m.k === 'fuga') {
-        g.power = Math.max(0.5, g.power - 7);
+        g.power = Math.max(0.5, g.power - 9);
         this.emit(null, 'fuga');
         this.note(`Fuga de energía, ${desde}`);
       } else {
@@ -976,9 +976,10 @@ class Mantenimiento extends Juego {
     super(o);
     this.radar = this.ids[this.round % this.ids.length];
     this.ob = this.others(this.radar);
-    this.left = 45;
+    this.nivel = clamp(Number(this.opts.nivel) || 2, 1, 5);
+    this.left = [55, 45, 40, 36, 32][this.nivel - 1];
     this.f = { cornerL: null, dining: null, hallR: null };
-    for (const r in this.f) this.f[r] = { seq: seq(this, 6), i: 0, ok: false };
+    for (const r in this.f) this.f[r] = { seq: seq(this, 5 + Math.ceil(this.nivel / 2)), i: 0, ok: false };
     this.w = Object.fromEntries(this.ob.map((p) => [p, { at: 'stage', go: null, t: 0, hide: false, out: 0, ve: 0 }]));
     this.m = { k: this.pick(W3), at: 'kitchen', next: 'dining', t: 4, grip: 0 };
     this.cd = 5;
@@ -1068,7 +1069,7 @@ class Mantenimiento extends Juego {
     }
     if ((M.t -= dt) <= 0) {
       M.at = M.next;
-      M.t = this.between(2.6, 3.8) - 0.45 * Object.values(this.f).filter((f) => f.ok).length;
+      M.t = this.between(2.6, 3.8) * [1.15, 1, 0.9, 0.8, 0.72][this.nivel - 1] - 0.45 * Object.values(this.f).filter((f) => f.ok).length;
       M.next = this.pick(LINKS[M.at]);
       M.grip = 0;
       this.emit(this.radar, 'bicho', { r: M.at });
@@ -1719,8 +1720,9 @@ export const ING = ['Tomate', 'Queso', 'Champiñón', 'Salami', 'Aceituna', 'Pi�
 class Comanda extends Juego {
   constructor(o) {
     super(o);
+    this.nivel = clamp(Number(this.opts.nivel) || 2, 1, 5);
     this.left = 110;
-    this.meta = 14;
+    this.meta = [10, 14, 15, 16, 17][this.nivel - 1];
     this.ok = 0;
     this.bad = 0;
     const s = this.shuffle(ING.map((_, i) => i));
@@ -1868,7 +1870,7 @@ export const JUEGOS = {
     min: 2,
     hz: 10,
     C: Mantenimiento,
-    que: 'Tres averías, 45 segundos y algo que patrulla.',
+    que: 'Tres averías, poco tiempo y algo que patrulla.',
     como: [
       'Radar: ves al muñeco y los colores de cada cuadro. Díctaselos a los demás y haz ruido para desviarlo.',
       'Quien repara: ve al trastero, al comedor y al pasillo derecho, y pulsa los colores que te dicten. Si nadie te los dice, tardas seis segundos en encontrar el esquema.',

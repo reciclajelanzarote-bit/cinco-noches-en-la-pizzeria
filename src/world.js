@@ -2303,6 +2303,7 @@ export class World {
       low = night && night.power < 20 && !night.blackout && office ? 0.8 + 0.2 * Math.sin(t * 5.5) : 1;
     const b = k * low * (0.012 + 0.988 * P);
     u.uK.value.set(b, b * (0.35 + 0.65 * P) + 0.004 * (1 - P), b * (0.35 + 0.65 * P) + 0.01 * (1 - P));
+    if (office && this.tono) u.uK.value.set(...u.uK.value.toArray().map((v, i) => v * this.tono[i]));
     const F = this.foco || 1;
     this.foco = 1;
     this.key.intensity = this.key.userData.i * k * P * F;
