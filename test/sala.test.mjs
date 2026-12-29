@@ -497,3 +497,31 @@ test('a quien atrapan se le libera pegando al animatrónico, y si no, reaparece 
   assert.equal(g.c[b].preso, null);
   assert.notEqual(g.c[b].hab, h);
 });
+test('mandar muchos mensajes seguidos no da más velocidad, ni se puede volar', () => {
+  const { M, g, a } = campo(),
+    c = g.c[a];
+  M.pasa(3);
+  g.bichos = [];
+  Object.assign(c, { x: 0, y: 0, z: 26, preT: g.time, alto: 0, base: 0, pre: 16 });
+  const z0 = c.z;
+  for (let i = 0; i < 30; i++) M.g[0].di({ t: 'i', a: 'm', x: 0, y: 0, z: c.z + 3, r: 0, s: 0, k: c.tp });
+  assert(c.z - z0 <= 42, `se ha movido ${c.z - z0} m`);
+  M.g[0].di({ t: 'i', a: 'm', x: c.x, y: 30, z: c.z, r: 0, s: 1, k: c.tp });
+  assert(c.y < 4);
+});
+test('Tima se queda quieta si alguien la mira y avanza si no', () => {
+  const { M, g, a, b, B } = campo();
+  const pon = (r) => {
+    Object.assign(B, { k: 'tima', e: 1, va: a, pierde: 9, x: 5, z: 22, r: Math.PI, des: 0, ruta: null, tr: 0, hielo: 0 });
+    Object.assign(g.c[a], { x: 5, y: 0, z: 13, r, fuera: 0, prot: 0, preso: null, vh: 0 });
+    Object.assign(g.c[b], { x: 40, z: -40 });
+  };
+  pon(0);
+  g.paso_bichos(0.1);
+  assert.equal(B.quieta, true);
+  assert.equal(B.z, 22);
+  pon(Math.PI);
+  g.paso_bichos(0.1);
+  assert.equal(B.quieta, false);
+  assert(B.z < 22);
+});

@@ -12,6 +12,7 @@ import { Efectos } from './efectos.js';
 import { Musica } from './musica.js';
 import { cosa, columna, muneca } from './objetos.js';
 import { Marcador } from './marcador.js';
+import { TEXTO } from './voces.js';
 const { sin, cos, PI, exp, max, min, hypot, abs, atan2 } = Math;
 const dang = (a, b) => atan2(sin(a - b), cos(a - b)),
   am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
@@ -64,6 +65,43 @@ export class Cliente {
     this.miedo = 0;
     this.ultB = 1;
     this.hud = new Marcador(this);
+    this.vt = {};
+    this.mu.carga().then(() => this.megafono('p_hola'));
+  }
+  // ---------- voces ----------
+  // cada persona tiene su timbre: una de las dos voces, más grave o más aguda
+  dice(id, k, g = 1) {
+    const q = this.ps[id];
+    if (!q || (this.vt[id] || 0) > this.T) return;
+    const i = Object.keys(this.V.p).sort().indexOf(id);
+    this.vt[id] = this.T + 0.55;
+    const c = this.cam.position,
+      d = max(1, hypot(q.x - c.x, q.z - c.z) / 5); // se oye algo más lejos que un golpe
+    this.mu.voz(
+      k + (i % 2 ? '_b' : '_a'),
+      this.rel(q.x, q.y + 1.6, q.z).map((v) => v / d),
+      0.9 * g,
+      [0.94, 1.02, 1.2, 1.28][i % 4] + Math.random() * 0.08,
+    );
+  }
+  megafono(k, r = 0) {
+    if (r && (this.vm || 0) > this.T) return;
+    const d = this.mu.voz(k, null, 0.5);
+    this.vm = this.T + max(d, 2) + r;
+    this.hud.sub(`Megafonía: ${TEXTO[k]}`);
+  }
+  burla(b, t, n, g = 1.6) {
+    if ((this.vb || 0) > this.T) return;
+    const k = t + Math.floor(Math.random() * n);
+    this.vb = this.T + 5;
+    this.mu.voz(
+      k,
+      this.rel(b.x, 2, b.z).map((v) => v * 0.45),
+      g,
+      { bruno: 0.86, tima: 1.24, otto: 1, tiko: 1.1 }[b.k] || 1,
+    );
+    if (hypot(b.x - this.me.x, b.z - this.me.z) < 22)
+      this.hud.sub(`${{ bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko' }[b.k] || 'Alguien'}: ${TEXTO[k]}`);
   }
   // ---------- escenario ----------
   monta(seed) {
@@ -135,7 +173,7 @@ export class Cliente {
     if (V.cajas) this.cajas = V.cajas;
     if (V.cunas) this.cunas = V.cunas;
     if (V.losas) this.losas = V.losas;
-    if (V.f !== 'ronda' && V.f !== 'anuncio') this.losas = null;
+    if (V.f === 'libre') this.losas = null;
     this.dinamico();
     // mi cuerpo: solo se corrige si el servidor lo ha recolocado
     const m = V.p[this.yo];
@@ -238,6 +276,7 @@ export class Cliente {
         break;
       case 'anuncio':
         H.anuncia();
+        setTimeout(() => this.E && this.V.m && this.megafono('m_' + this.V.m), 500);
         mu.fx('fanfarria', null, 0.8);
         break;
       case 'ya':
@@ -246,6 +285,11 @@ export class Cliente {
         break;
       case 'podio':
         mu.fx('fanfarria');
+        setTimeout(() => {
+          if (!this.E || this.V.f !== 'podio') return;
+          this.megafono('p_gana');
+          this.dice(this.V.podio[0], 'yuju');
+        }, 900);
         for (let i = 0; i < 5; i++)
           setTimeout(
             () =>
@@ -279,6 +323,8 @@ export class Cliente {
         F.echa(e.x, e.y + 1.1, e.z, 12, { col: ['#fff', '#ffe27a'], tipo: 3, v: 4, tam: 0.24, vida: 0.6, luz: 1.4 });
         F.echa(e.x, e.y + 0.6, e.z, 8, { col: ['#b8b0a0'], tipo: 1, v: 2, tam: 0.6, g: -0.5, vida: 0.7 });
         if (q) q.cae = Math.random() < 0.5 ? 1 : -1;
+        this.dice(e.p, az(['ay', 'uf', 'au']));
+        if (e.de && Math.random() < 0.5) setTimeout(() => this.E && this.dice(e.de, 'risa', 0.8), 450);
         if (mia && e.de) H.pop(`Te ha tirado ${nm(e.de)}`, 'mal');
         else if (e.de === yo) H.pop(az(['¡Empujón!', '¡A volar!', '¡Aparta!']), 'bien');
         break;
@@ -328,15 +374,26 @@ export class Cliente {
         break;
       }
       case 'apagon':
+        this.megafono('p_luz');
         H.aviso('¡Se ha ido la luz!', 'mal', 3);
         mu.fx('trueno', null, 1.1);
         setTimeout(() => this.E && mu.fx('mira', [-sin(this.cy) * 7, 0, -cos(this.cy) * 7], 1.4), 1900);
         break;
       case 'luz':
+        this.megafono('p_vuelve', 1);
         mu.fx('ya', null, 0.6);
         H.pop('Vuelve la luz', 'bien');
         break;
+      case 'pared': {
+        const b = this.bi[e.k];
+        this.son('caida', e.x, 1, e.z, 0.8);
+        F.echa(e.x, 1.4, e.z, 14, { col: ['#8a8276', '#b8b0a0'], tipo: 1, v: 3, tam: 0.6, g: 1, vida: 0.7 });
+        F.piezas(e.x, 1.4, e.z, Math.random() * 6, 5);
+        if (b) this.giba = max(this.giba, 0.4 * max(0, 1 - hypot(e.x - this.me.x, e.z - this.me.z) / 16));
+        break;
+      }
       case 'pilla':
+        this.dice(e.p, 'soco', 1.2);
         H.aviso(mia ? '¡Te tiene!' : `¡${this.name(e.p)} está en apuros! Pégale por detrás`, 'mal', 3);
         if (mia) {
           this.snd.scream(e.k);
@@ -358,8 +415,17 @@ export class Cliente {
         this.aparece(e.x, 0, e.z);
         break;
       case 'caza':
+        if (this.bi[e.k]) this.burla(this.bi[e.k], 'b_', 6);
         if (mia) {
-          H.aviso('¡Corre!', 'mal', 1.6);
+          H.aviso(
+            {
+              tima: 'Tima va a por ti. ¡Si la miras, no se mueve!',
+              otto: '¡Otto te ha oído! Anda despacio',
+              tiko: '¡Tiko embiste! Apártate',
+            }[e.k] || '¡Corre!',
+            'mal',
+            2.4,
+          );
           this.miedo = 1;
           mu.fx('mira', this.rel(e.x, 1.6, e.z), 2);
           this.snd.heart?.(1);
@@ -409,7 +475,9 @@ export class Cliente {
         H.pop(mia ? '¡Te han visto!' : `${nm(e.p)}, al descubierto`, mia ? 'mal' : 'bien');
         break;
       case 'cae':
-        this.son('cae', e.x, e.y, e.z);
+        this.dice(e.p, 'cae', 1.3);
+        if (e.n === 0) H.aviso(mia ? 'Sin vidas. Mira cómo caen los demás' : `${nm(e.p)}, fuera`, mia ? 'mal' : 'aviso', 2.4);
+        else if (mia) H.pop(e.n === 1 ? 'Te queda una vida' : 'Te quedan dos vidas', 'aviso');
         H.pop(
           mia ? '¡Al vacío!' : `${nm(e.p)} se cae${e.de ? `, gracias a ${e.de === yo ? 'ti' : this.name(e.de)}` : ''}`,
           mia ? 'mal' : 'bien',
@@ -472,20 +540,27 @@ export class Cliente {
       const F = this.fx,
         y = 1.5,
         h = 1;
+      if (ko) {
+        F.piezas(e.x, y, e.z, e.a, e.con === 'granada' ? 20 : 12);
+        if (q && Math.random() < 0.6) setTimeout(() => this.E && this.dice(e.p, az(['toma', 'risa', 'yuju'])), 350);
+        if (Math.random() < 0.55) setTimeout(() => this.E && this.megafono('p_ko' + Math.floor(Math.random() * 4), 5), 1300);
+        else if (b) setTimeout(() => this.E && b.e === 4 && this.burla(b, 'k_', 4), 2100);
+      }
       if (palo) this.son('palazo', e.x, y, e.z, ko ? 1.5 : 1);
       else this.son('toque', e.x, y, e.z);
       F.echa(e.x, y, e.z, ko ? 34 : 14, { col: ['#ffe27a', '#ffb02a', '#fff'], v: ko ? 10 : 6, tam: 0.16, luz: 3.4, vida: 0.55, up: 3 });
-      F.echa(e.x, y + 0.3, e.z, ko ? 16 : 6, { col: ['#fff', '#ffe45a'], tipo: 3, v: 5, tam: 0.36, vida: 0.9, luz: 1.5, g: 4 });
+      F.echa(e.x, y + 0.3, e.z, ko ? 9 : 5, { col: ['#fff', '#ffe45a'], tipo: 3, v: 6, tam: 0.24, vida: 0.9, luz: 1.5, g: 4 });
       if (ko) {
-        F.echa(e.x, y, e.z, 34, { col: CONF, tipo: 2, v: 8, up: 6, g: 6, vida: 2, tam: 0.1, luz: 1.3 });
         if (b) b.suena = e.a;
       }
       if (mia) {
-        this.lento = ko ? 0.62 : 0.12;
+        this.para = ko ? 0.11 : 0.05;
+        this.lento = ko ? 0.5 : 0.1;
         if (ko) {
-          this.koT = 1.75;
+          this.koT = 2.3;
+          this.koK = e.k;
           this.koL = dang(this.cy, atan2(e.x - this.me.x, e.z - this.me.z)) >= 0 ? 1 : -1;
-          this.koP = [e.x + sin(e.a) * 0.9, e.z + cos(e.a) * 0.9];
+          this.koP = [e.x + sin(e.a) * 2.6, e.z + cos(e.a) * 2.6];
         }
         this.giba = max(this.giba, ko ? 0.65 : 0.3);
         this.fovK = ko ? -11 : -4;
@@ -786,7 +861,7 @@ export class Cliente {
     R.scale.setScalar(q.esc);
     const ver = !fuera && disf < 0;
     const cerca1 = this.cam.position.distanceTo(TV.set(q.x, q.y + 1.3, q.z)) < 1.25;
-    a.root.visible = ver && !cerca1 && !(efe === 'capa' && !soy);
+    a.root.visible = ver && !cerca1 && !(bic && soy && this.cara) && !(efe === 'capa' && !soy);
     q.aro.visible = ver && q.y > -1 && !(efe === 'capa' && !soy);
     const su = suelo(this.M, q.x, q.z, q.y + 0.3);
     q.aro.position.set(q.x, su + 0.04, q.z);
@@ -952,11 +1027,11 @@ export class Cliente {
     if (V.f === 'podio') {
       // el podio se ve de frente
       const u = min(1, (9 - V.t) / 6);
-      [X, Y, Z] = [V.podio.length > 3 ? 1 : 0, 0, 12.4];
-      yaw = PI + 0.5 - u * 0.9;
-      pit = 0.12;
-      dist = 6.4 - u * 1.2;
-      alto = 1.25;
+      [X, Y, Z] = [V.podio.length > 3 ? 0.7 : 0, 0.2, 19.3];
+      yaw = PI - 0.42 + u * 0.5;
+      pit = 0.03;
+      dist = 4 - u * 0.4;
+      alto = 1.35;
       lado = 0;
     } else if (this.rueda || (this.bailo && !q.s)) {
       dist = this.rueda ? 5.2 : 4;
@@ -967,7 +1042,7 @@ export class Cliente {
         yaw = this.cy + this.orb;
       }
     } else if (bic) {
-      // cara a cara con el que te tiene
+      // cara a cara con el que te tiene: medio segundo pegado a sus ojos y luego se abre
       yaw = q.r + 0.95 + sin(this.T * 9) * 0.03;
       pit = 0.02;
       dist = 2.7;
@@ -982,28 +1057,64 @@ export class Cliente {
     this.koT = max(0, (this.koT || 0) - dt);
     this.koA = am(this.koA || 0, this.koT > 0.45 && !bic && V.f !== 'podio' ? 1 : 0, this.koT > 0.45 ? 8 : 5, dt);
     if (this.koA > 0.01) {
-      yaw += this.koA * 0.95 * this.koL;
-      pit += (0.2 - pit) * this.koA;
-      X += (this.koP[0] - X) * 0.55 * this.koA;
-      Z += (this.koP[1] - Z) * 0.55 * this.koA;
+      const kb = this.bi[this.koK];
+      if (kb && this.koT > 0) this.koP = [kb.x, kb.z];
+      yaw += this.koA * 0.7 * this.koL;
+      pit += (0.16 - pit) * this.koA;
+      X += (this.koP[0] - X) * 0.78 * this.koA;
+      Z += (this.koP[1] - Z) * 0.78 * this.koA;
       lado *= 1 - this.koA;
-      alto += (1.05 - alto) * this.koA;
-      dist += 0.5 * this.koA;
+      alto += (1.5 - alto) * this.koA;
+      dist += 0.3 * this.koA;
     }
+    this.tCara = bic ? (this.tCara || 0) + dt : 0;
+    const cara = bic && this.tCara < 0.6 && !this.world.reduced;
+    if (cara) {
+      yaw = bic[3] + PI;
+      pit = 0.08;
+      dist = this.dd = 1.05 + this.tCara * 0.5;
+      alto = this.al = 2.28;
+      this.la = lado = 0;
+      [X, Y, Z] = [bic[1] + sin(bic[3]) * 0.25, 0, bic[2] + cos(bic[3]) * 0.25];
+      this.camS?.set(X, Y, Z);
+      this.cyS = yaw;
+      this.D = dist;
+    }
+    this.cara = cara;
     if (V.yo.fuera && !bic) dist = 7;
+    if (this.losas && V.f !== 'podio' && !bic) {
+      const pisos = V.m === 'suelo' ? 12 : 15;
+      if (V.yo.fuera > 20) {
+        // sin vidas: se sigue a quien aguanta
+        const v = Object.values(this.ps).find((o) => o.id !== this.yo && o.s !== 5 && o.y > 9);
+        if (v) [X, Y, Z] = [v.x, v.y, v.z];
+        else [X, Y, Z] = [0, pisos, 0];
+        pit = max(pit, 0.35);
+      } else if (q.y < pisos - 1.5 || V.yo.fuera) {
+        // al caer la cámara se queda arriba, mirando cómo te hundes
+        this.pY ??= [X, Z];
+        const l = 11 / max(0.5, hypot(...this.pY));
+        [X, Y, Z] = [this.pY[0] * l, pisos - 1, this.pY[1] * l];
+        yaw = atan2(-X, -Z);
+        pit = 0.95;
+        lado = 0;
+        dist = 5;
+      }
+    }
+    if (!this.losas || q.y > 14 || V.yo.fuera > 20) this.pY = null;
     this.dd = am(this.dd ?? dist, dist, 6, dt);
     this.al = am(this.al ?? alto, alto, 8, dt);
     this.la = am(this.la ?? lado, lado, 8, dt);
-    this.yw = V.f === 'podio' || this.bailo || bic ? this.cyS + dang(yaw, this.cyS) * (1 - exp(-7 * dt)) : yaw;
+    this.yw = V.f === 'podio' || this.bailo || bic || this.pY ? this.cyS + dang(yaw, this.cyS) * (1 - exp(-7 * dt)) : yaw;
     this.cyS = this.yw ?? yaw;
     yaw = this.cyS;
-    this.piS = V.f === 'podio' || bic ? am(this.piS ?? pit, pit, 7, dt) : pit;
+    this.piS = V.f === 'podio' || bic || this.pY || abs((this.piS ?? pit) - pit) > 0.25 ? am(this.piS ?? pit, pit, 7, dt) : pit;
     pit = this.piS;
     const K = this.camS || (this.camS = V3(X, Y, Z));
     K.x = am(K.x, X, 26, dt);
     K.z = am(K.z, Z, 26, dt);
     K.y = am(K.y, Y, this.me.suelo ? 13 : 9, dt);
-    if (abs(K.y - Y) > 3) K.y = Y + Math.sign(K.y - Y) * 3;
+    if (abs(K.y - Y) > 3 && !this.pY) K.y = Y + Math.sign(K.y - Y) * 3;
     const fx = sin(yaw) * cos(pit),
       fz = cos(yaw) * cos(pit),
       fy = -sin(pit),
@@ -1200,7 +1311,7 @@ export class Cliente {
       if (u.p.distanceTo(this.cam.position) < 2.6) o.visible = false;
     });
     // plataformas
-    if (this.losas && ['suelo', 'molinillo'].includes(m)) this.baldosas(dt);
+    if (this.losas && (V.f === 'podio' || ['suelo', 'molinillo'].includes(m))) this.baldosas(dt);
     else if (this.losaM) this.losaM.visible = false;
     if (this.losas && m === 'muneca')
       this.pon('obst', 'heno', this.losas, (o, l) => (o.position.set(l[0], 0, l[2]), o.scale.set(l[3] / 1.25, 1.3, l[5] / 0.8)));
@@ -1294,13 +1405,28 @@ export class Cliente {
         tb = k === 1 ? sin(this.T * 60 + i) * 0.03 : 0,
         q = k === 2 ? max(0, 1 - max(0, t - 0.4) * 0.8) : 1;
       M4.compose(
-        TV.set(l[0] + tb, l[1] + l[4] / 2 - (k === 1 ? 0.05 : 0) - cae, l[2] + tb),
+        TV.set(l[0] + tb, l[1] - (k === 1 ? 0.05 : 0) - cae - (this.V.f === 'podio' ? 0.1 : 0), l[2] + tb),
         QA.setFromEuler(EU.set(cae * 0.05, 0, cae * 0.07 * (i % 2 ? 1 : -1))),
-        TW.set(l[3] * q, l[4], l[5] * q),
+        TW.set(l[3] * q, l[4] + (this.V.f === 'podio' ? 0.2 : 0), l[5] * q),
       );
       m.setMatrixAt(i, M4);
       const n = (Math.round(l[0] / 2.3) + Math.round(l[2] / 2.3)) & 1;
-      m.setColorAt(i, k ? CO.set('#ff3a1a') : CO.set(l[1] > 14 ? (n ? '#1f78c8' : '#8fc4e6') : n ? '#b8387c' : '#e39ac0'));
+      m.setColorAt(
+        i,
+        k
+          ? CO.set('#ff3a1a')
+          : CO.set(
+              this.V.f === 'podio'
+                ? ['#ffc832', '#c9d3e0', '#d0824a', '#4a4452'][i]
+                : l[1] > 14
+                  ? n
+                    ? '#1f78c8'
+                    : '#8fc4e6'
+                  : n
+                    ? '#b8387c'
+                    : '#e39ac0',
+            ),
+      );
     });
     m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   }
@@ -1322,6 +1448,20 @@ export class Cliente {
       }
       b.np = n;
     }
+    // acechos: cuando todo está tranquilo, algo suena justo detrás
+    const cerca = Object.values(this.bi).some((b) => b.e === 1 && hypot(b.x - this.me.x, b.z - this.me.z) < 24);
+    this.ac = (this.ac ?? 12) - dt * (this.E.ap > 0.5 ? 3 : 1);
+    if (this.ac < 0) {
+      this.ac = 13 + Math.random() * 17;
+      if (!cerca && V.f !== 'podio' && !this.bailo) {
+        const a = this.cy + PI + (Math.random() - 0.5) * 1.6,
+          n = az(['susurro0', 'susurro1', 'susurro2', 'risa_nina', 'crujido1', 'crujido4', 'toctoc']);
+        this.calla = 3.5;
+        this.snd.play(n, { at: [sin(a) * 1.7, 0, cos(a) * 1.7], g: n[0] === 's' ? 0.9 : 0.55 });
+        this.hud.sub({ s: '[alguien susurra detrás]', r: '[una risa de niña]', c: '[algo cruje detrás]', t: '[golpes]' }[n[0]]);
+      }
+    }
+    this.calla = max(0, (this.calla || 0) - dt);
     // la música: el baile más cercano manda; si no, la de la ronda
     let best = null,
       bd = 17;
@@ -1342,8 +1482,8 @@ export class Cliente {
       this.mk = null;
       const cz = Object.values(this.bi).some((b) => b.e === 1 && hypot(b.x - this.me.x, b.z - this.me.z) < 26);
       if (V.f === 'podio') this.mu.pon('house', 122, 0, 0.6);
-      else if (V.f === 'ronda') this.mu.pon('caza', cz ? 168 : 138, 0, cz ? 0.7 : 0.42);
-      else this.mu.pon('paseo', 92, 0, 0.45);
+      else if (V.f === 'ronda') this.mu.pon('caza', cz ? 168 : 138, 0, cz ? 0.7 : this.calla ? 0.05 : 0.42);
+      else this.mu.pon('paseo', 92, 0, this.calla ? 0.03 : 0.45);
     }
     this.mu.frame();
     void dt;
@@ -1368,7 +1508,9 @@ export class Cliente {
     this.muevo(dt);
     // tras un buen golpe todo va un instante más despacio
     this.lento = max(0, this.lento - dt);
-    const ld = dt * (this.lento > 0.5 ? 0.06 : this.lento > 0 ? 0.35 : 1);
+    // al dar, todo se para una décima; luego sigue a cámara lenta
+    this.para = max(0, (this.para || 0) - dt);
+    const ld = dt * (this.para > 0 ? 0.01 : this.lento > 0 ? 0.42 : 1);
     for (const q of Object.values(this.ps)) this.persona(q, dt);
     this.camara(dt);
     const hay = new Set();
@@ -1386,11 +1528,12 @@ export class Cliente {
       }
       const dd = hypot(b.x - this.cam.position.x, b.z - this.cam.position.z);
       b.frame(ld, d, this.T, this.cam, dd < 14);
-      if (b.suena != null && b.e === 4 && b.t > 0.68) {
+      if (b.suena != null && b.e === 4 && b.t > 0.8) {
         // el porrazo contra el suelo
         const a = b.suena,
-          x = b.x + sin(a) * 1.5,
-          z = b.z + cos(a) * 1.5;
+          x = b.x + sin(a) * 0.4,
+          z = b.z + cos(a) * 0.4;
+        this.fx.piezas(b.x, 0.5, b.z, a, 6);
         b.suena = null;
         this.son('caida', x, 0.3, z, 1.4);
         for (let i = -1; i < 2; i++)
@@ -1408,10 +1551,10 @@ export class Cliente {
         this.giba = max(this.giba, 0.6 * max(0, 1 - hypot(x - this.me.x, z - this.me.z) / 18));
       }
       if (d[4] === 1 && d[6] === this.yo) tension = max(tension, 1 - hypot(b.x - this.me.x, b.z - this.me.z) / 22);
-      if (d[4] === 4 && b.t > 0.8 && b.t < 5.3 && Math.random() < dt * 9) {
+      if (d[4] === 4 && b.t > 1.5 && b.t < 5.3 && Math.random() < dt * 9) {
         const a = this.T * 4,
-          x = b.x + sin(d[7]) * 1.9,
-          z = b.z + cos(d[7]) * 1.9;
+          x = b.x + sin(d[7]) * 0.9,
+          z = b.z + cos(d[7]) * 0.9;
         this.fx.echa(x + cos(a) * 0.5, 0.95, z + sin(a) * 0.5, 1, {
           col: ['#ffe45a', '#fff'],
           tipo: 3,
@@ -1424,7 +1567,7 @@ export class Cliente {
           ancho: 0.02,
         });
       }
-      if (d[5] && Math.random() < dt * 20)
+      if (d[5] === 1 && Math.random() < dt * 20)
         this.fx.echa(b.x, 1.3, b.z, 1, { col: ['#aef0ff'], tipo: 3, v: 0.5, up: 0.2, g: 0.5, tam: 0.18, vida: 0.7, luz: 1.8, ancho: 0.7 });
     }
     for (const k in this.bi) if (!hay.has(k)) (this.bi[k].suelta(), delete this.bi[k]);
@@ -1452,6 +1595,7 @@ export class Cliente {
       }
       li.target.updateMatrixWorld();
     }
+    this.E.malos = Object.values(this.bi).filter((b) => b.e < 4);
     this.E.paso(dt, this.cam, this.camS || this.me);
     this.sonidos(dt);
     this.hud.frame(dt);

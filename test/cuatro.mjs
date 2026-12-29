@@ -322,7 +322,7 @@ if (lista[0] === 'mando') {
     const caja = P[2].viewportSize();
     await P[2].mouse.move(caja.width / 2, caja.height / 2);
     await P[2].keyboard.down('KeyB');
-    await P[2].waitForSelector('.w-rueda:not([hidden])');
+    await P[2].waitForSelector('.w-rueda:not([hidden])', { timeout: 30000 });
     await P[2].mouse.move(caja.width / 2 + 120, caja.height / 2 - 60, { steps: 6 });
     await P[2].waitForTimeout(600);
     await foto(P[2], 'rueda');

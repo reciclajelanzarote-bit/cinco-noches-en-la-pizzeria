@@ -27,7 +27,23 @@ if(a<.01)discard;gl_FragColor=vec4(k.rgb,k.a*a);}`,
     this.o.renderOrder = 4;
     s.add(this.o);
     this.i = 0;
+    // tuercas, muelles y engranajes que saltan al romper a alguien
+    const gs = [
+        new THREE.TorusGeometry(0.09, 0.035, 6, 6),
+        new THREE.CylinderGeometry(0.028, 0.045, 0.24, 6),
+        new THREE.TorusGeometry(0.14, 0.03, 5, 9),
+      ],
+      mt = new THREE.MeshStandardMaterial({ color: '#c9a45a', metalness: 0.85, roughness: 0.35 });
+    this.pz = gs.map((g) => {
+      const m = new THREE.InstancedMesh(g, mt, 16);
+      m.castShadow = true;
+      m.frustumCulled = false;
+      m.count = 0;
+      s.add(m);
+      return { m, L: [] };
+    });
     this.on = [];
+    this.ob = new THREE.Object3D();
     this.col = new THREE.Color();
   }
   // tipo: 0 brillo, 1 humo, 2 confeti, 3 estrella
@@ -53,6 +69,25 @@ if(a<.01)discard;gl_FragColor=vec4(k.rgb,k.a*a);}`,
       this.l.set([L, L, g, roce], i * 4);
     }
   }
+  piezas(x, y, z, a, n = 14) {
+    for (let i = 0; i < n; i++) {
+      const q = this.pz[i % 3],
+        r = a + (Math.random() - 0.5) * 1.9,
+        v = 3 + Math.random() * 7;
+      if (q.L.length > 15) q.L.shift();
+      q.L.push({
+        x,
+        y,
+        z,
+        vx: Math.sin(r) * v,
+        vy: 4 + Math.random() * 6,
+        vz: Math.cos(r) * v,
+        g: Math.random() * 6,
+        w: 6 + Math.random() * 16,
+        t: 0,
+      });
+    }
+  }
   onda(x, y, z, R, color, vida = 0.5) {
     const o = new THREE.Mesh(
       new THREE.RingGeometry(0.9, 1, 56).rotateX(-Math.PI / 2),
@@ -70,6 +105,31 @@ if(a<.01)discard;gl_FragColor=vec4(k.rgb,k.a*a);}`,
     this.on.push({ o, t: 0, vida, R });
   }
   paso(dt, h) {
+    for (const { m, L } of this.pz) {
+      while (L.length && L[0].t > 5) L.shift();
+      m.count = L.length;
+      L.forEach((p, i) => {
+        p.t += dt;
+        p.vy -= 20 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        if (p.y < 0.06) {
+          p.y = 0.06;
+          p.vy = Math.abs(p.vy) > 1 ? -p.vy * 0.5 : 0;
+          p.vx *= 0.68;
+          p.vz *= 0.68;
+          p.w *= 0.6;
+        }
+        p.g += p.w * dt;
+        this.ob.position.set(p.x, p.y, p.z);
+        this.ob.rotation.set(p.g, p.g * 0.7, 0);
+        this.ob.scale.setScalar(Math.min(1, (5 - p.t) * 2));
+        this.ob.updateMatrix();
+        m.setMatrixAt(i, this.ob.matrix);
+      });
+      m.instanceMatrix.needsUpdate = true;
+    }
     this.m.uniforms.h.value = h;
     for (let i = 0; i < N; i++) {
       const q = i * 4;

@@ -117,7 +117,7 @@ const PATRON = `
 vec3 c=vC;float ro=.85,me=0.,al=0.;vec3 em=vec3(0.);float ty=floor(vT.x+.5),s=vT.y;vec3 an_=abs(vN);vec2 u=an_.y>.7?vW.xz:an_.x>an_.z?vW.zy:vW.xy;u+=s*13.7;
 float g=f2(u*.7+s*5.),d=f2(u*6.);
 if(ty<.5){ro=.6;c*=.9+.15*d;}
-else if(ty<1.5){vec2 b=u*vec2(3.4,8.2);b.x+=.5*mod(floor(b.y),2.);vec2 f=abs(fract(b)-.5);float m=smoothstep(.43,.48,max(f.x+.03,f.y-.0));float r=h2(floor(b));float ye=smoothstep(.5,.62,g+.12*d);c=mix(c*(.62+.5*r),vec3(.42,.39,.35)*.55,m);al=-m*1.2+d*.3;c=mix(c,vec3(.74,.66,.52)*(.75+.3*d),ye*.9);al=mix(al,d*.5,ye);c*=.55+.6*smoothstep(-.3,2.2,vW.y);}
+else if(ty<1.5){vec2 b=u*vec2(3.4,8.2);b.x+=.5*mod(floor(b.y),2.);vec2 f=abs(fract(b)-.5);float m=smoothstep(.43,.48,max(f.x+.03,f.y-.0));float r=h2(floor(b));vec3 la=mix(c*(.62+.5*r),vec3(.42,.39,.35)*.55,m);al=-m*1.2+d*.3;if(vT.z>.5&&an_.y<.5){float y=vW.y,ro2=smoothstep(.66,.69,g*.8+d*.28+.1*smoothstep(1.7,1.2,y));vec3 en=vec3(.70,.56,.36)*(.82+.22*d);en*=1.-.35*smoothstep(.55,.8,n2(u*vec2(7.,.5)))*smoothstep(.8,3.4,y);vec2 az=u*vec2(3.2,3.2);az.y=y*3.2;vec2 fa=abs(fract(az)-.5);float ju=smoothstep(.45,.485,max(fa.x,fa.y)),aj=mod(floor(az.x)+floor(az.y),2.);vec3 zo=mix(mix(vec3(.62,.56,.45),vec3(.42,.035,.03),aj)*(.85+.25*h2(floor(az))),vec3(.12),ju);float za=step(y,1.25),fr=step(abs(y-1.31),.06);c=mix(en,la,ro2);al=mix(d*.4,al-1.5,ro2);c=mix(c,zo,za);al=mix(al,-ju*2.,za);ro=mix(.88,.3,za);c=mix(c,vec3(.05,.2,.09),fr);al+=fr*2.;c*=1.-.5*smoothstep(.25,0.,y);}else{float ye=smoothstep(.66,.7,g*.85+.2*d);c=mix(la,la*.6+vec3(.09,.08,.07),ye);}c*=.55+.6*smoothstep(-.3,2.2,vW.y);}
 else if(ty<2.5){float b=(an_.y>.7?u.x:u.y)*4.6;float f=abs(fract(b)-.5),m=smoothstep(.44,.49,f),r=h2(vec2(floor(b),s));float v=n2(vec2(floor(b)*7.+(an_.y>.7?u.y:u.x)*1.3,b*7.));c*=.6+.42*r+.3*(v-.5);c*=1.-.72*m;al=-m*2.+v*.8;ro=.82;}
 else if(ty<3.5){float w=an_.y>.7?u.x:u.x;float o=sin(w*24.);al=o*2.2;c*=.8+.16*o;float ox=smoothstep(.55,.75,g*.75+.35*d);c=mix(c,vec3(.29,.12,.05)*(.6+.8*d),ox);ro=mix(.42,.95,ox);me=.35*(1.-ox);c*=.75+.35*smoothstep(0.,1.6,vW.y);}
 else if(ty<4.5){vec2 b=u*vec2(3.2,3.4);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float r=h2(floor(b));al=(1.-f.y)*2.+sin(f.x*3.14)*1.2;c*=(.55+.5*r)*(.55+.55*f.y);ro=.7;}
@@ -224,6 +224,51 @@ export class Piezas {
     return m;
   }
 }
+// Cornisa, pilastras y carteles de la pizzería, por las dos caras
+const CARTEL = [
+  ['#7a1420', '#ffd24a', '#fff2d8'],
+  ['#123a5a', '#ff8a3a', '#e8f4ff'],
+  ['#14502c', '#fff2d8', '#ff5a4a'],
+  ['#3a1650', '#7affd0', '#ffd24a'],
+];
+function adorna(P, x, y, z, w, h, d) {
+  const lar = w > d,
+    L = lar ? w : d,
+    e = lar ? d : w,
+    pon = (a, b, yy, ww, hh, dd, t, c, o) =>
+      lar ? P.caja(x + a, y + yy, z + b, ww, hh, dd, t, c, o) : P.caja(x + b, y + yy, z + a, dd, hh, ww, t, c, o);
+  if (L < 1.4 || h < 2) return;
+  pon(0, 0, h - 0.22, L, 0.22, e + 0.22, T.liso, '#5a1c16');
+  const n = Math.max(1, Math.round(L / 3.4));
+  for (let i = 0; i <= n; i++) pon(-L / 2 + 0.16 + (i * (L - 0.32)) / n, 0, 0, 0.3, h - 0.2, e + 0.12, T.liso, '#6e5640');
+  for (let i = 0; i < n; i++)
+    for (const s of [-1, 1]) {
+      const a = -L / 2 + 0.16 + ((i + 0.5) * (L - 0.32)) / n,
+        k = Math.abs(Math.round(x * 3 + z * 5 + i * 7 + s)) % 6,
+        c = CARTEL[k % 4],
+        b = s * (e / 2 + 0.02);
+      if (k > 4) continue;
+      pon(a, b, 1.52, 0.98, 1.32, 0.05, T.tablas, '#2a1a12');
+      pon(a, b + s * 0.02, 1.58, 0.86, 1.2, 0.05, T.liso, c[0], { r: 0 });
+      // una pizza, un ojo o una cara con cuernos, con cuatro formas
+      const f = (da, yy, r, col, r2) =>
+        P.cil(lar ? x + a + da : x + b + s * 0.05, y + yy - 0.02, lar ? z + b + s * 0.05 : z + a + da, r, 0.03, T.liso, col, {
+          [lar ? 'rx' : 'rz']: PI / 2,
+          r2,
+          n: k % 2 ? 24 : 3,
+        });
+      f(0, 2.25, 0.27, c[1]);
+      if (k % 2)
+        for (const [u, v] of [
+          [-0.09, 0.07],
+          [0.1, 0.03],
+          [-0.02, -0.12],
+        ])
+          f(u, 2.25 + v, 0.05, '#a01a14');
+      pon(a, b + s * 0.05, 1.68, 0.62, 0.09, 0.02, T.liso, c[2], { r: 0 });
+      pon(a, b + s * 0.05, 1.83, 0.42, 0.06, 0.02, T.liso, c[2], { r: 0 });
+    }
+}
 function bulto(r, k, d) {
   // copa irregular
   const g = new THREE.IcosahedronGeometry(r, d),
@@ -252,7 +297,8 @@ function pieza(P, o, R, L, N) {
   const C = (tt, col, e = {}) => P.caja(x, y, z, w, h, d, tt, col, { k: s, ex: h, ...e });
   switch (t) {
     case 'pared':
-      C(T.ladrillo, '#8f3a2a', { r: 0 });
+      C(T.ladrillo, '#8f3a2a', { r: 0, ex: 1 });
+      adorna(P, x, y, z, w, h, d);
       P.caja(x, y + h - 0.25, z, w + 0.16, 0.25, d + 0.16, T.liso, '#d9c8a2');
       P.caja(x, y, z, w + 0.1, 0.35, d + 0.1, T.hormigon, '#5c5752');
       break;
@@ -1163,7 +1209,13 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
         p.color.set(l.c);
         p.intensity = 0;
       }
-      const q = (1 - this.ap) * l.i * (l.f ? 0.85 + 0.2 * sin(t * 11 + l.x) + 0.12 * sin(t * 23) : 1);
+      // al paso de un animatrónico las lámparas fallan
+      const fallo = this.malos?.some((b) => (b.x - l.x) ** 2 + (b.z - l.z) ** 2 < 50)
+        ? sin(t * 47 + l.z) * sin(t * 13) > 0
+          ? 1
+          : 0.08
+        : 1;
+      const q = fallo * (1 - this.ap) * l.i * (l.f ? 0.85 + 0.2 * sin(t * 11 + l.x) + 0.12 * sin(t * 23) : 1);
       p.intensity += (q - p.intensity) * Math.min(1, dt * 6);
     }
     for (const n of this.nor || []) {

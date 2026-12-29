@@ -202,6 +202,7 @@ const TEMAS = {
     lp: 900,
   },
 };
+import { VOCES } from './voces.js';
 export class Musica {
   constructor(snd) {
     this.snd = snd;
@@ -338,6 +339,34 @@ export class Musica {
   }
   plato(t, d) {
     this.rafaga(t, d, 0.13, 8200, 'highpass');
+  }
+  // --- voces ---
+  async carga() {
+    const S = this.snd;
+    if (S.buf?.recinto || !S.ctx) return;
+    try {
+      const r = await fetch(`${S.base}sfx/recinto.mp3`);
+      if (r.ok) S.buf.recinto = await S.ctx.decodeAudioData(await r.arrayBuffer());
+    } catch {
+      /* sin voces también se juega */
+    }
+  }
+  voz(n, at = null, g = 1, ritmo = 1) {
+    const S = this.snd,
+      c = this.c,
+      v = VOCES[n];
+    if (!c || !v || !S.fx || !S.buf.recinto) return 0;
+    const b = c.createBufferSource(),
+      w = c.createGain();
+    b.buffer = S.buf.recinto;
+    b.playbackRate.value = ritmo;
+    w.gain.value = g;
+    b.connect(w);
+    if (at) w.connect(S.panner(at, null, 1, 0)).connect(S.fx);
+    else w.connect(S.fx);
+    b.start(0, v[0], v[1]);
+    b.onended = () => w.disconnect();
+    return v[1] / ritmo;
   }
   // --- efectos sueltos, con posición ---
   fx(k, at = null, g = 1) {

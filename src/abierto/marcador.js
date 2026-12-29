@@ -58,6 +58,9 @@ export class Marcador {
     this.av.setAttribute('role', 'status');
     this.mira = el('i', 'w-mira');
     this.marcas = el('div', 'w-marcas');
+    this.subt = el('p', 'w-subt');
+    this.ciego = el('div', 'w-ciego', el('b'), el('span', '', 'Cuenta con los ojos cerrados. Nada de mirar.'));
+    this.ciego.hidden = true;
     this.carta = el('div', 'w-carta');
     this.carta.hidden = true;
     this.hab = el('div', 'w-hab');
@@ -76,6 +79,8 @@ export class Marcador {
       'w' + (this.tactil ? ' tac' : ''),
       this.velo,
       this.marcas,
+      this.ciego,
+      this.subt,
       this.mira,
       el('div', 'w-sup', el('div', 'w-hora', this.reloj, this.tit), this.obj),
       this.lista,
@@ -412,6 +417,13 @@ export class Marcador {
     else this.C.cy = this.cy0;
   }
   // ---------- textos ----------
+  sub(t) {
+    if (!this.C.save.captions) return;
+    this.subt.textContent = t;
+    this.subt.classList.add('on');
+    clearTimeout(this.subT);
+    this.subT = setTimeout(() => this.subt.classList.remove('on'), 2600);
+  }
   pop(t, c = '') {
     const e = el('p', 'pop ' + c, t);
     this.pops.append(e);
@@ -496,6 +508,17 @@ export class Marcador {
     this.us = s;
     set(this.tit, ro ? MODOS[V.m].n : FASE[V.f] || '');
     set(this.obj, this.objetivo());
+    const ci = ro && V.m === 'escondite' && V.d?.busca === C.yo && !V.d.fase;
+    this.ciego.hidden = !ci;
+    this.plano.parentNode.style.visibility = this.marcas.style.visibility = ci ? 'hidden' : '';
+    if (ci) set(this.ciego.firstChild, String(Math.ceil(V.d.t)));
+    if (ro && s === 10 && this.us === 11) C.megafono('p_diez');
+    const fk = V.i + V.f;
+    if (fk !== this.fk) {
+      // lo que se decía en la fase anterior ya no viene a cuento
+      if (V.f === 'podio' || V.f === 'anuncio') (this.pops.replaceChildren(), (this.av.className = 'w-aviso'));
+      this.fk = fk;
+    }
     if (V.f !== 'anuncio' && !this.carta.hidden) this.carta.hidden = true;
     // marcador de personas
     const o = Object.keys(V.p).sort((a, b) => (ro ? V.pts[b] - V.pts[a] : 0) || V.est[b] - V.est[a]),
@@ -509,7 +532,7 @@ export class Marcador {
             p === C.yo ? 'yo' : '',
             el('i'),
             el('span', '', p === C.yo ? 'Tú' : C.name(p)),
-            el('b', '', V.f === 'podio' ? `+${V.gan[p]}` : String(V.pts[p])),
+            el('b', '', V.f === 'podio' ? `+${V.gan[p]}` : ro && V.d?.vid ? '♥'.repeat(V.d.vid[p]) || 'Fuera' : String(V.pts[p])),
             el('em', '', `${V.est[p]} ★`),
           );
           l.style.setProperty('--c', C.color(p));
