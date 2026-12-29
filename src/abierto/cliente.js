@@ -1082,7 +1082,8 @@ export class Cliente {
     }
     this.cara = cara;
     if (V.yo.fuera && !bic) dist = 7;
-    if (this.losas && V.f !== 'podio' && !bic) {
+    const alta = V.f === 'ronda' && (V.m === 'suelo' || V.m === 'molinillo');
+    if (alta && !bic) {
       const pisos = V.m === 'suelo' ? 12 : 15;
       if (V.yo.fuera > 20) {
         // sin vidas: se sigue a quien aguanta
@@ -1101,7 +1102,7 @@ export class Cliente {
         dist = 5;
       }
     }
-    if (!this.losas || q.y > 14 || V.yo.fuera > 20) this.pY = null;
+    if (!alta || q.y > 14 || V.yo.fuera > 20) this.pY = null;
     this.dd = am(this.dd ?? dist, dist, 6, dt);
     this.al = am(this.al ?? alto, alto, 8, dt);
     this.la = am(this.la ?? lado, lado, 8, dt);

@@ -356,6 +356,16 @@ for (const j of lista) {
     await Promise.all(para.map((f) => f()));
     await a.waitForTimeout(700);
     if (dir) for (const i of [0, 1, 2, 3]) await foto(P[i], `${j}-${i}`);
+    // con el suelo del recinto, la cámara no se separa de quien juega
+    for (const p of P) {
+      const l = await ev(p, () => {
+        const c = __noche.M.dbg.mundo;
+        return c.V.f !== 'ronda' || ['suelo', 'molinillo'].includes(c.V.m) || c.V.yo.fuera
+          ? 0
+          : Math.hypot(c.cam.position.x - c.me.x, c.cam.position.z - c.me.z);
+      });
+      assert(l < 9, `la cámara está a ${l.toFixed(1)} m de quien juega`);
+    }
     const V = await todos((p) => ev(p, () => [__noche.M.dbg.V.m, __noche.M.dbg.V.f, Math.round(__noche.M.dbg.V.yo.k * 100)]));
     assert.equal(new Set(V.map((x) => x[0])).size, 1);
     for (const p of P) assert.deepEqual(p.errs.splice(0), []);
