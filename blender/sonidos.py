@@ -30,11 +30,13 @@ def rev(x, h, wet=.35):
     if x.ndim == 1: x = np.stack([x, x])
     w = np.stack([fftconvolve(x[c], h[c]) for c in (0, 1)]); d = np.pad(x, ((0, 0), (0, w.shape[1] - x.shape[1]))); return d + wet * w
 def small(x, k): # armónicos entre 450 Hz y 2,6 kHz: el golpe se sigue oyendo en el altavoz de un móvil
-    lo = lp(x, 260); d = np.tanh(6 * lo / (np.abs(lo).max() + 1e-9)); return x + k * bp(np.abs(d) * np.sign(d) + .6 * d ** 2, 450, 2600) * np.abs(x).max()
-SMALL = dict(paso=2.6, carrera=2.6, puerta_cierra=1.6, latido=6., ambiente=9., golpe_susto=6., golpes=3.4, toctoc=.8, apagon=1.4)
+    lo = lp(x, 260); d = np.tanh(6 * lo / (np.abs(lo).max() + 1e-9)); m = np.abs(x).max(); e = lp(np.abs(x) / m, 40); t = bp(R.standard_normal(x.shape[-1]), 1200, 4200) * np.clip(e, 0, None) ** 1.5; t = t / (np.abs(t).max() + 1e-9)  # roce de 1,2 a 4,2 kHz pegado al golpe
+    return x + k * bp(np.abs(d) * np.sign(d) + .6 * d ** 2, 450, 2600) * m + (.16 * m * t if GOLPE else 0)
+GOLPE = False
+SMALL = dict(paso=5., carrera=4., puerta_cierra=3.6, latido=6., ambiente=9., golpe_susto=6., golpes=3.4, toctoc=2.6, apagon=1.4)
 def save(name, x, p=.92, kb=96, mono=False, fade=.02):
     if len(sys.argv) > 2 and name not in sys.argv[2:]: return
-    k = SMALL.get(name.rstrip('0123456789')); x = small(x, k) if k else x; p = min(p, .5 if name.startswith('grito') else .84)  # el mp3 sube el pico de los gritos hasta un 60 %
+    global GOLPE; b = name.rstrip('0123456789'); GOLPE = b in ('paso', 'carrera', 'puerta_cierra', 'toctoc', 'golpes', 'golpe_susto'); k = SMALL.get(b); x = small(x, k) if k else x; p = min(p, .5 if name.startswith('grito') else .84)  # el mp3 sube el pico de los gritos hasta un 60 %
     if x.ndim == 1: x = np.stack([x, x])
     e = np.where(np.abs(x).max(0) > 2e-3 * np.abs(x).max())[0][-1] + 1; x = x[:, :min(x.shape[1], e + 200)]; f = min(int(fade * SR), x.shape[1]); 
     if fade: x[:, -f:] *= np.linspace(1, 0, f)

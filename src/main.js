@@ -242,6 +242,7 @@ const di = (t) => caption(t), ESCENAS = {
   5: { hora: 3, pasos: [[0, () => { snd.ring(); di('[suena un teléfono que no está en la mesa]'); }], [3.4, () => { snd.whisper(-0.9); di('[susurran tu turno]'); }], [5, () => { snd.whisper(0.9); }], [6.6, () => { snd.nape(); spook('luz'); }], [8.6, () => { world.phantom('bruno'); snd.sting(); }], [10, () => { world.phantom('tima'); snd.glitch(); }]] },
   6: { hora: 4, pasos: [[0, () => { snd.riser(); di('[todos callan a la vez]'); }], [3, () => { world.phantom('otto'); snd.sting(); }], [4.2, () => { world.phantom('tiko'); snd.sting(); }], [5.4, () => { world.phantom('tima'); snd.sting(); }], [6.6, () => { world.phantom('bruno'); snd.sting(); }], [8.4, () => { spook('ojos'); snd.laugh(0); }], [11, () => { snd.nape(); di('[ya no estás a solas]'); }]] },
 }; let acto = null;
+function mirada() { if (world.eyesOnly && !world._giro) { world._giro = true; hold = 2.5; world.look.ty = Math.min(0.5, yawMax()); } else if (!world.eyesOnly) world._giro = false; } // la cara de Bruno aparece a la derecha: la vista se va hacia allí
 function escena(dt) { const g = game, E = ESCENAS[night]; if (!E || g.remote || g.blackout || g.result) return; if (!acto && g.hour >= E.hora && !call) acto = { t: 0, i: 0 }; if (!acto || acto.i >= E.pasos.length) return; acto.t += dt; fright = Math.max(fright, 14); while (acto.i < E.pasos.length && acto.t >= E.pasos[acto.i][0]) E.pasos[acto.i++][1](); }
 function lens(who) { world.lens(who); snd.sting(); snd.glitch(); if (!save.reduced) vib(60); }
 const NEAR = { stage: 0, reef: 0.35, dining: 0.35, kitchen: 0.5, hallL: 0.7, hallR: 0.7, cornerL: 0.85, DL: 1, DR: 1 };
@@ -251,8 +252,8 @@ function atmosphere(dt) {
   if (danger > 0.45 || out) { beat -= dt; if (beat <= 0) { beat = g.c.tiko.at === 'hallL' ? 0.5 : 0.95; snd.heart(0.7); } } nextAmb -= dt; if (nextAmb <= 0) { nextAmb = 7 + Math.random() * 12; if (!out) snd.creak(); } snd.turn(g.camOpen ? 0 : world.look.yaw); if (near) snd.breathAt(g.atDoor('L') ? 'L' : 'R');
   for (const s of ['L', 'R']) { const w = g.atDoor(s), c = w && g.c[w]; if (c && !g.door[s] && c.wait < 3 && !risen.has(w)) { risen.add(w); snd.riser(); caption('[un zumbido que crece]'); } if (!c || g.door[s]) for (const k of [...risen]) if (g.c[k].at !== 'DL' && g.c[k].at !== 'DR') risen.delete(k); }
   // cada uno trae su tema: se oye al más cercano, más alto cuanto más cerca
-  let lead = null, best = 0; for (const k of KINDS) { const n = out || !g.levels[k] ? 0 : k === 'tiko' ? (g.c.tiko.at === 'hallL' ? 1 : g.c.tiko.stage * 0.3) : NEAR[g.c[k].at] || 0; if (n > best) { best = n; lead = k; } } for (const k of KINDS) snd.level('tema_' + k, k === lead ? 0.05 + best * best * 0.3 : 0, 1.4);
-  escena(dt); if (!out && !call && (fright -= dt) <= 0) { fright = (34 - g.hour * 2.5 - Math.min(6, night) * 1.5) * (0.5 + Math.random()); spook(); }
+  let lead = null, best = 0; for (const k of KINDS) { const n = out || !g.levels[k] ? 0 : k === 'tiko' ? (g.c.tiko.at === 'hallL' ? 1 : g.c.tiko.stage * 0.3) : NEAR[g.c[k].at] || 0; if (n > best) { best = n; lead = k; } } for (const k of KINDS) snd.level('tema_' + k, k === lead ? (0.05 + best * best * 0.3) * { bruno: 0.9, tima: 2, otto: 1.35, tiko: 1.05 }[k] : 0, 1.4);
+  mirada(); escena(dt); if (!out && !call && (fright -= dt) <= 0) { fright = (34 - g.hour * 2.5 - Math.min(6, night) * 1.5) * (0.5 + Math.random()); spook(); }
 }
 function frame(now) {
   requestAnimationFrame(frame); if (TEST && now - last < (window.__cada || 0)) return; const raw = Math.min(1, (now - last) / 1000 || 0); last = now; if (!world || document.hidden || window.__noche?.frozen) return; const dt = Math.min(raw, 0.1);
