@@ -81,7 +81,8 @@ export class Sound {
     if (!this.ctx) return null; if (this.loops[name]) return this.loops[name];
     const g = this.ctx.createGain(); g.gain.value = 0; const oc = this.ctx.createGain(); oc.connect(g); const stops = [oc]; build(this.ctx, oc, g); return (this.loops[name] = { g, stops, v: 0 });
   }
-  level(name, v, time = 0.3) { const l = this.loops[name]; if (!l || l.v === v) return; l.v = v; l.g.gain.setTargetAtTime(v, this.ctx.currentTime, time); }
+  level(name, v, time = 0.3) { const l = this.loops[name]; if (!l || l.v === v) return; l.v = v; l.g.gain.setTargetAtTime(v * (this.habla ? 0.28 : 1), this.ctx.currentTime, time); }
+  aparta(si) { if (!!this.habla === si || !this.ctx) return; this.habla = si; for (const l of Object.values(this.loops)) l.g.gain.setTargetAtTime(l.v * (si ? 0.28 : 1), this.ctx.currentTime, si ? 0.12 : 0.6); } // el fondo se aparta mientras habla Marga
   ensureLoops() {
     if (!this.ctx || this.loops.ambient) return;
     const noiseLoop = (c, g, f, q, type = 'bandpass', rate = 1) => { const b = c.createBufferSource(), fl = c.createBiquadFilter(); b.buffer = this.noise; b.loop = true; b.playbackRate.value = rate; fl.type = type; fl.frequency.value = f; fl.Q.value = q; b.connect(fl).connect(g); b.start(); return fl; };
@@ -125,7 +126,7 @@ export class Sound {
   powerDown() { if (this.buf.apagon) { this.hush(0.25); this.play('apagon', { g: 1.1 }); return; } this.hush(0.25); this.tone({ f: 220, to: 18, type: 'sawtooth', d: 2.6, g: 0.3, lp: 900 }); this.tone({ f: 60, to: 22, d: 1.6, g: 0.9 }); this.hiss({ d: 0.3, g: 0.6, f: 300, type: 'lowpass' }); }
   // Nana original en modo menor, como de cajita de música gastada
   musicBox(t = 0) { if (this.play('nana', { pan: 0.6, g: 0.8, t })) return; const n = [[587, 0], [698, 0.5], [880, 1], [831, 1.75], [698, 2.25], [587, 2.75], [554, 3.5], [659, 4], [784, 4.5], [698, 5.25], [587, 5.75], [440, 6.25], [466, 7], [587, 7.5], [698, 8], [659, 8.75], [554, 9.25], [587, 10]]; this.box = n.map(([f, t]) => this.tone({ f: f * (1 - t * 0.004), t: t * 0.92, d: 1.5, g: 0.16, pan: 0.65, wet: 0.8, type: 'triangle' }) || this.tone({ f: f * 3.01, t: t * 0.92, d: 0.4, g: 0.03, pan: 0.65, wet: 0.8 })); }
-  scream(kind) { if (this.buf['grito_' + kind]) { this.hush(0.02); this.cut(0.01); const A = { bruno: [1.8, 0, -1.2], tima: [0, -1.2, -0.8], otto: [0, 1.8, -0.4], tiko: [-2.4, 0, -1.6] }[kind]; this.play('grito_' + kind, { g: 1.0, at: A, path: [[A[0] * 0.2, A[1] * 0.2, -0.8], [0, 0, -0.7], [0, 0, -0.6]], dur: 0.6 }); this.play('grito_' + kind, { g: 0.32 }); this.play('golpe_susto', { g: 0.55, rate: 0.8 }); this.flesh(0.42); return; }
+  scream(kind) { if (this.buf['grito_' + kind]) { this.hush(0.02); this.cut(0.01); const A = { bruno: [1.8, 0, -1.2], tima: [0, -1.2, -0.8], otto: [0, 1.8, -0.4], tiko: [-2.4, 0, -1.6] }[kind]; this.play('grito_' + kind, { g: 1.0, at: A, path: [[A[0] * 0.2, A[1] * 0.2, -0.8], [0, 0, -0.7], [0, 0, -0.6]], dur: 0.6 }); this.play('grito_' + kind, { g: 0.32 }); this.play('golpe_susto', { g: 0.55, rate: 0.8 }); const R = { bruno: [[1.08, 0.78, 0.8]], tima: [[0.5, 1.3, 0.3], [0.72, 1.4, 0.35], [1.28, 1.12, 0.9]], otto: [[1.3, 1.35, 0.6], [1.52, 1.45, 0.65], [1.74, 1.6, 0.75]], tiko: [[0.94, 0.7, 0.85], [1.76, 0.55, 0.9]] }[kind] || []; for (const [t, rate, g] of R) this.play('grito_' + kind, { t, rate, g, at: [0, 0, -0.6] }); this.flesh(0.42); /* cada uno grita con sus golpes */ return; }
     this.hush(0.02); this.cut(0.01); const base = { bruno: 150, tima: 420, otto: 610, tiko: 230 }[kind] || 200;
     for (const [m, g, v] of [[1, 0.5, 40], [1.51, 0.4, 70], [2.13, 0.35, 90], [0.5, 0.5, 20]]) this.tone({ f: base * m, to: base * m * 0.62, type: 'sawtooth', a: 0.01, d: 1.55, g, vib: v, vibF: 31 + m * 7, dist: true, wet: 0.2 });
     this.hiss({ a: 0.005, d: 1.4, g: 0.9, f: 2400, to: 700, q: 0.4, wet: 0.2 }); this.tone({ f: 48, to: 30, d: 1.2, g: 1 });
@@ -137,8 +138,8 @@ export class Sound {
   medal() { [880, 1109, 1319, 1760].forEach((f, i) => this.tone({ f, type: 'triangle', t: i * 0.08, d: 0.35, g: 0.09, wet: 0.5 })); }
   // --- voz: se baja solo la de la noche en curso ---
   voices(calls, id) { const names = id === 'fin' ? ['fin_ask_0', 'fin_off_0', 'fin_stay_0'] : calls[id].map((_, i) => `${id}_${i}`); for (const n of names) { const f = 'voz_' + n; if (this.buf[f] || this.raw[f]) continue; fetch(`${this.base}sfx/${f}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((a) => { if (a) { this.raw[f] = a; if (this.ctx) return this.decode(f); } }).catch(() => {}); } }
-  say(n) { this.hangUp(); const b = this.play(n, { g: 0.95, dry: true }); if (!b) return 0; this.voice = b; return this.buf[n].duration; }
-  hangUp() { try { this.voice?.stop(); } catch { /* ya había terminado */ } this.voice = null; }
+  say(n) { this.hangUp(); const b = this.play(n, { g: 0.95, dry: true }); if (!b) return 0; this.voice = b; this.aparta(true); b.addEventListener?.('ended', () => { if (this.voice === b) { this.voice = null; this.aparta(false); } }); return this.buf[n].duration; }
+  hangUp() { try { this.voice?.stop(); } catch { /* ya había terminado */ } this.voice = null; this.aparta(false); }
   whisper(pan = Math.random() - 0.5) { const m = pan < 0 ? -1 : 1; this.play('susurro' + Math.floor(Math.random() * 3), { g: 0.4, at: [0.28 * m, 0, 0.1], path: [[0.16 * m, 0, 0.3], [-0.16 * m, 0, 0.3], [-0.24 * m, 0, 0.02]] }); } // de un oído al otro, por la nuca
   nape() { this.play('respira', { g: 0.75, rate: 1.12, at: [0.05, 0, 0.32], path: [[0.12, 0, 0.2]] }); }
   overhead() { for (let i = 0; i < 7; i++) this.play('paso' + (i % 4), { g: 1.5, t: i * 0.5 + (i > 4 ? 0.5 : 0), rate: 0.85, lpf: 1500, at: [-2.4 + i * 0.75, 2.2, -0.6 + i * 0.15] }); }

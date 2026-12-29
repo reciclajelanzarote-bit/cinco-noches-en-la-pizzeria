@@ -44,7 +44,7 @@ const POSE = { // giros de cabeza, mandíbula y brazos
   lunge: { lean: 0.32, head: [-0.12, 0, 0], jaw: 0.72, armL: [-1.75, 0.1, 0.45], armR: [-1.75, -0.1, -0.45], foreL: [-0.5, 0, 0], foreR: [-0.5, 0, 0] }
 };
 export const JUMP = 2; // lo que dura el ataque, después de la espera a oscuras
-const CAPAS = [0, 7, 12]; // capas de pelo según la calidad
+const CAPAS = [0, 6, 12]; // capas de pelo, como mucho, según la calidad; de lejos bastan dos o tres
 const EYE = { bruno: ['#ff5a14', 0.33], tima: ['#ffcf1f', 0.32], otto: ['#9ff2ff', 0.36], tiko: ['#ff2020', 0.34] };
 
 const PANO_VERT = `varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position,1.); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`;
@@ -163,7 +163,7 @@ const FL = -Math.PI / 2, STAINS = { // tipo (0 charco, 1 arrastre, 2 mano, 3 sal
   office: [[3, [0.28, 1.72, -3.265], [0, 0, 0.2], [1.5, 1.3], 0.25, 4], [0, [0.62, 0.795, -1.2], [FL, 0, 0.4], [0.5, 0.42], 0.25, 6], [3, [-0.95, 1.95, -3.262], [0, 0, 2.6], [1.2, 1.1], 0.5, 12], [1, [1.15, 1.25, -3.262], [0, 0, 0.25], [0.4, 1.5], 0.75, 5], [2, [-1.5, 1.6, -3.27], [0, 0, 0.18], [0.36, 0.64], 0.25, 2], [2, [0.75, 1.56, -3.27], [0, 0, -0.3], [0.28, 0.5], 0.5, 5], [2, [1.62, 1.12, -2.7], [0, 0, 0.3], [0.34, 0.6], 0.75, 9]] };
 export class World {
   constructor(canvas, base = 'assets/') {
-    this.uN = { value: CAPAS[2] }; this.canvas = canvas; this.base = base; this.t = 0; this.rooms = {}; this.chars = {}; this.view = null; this.quality = 2; this.scale = 1;
+    this.canvas = canvas; this.base = base; this.t = 0; this.rooms = {}; this.chars = {}; this.view = null; this.quality = 2; this.scale = 1;
     this.look = { yaw: 0, pitch: 0, ty: 0, tp: 0 }; this.doors = { L: 0, R: 0 }; this.lights = { L: 0, R: 0 }; this.on = { L: false, R: false }; this.power = 1; this.powerT = 1;
     this.fx = { stat: 0, flash: 0, fade: 1, fadeT: 1, shake: 0 }; this.reduced = false; this.bright = 1; this.gore = true; this.jump = null; this.eyesOnly = false; this.zoom = 1;
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }));
@@ -193,6 +193,9 @@ export class World {
     if (n) this.key.target.position.set(x / n, y / n - (this.jump ? 0 : 0.5), z / n); else this.key.target.position.set(0, 1, -3.5); if (best) this.fill.target.position.copy(best); this.key.target.updateMatrixWorld(); this.fill.target.updateMatrixWorld();
   }
 
+  peina(c) { // tantas capas como píxeles mide el pelo en pantalla
+    if (!c.pelos) return; const h = c.bones.head.getWorldPosition(this._hc ||= new THREE.Vector3()), d = Math.max(0.3, h.distanceTo(this.cam.position)), px = (0.018 * this.r.getDrawingBufferSize(this._sz ||= new THREE.Vector2()).y) / (2 * d * Math.tan(rad(this.cam.fov) / 2)), n = px < 1 ? 0 : Math.min(CAPAS[this.quality], Math.ceil(px * 1.1) + 1); c.uN.value = n || 1; for (const m of c.pelos) { m.visible = n > 0; m.geometry.instanceCount = n; }
+  }
   // --- sangre ---
   lensBlood() { // rojo: cuánta hay; verde: cuándo llega (primero salpica, luego escurre); azul: grosor
     const W = 896, H = 504, a = new Uint8Array(W * H * 4), th = new Float32Array(W * H), at = new Float32Array(W * H).fill(1), R = Math.random;
@@ -288,6 +291,7 @@ export class World {
     const geo = new THREE.SphereGeometry(1, 28, 20); const uv = geo.attributes.uv, ps = geo.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + ps.getX(i) * 0.5, 0.5 + ps.getY(i) * 0.5);
     for (const s of ['L', 'R']) { const a = g.scene.getObjectByName('eye' + s), e = new THREE.Mesh(geo, c.eyeMat); a.add(e); e.frustumCulled = false; c.eyes.push(e); }
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.5), new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false, color: '#000', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.006; c.shadow = sh; root.add(sh);
+    c.mano = {}; for (const s of ['L', 'R']) { const f = c.bones['fore' + s]; if (f) { f.geometry.computeBoundingBox(); const b = f.geometry.boundingBox; c.mano[s] = new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y + (b.max.y - b.min.y) * 0.16, (b.min.z + b.max.z) / 2); } }
     c.model = g.scene; root.add(g.scene); root.visible = false; this.scene.add(root); this.chars[k] = c; return c;
   }
   decay(o, c, scene) {
@@ -301,13 +305,13 @@ export class World {
   // Pelaje: capas finas alrededor de la piel; cada una deja ver solo los pelos que llegan a esa altura.
   pelo(o, c, base, patch, fur) {
     const g = o.geometry, ix = g.index, keep = []; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), d = ix.getX(i + 2); if (fur.getX(a) > 0.5 && fur.getX(b) > 0.5 && fur.getX(d) > 0.5) keep.push(a, b, d); } if (!keep.length) return;
-    const q = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'uv']) q.setAttribute(k, g.getAttribute(k)); q.setIndex(keep); q.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(CAPAS[2]).map((_, i) => i + 1), 1)); q.instanceCount = CAPAS[this.quality];
+    const q = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'uv']) q.setAttribute(k, g.getAttribute(k)); q.setIndex(keep); q.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(CAPAS[2]).map((_, i) => i + 1), 1)); q.instanceCount = CAPAS[2]; c.uN ||= { value: CAPAS[2] };
     const m = base.clone(); m.vertexColors = false; m.onBeforeCompile = (s) => {
-      patch(s); s.uniforms.uN = this.uN; s.uniforms.uF = { value: { bruno: 0.017, tima: 0.024, otto: 0.013 }[c.kind] || 0.012 };
+      patch(s); s.uniforms.uN = c.uN; s.uniforms.uF = { value: { bruno: 0.017, tima: 0.024, otto: 0.013 }[c.kind] || 0.012 };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aS;uniform float uN,uF,uR;uniform vec3 uE[2];varying float vS;').replace('transformed=(uRestI*vec4(q1,1.)).xyz;', `vS=aS/uN; { vec3 n0=normalize(mat3(uRest)*objectNormal); float e=min(distance(q0,uE[0]),distance(q0,uE[1])),L=uF*(.7+.3*sin(q0.x*31.+q0.y*23.)*sin(q0.z*37.-q0.y*19.))*smoothstep(uR*1.15,uR*2.3,e)*mix(1.,.4,smoothstep(uE[0].z+.03,uE[0].z+.12,q0.z)*step(uE[0].y-.3,q0.y)); q1+=(n0*vS+vec3(.12*sin(q0.y*41.),-.55,.1)*vS*vS)*L; } transformed=(uRestI*vec4(q1,1.)).xyz;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vS;').replace('#include <map_fragment>', `float px=max(length(dFdx(vR)),length(dFdy(vR))),fq=max(95.,430./exp2(floor(max(0.,log2(px*860.))))); vec3 gq=vR*fq; if(dh(floor(gq))<vS*.92+.04||length(fract(gq)-.5)>.8*(1.-vS*.72)) discard;
 #include <map_fragment>`).replace('decay(diffuseColor.rgb);', 'decay(diffuseColor.rgb); if(torn>.4||wet*vS>.45) discard; diffuseColor.rgb*=mix(.42,1.3,vS);');
-    }; m.customProgramCacheKey = () => 'pelo'; const h = new THREE.Mesh(q, m); h.frustumCulled = false; h.name = 'pelo'; h.receiveShadow = true; o.add(h); (this.pelos ||= []).push(q);
+    }; m.customProgramCacheKey = () => 'pelo'; const h = new THREE.Mesh(q, m); h.frustumCulled = false; h.name = 'pelo'; h.receiveShadow = true; o.add(h); (c.pelos ||= []).push(h);
   }
   setDecay(g) { this.decayG = g; for (const c of Object.values(this.chars)) c.uG.value = g; }
   async warm() { // compila shaders y sube texturas antes de jugar para que no haya tirones
@@ -318,7 +322,6 @@ export class World {
 
   // --- tamaño y calidad adaptable ---
   resize() {
-    this.uN.value = CAPAS[this.quality] || 1; for (const q of this.pelos || []) q.instanceCount = CAPAS[this.quality];
     const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight), cap = [1, 1.35, 2][this.quality], pr = Math.min(window.devicePixelRatio || 1, cap) * this.scale;
     this.r.setPixelRatio(pr); this.r.setSize(w, h, false); const W = Math.max(2, Math.floor(w * pr)), H = Math.max(2, Math.floor(h * pr)); this.rt?.dispose(); this.b1?.dispose(); this.b2?.dispose();
     this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.quality === 0 ? 0 : 4 }); const bo = { type: THREE.HalfFloatType, depthBuffer: false }; this.b1 = new THREE.WebGLRenderTarget(W >> 2 || 1, H >> 2 || 1, bo); this.b2 = new THREE.WebGLRenderTarget(W >> 2 || 1, H >> 2 || 1, bo);
@@ -367,6 +370,7 @@ export class World {
   arrive(k) { const c = this.chars[k]; if (!c) return; c.crawlIn = this.view !== 'stage' && Math.random() < 0.22 + (this.decayG || 0) * 0.3; c.stay = Math.random() < 0.45; c.where = [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random()]; c.arrive = c.crawlIn ? 2.6 : 1.7; }
   // Puente invertido: barriga arriba, brazos y rodillas al revés, la cara colgando boca abajo hasta que el cuello da la vuelta. ceil: lo mismo por el techo.
   spider(c, ceil, moving, turned) { const y = c.root.rotation.y, q = Math.floor(this.t * 11) / 11, tt = moving ? (c.crawl ?? this.t * 1.1) * 8.5 : q * 0.6, a = moving ? 0.42 : 0.05, s = Math.sin(tt), k = Math.cos(tt); c.shadow.visible = false; c.pose = 'show'; c.spider = true; c.look = 0;
+    if (this.view !== 'office') { const v = this.rooms[this.view]?.v, k2 = ceil ? 0.12 : 0.3; if (v) { c.root.position.x *= 1 - k2; c.root.position.z = lerp(c.root.position.z, -v.y - 0.9, k2); } this.contra = 1; }
     c.root.rotation.set(ceil ? Math.PI / 2 : -Math.PI / 2, ceil ? y : y + Math.PI, 0.1 * s * a * 2); c.root.position.y = ceil ? (this.view === 'office' ? 1.93 : 2.12) + 0.03 * Math.abs(k) : 0.6 + 0.045 * Math.abs(k) * (moving ? 1 : 0.2); const f = ceil ? -1 : 1, c1 = Math.cos(y), s1 = Math.sin(y), L = ceil ? 0.85 : this.view === 'dining' ? 1.6 : this.view === 'cornerL' ? 1.9 : 1.55; c.root.position.x -= s1 * L * 1; c.root.position.z -= c1 * L * 1;
     const sn = Math.random() < 0.05 ? 0.25 : 0; c.over = { head: [-1.45 + 0.08 * Math.sin(q * 31), 0.12 * Math.sin(q * 17) + sn, turned * Math.PI + 0.1 * Math.sin(q * 13)], jaw: 0.35 + 0.25 * Math.abs(Math.sin(q * 5)), neck: 0.05, arm: [1.5 + a * s, 1.5 - a * s, 0.12 + 0.25 * Math.max(0, k)] }; c.legs = [0.45 - a * s, 0.45 + a * s, 1.25 + 0.3 * a * k, 1.25 - 0.3 * a * k]; }
   walkIn(c) { if (c.crawlIn && (c.arrive > 0 || c.stay)) { const y = c.root.rotation.y; let a = Math.max(0, c.arrive) * (this.view === 'dining' ? 0.12 : 0.85); const hu = Math.max(0, c.arrive) * 2.3, fu = hu % 1, hop = (Math.floor(hu) + clamp((fu - 0.3) / 0.5, 0, 1) ** 2 * (3 - 2 * clamp((fu - 0.3) / 0.5, 0, 1))) / 2.3; c.crawl = hop; a *= hop / Math.max(0.001, c.arrive > 0 ? c.arrive : 1); c.root.position.x -= Math.sin(y) * a; c.root.position.z -= Math.cos(y) * a; c.root.position.y = 0; this.spider(c, c.kind === 'otto', c.arrive > 0, clamp(1 - Math.floor((c.arrive - 0.2) * 6) / 6, 0, 1)); return; } if (!(c.arrive > 0)) { c.walk = 0; return; } const a = c.arrive * 0.62, y = c.root.rotation.y; c.root.position.x -= Math.sin(y) * a; c.root.position.z -= Math.cos(y) * a; c.walk = 1; c.stare = 0; }
@@ -377,7 +381,7 @@ export class World {
   showOne(k) { this.hideAll(); if (!this.chars[k]) return; this.place(k, this.w > this.h * 1.1 ? [-0.32, -2.55, 0.12, 'loom'] : [0, -3.1, 0, 'loom'], 0.12); this.chars[k].crane = 0; this.solo = k; }
 
   jumpscare(kind, variant) {
-    this.ghost = null; const slow = (variant ?? Math.random()) < 0.4; this.jump = { kind, t: 0, slow, pre: slow ? 0.9 + Math.random() * 0.6 : 0.12 + Math.random() * 0.22, m: Math.random() < 0.5 ? -1 : 1, ceil: Math.random() < 0.55 }; this.clearBlood(); this.newBlood(); this.setView('office'); this.hideAll(); const c = this.chars[kind]; if (!c) return; c.root.visible = false; c.cur = null; this.fx.stat = 0; this.fx.fade = this.fx.fadeT = 1; this.look.ty = this.look.yaw = 0; this.look.tp = this.look.pitch = 0; this.on = { L: false, R: false };
+    this.ghost = null; const slow = (variant ?? Math.random()) < 0.4; this.jump = { kind, t: 0, slow, pre: slow ? 0.9 + Math.random() * 0.6 : 0.3 + Math.random() * 0.25, m: Math.random() < 0.5 ? -1 : 1, ceil: Math.random() < 0.55 }; this.clearBlood(); this.newBlood(); this.setView('office'); this.hideAll(); const c = this.chars[kind]; if (!c) return; c.root.visible = false; c.cur = null; this.fx.stat = 0; this.fx.fade = this.fx.fadeT = 1; this.look.ty = this.look.yaw = 0; this.look.tp = this.look.pitch = 0; this.on = { L: false, R: false };
   }
   endJump() { this.drops.s.fill(0); this.drops.m.visible = false; for (const c of Object.values(this.chars)) { c.over = null; c.legs = null; c.spider = false; c.root.rotation.set(0, 0, 0); c.running = false; } this.jump = null; this.punch = 0; this.hideAll(); this.fx.flash = 0; this.fill.intensity = 0; this.setView(this.view, true); }
 
@@ -390,7 +394,7 @@ export class World {
       if (!J.seen) { J.seen = true; this.place(J.kind, [0.55 * J.m, -2.75, -0.2 * J.m, 'loom'], 0); c.shadow.visible = false; c.crane = 1; }
       c.over = { head: [0.1, -0.18 * J.m, J.t > J.pre - 0.3 ? -0.5 * J.m : 0.42 * J.m], jaw: 0.1, neck: 0.03 }; this.fill.position.set(0.2 * J.m, 0.75, -1.75); this.fill.color.set('#8fd8d0'); this.fill.intensity = 1.15; c.uG.value = 0.95; return;
     }
-    if (!J.hit) { J.hit = true; this.look.tp = 0; this.look.pitch *= 0.3; this.place(J.kind, [0, -1.6, 0, 'lunge'], 0); c.shadow.visible = false; c.look = 0; c.yaw = 0; c.crane = 0; if (!this.reduced) this.fx.flash = 0.35; }
+    if (!J.hit) { J.hit = true; c.grab = 0; this.look.tp = 0; this.look.pitch *= 0.3; this.place(J.kind, [0, -1.6, 0, 'lunge'], 0); c.shadow.visible = false; c.look = 0; c.yaw = 0; c.crane = 0; if (!this.reduced) this.fx.flash = 0.35; }
     // El golpe para el tiempo un instante y empuja la cámara, que vuelve como un muelle.
     const C = CLIPS[J.kind], m = J.m, r = c.root, K = (J.k ||= { n: 0, x: [0, 0, 0], v: [0, 0, 0] }), sh = Math.sin(T * 47) * 0.6 + Math.sin(T * 31) * 0.4, n2 = Math.sin(T * 29) * 0.6 + Math.sin(T * 71) * 0.4;
     while (K.n < C.hit.length && T >= C.hit[K.n][0]) { const f = C.hit[K.n][1], d = K.n % 2 ? -1 : 1; J.stop = 0.05 * f; K.v[0] += 1.5 * f * m * d; K.v[1] += 1.9 * f; K.v[2] -= 0.55 * f; K.n++; this.fx.shake = this.reduced ? 0 : 0.03 * f; if (f >= 1) this.bleed([0, 1.42, -0.8], [0.25 * m * d, 0.3, 0.9], Math.round(55 * f), 2.2 + f); }
@@ -399,6 +403,7 @@ export class World {
     const bite = J.kind === 'tiko' ? clamp((T - 0.98) / 0.06, 0, 1) * clamp((1.6 - T) / 0.12, 0, 1) : 0, th = Math.sin((T - 0.98) * 19) * bite; // sacude a la presa
     r.position.set(p[0] * m + 0.13 * th, p[1], p[2]); r.rotation.set(g[0], g[1] * m, up ? Math.PI + (g[2] - Math.PI) * m : g[2] * m); c.running = J.kind === 'tiko' ? T < 0.36 : J.kind === 'bruno' && T < 0.4;
     c.over = { body: [b[0], b[1] * m + 0.2 * th, b[2] * m], head: [h[0] + 0.035 * sh, h[1] * m + 0.05 * n2 + 0.3 * th, h[2] * m + 0.03 * sh + 0.42 * th], jaw: at('j') + 0.05 * sh, neck: at('n'), L: [A[0] + 0.05 * sh, A[1], A[2], A[3] + 0.06 * n2], R: [B[0] + 0.05 * n2, B[1], B[2], B[3] - 0.06 * sh] };
+    { const t0 = { bruno: 0.98, tima: 1.16, otto: 1.18, tiko: 0.82 }[J.kind]; c.grab = clamp((T - t0) / 0.14, 0, 1) ** 2 * 0.95; }
     J.cam = [cm[0] * m + K.x[0] + 0.3 * th, cm[1], cm[2] + K.x[1], K.x[2] * 0.6]; this.punch = cm[3]; if (J.kind === 'tiko' && T > 1.84) this.fx.fade = this.fx.fadeT = 0;
     if (T > C.hit.find((q) => q[1] >= 1)[0]) this.lensT += dt * 0.5;
     J.fw = (this.reduced ? 0.45 : 0.86) * clamp((T - 0.1) / 0.16, 0, 1) ** 2; J.fov ??= 40;
@@ -413,6 +418,14 @@ export class World {
   watch(t = 1.6) { this.watchT = t; }
   phantom(kind) { if (!this.chars[kind] || this.view !== 'office') return; this.ghost = { kind, t: 0.55 }; }
 
+  // Cinemática inversa de dos huesos: lleva la mano hasta un punto. w: cuánto (0 a 1).
+  agarra(c, s, x, y, z, w) {
+    const B = c.bones, a = B['arm' + s], f = B['fore' + s]; if (!a || !f || w <= 0) return; const T = (this._ik ||= Array.from({ length: 7 }, () => new THREE.Vector3())), Q = (this._iq ||= Array.from({ length: 4 }, () => new THREE.Quaternion())), [S, E, H, G, D, P, U] = T;
+    const gira = (b, from, to) => { Q[0].setFromUnitVectors(from.normalize(), to.normalize()); b.getWorldQuaternion(Q[1]); b.parent.getWorldQuaternion(Q[2]); Q[3].copy(Q[2]).invert().multiply(Q[0]).multiply(Q[1]); b.quaternion.slerp(Q[3], w); b.updateWorldMatrix(false, true); };
+    a.updateWorldMatrix(true, true); a.getWorldPosition(S); f.getWorldPosition(E); H.copy(c.mano[s]); f.localToWorld(H); G.set(x, y, z); const l1 = S.distanceTo(E), l2 = E.distanceTo(H), d = clamp(D.subVectors(G, S).length(), 0.15, l1 + l2 - 0.01); D.normalize();
+    const co = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1); P.set(s === 'L' ? 1 : -1, -0.6, 0).applyQuaternion(c.root.quaternion); P.addScaledVector(D, -P.dot(D)).normalize(); // el codo, hacia fuera y abajo
+    U.copy(S).addScaledVector(D, l1 * co).addScaledVector(P, l1 * Math.sqrt(1 - co * co)).sub(S); gira(a, E.sub(S), U); f.getWorldPosition(E); H.copy(c.mano[s]); f.localToWorld(H); G.copy(S).addScaledVector(D, d); gira(f, H.sub(E), G.sub(E));
+  }
   // --- animación ---
   animate(c, dt) {
     const p = POSE[c.pose], t = this.t + c.seed, j = this.jump?.kind === c.kind, tr = (c.cur ||= { lean: p.lean, jaw: p.jaw, head: [...p.head], armL: [...p.armL], armR: [...p.armR], foreL: [...p.foreL], foreR: [...p.foreR] });
@@ -434,6 +447,7 @@ export class World {
     if (c.arrive > 0) c.arrive -= dt; const gait = c.running ? 1 : c.walk ? 0.5 : 0, ph = (c.phase = (c.phase || 0) + Math.min(16, Math.hypot(c.iner.vx, c.iner.vz)) * dt * (c.running ? 2.6 : G.step)), L4 = c.uL.value; c.gait = damp(c.gait || 0, gait, 10, dt); const A = 0.95 * c.gait; // zancada
     L4.set(-Math.sin(ph) * A + (c.pose === 'show' ? 0 : -0.1), Math.sin(ph) * A + (c.pose === 'loom' || c.pose === 'reach' ? 0.13 : 0), Math.max(0, Math.cos(ph)) * A * 1.3 + 0.08, Math.max(0, -Math.cos(ph)) * A * 1.3 + 0.08); if (c.walk && !c.running && !c.spider) { const y = c.root.rotation.y, sx = Math.sin(gp) * G.sway; c.root.position.y += Math.abs(Math.cos(gp)) * G.bob - Math.max(0, Math.sin(gp)) * G.limp * 0.05; c.root.position.x += Math.cos(y) * sx; c.root.position.z -= Math.sin(y) * sx; c.root.rotation.z = -Math.sin(gp) * 0.035 - Math.max(0, Math.sin(gp)) * G.limp * 0.06; } // cae sobre la pierna que apoya; la mala, más
     if (c.legs) L4.set(...c.legs); if (c.running) c.root.position.y = Math.abs(run) * 0.06;
+    if (j && c.grab > 0) { const p = this.cam.position, g = c.grab, up = Math.abs(c.root.rotation.z) > 1.6, tr2 = () => (Math.random() - 0.5) * 0.02; for (const s of ['L', 'R']) { const k = (s === 'L' ? 1 : -1) * (up ? -1 : 1); this.agarra(c, s, p.x + k * (0.4 - 0.1 * g) + tr2(), p.y + (s === 'L' ? 0.06 : -0.1) + tr2(), p.z - 0.62 + 0.1 * g, g); } }
     for (const e of c.eyes) { e.rotation.set(-0.05 + Math.sin(t * 0.7) * 0.05, clamp(yaw - c.yaw, -0.4, 0.4) + (Math.sin(t * 2.3) > 0.97 ? 0.3 : 0), 0); }
   }
 
@@ -452,20 +466,20 @@ export class World {
     let k = 1; if (!office && this.view === 'hallL' && !this.reduced) k = Math.sin(t * 1.7) + Math.sin(t * 4.3) > 1.55 ? 0.35 : 1; else if (Math.random() < 0.006 && !this.reduced) this.flick = 0.09; if (this.flick > 0) { this.flick -= dt; k *= 0.72; }
     if (this.brownT > 0) { this.brownT -= dt; k *= [0.06, 0.6, 0.1, 0.35][Math.floor(this.t / 0.18) % 4]; } if (this.watchT > 0) this.watchT -= dt;
     const P = office ? this.power : 1, low = night && night.power < 20 && !night.blackout && office ? 0.8 + 0.2 * Math.sin(t * 5.5) : 1; const b = k * low * (0.012 + 0.988 * P); u.uK.value.set(b, b * (0.35 + 0.65 * P) + 0.004 * (1 - P), b * (0.35 + 0.65 * P) + 0.01 * (1 - P));
-    this.key.intensity = this.key.userData.i * k * P; this.rim.intensity = this.rim.userData.i * k * P; this.amb.intensity = v.amb[1] * (0.02 + 0.98 * P) * k; this.scene.environmentIntensity = (office ? 0.5 : 1.1) * k * P;
+    this.key.intensity = this.key.userData.i * k * P; this.rim.intensity = this.rim.userData.i * k * P * (office || this.isMenu ? 1 : this.contra ? 2.6 : 1.5); this.contra = 0; this.amb.intensity = v.amb[1] * (0.02 + 0.98 * P) * k * (office || this.isMenu ? 1 : 1.5); this.scene.environmentIntensity = (office ? 0.5 : 1.1) * k * P;
     if (office) {
       for (const S of ['L', 'R']) { const D = (this.doors[S] = damp(this.doors[S], this.closed?.[S] ? 1 : 0, this.closed?.[S] ? 17 : 11, dt)); const m = room['door' + S], lift = (1 - D) * 2.3; if (m) { m.position.y = m.userData.y0 + lift; m.material.uniforms.uShift.value = -lift; m.visible = D > 0.01; } u['k' + S].value = this.lights[S]; u.uShut.value[S === 'L' ? 'x' : 'y'] = D; }
       const S = this.lights.L > this.lights.R ? 'L' : 'R', sx = S === 'L' ? -1 : 1, li = this.lights[S]; if (li > 0 && !this.jump) { this.fill.position.set(sx * 2.62, 2.35, -1.15); this.fill.color.set('#e2edff'); this.fill.intensity = 13 * li; this.rim.position.set(sx * 3.4, 2.4, -3.5); this.rim.color.set('#a9c4ff'); this.rim.intensity = 9 * li; this.key.intensity = 0.4; this.amb.intensity = 0.25 * li; } else if (!this.jump) this.fill.intensity = 0;
       if (night && night.hour !== undefined) { const h = Math.floor(((night.time / (night.length || 270)) * 6) * 12) / 12; if (h !== room.clockH) { room.clockH = h; room.clock.userData.draw(h); } } for (const m of room.lit) m.color.setRGB(u.uK.value.x * 0.2, u.uK.value.y * 0.085, u.uK.value.z * 0.075); room.fan.rotation.z -= dt * 21 * Math.pow(P, 2); for (const s of room.screens) { s.material.uniforms.m.value ||= this.rooms[s.userData.view]?.uni.tA.value || null; s.material.uniforms.t.value = t; s.material.uniforms.k.value = P > 0.5 ? (this.brownT > 0 ? 0.25 : 1) : 0; s.material.uniforms.e.value = damp(s.material.uniforms.e.value, this.watchT > 0 ? 1 : 0, 14, dt); s.material.uniforms.g.value = -L.yaw * 0.5; }
     }
-    if (this.eyesOnly) { this.amb.intensity = 0; this.key.intensity = this.rim.intensity = 0; this.scene.environmentIntensity = 0; this.fill.position.set(2.25, 1.35, -2.0); this.fill.color.set('#ff5a14'); this.fill.intensity = 0.05 + 0.22 * Math.max(0, Math.sin(t * 3.1)); }
+    if (this.eyesOnly) { this.amb.intensity = 0; this.key.intensity = this.rim.intensity = 0; this.scene.environmentIntensity = 0; this.fill.position.set(2.25, 1.35, -2.0); this.fill.color.set('#ff5a14'); this.fill.intensity = 0.1 + 0.62 * Math.max(0, Math.sin(t * 3.1)) ** 2; }
     const J = this.jump; let shake = f.shake; if (!J && this.wetL > 0) { this.lensT += dt * 0.35; this.wetL = Math.max(0, this.wetL - dt * 0.07); } this.stepBlood(dt); if (J) { this.stepJump(J, dt); shake = J.t < J.pre ? 0 : this.reduced ? 0.004 : 0.03 * Math.max(0.25, 1.2 - J.t + J.pre); f.flash = damp(f.flash, 0, 5, dt); }
     if (this.ghost) { const G = this.ghost; G.t -= dt; if (G.t <= 0 && G.lens) { this.chars[G.kind].over = null; this.setView(this.view, true); } if (G.t <= 0 || (G.lens ? office : !office)) { this.chars[G.kind].root.visible = false; this.ghost = null; f.stat = 0.8; } else if (G.lens) { this.hideAll(); const a = asp > 1.1 ? 0.15 : 0; this.place(G.kind, [Math.sin(a) * -1.25 - 0.1, -v.y - 1.35, 0.05, 'reach'], v.h - 1.95); const c = this.chars[G.kind]; c.shadow.visible = false; c.over = { head: [0.05, Math.random() * 0.1, 0.25 + Math.random() * 0.12], jaw: 0.75, neck: 0.05 }; this.key.position.set(0, v.h + 0.2, -v.y + 0.1); this.key.intensity = 1.6; u.uK.value.multiplyScalar(0.3); f.stat = Math.max(f.stat, 0.28); shake = 0.02; } else { this.place(G.kind, [G.kind === 'otto' ? 0.95 : -1.25, -2.55, G.kind === 'otto' ? -0.3 : 0.35, 'reach'], 0); this.key.position.set(G.kind === 'otto' ? 0.7 : -0.9, 1.0, -1.3); this.key.intensity = 2.6; this.amb.intensity = 0.12; u.uK.value.multiplyScalar(0.45); } }
     if (J?.fw && this.chars[J.kind]) { // la mirada se clava en la cara: gira hacia ella y se acerca hasta que llena la pantalla
       const h = this.chars[J.kind].bones.head.getWorldPosition(this._hq ||= new THREE.Vector3()), p = this.cam.position, dx = h.x - p.x, dy = h.y + (J.kind === 'otto' ? -0.12 : 0.1) - p.y, dz = h.z - p.z, d = Math.max(0.35, Math.hypot(dx, dy, dz)); J.fov = THREE.MathUtils.radToDeg(2 * Math.atan(0.46 / d)); let ay = Math.atan2(-dx, -dz) - this.cam.rotation.y; ay = Math.atan2(Math.sin(ay), Math.cos(ay)); if (Math.abs(ay) < 1.2) this.cam.rotation.y += ay * J.fw; this.cam.rotation.x += (clamp(Math.asin(dy / d), -0.9, 0.9) - this.cam.rotation.x) * J.fw; }
     if (J?.cam && !this.reduced) { this.cam.rotation.z += J.cam[0]; this.cam.position.y += J.cam[1]; this.cam.rotation.x += J.cam[2]; this.cam.position.z -= J.cam[3]; }
     if (shake) { this.cam.position.x += (Math.random() - 0.5) * shake; this.cam.position.y += (Math.random() - 0.5) * shake; this.cam.rotation.z += (Math.random() - 0.5) * shake * 1.6; } f.shake = damp(f.shake, 0, 7, dt);
-    for (const c of Object.values(this.chars)) if (c.root.visible) { c.eyeMat.emissiveIntensity = this.eyesOnly ? (Math.sin(t * 3.1) > -0.55 ? 6 : 0.2) : J ? 3 : this.isMenu ? 1.5 : 2.6; c.model.visible = true; this.animate(c, dt); }
+    for (const c of Object.values(this.chars)) if (c.root.visible) { c.eyeMat.emissiveIntensity = this.eyesOnly ? (Math.sin(t * 3.1) > -0.55 ? 6 : 0.2) : J ? 3 : this.isMenu ? 1.5 : 2.6; c.model.visible = true; this.animate(c, dt); this.peina(c); }
     // pasada final
     if (this.dead && night && !office) f.stat = Math.max(f.stat, 0.82);
     f.stat = damp(f.stat, 0, 5.5, dt); f.fade = damp(f.fade, f.fadeT, 7, dt); const pu = this.post.uniforms, cam = !office && !this.isMenu ? 1 : 0; pu.uT.value = t % 1000; pu.uCam.value = cam; pu.uStat.value = this.reduced ? Math.min(0.22, f.stat) : f.stat; pu.uFlash.value = f.flash; pu.uFade.value = f.fade; pu.uBl.value = this.wetL; pu.uBt.value = Math.min(1.1, this.lensT); pu.uAb.value = J && J.t > J.pre ? 1 + 3.5 * Math.exp(-(J.t - J.pre) * 11) : cam ? 1.2 : 0.8; pu.uExp.value = (cam ? 1.75 : 1.4) * this.bright; pu.uVig.value = J ? 0.95 : 0.8;

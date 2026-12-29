@@ -1,11 +1,13 @@
-import { build } from 'esbuild'; import { cpSync, mkdirSync } from 'node:fs';
+import { build } from 'esbuild'; import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';
 mkdirSync('web', { recursive: true });
 await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'esm', target: 'es2021', outfile: 'web/game.js', legalComments: 'eof' });
-for (const f of ['index.html', 'style.css']) cpSync('src/' + f, 'web/' + f);
+for (const f of ['index.html', 'style.css', 'manifest.webmanifest', '_headers']) cpSync('src/' + f, 'web/' + f);
+const lista = readdirSync('web/assets', { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).replaceAll('\\', '/').slice(4)).sort();
+writeFileSync('web/sw.js', `self.__LISTA = ${JSON.stringify(lista)};\n` + readFileSync('src/sw.js', 'utf8'));
 console.log('web/ lista');
 // node build.mjs wifi: carpeta dist/noche-wifi con todo para jugar por el Wi-Fi sin internet (solo hace falta tener Node)
 if (process.argv.includes('wifi')) {
-  const { writeFileSync, rmSync, chmodSync } = await import('node:fs'), d = 'dist/noche-wifi'; rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); cpSync('web', d + '/web', { recursive: true });
+  const { rmSync, chmodSync } = await import('node:fs'), d = 'dist/noche-wifi'; rmSync(d, { recursive: true, force: true }); mkdirSync(d, { recursive: true }); cpSync('web', d + '/web', { recursive: true });
   await build({ entryPoints: ['server/wifi.mjs'], bundle: true, platform: 'node', format: 'esm', outfile: d + '/servidor.mjs', external: ['bufferutil', 'utf-8-validate'], banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" } });
   const sin = 'Hace falta Node. Instalalo desde https://nodejs.org y vuelve a abrir este archivo.';
   writeFileSync(d + '/JUGAR-en-Mac.command', `#!/bin/bash\ncd "$(dirname "$0")"\nexport PATH="$PATH:/usr/local/bin:/opt/homebrew/bin"\ncommand -v node >/dev/null || { echo "${sin}"; read -r; exit 1; }\nnode servidor.mjs || read -r\n`); chmodSync(d + '/JUGAR-en-Mac.command', 0o755);

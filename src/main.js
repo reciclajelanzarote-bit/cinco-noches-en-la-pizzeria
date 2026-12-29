@@ -2,6 +2,7 @@ import { Night, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN } fr
 import { World, JUMP } from './world.js';
 import { Sound } from './audio.js';
 import { multi } from './multi.js';
+import { instala } from './instala.js';
 import { CALLS, BIO, HOW, WHY, TIP, MEDALS, END, NOTES } from './story.js';
 
 const $ = (id) => document.getElementById(id);
@@ -264,3 +265,4 @@ let loading; async function boot() {
 function bootFail(msg, retry) { phase = 'fail'; clearTimeout(timer); $('boot-msg').textContent = msg; show('boot'); const b = $('boot-go'); b.hidden = !retry; b.textContent = 'Reintentar'; b.onclick = () => location.reload(); }
 if (TEST) window.__noche = { M, frozen: null, freeze(k, t, v = 1) { this.frozen = null; if (world.jump) world.endJump(); world.fx.fade = world.fx.fadeT = 1; world.isMenu = false; world.zoom = 1; world.jumpscare(k, v); world.jump.pre = 0.42; world.jump.m = 1; for (let i = 0; i < t; i += 0.05) world.render(Math.min(0.05, t - i), null); this.frozen = true; }, get game() { return game; }, get world() { return world; }, get phase() { return phase; }, get save() { return save; }, get paused() { return paused; }, get ready() { return ready; }, set speed(v) { speed = v; }, snd, spookAll() { const l = ['susurro', 'toctoc', 'risa', 'luz', 'ojos', 'figura', 'lente', 'nuca', 'techo', 'gatea', 'gotea', 'cae', 'falsa']; l.forEach((n) => spook(n)); return l.length; } };
 boot();
+instala({ toast });

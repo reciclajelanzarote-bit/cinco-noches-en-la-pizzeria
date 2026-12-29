@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Noche en el Sistema",
+  "short_name": "Noche",
+  "description": "Cinco noches de guardia en una pizzería donde los muñecos no duermen.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#07060a",
+  "theme_color": "#07060a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "assets/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icono-mascara.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [{ "src": "assets/portada.jpg", "sizes": "1200x630", "type": "image/jpeg", "form_factor": "wide", "label": "Los muñecos en el escenario" }]
+}
