@@ -335,6 +335,7 @@ export class Sala {
       pts: r.pts || null,
       malo: r.malo || null,
       orden: r.orden || null,
+      premios: r.premios || null,
       suma: gan,
       camp: this.camp ? { i: this.camp.i, n: CAMPANA.length, fin: r.winners.length > 0 && this.camp.i === CAMPANA.length - 1 } : null,
     };

@@ -226,6 +226,19 @@ function ramasPino(h, r, k) {
   }
   return malla(P, N);
 }
+// Silueta vista de lado (largo, alto) con grosor a lo ancho y cantos redondeados
+function perfil(p, ancho, bisel = 0.08) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(p.map(([a, b]) => new THREE.Vector2(a, b))), {
+    depth: ancho - bisel * 2,
+    bevelEnabled: true,
+    bevelSize: bisel,
+    bevelThickness: bisel,
+    bevelSegments: 3,
+  });
+  g.translate(0, 0, -(ancho - bisel * 2) / 2);
+  g.rotateY(-PI / 2);
+  return g;
+}
 const RELIEVE = (k) =>
   `{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hx=dFdx(gA)*${k},hy=dFdy(gA)*${k};vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);if(abs(dt)>1e-9){vec3 g=sign(dt)*(hx*r1+hy*r2);float lim=abs(dt)*.85;g*=clamp(1.3-length(fwidth(vW))*16.,0.,1.)*min(1.,lim/max(length(g),1e-9));normal=normalize(abs(dt)*normal-g);}}`;
 // --- constructor de piezas ---
@@ -449,10 +462,47 @@ function pieza(P, o, R, L, N) {
         l = Math.max(w, d),
         co = COL.coche[c % 4];
       P.en(x, y, z, gi, () => {
-        P.caja(0, 0.32, 0, 2.1, 0.62, l, T.pintura, co, { r: 0.24, k: s });
-        P.caja(0, 0.82, -0.25, 1.8, 0.58, l * 0.5, T.pintura, co, { r: 0.22, k: s });
-        P.caja(0, 0.9, -0.25, 1.86, 0.36, l * 0.42, T.metal, '#0e1722', { r: 0.08 });
-        P.caja(0, 0.9, -0.25, 1.6, 0.36, l * 0.515, T.metal, '#0e1722', { r: 0.08 });
+        // perfil de lado: morro, parabrisas, techo y maletero
+        const f = l / 2,
+          alto = s > 0.5 ? 0.06 : 0;
+        P.mete(
+          perfil(
+            [
+              [-f, 0.36],
+              [-f, 0.86],
+              [-f * 0.62, 0.95 + alto],
+              [f * 0.34, 0.93],
+              [f * 0.93, 0.8],
+              [f, 0.62],
+              [f, 0.36],
+            ],
+            1.86,
+          ),
+          0,
+          0,
+          0,
+          T.pintura,
+          co,
+          { k: s },
+        );
+        const techo = [
+          [-f * 0.66, 0.9],
+          [-f * 0.5, 1.44 + alto],
+          [f * 0.02, 1.47 + alto],
+          [f * 0.38, 0.9],
+        ];
+        P.mete(perfil(techo, 1.42), 0, 0, 0, T.pintura, co, { k: s });
+        const cris = (k) => techo.map(([u, v], i) => [u * k + (k < 1 ? -f * 0.014 : 0), v - (i === 1 || i === 2 ? 0.1 : 0)]);
+        P.mete(perfil(cris(0.86), 1.5, 0.02), 0, 0, 0, T.metal, '#0d1620', {});
+        P.mete(perfil(cris(1.03), 1.2, 0.02), 0, -0.0, 0, T.metal, '#0d1620', {});
+        for (const a of [-1, 1]) {
+          P.caja(a * 0.77, 0.92, -f * 0.13, 0.03, 0.5, 0.07, T.pintura, co, { r: 0 });
+          P.caja(a * 0.985, 0.74, -f * 0.2, 0.03, 0.04, 0.2, T.metal, '#c8ccd2', { r: 0 });
+          P.caja(a * 1.05, 0.98, f * 0.34, 0.16, 0.12, 0.08, T.pintura, co, { r: 0.03 });
+          for (const b of [-0.31, 0.31]) P.cil(a * 0.9, 0.18, b * l, 0.45, 0.22, T.liso, '#08080a', { rz: PI / 2, n: 20 });
+        }
+        P.caja(0, 0.52, f + 0.02, 0.95, 0.2, 0.05, T.rayas, '#15171b', { r: 0 });
+        P.caja(0, 0.5, -f - 0.05, 0.5, 0.14, 0.03, T.liso, '#e8e2c8', { r: 0 });
         P.caja(0, 0.34, l / 2, 1.9, 0.2, 0.14, T.metal, '#9aa0a8');
         P.caja(0, 0.34, -l / 2, 1.9, 0.2, 0.14, T.metal, '#9aa0a8');
         for (const a of [-1, 1]) {
@@ -939,9 +989,47 @@ export class Escena {
     for (let i = 0; i < 46; i++) {
       const a = (i / 46) * PI * 2 + R() * 0.08,
         r2 = 84 + R() * 26;
-      if (i % 5 === 0)
-        H.caja(sin(a) * r2, -1, cos(a) * r2, 9 + R() * 6, 9 + R() * 14, 9, T.fachada, '#4a4a5c', { k: R(), ex: 30, ry: a, r: 0 });
-      else H.mete(new THREE.ConeGeometry(4 + R() * 3, 11 + R() * 9, 7, 2), sin(a) * r2, 4.5, cos(a) * r2, T.hoja, '#24402e', { k: R() });
+      const X = sin(a) * r2,
+        ZZ = cos(a) * r2,
+        q = R();
+      if (i % 5 === 0) {
+        // bloques de pisos con azotea: depósito, antenas y luz de aviso
+        const w = 9 + R() * 6,
+          h = 10 + R() * 15;
+        H.caja(X, -1, ZZ, w, h, 9, T.fachada, '#4a4a5c', { k: q, ex: 30, ry: a, r: 0 });
+        H.caja(X, h - 1.1, ZZ, w + 0.5, 0.5, 9.5, T.hormigon, '#3c3c48', { ry: a, r: 0 });
+        H.cil(X + 1.5, h - 0.7, ZZ, 1.1, 2, T.tablas, '#4a3a30', { n: 12 });
+        H.mete(new THREE.ConeGeometry(1.3, 0.9, 12), X + 1.5, h + 1.75, ZZ, T.chapa, '#3a3a40');
+        H.cil(X - 2, h - 1, ZZ, 0.06, 5, T.metal, '#33343a', { n: 5 });
+        H.esf(X - 2, h + 4.1, ZZ, 0.22, T.luz, '#ff2a1e', { ex: 5, n: 8, n2: 6 });
+      } else if (i === 7) {
+        // depósito de agua con el queso pintado
+        for (const [u, v] of [
+          [-2, -2],
+          [2, -2],
+          [-2, 2],
+          [2, 2],
+        ])
+          H.cil(X + u, -1, ZZ + v, 0.22, 17, T.metal, '#3b3f46', { n: 6 });
+        H.cil(X, 15, ZZ, 4, 6, T.chapa, '#b98a2a', { n: 24 });
+        H.mete(new THREE.ConeGeometry(4.5, 2.6, 24), X, 22.2, ZZ, T.chapa, '#6a2a20');
+        H.esf(X, 23.9, ZZ, 0.3, T.luz, '#ff2a1e', { ex: 5, n: 8, n2: 6 });
+      } else if (i === 23 || i === 24 || i === 26) {
+        // torres de alta tensión
+        for (const v of [-1, 1]) H.cil(X + v * 1.3, -1, ZZ, 0.16, 24, T.metal, '#2c2f36', { n: 5, rz: v * 0.055 });
+        for (const y of [6, 11, 16, 20]) H.caja(X, y, ZZ, 3.2 - y * 0.1, 0.14, 0.14, T.metal, '#2c2f36', { r: 0 });
+        for (const y of [17, 21]) H.caja(X, y, ZZ, 9 - (y - 17), 0.2, 0.2, T.metal, '#2c2f36', { r: 0, ry: a });
+      } else if (i === 38) {
+        // iglesia con campanario
+        H.caja(X, -1, ZZ, 9, 8, 12, T.piedra, '#4c4a52', { k: q, ry: a, r: 0 });
+        H.caja(X, -1, ZZ, 4, 17, 4, T.piedra, '#54525c', { k: q, ry: a, r: 0 });
+        H.mete(new THREE.ConeGeometry(3.2, 8, 4), X, 20, ZZ, T.tejas, '#2c2a38', { ry: a + PI / 4 });
+        H.esf(X - sin(a) * 2.1, 12.5, ZZ - cos(a) * 2.1, 0.8, T.luz, '#ffb040', { ex: 2, n: 12, n2: 8 });
+      } else {
+        const h = 11 + R() * 9;
+        H.mete(new THREE.ConeGeometry(h * 0.13, h, 7, 3), X, h * 0.45, ZZ, T.hoja, '#16281e', { k: q });
+        H.mete(ramasPino(h, h * 0.3, q), X, -0.5, ZZ, T.hoja, q > 0.5 ? '#24402e' : '#1f3a34', { k: q });
+      }
     }
     for (const P of [...Object.values(Z), H]) {
       const m = P.malla(mat);

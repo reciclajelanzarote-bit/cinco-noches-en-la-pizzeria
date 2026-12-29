@@ -599,3 +599,11 @@ test('sin vidas se rompen baldosas y a ciegas se afina el olfato', () => {
   }
   assert.equal(h.d.car, 12);
 });
+test('la noche acaba con un premio distinto para cada persona', () => {
+  const { g, a, b } = campo();
+  g.c[a].ko = 9;
+  for (let i = 0; i < 5; i++) g.emit(null, 'pilla', { p: b, k: 'tima' });
+  g.final();
+  assert.equal(g.result.premios[a].t, 'Bate de oro');
+  assert.equal(g.result.premios[b].t, 'Peluche favorito');
+});

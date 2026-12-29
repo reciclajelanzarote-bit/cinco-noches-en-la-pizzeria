@@ -1173,7 +1173,7 @@ export function multi(A) {
           : gano
             ? 'Has ganado'
             : 'Has perdido';
-    const rows = [...S.p].sort((a, b) => b.pts - a.pts);
+    const rows = [...S.p].sort((a, b) => (F.pts ? (F.pts[b.id] ?? 0) - (F.pts[a.id] ?? 0) : 0) || b.pts - a.pts);
     paint(
       'final',
       h(
@@ -1186,14 +1186,29 @@ export function multi(A) {
         h(
           'table',
           { cls: 'mtab' },
-          h('caption', { text: 'Puntos de la tarde' }),
+          h('caption', { text: F.premios ? 'Estrellas de esta noche y puntos de la sala' : 'Puntos de la tarde' }),
           ...rows.map((q, i) =>
             h(
               'tr',
               { cls: F.winners.includes(q.id) ? 'win' : '' },
               h('td', { text: i + 1 }),
-              h('td', {}, chip(q.id)),
-              h('td', { text: F.pts ? `${F.pts[q.id]} en esta partida` : F.suma[q.id] ? `+${F.suma[q.id]}` : '' }),
+              h(
+                'td',
+                {},
+                chip(q.id),
+                F.premios?.[q.id]
+                  ? h('span', { cls: 'mprem' }, h('b', { text: F.premios[q.id].t }), h('small', { text: F.premios[q.id].q }))
+                  : null,
+              ),
+              h('td', {
+                text: F.premios
+                  ? `${F.pts[q.id] ?? 0} ★`
+                  : F.pts
+                    ? `${F.pts[q.id]} en esta partida`
+                    : F.suma[q.id]
+                      ? `+${F.suma[q.id]}`
+                      : '',
+              }),
               h('td', { text: q.pts }),
             ),
           ),

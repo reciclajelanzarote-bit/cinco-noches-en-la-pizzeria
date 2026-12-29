@@ -4109,3 +4109,18 @@ body:has(.w.bailando) #toast {
     position: static;
   }
 }
+
+.mprem {
+  display: block;
+  margin-top: 2px;
+}
+.mprem b {
+  display: block;
+  font:
+    400 17px/1.15 Bungee,
+    sans-serif;
+  color: var(--moon);
+}
+.mprem small {
+  font-size: 15px;
+}

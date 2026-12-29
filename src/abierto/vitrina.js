@@ -130,6 +130,9 @@ export class Vitrina {
         k = Math.max(an / r.width, alt / r.height), // metros por píxel
         d = (H * k) / 2 / Math.tan((c.fov * PI) / 360);
       c.position.z = d + 0.4;
+      this.s.fog.near = Math.max(9, d + 3);
+      this.s.fog.far = Math.max(22, d + 15);
+      c.near = Math.max(0.1, d - 5); // en vertical la cámara se aleja mucho: que nada quede en medio
       c.setViewOffset(W, H, W / 2 - (r.x + r.width / 2), H / 2 - (r.y + r.height / 2), W, H);
     }
     c.lookAt(0, 0.98, 0);

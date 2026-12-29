@@ -34,6 +34,18 @@ const PODIO = [
 ]; // sitio y altura de cada puesto
 export const GANA = [4, 2, 1, 0]; // estrellas por puesto
 
+// Premios de fin de noche: [cuenta, mínimo, valor de una unidad, título, frase]
+const PREMIOS = [
+  ['ko', 2, 1, 'Bate de oro', (n) => `${n} animatrónicos por los suelos`],
+  ['preso', 2, 1.6, 'Peluche favorito', (n) => `Los animatrónicos te abrazaron ${n} veces`],
+  ['cae', 3, 1.1, 'Piloto sin avión', (n) => `${n} caídas al vacío`],
+  ['da', 3, 0.7, 'Mala compañía', (n) => `${n} empujones a quien confiaba en ti`],
+  ['toma', 3, 0.7, 'Saco de boxeo', (n) => `Te tiraron ${n} veces`],
+  ['baila', 8, 0.3, 'Rey de la pista', (n) => `${Math.round(n)} segundos bailando en horario de trabajo`],
+  ['anda', 300, 0.006, 'Zapatillas quemadas', (n) => `${Math.round(n)} metros corriendo por tu vida`],
+  ['anda', 0, 0.0001, 'Fantasma de la plantilla', () => 'Nadie sabe qué hiciste, pero cobras igual'],
+];
+
 export const MODOS = {
   reparto: {
     n: 'Reparto salvaje',
@@ -143,6 +155,36 @@ export class Abierto extends Juego {
     this.pon('libre', this.solo ? 16 : 30);
     this.queso();
     this.sueltos();
+  }
+  // Todo lo que se cuenta para los premios pasa por aquí
+  emit(a, tipo, d = {}) {
+    super.emit(a, tipo, d);
+    if (a !== null) return;
+    if (tipo === 'pilla') this.cuenta(d.p, 'preso');
+    else if (tipo === 'cae') this.cuenta(d.p, 'cae');
+    else if (tipo === 'golpe') {
+      this.cuenta(d.p, 'toma');
+      if (d.de && d.de !== d.p) this.cuenta(d.de, 'da');
+    }
+  }
+  cuenta(p, k, n = 1) {
+    const e = ((this.est ||= {})[p] ||= {});
+    e[k] = (e[k] || 0) + n;
+  }
+  // Un premio distinto para cada persona: primero los más llamativos
+  premios() {
+    const v = (p, k) => (k === 'ko' ? this.c[p].ko : this.est?.[p]?.[k] || 0),
+      L = [],
+      R = {},
+      dado = new Set();
+    for (const p of this.ids)
+      PREMIOS.forEach(([k, min, peso], i) => {
+        const n = v(p, k);
+        if (n >= min) L.push([n * peso, p, i, n]);
+      });
+    for (const [, p, i, n] of L.sort((a, b) => b[0] - a[0]))
+      if (!R[p] && !dado.has(i)) ((R[p] = { t: PREMIOS[i][3], q: PREMIOS[i][4](n) }), dado.add(i));
+    return R;
   }
   // --- mapa y fases ---
   cambiaMapa() {
@@ -328,6 +370,8 @@ export class Abierto extends Juego {
     for (const p of this.ids) {
       const c = this.c[p];
       c.cd = Math.max(0, c.cd - dt);
+      if (c.b) this.cuenta(p, 'baila', dt);
+      if (!c.fuera && c.vh > 1 && c.vh < 25) this.cuenta(p, 'anda', c.vh * dt);
       c.prot = Math.max(0, c.prot - dt);
       c.hcd = Math.max(0, c.hcd - dt);
       c.pega = Math.max(0, c.pega - dt);
@@ -400,6 +444,7 @@ export class Abierto extends Juego {
     this.result = {
       winners: w,
       orden: o,
+      premios: this.premios(),
       pts: { ...this.estrellas },
       text: w.length > 1 ? `Empate a ${m} estrellas.` : `${this.names[o[0]] || 'Alguien'} se lleva la noche con ${m} estrellas.`,
     };
