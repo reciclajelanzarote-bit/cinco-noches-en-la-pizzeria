@@ -1,7 +1,9 @@
 // Versión para jugar por el Wi-Fi de casa, sin internet. Un ordenador ejecuta esto y los demás abren la dirección que sale.
 import { createServer } from 'node:http';
 import { createServer as createSecure } from 'node:https';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, stat } from 'node:fs/promises';
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
 import { networkInterfaces } from 'node:os';
 import { join, normalize, extname, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +28,25 @@ const T = {
   },
   salas = new Map(),
   RITMO = Number(process.env.RITMO || 1); // RITMO acelera el reloj, solo para las pruebas
+// Las mismas cabeceras de seguridad que en Cloudflare, sacadas del mismo archivo
+const CAB = Object.fromEntries(
+  (await readFile(join(root, '_headers'), 'utf8').catch(() => ''))
+    .split('\n')
+    .filter((l) => /^\s+[\w-]+:/.test(l))
+    .map((l) => [l.slice(0, l.indexOf(':')).trim().toLowerCase(), l.slice(l.indexOf(':') + 1).trim()]),
+);
+const comprime = promisify(gzip),
+  guardado = new Map(); // archivo -> { marca, cuerpo, zip }
+async function archivo(f) {
+  const s = await stat(f),
+    marca = `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`,
+    g = guardado.get(f);
+  if (g?.marca === marca) return g;
+  const cuerpo = await readFile(f),
+    n = { marca, cuerpo, zip: /\.(html|js|css|glb|webmanifest)$/.test(f) ? await comprime(cuerpo) : null };
+  guardado.set(f, n);
+  return n;
+}
 const web = async (q, r) => {
   let u;
   try {
@@ -50,9 +71,12 @@ const web = async (q, r) => {
     return;
   }
   try {
-    const b = await readFile(f);
-    r.writeHead(200, { 'content-type': T[extname(f)] || 'application/octet-stream' });
-    r.end(b);
+    const a = await archivo(f),
+      cab = { ...CAB, 'content-type': T[extname(f)] || 'application/octet-stream', etag: a.marca, 'cache-control': 'no-cache', vary: 'accept-encoding' };
+    if (q.headers['if-none-match'] === a.marca) return r.writeHead(304, cab).end();
+    const zip = a.zip && /\bgzip\b/.test(q.headers['accept-encoding'] || '');
+    r.writeHead(200, zip ? { ...cab, 'content-encoding': 'gzip' } : cab);
+    r.end(zip ? a.zip : a.cuerpo);
   } catch {
     r.writeHead(404).end('No está');
   }
@@ -82,7 +106,7 @@ const entra = (q, s, h) => {
   if ((porIp.get(ip) || 0) >= 12) return bad('429 Too Many Requests');
   const crea = url.searchParams.has('crea');
   let sala = salas.get(code);
-  if (crea && sala?.vivos.length) return bad('409 Conflict');
+  if (crea && sala?.p.length) return bad('409 Conflict');
   if (!sala && !crea) return bad('404 Not Found');
   if ((!sala || crea) && salas.size > 50) return bad('503 Service Unavailable');
   wss.handleUpgrade(q, s, h, (ws) => {

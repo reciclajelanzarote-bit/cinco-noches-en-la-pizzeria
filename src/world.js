@@ -105,6 +105,30 @@ const FOTO = {
   cornerL: { tima: [-0.85, -2.5, 0.25, 'loom'], bruno: [0.02, -3.0, 0, 'loom'], otto: [0.92, -2.5, -0.25, 'loom'] },
 }; // bien separados, para el juego de memoria
 const DOOR = { L: [-3.02, -2.42, 0.9, 'door'], R: [3.02, -2.42, -0.9, 'door'] };
+// De pie y quietos, cada muñeco tiene tres posturas suyas y pasa de una a otra a tirones, como un motor viejo
+const REPOSO = {
+  bruno: [
+    { lean: 0.07, head: [0.1, -0.18, 0.1], jaw: 0.1, armL: [-0.5, 0, 0.22], armR: [0.12, 0, -0.1], foreL: [-1.15, 0, 0], foreR: [-0.25, 0, 0] },
+    { lean: 0.02, head: [-0.12, 0.25, -0.16], jaw: 0.32, armL: [0.1, 0, 0.1], armR: [-0.75, 0, -0.2], foreL: [-0.2, 0, 0], foreR: [-1.3, 0, 0] },
+    { lean: 0.13, head: [0.34, 0, 0.04], jaw: 0.05, armL: [-0.05, 0, 0.2], armR: [-0.05, 0, -0.2], foreL: [-0.5, 0, 0], foreR: [-0.12, 0, 0] },
+  ],
+  tima: [
+    { lean: 0.04, head: [0.06, 0.2, 0.34], jaw: 0.18, armL: [-0.65, 0, 0.1], armR: [-0.4, 0, -0.1], foreL: [-0.95, 0, 0], foreR: [-0.75, 0, 0] },
+    { lean: 0.1, head: [0.3, -0.25, -0.12], jaw: 0.04, armL: [-0.55, 0, 0.05], armR: [0.08, 0, -0.05], foreL: [-1.1, 0, 0], foreR: [-0.1, 0, 0] },
+    { lean: -0.02, head: [-0.24, 0.1, -0.42], jaw: 0.4, armL: [-0.2, 0, 0.16], armR: [-0.85, 0, -0.06], foreL: [-0.5, 0, 0], foreR: [-1.2, 0, 0] },
+  ],
+  otto: [
+    { lean: 0.02, head: [0, 0.55, 0], jaw: 0.05, armL: [-0.3, 0, 0.3], armR: [-0.3, 0, -0.3], foreL: [-0.8, 0, 0], foreR: [-0.8, 0, 0] },
+    { lean: 0.11, head: [0.12, -0.1, 0.5], jaw: 0.2, armL: [-0.75, 0, 0.12], armR: [0.05, 0, -0.16], foreL: [-1.3, 0, 0], foreR: [-0.3, 0, 0] },
+    { lean: 0.05, head: [-0.08, -0.6, -0.08], jaw: 0.02, armL: [0.05, 0, 0.12], armR: [-0.95, 0, -0.1], foreL: [-0.3, 0, 0], foreR: [-0.9, 0, 0] },
+  ],
+  tiko: [
+    { lean: 0.09, head: [0.1, 0.12, -0.14], jaw: 0.35, armL: [-0.4, 0, 0.26], armR: [0.1, 0, -0.18], foreL: [-1.0, 0, 0], foreR: [-0.3, 0, 0] },
+    { lean: 0.15, head: [-0.2, -0.2, 0.08], jaw: 0.62, armL: [-0.1, 0, 0.32], armR: [-0.1, 0, -0.32], foreL: [-0.7, 0, 0], foreR: [-0.7, 0, 0] },
+    { lean: 0.04, head: [0.26, 0.2, 0.22], jaw: 0.12, armL: [0.12, 0, 0.1], armR: [-0.7, 0, -0.12], foreL: [-0.2, 0, 0], foreR: [-1.25, 0, 0] },
+  ],
+};
+const reposo = (c, t) => REPOSO[c.kind][Math.floor(t / 7.3) % 3];
 const POSE = {
   // giros de cabeza, mandíbula y brazos
   show: {
@@ -1939,8 +1963,8 @@ export class World {
   }
   // --- animación ---
   animate(c, dt) {
-    const p = POSE[c.pose],
-      t = this.t + c.seed,
+    const t = this.t + c.seed,
+      p = c.pose === 'show' && !c.singing && !c.over ? reposo(c, t) : POSE[c.pose],
       j = this.jump?.kind === c.kind,
       tr = (c.cur ||= {
         lean: p.lean,

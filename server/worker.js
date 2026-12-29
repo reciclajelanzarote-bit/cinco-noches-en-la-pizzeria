@@ -8,7 +8,7 @@ export class SalaDO extends DurableObject {
       code = url.pathname.split('/').pop();
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Hace falta un WebSocket', { status: 426 });
     const crea = url.searchParams.has('crea');
-    if (crea && this.sala?.vivos.length) return new Response('ocupada', { status: 409 });
+    if (crea && this.sala?.p.length) return new Response('ocupada', { status: 409 });
     if (!this.sala && !crea) return new Response('No existe', { status: 404 });
     if (!this.sala || crea) this.sala = new Sala(code);
     const [client, ws] = Object.values(new WebSocketPair());

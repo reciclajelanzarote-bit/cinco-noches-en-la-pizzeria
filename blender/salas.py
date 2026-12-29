@@ -272,7 +272,7 @@ def cam(z, y=0.0, lon=75, lat=(-62, 26), ppd=14):
 
 def render(tag, samples):
     s = bpy.context.scene; s.render.engine = 'CYCLES'; k = .4 if PREV else float(os.environ.get('K', 1.35)); s.render.resolution_x = int(CAM['lon'] * 2 * CAM['ppd'] * k); s.render.resolution_y = int((CAM['lat'][1] - CAM['lat'][0]) * CAM['ppd'] * k)
-    s.cycles.samples = 24 if PREV else samples // 3 + 6; s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = .08; s.cycles.use_denoising = True; s.cycles.max_bounces = 5; s.cycles.sample_clamp_indirect = 4; s.cycles.caustics_reflective = s.cycles.caustics_refractive = False
+    s.cycles.samples = 24 if PREV else int(os.environ.get('M', samples // 3 + 6)); s.cycles.use_adaptive_sampling = True; s.cycles.adaptive_threshold = .08; s.cycles.use_denoising = True; s.cycles.max_bounces = 5; s.cycles.sample_clamp_indirect = 4; s.cycles.caustics_reflective = s.cycles.caustics_refractive = False
     s.view_settings.view_transform = 'Standard'; s.view_settings.exposure = {'stage': 1.3, 'dining': 1.8, 'reef': 1.1, 'hallL': .8, 'hallR': 1.0, 'cornerL': 1.1, 'kitchen': .8, 'office': 1.2}.get(ROOM, 0); s.render.image_settings.file_format = 'PNG'; s.render.filepath = f'{OUT}/salas/{tag}.png'; bpy.ops.render.render(write_still=True); print('render', tag, flush=True)
 
 if __name__ == '__main__':
