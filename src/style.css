@@ -240,3 +240,4 @@ body[data-mp~=nodoor] .ctrl.door,body[data-mp~=nolight] .ctrl.lamp,body[data-mp~
 .mav .seq{display:flex;gap:4px;margin:4px 0 8px}.mav .seq i{width:30px;height:30px;font-size:16px}
 .mav li{flex-wrap:wrap}.mav .seq{flex-basis:100%}
 @media (max-height:640px) and (min-height:521px) and (min-width:700px){#menu{gap:6px}#menu h1{font-size:44px}#menu header p{margin-top:8px}#menu nav{gap:0}#menu nav .btn{min-height:44px;margin-bottom:5px;font-size:19px}#menu nav .link{min-height:36px;padding:2px 0;font-size:17px}#menu .nights button{height:38px}}
+@media (max-width:760px) and (orientation:landscape){.ctl{gap:6px}.ctl .side{gap:6px}.ctl .ctrl{padding:6px 10px;font-size:15px;gap:6px}.ctl kbd{display:none}.ctl .camb{flex:1 1 auto;min-width:0}}body:has(#won:not([hidden])) #toast{top:auto;bottom:calc(20px + var(--sb))}

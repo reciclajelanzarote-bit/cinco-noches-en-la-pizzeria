@@ -3,7 +3,7 @@
 import { JUEGOS, ORDEN } from './juegos.js';
 
 export const MAX = 3, COLORES = ['#ffbf3f', '#67e0d0', '#ff7f6e'];
-const limpio = (t) => (typeof t === 'string' ? t : '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+const limpio = (t) => (typeof t === 'string' ? t : '').replace(/[\p{C}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12);
 // Un mensaje solo trae valores sencillos: nada de objetos, ni nombres internos de JavaScript, ni números raros.
 const sano = (m) => { const o = {}; for (const k of Object.keys(m).slice(0, 12)) { const v = m[k]; if (k === 'd' && m.t === 'voz') o.d = v; else if (typeof v === 'string' ? v.length <= 60 && !(v in Object.prototype) : typeof v === 'boolean' || v === null || Number.isFinite(v)) o[k] = v; } if (o.i !== undefined && !(Number.isInteger(o.i) && o.i >= 0)) delete o.i; return o; };
 export const mismoSitio = (origen, host) => { if (!origen) return true; try { return new URL(origen).host === host; } catch { return false; } };

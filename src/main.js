@@ -156,10 +156,10 @@ function events() {
 }
 const revealed = new Set();
 function moved(e) {
-  const at = (r) => game.room === r; if (at(e.from) || at(e.to)) { world.fx.stat = 1.1; snd.glitch(); } world.arrive(e.who); if (at(e.to)) snd.steps(0.12, 3, 0.7, 0.5);
-  if (e.to === 'DL' || e.to === 'DR') { const s = e.to === 'DL' ? 'L' : 'R'; revealed.delete(e.who + s); snd.steps(s === 'L' ? -0.85 : 0.85, 4, 0.95); caption(`[pasos cerca, a la ${sideName(s)}]`); if (e.who === 'bruno') snd.laugh(0.8); if (game.light[s]) game.emit('reveal', { side: s, who: e.who }); }
-  else if (e.from === 'DL' || e.from === 'DR') { const p = e.from === 'DL' ? -0.8 : 0.8; snd.steps(p * 0.8, 4, 0.55, 0.5); caption(`[pasos que se alejan por la ${sideName(e.from === 'DL' ? 'L' : 'R')}]`); }
-  else { if (e.who === 'bruno') snd.laugh(0.3); else if (Math.random() < 0.7) snd.steps({ hallL: -0.6, cornerL: -0.8, hallR: 0.6, kitchen: 0.7 }[e.to] || 0, 2, 0.22); }
+  const at = (r) => game.room === r; if (at(e.from) || at(e.to)) { world.fx.stat = 1.1; snd.glitch(); } world.arrive(e.who); if (at(e.to)) snd.steps(0.12, 3, 0.7, 0.5, { who: e.who });
+  if (e.to === 'DL' || e.to === 'DR') { const s = e.to === 'DL' ? 'L' : 'R'; revealed.delete(e.who + s); snd.steps(s === 'L' ? -0.85 : 0.85, 4, 0.95, 0.42, { who: e.who, sordo: game.door[s] }); caption(`[pasos cerca, a la ${sideName(s)}]`); if (e.who === 'bruno') snd.laugh(0.8); if (game.light[s]) game.emit('reveal', { side: s, who: e.who }); }
+  else if (e.from === 'DL' || e.from === 'DR') { const p = e.from === 'DL' ? -0.8 : 0.8; snd.steps(p * 0.8, 4, 0.55, 0.5, { who: e.who, sordo: game.door[e.from === 'DL' ? 'L' : 'R'] }); caption(`[pasos que se alejan por la ${sideName(e.from === 'DL' ? 'L' : 'R')}]`); }
+  else { if (e.who === 'bruno') snd.laugh(0.3); else if (Math.random() < 0.7) snd.steps({ hallL: -0.6, cornerL: -0.8, hallR: 0.6, kitchen: 0.7 }[e.to] || 0, 2, 0.22, 0.42, { who: e.who }); }
 }
 const vib = (p) => { try { if (coarse && !save.muted) navigator.vibrate?.(p); } catch { /* sin vibración */ } };
 
