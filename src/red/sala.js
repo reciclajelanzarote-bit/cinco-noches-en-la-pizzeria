@@ -3,8 +3,8 @@
 import { JUEGOS, ORDEN } from './juegos.js';
 
 export const CALLADO = 20000;
-export const MAX = 3,
-  COLORES = ['#ffbf3f', '#67e0d0', '#ff7f6e'];
+export const MAX = 4,
+  COLORES = ['#ffbf3f', '#4fd8ff', '#ff6a5e', '#9be86a'];
 const limpio = (t) =>
   (typeof t === 'string' ? t : '')
     .replace(/[\p{C}<>]/gu, '')
@@ -49,7 +49,7 @@ export class Sala {
     this.p = [];
     this.host = null;
     this.fase = 'sala';
-    this.juego = 'caza';
+    this.juego = 'noche';
     this.nivel = 2;
     this.g = null;
     this.t = 0;
@@ -84,7 +84,7 @@ export class Sala {
       }
       if (this.fase !== 'sala') return { error: 'empezada' };
       const used = this.p.map((x) => x.c),
-        c = [0, 1, 2].find((i) => !used.includes(i));
+        c = [0, 1, 2, 3].find((i) => !used.includes(i));
       q = { id: 'j' + ++this.n, token, c, on: true, send, pts: 0, wins: 0, ok: false, bot: false, auto: false, tk: 60 };
       q.name = this.unico(limpio(name) || `Guardia ${c + 1}`, q);
       this.p.push(q);
@@ -120,7 +120,7 @@ export class Sala {
   }
   addBot() {
     if (this.p.length >= MAX || this.fase !== 'sala') return;
-    const c = [0, 1, 2].find((i) => !this.p.some((x) => x.c === i));
+    const c = [0, 1, 2, 3].find((i) => !this.p.some((x) => x.c === i));
     this.p.push({
       id: 'j' + ++this.n,
       token: null,
@@ -129,7 +129,7 @@ export class Sala {
       bot: true,
       auto: true,
       send() {},
-      name: this.unico(['Marga', 'Chano', 'Pino'][c], {}),
+      name: this.unico(['Marga', 'Chano', 'Pino', 'Lola'][c], {}),
       pts: 0,
       wins: 0,
       ok: true,
@@ -164,8 +164,7 @@ export class Sala {
     }
     if (m.t === 'i') {
       if (this.g && this.fase === 'juego') {
-        this.g.input(id, m);
-        this.empuja();
+        if (this.g.input(id, m) !== false) this.empuja();
       } else if (this.g && this.fase === 'reglas') {
         this.g.pre(id, m);
         for (const x of this.vivos) this.vista(x, true);

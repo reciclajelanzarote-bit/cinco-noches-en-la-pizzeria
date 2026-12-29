@@ -1,0 +1,1872 @@
+// Mundo abierto: la partida entera, con sus diez juegos. Corre en el servidor.
+// Cada pantalla mueve a su personaje y lo cuenta; empujones, objetos, muñecos y puntos los decide siempre el servidor.
+import { Juego } from './base.js';
+import { mapa, camino, choca, suelo, tapado, libre, LADO, PASO, TEMAS } from './mapa.js';
+import { cuerpo, mueve, CORRE } from './mov.js';
+
+const TAU = Math.PI * 2,
+  hyp = Math.hypot,
+  r1 = (v) => Math.round(v * 10) / 10,
+  r2 = (v) => Math.round(v * 100) / 100,
+  dang = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+// Las diez habilidades: nombre, qué hace, segundos de recarga y cuánto dura
+export const HAB = {
+  turbo: { n: 'Turbo', q: 'Corres muchísimo más', cd: 13, d: 5 },
+  salto: { n: 'Teletransporte', q: 'Apareces 13 metros más allá', cd: 8, d: 0 },
+  meteoro: { n: 'Meteoro', q: 'Salto enorme; al caer tumbas animatrónicos', cd: 11, d: 0 },
+  capa: { n: 'Invisible', q: 'Nadie te ve', cd: 16, d: 6 },
+  doble: { n: 'Doble bailón', q: 'Un doble tuyo baila y atrae a los animatrónicos', cd: 15, d: 7 },
+  gancho: { n: 'Gancho', q: 'Te lanza volando adonde miras', cd: 6, d: 0 },
+  gigante: { n: 'Gigante', q: 'Creces: un golpe tuyo tumba a cualquiera', cd: 20, d: 7 },
+  burbuja: { n: 'Burbuja', q: 'Nadie os toca a ti ni a quien esté al lado', cd: 17, d: 6 },
+  reloj: { n: 'Para el tiempo', q: 'Congela a los animatrónicos', cd: 19, d: 4.5 },
+  queso: { n: 'Suelo de queso', q: 'Dejas un charco: quien lo pise, patina', cd: 11, d: 0 },
+};
+export const HABS = Object.keys(HAB);
+export const GRANADAS = 3;
+export const DISFRAZ = ['caja', 'barril', 'cono', 'lapida', 'heno', 'neumaticos', 'arbolito', 'mesa'];
+export const LOSA = 2.3; // lado de cada losa de las plataformas
+export const GANA = [4, 2, 1, 0]; // estrellas por puesto
+
+export const MODOS = {
+  reparto: {
+    n: 'Reparto salvaje',
+    dur: 110,
+    que: 'Coge pizzas del horno y llévalas a la luz verde. Si te empujan, se te caen y son de cualquiera.',
+    corto: 'Lleva pizzas a la luz verde',
+  },
+  careta: {
+    n: 'La careta',
+    dur: 95,
+    que: 'La careta va a reventar. Toca a alguien para pasársela antes de que se acabe el tiempo.',
+    corto: 'Que no te pille con la careta puesta',
+  },
+  escondite: {
+    n: 'Trastos vivos',
+    dur: 40,
+    que: 'Una persona busca y las demás se convierten en trastos. Quédate quieto… o muévete cuando no mire.',
+    corto: 'Escóndete o encuentra',
+  },
+  chatarra: {
+    n: 'Chatarra maldita',
+    dur: 130,
+    coop: true,
+    que: 'Todos a una: llenad el camión de chatarra. Lo grande pesa menos entre dos. Tima os está oliendo.',
+    corto: 'Todos a una: chatarra al camión',
+  },
+  suelo: {
+    n: 'Se hunde',
+    dur: 80,
+    que: 'Cada losa que pisas se cae. Si caes tú, puntúan los demás. Y sí, se puede empujar.',
+    corto: 'No te caigas',
+  },
+  carrera: {
+    n: 'Carrera de medianoche',
+    dur: 120,
+    que: 'Cruza los arcos en orden por todo el recinto. Usa los muelles, corta por los tejados y empuja.',
+    corto: 'Cruza los arcos en orden',
+  },
+  corona: {
+    n: 'La corona de queso',
+    dur: 90,
+    que: 'Quien lleva la corona suma puntos. Quítasela de un empujón y corre.',
+    corto: 'Aguanta la corona',
+  },
+  molinillo: {
+    n: 'El molinillo',
+    dur: 80,
+    que: 'Los brazos giran cada vez más deprisa. Salta por encima, o lanza a alguien contra ellos.',
+    corto: 'Salta los brazos',
+  },
+  muneca: {
+    n: 'Que no te vea',
+    dur: 90,
+    que: 'Corre mientras la muñeca canta. Cuando se calla y se gira, ni respires. Si llegas, dale un palazo.',
+    corto: 'Quieto cuando se calle',
+  },
+  bolazo: {
+    n: 'Bolazo',
+    dur: 100,
+    que: 'Una bola enorme y dos porterías. Empújala con el cuerpo, con un golpe o lanzándote.',
+    corto: 'Mete la bola',
+  },
+};
+const LISTA = Object.keys(MODOS);
+
+export class Abierto extends Juego {
+  constructor(o) {
+    super(o);
+    this.solo = this.opts.solo || null;
+    this.N = this.solo ? 3 : 6;
+    this.i = -1;
+    this.cola = this.solo ? [] : this.shuffle(LISTA);
+    this.estrellas = Object.fromEntries(this.ids.map((p) => [p, 0]));
+    this.pts = Object.fromEntries(this.ids.map((p) => [p, 0]));
+    this.c = Object.fromEntries(
+      this.ids.map((p) => [
+        p,
+        {
+          ...cuerpo(),
+          s: 0,
+          b: 0,
+          tp: 0,
+          cd: 0,
+          hab: null,
+          hcd: 0,
+          gr: 2,
+          grT: 0,
+          ko: 0,
+          pega: 0,
+          efe: null,
+          ef: 0,
+          lleva: 0,
+          at: 0,
+          prot: 0,
+        },
+      ]),
+    );
+    this.dif = this.opts.nivel || 2;
+    this.gran = [];
+    this.dobles = [];
+    this.bichos = [];
+    this.ids.forEach((p) => this.sortea(p, false));
+    this.sucia = [];
+    this.cambiaMapa();
+    this.aPlaza();
+    this.pon('libre', this.solo ? 16 : 30);
+    this.queso();
+    this.sueltos();
+  }
+  // --- mapa y fases ---
+  cambiaMapa() {
+    const antes = this.M?.tema;
+    do {
+      this.seed = 1 + Math.floor(this.rng() * 999999);
+      this.M = mapa(this.seed);
+    } while (this.M.tema === antes);
+    this.cajas = this.M.muelles.map((m, i) => ({ i, x: m.x + 2.6, z: m.z + 1.2, t: 0 })).filter((c) => libre(this.M, c.x, c.z));
+    while (this.cajas.length < 14) {
+      const [x, z] = this.hueco();
+      this.cajas.push({ i: this.cajas.length, x, z, t: 0 });
+    }
+    this.cajas = this.cajas.slice(0, 18);
+    this.camin = {};
+  }
+  hueco(cx = 0, cz = 0, r = LADO - 5, min = 0) {
+    for (let k = 0; k < 60; k++) {
+      const a = this.rng() * TAU,
+        d = min + Math.sqrt(this.rng()) * (r - min),
+        x = cx + Math.cos(a) * d,
+        z = cz + Math.sin(a) * d;
+      if (Math.abs(x) < LADO - 2 && Math.abs(z) < LADO - 2 && libre(this.M, x, z)) return [x, z];
+    }
+    return [0, 13];
+  }
+  pon(f, t) {
+    this.fase = f;
+    this.t = t;
+  }
+  lleva(p, x, y, z, r = 0) {
+    const c = this.c[p];
+    Object.assign(c, { x, y, z, r, vx: 0, vy: 0, vz: 0, suelo: true, caido: 0, lanza: 0, vuela: 0 });
+    c.tp++;
+    c.libreHasta = this.time + 1;
+    this.camin[p] = null;
+  }
+  aPlaza() {
+    this.ids.forEach((p, i) => {
+      const a = (i / this.ids.length) * TAU + 0.4;
+      this.lleva(p, Math.cos(a) * 3 + 4, 0, Math.sin(a) * 1.6 + 12.2, a + Math.PI);
+    });
+  }
+  sueltos() {
+    // en el recreo también andan sueltos
+    this.suelta_bicho('bruno', 0.95);
+    if (this.ids.length > 2) this.suelta_bicho('otto', 0.9);
+  }
+  sortea(p, di = true) {
+    const c = this.c[p];
+    c.hab = this.pick(HABS.filter((h) => h !== c.hab));
+    c.hcd = 0;
+    if (di) this.emit(p, 'habil', { k: c.hab });
+  }
+  queso() {
+    this.cunas = Array.from({ length: 14 }, (_, i) => {
+      const [x, z] = this.hueco(0, 0, 46, 8);
+      return { i, x, z, on: true };
+    });
+  }
+  avisa(txt, tono = '') {
+    this.emit(null, 'txt', { txt, tono });
+  }
+  suma(p, n, de = null) {
+    this.pts[p] += n;
+    this.emit(p, 'mas', { n, de });
+  }
+  limpia() {
+    this.M.din = null;
+    this.lim = null;
+    this.mul = {};
+    this.sucia = [];
+    this.bichos = [];
+    this.gran = [];
+    this.dobles = [];
+    this.d = null;
+    for (const p of this.ids) Object.assign(this.c[p], { lleva: 0, efe: null, ef: 0, disf: null, caido: 0, fuera: 0, preso: null });
+  }
+  siguiente() {
+    this.i++;
+    if (this.i && this.i % 2 === 0) {
+      this.cambiaMapa();
+      this.emit(null, 'mapa', {});
+    }
+    this.modo = this.solo || this.cola.find((m, k) => k >= this.i % this.cola.length) || 'corona';
+    if (!this.solo) this.modo = this.cola[this.i % this.cola.length];
+    this.limpia();
+    for (const p of this.ids) this.pts[p] = 0;
+    this['ini_' + this.modo]();
+    this.ids.forEach((p) => this.sortea(p));
+    this.pon('anuncio', 6);
+    this.emit(null, 'anuncio', {});
+  }
+  acabaRonda() {
+    const M = MODOS[this.modo];
+    let gan = {};
+    if (M.coop) {
+      const ok = this.d.hecho >= this.d.meta,
+        max = Math.max(...this.ids.map((p) => this.pts[p]));
+      for (const p of this.ids) gan[p] = ok ? 3 + (this.pts[p] === max && max > 0 && this.ids.length > 1 ? 1 : 0) : 0;
+      this.dicho = ok ? `¡Camión lleno! ${this.d.hecho} de ${this.d.meta}` : `Faltó chatarra: ${this.d.hecho} de ${this.d.meta}`;
+    } else {
+      const o = [...this.ids].sort((a, b) => this.pts[b] - this.pts[a]);
+      for (const p of this.ids) gan[p] = this.pts[p] > 0 ? GANA[o.findIndex((q) => this.pts[q] === this.pts[p])] : 0;
+      const g = o.filter((p) => this.pts[p] === this.pts[o[0]]);
+      this.dicho =
+        this.pts[o[0]] <= 0 ? 'Nadie ha puntuado. Qué vergüenza.' : g.length > 1 ? 'Empate' : `Gana ${this.names[o[0]] || 'alguien'}`;
+    }
+    for (const p of this.ids) this.estrellas[p] += gan[p];
+    this.gan = gan;
+    const pts = { ...this.pts };
+    this.limpia();
+    this.pts = pts;
+    // al podio: la plaza, por orden
+    const o = [...this.ids].sort((a, b) => gan[b] - gan[a] || pts[b] - pts[a]);
+    this.podio = o;
+    o.forEach((p, i) => this.lleva(p, [0, -2, 2, 4][i], 0, 12.4, 0));
+    this.pon('podio', 9);
+    this.emit(null, 'podio', {});
+  }
+  tick(dt) {
+    this.time += dt;
+    this.t -= dt;
+    for (const p of this.ids) {
+      const c = this.c[p];
+      c.cd = Math.max(0, c.cd - dt);
+      c.prot = Math.max(0, c.prot - dt);
+      c.hcd = Math.max(0, c.hcd - dt);
+      c.pega = Math.max(0, c.pega - dt);
+      if (c.gr < GRANADAS && (c.grT += dt) > 11) ((c.gr += 1), (c.grT = 0));
+      if (c.ef > 0 && (c.ef -= dt) <= 0) c.efe = null;
+      if (c.fuera > 0 && !c.preso && (c.fuera -= dt) <= 0) {
+        c.fuera = 0;
+        this.vuelve?.(p);
+      }
+    }
+    this.contactos();
+    this.recoge(dt);
+    this.vuelan(dt);
+    if (this.bichos.length && this.fase !== 'anuncio') this.paso_bichos(dt);
+    if (this.fase === 'libre') {
+      for (const q of this.cunas)
+        if (q.on)
+          for (const p of this.ids)
+            if (q.on && this.junto(p, q.x, q.z, 1.3)) {
+              q.on = false;
+              this.pts[p]++;
+              this.emit(p, 'cuna', {});
+            }
+      if (this.t <= 0) {
+        const m = Math.max(...this.ids.map((p) => this.pts[p]));
+        if (m > 0) for (const p of this.ids) if (this.pts[p] === m) this.estrellas[p]++;
+        this.siguiente();
+      }
+    } else if (this.fase === 'anuncio') {
+      if (this.t <= 0) {
+        this.pon('ronda', MODOS[this.modo].dur * (this.modo === 'escondite' ? this.ids.length : 1));
+        this.emit(null, 'ya', {});
+      }
+    } else if (this.fase === 'ronda') {
+      this['paso_' + this.modo](dt);
+      if (this.t <= 0 || this.d?.fin) this.acabaRonda();
+    } else if (this.fase === 'podio' && this.t <= 0) {
+      if (this.i + 1 >= this.N) return this.final();
+      for (const p of this.ids) this.pts[p] = 0;
+      this.queso();
+      this.pon('libre', 16);
+      this.sueltos();
+    }
+  }
+  final() {
+    const kk = Math.max(...this.ids.map((p) => this.c[p].ko));
+    if (kk > 0) for (const p of this.ids) if (this.c[p].ko === kk) this.estrellas[p] += 2;
+    const o = [...this.ids].sort((a, b) => this.estrellas[b] - this.estrellas[a]),
+      m = this.estrellas[o[0]],
+      w = o.filter((p) => this.estrellas[p] === m);
+    this.result = {
+      winners: w,
+      orden: o,
+      pts: { ...this.estrellas },
+      text: w.length > 1 ? `Empate a ${m} estrellas.` : `${this.names[o[0]] || 'Alguien'} se lleva la noche con ${m} estrellas.`,
+    };
+  }
+  // --- cuerpos ---
+  junto(p, x, z, r, y = 0, h = 2.4) {
+    const c = this.c[p];
+    return !c.fuera && hyp(c.x - x, c.z - z) < r && Math.abs(c.y - y) < h;
+  }
+  k(p) {
+    // cuánto corre cada cual ahora mismo
+    const c = this.c[p];
+    if (this.fase === 'anuncio' && this.d?.quieto) return 0;
+    let k = c.efe === 'turbo' ? 1.6 : 1;
+    if (c.fuera) return 0;
+    if (this.fase === 'ronda') k *= this.mul?.[p] ?? 1;
+    return k;
+  }
+  tira(p, x, z, f, de = null, y = 5.4) {
+    const c = this.c[p],
+      n = hyp(x, z) || 1;
+    if (c.prot > 0 || c.fuera || c.efe === 'burbuja' || c.efe === 'gigante') return false;
+    c.prot = 1.1;
+    c.caido = 0.85;
+    c.b = 0;
+    c.ult = de;
+    c.ultT = this.time;
+    c.libreHasta = this.time + 1.4;
+    const v = { x: (x / n) * f, y, z: (z / n) * f };
+    Object.assign(c, { vx: v.x, vy: v.y, vz: v.z, suelo: false, vuela: 0.5, lanza: 0 });
+    this.emit(p, 'imp', { x: r2(v.x), y, z: r2(v.z), de });
+    this.emit(null, 'golpe', { p, de, x: r1(c.x), y: r1(c.y), z: r1(c.z) });
+    this['golpe_' + this.modo]?.(p, de);
+    if (this.fase === 'ronda' && de && c.lleva && this.modo === 'reparto') this.suelta(p);
+    return true;
+  }
+  empuja(p) {
+    const c = this.c[p];
+    if (c.cd > 0 || c.caido > 0 || c.fuera) return;
+    if (this.fase === 'ronda' && this['golpea_' + this.modo]?.(p)) return;
+    c.cd = 0.65;
+    this.emit(null, 'manotazo', { p });
+    let q = null,
+      bd = 2.7;
+    for (const o of this.others(p)) {
+      const t = this.c[o],
+        d = hyp(t.x - c.x, t.z - c.z);
+      if (t.fuera || Math.abs(t.y - c.y) > 1.7 || d > bd) continue;
+      if (d > 0.9 && Math.abs(dang(Math.atan2(t.x - c.x, t.z - c.z), c.r)) > 1.15) continue;
+      q = o;
+      bd = d;
+    }
+    if (q) {
+      const t = this.c[q];
+      this.tira(q, t.x - c.x || Math.sin(c.r), t.z - c.z || Math.cos(c.r), 10.5, p);
+    }
+  }
+  contactos() {
+    // quien se lanza y acierta, derriba
+    for (const p of this.ids) {
+      const c = this.c[p];
+      // meteoro: al tocar suelo tras el salto enorme
+      if (c.met && c.suelo && this.time > c.met) {
+        c.met = 0;
+        this.emit(null, 'pum', { p, x: r1(c.x), y: r1(c.y), z: r1(c.z), k: 'meteoro' });
+        for (const b of this.bichos) if (hyp(b.x - c.x, b.z - c.z) < 6.5) this.tumba(b, p, Math.atan2(b.x - c.x, b.z - c.z), 'meteoro');
+      }
+      if (c.s !== 3 || c.fuera) continue;
+      for (const b of this.bichos) if (hyp(b.x - c.x, b.z - c.z) < 1.5 && c.y < 2 && !(b.tocado > this.time)) this.golpea(b, p, 'cuerpo');
+      for (const q of this.others(p)) {
+        const t = this.c[q],
+          d = hyp(t.x - c.x, t.z - c.z);
+        if (d < 1.25 && Math.abs(t.y - c.y) < 1.5) this.tira(q, Math.sin(c.r), Math.cos(c.r), 9.5, p, 4.6);
+      }
+    }
+  }
+  input(p, m) {
+    const c = this.c[p];
+    if (!c) return false;
+    if (m.a === 'm') {
+      if (m.k !== c.tp || ![m.x, m.y, m.z, m.r].every(Number.isFinite)) return false;
+      const dt = Math.min(1, Math.max(0.02, this.time - c.at)),
+        d = hyp(m.x - c.x, m.z - c.z),
+        ok =
+          d < (this.time < (c.libreHasta || 0) ? 20 : CORRE * 2) * (dt + 0.35) &&
+          Math.abs(m.x) < LADO + 1 &&
+          Math.abs(m.z) < LADO + 1 &&
+          m.y > -30 &&
+          m.y < 45;
+      c.at = this.time;
+      if (!ok) {
+        c.tp++;
+        c.libreHasta = this.time + 0.5;
+        return false;
+      }
+      c.vx += ((m.x - c.x) / dt - c.vx) * 0.6;
+      c.vz += ((m.z - c.z) / dt - c.vz) * 0.6;
+      c.vh = d / dt;
+      c.x = m.x;
+      c.y = m.y;
+      c.z = m.z;
+      c.r = m.r;
+      c.s = Number.isInteger(m.s) && m.s >= 0 && m.s < 6 ? m.s : 0;
+      c.suelo = c.s !== 1 && c.s !== 3;
+      c.caido = c.s === 4 ? 0.2 : 0;
+      if (c.b && c.vh > 2.5) c.b = 0;
+      return false;
+    }
+    if (m.a === 'g') this.empuja(p);
+    else if (m.a === 'p') this.palazo(p);
+    else if (m.a === 'r') this.granada(p, Number.isFinite(m.r) ? m.r : c.r, Number.isFinite(m.i) ? m.i : 0.3);
+    else if (m.a === 'u') this.usa(p, Number.isFinite(m.r) ? m.r : c.r, Number.isFinite(m.i) ? m.i : 0.3);
+    else if (m.a === 'b' && Number.isInteger(m.n) && m.n >= 0 && m.n < 20) {
+      if (c.disf == null) {
+        c.b = m.n;
+        c.bt = r2(this.time);
+      }
+    }
+    return false;
+  }
+  // --- cajas sorpresa ---
+  recoge(dt) {
+    for (const k of this.cajas) {
+      if (k.t > 0) {
+        k.t -= dt;
+        continue;
+      }
+      if (this.fase === 'podio') continue;
+      for (const p of this.ids)
+        if (this.junto(p, k.x, k.z, 1.35)) {
+          k.t = 11;
+          this.c[p].gr = GRANADAS;
+          this.sortea(p);
+          break;
+        }
+    }
+    this.sucia = this.sucia.filter((q) => (q.t -= dt) > 0);
+    for (const q of this.sucia)
+      for (const p of this.ids)
+        if ((p !== q.de || q.t < 13) && this.junto(p, q.x, q.z, 1.3, q.y, 0.5)) {
+          const c = this.c[p];
+          if (this.tira(p, c.vx || Math.sin(c.r), c.vz || Math.cos(c.r), 9, q.de === p ? null : q.de, 3.4)) q.t = 0;
+        }
+  }
+  // --- habilidades ---
+  usa(p, r = this.c[p].r, inc = 0.3) {
+    const c = this.c[p],
+      k = c.hab;
+    if (!k || c.hcd > 0 || c.fuera || c.disf != null || c.caido > 0 || this.fase === 'anuncio') return;
+    c.hcd = HAB[k].cd;
+    if (HAB[k].d && k !== 'doble' && k !== 'reloj') ((c.efe = k), (c.ef = HAB[k].d));
+    const x0 = r1(c.x),
+      y0 = r1(c.y),
+      z0 = r1(c.z);
+    if (k === 'salto') {
+      // el sitio libre más lejano en esa dirección
+      let q = [c.x, c.z];
+      for (let d = 13; d > 1; d -= 0.75) {
+        const x = c.x + Math.sin(r) * d,
+          z = c.z + Math.cos(r) * d,
+          b = { x, y: suelo(this.M, x, z, c.y + 1), z };
+        if (Math.abs(x) > LADO - 1 || Math.abs(z) > LADO - 1) continue;
+        if (this.lim && hyp(x - this.lim[0], z - this.lim[1]) > this.lim[2]) continue;
+        choca(this.M, b, 0.45, 1.7);
+        if (hyp(b.x - x, b.z - z) < 0.05 && (!this.losas || !this.M.din || c.y < 5 || b.y > 5)) {
+          q = [x, z];
+          break;
+        }
+      }
+      this.lleva(p, q[0], suelo(this.M, q[0], q[1], c.y + 1) + 0.05, q[1], r);
+    } else if (k === 'meteoro') {
+      c.met = this.time + 0.5;
+      this.lanzado(p, c.vx * 1.1, 17, c.vz * 1.1);
+    } else if (k === 'gancho') {
+      const u = Math.max(0.12, Math.min(1.1, inc + 0.25));
+      this.lanzado(p, Math.sin(r) * 21 * Math.cos(u), 6 + 11 * Math.sin(u), Math.cos(r) * 21 * Math.cos(u));
+    } else if (k === 'doble') this.dobles.push({ p, x: c.x, y: c.y, z: c.z, r: c.r, t: HAB.doble.d, b: 1 + Math.floor(this.rng() * 12) });
+    else if (k === 'reloj') {
+      for (const b of this.bichos) if (b.e !== 4) ((b.hielo = HAB.reloj.d), b.e === 3 && this.libera(b));
+    } else if (k === 'queso')
+      for (let i = 0; i < 4; i++)
+        this.sucia.push({
+          x: c.x - Math.sin(c.r) * (1.6 + i * 1.7),
+          z: c.z - Math.cos(c.r) * (1.6 + i * 1.7),
+          y: c.y,
+          t: 15 + i * 0.1,
+          de: p,
+        });
+    this.emit(null, 'usa', { p, k, x: x0, y: y0, z: z0, a: r1(c.x), b: r1(c.y), c: r1(c.z) });
+  }
+  lanzado(p, x, y, z) {
+    const c = this.c[p];
+    c.libreHasta = this.time + 2.5;
+    c.b = 0;
+    Object.assign(c, { vx: x, vy: y, vz: z, suelo: false, vuela: 0.6 });
+    this.emit(p, 'brinco', { x: r1(x), y: r1(y), z: r1(z) });
+  }
+  // --- bate y granadas: solo hacen daño a los animatrónicos ---
+  palazo(p) {
+    const c = this.c[p];
+    if (c.pega > 0 || c.caido > 0 || c.fuera) return;
+    if (c.disf != null) return this.empuja(p);
+    if (this.modo === 'escondite' && this.fase === 'ronda' && this.d.busca === p) this.golpea_escondite(p);
+    if (this.modo === 'bolazo' && this.fase === 'ronda') this.golpea_bolazo(p);
+    c.pega = 0.62;
+    c.b = 0;
+    this.emit(null, 'palo', { p });
+    const gig = c.efe === 'gigante',
+      al = gig ? 5 : 3.1;
+    for (const b of this.bichos) {
+      const d = hyp(b.x - c.x, b.z - c.z),
+        a = Math.atan2(b.x - c.x, b.z - c.z);
+      if (b.e === 4 || d > al || c.y > 2.6 || (d > 1 && Math.abs(dang(a, c.r)) > 1.15)) continue;
+      this.golpea(b, p, gig ? 'gigante' : 'palo');
+    }
+    if (this.modo === 'muneca' && this.fase === 'ronda') this.palazo_muneca(p);
+  }
+  // Por la espalda cae a la primera; de frente hacen falta tres
+  golpea(b, p, con) {
+    const c = this.c[p],
+      a = Math.atan2(b.x - c.x, b.z - c.z),
+      espalda = Math.abs(dang(a, b.r)) < 1.25;
+    if (b.e === 4) return;
+    b.tocado = this.time + 0.8;
+    b.vida -= con === 'granada' ? 2 : 1;
+    if (con === 'gigante' || (espalda && con === 'palo') || b.hielo > 0 || b.vida <= 0)
+      return this.tumba(b, p, a, con === 'palo' && espalda ? 'espalda' : con);
+    if (b.e === 3) this.libera(b, p);
+    b.e = 2;
+    b.t = 0.75;
+    b.dir = a;
+    b.va = p;
+    this.emit(null, 'toca', { p, k: b.k, n: b.vida, x: r1(b.x), z: r1(b.z), a: r2(a) });
+  }
+  tumba(b, p, a, con) {
+    if (b.e === 4) return;
+    if (b.e === 3) this.libera(b, p);
+    const c = this.c[p];
+    b.e = 4;
+    b.t = 6.5;
+    b.dir = a;
+    b.hielo = 0;
+    b.ruta = null;
+    b.va = null;
+    c.ko++;
+    c.hcd = 0; // tumbar a uno recarga la habilidad y da una granada
+    c.gr = Math.min(GRANADAS, c.gr + 1);
+    this.emit(null, 'tumba', { p, k: b.k, con, x: r1(b.x), z: r1(b.z), a: r2(a), n: c.ko });
+    if (this.fase === 'ronda' && ['reparto', 'corona', 'chatarra'].includes(this.modo) && this.modo !== 'chatarra') this.suma(p, 2);
+  }
+  libera(b, p = null) {
+    const q = b.va,
+      t = this.c[q];
+    b.e = 2;
+    b.t = 1.2;
+    if (t?.preso) {
+      t.preso = null;
+      t.fuera = 0;
+      this.lleva(q, t.x, 0, t.z, t.r);
+      t.prot = 3;
+      this.emit(null, 'libre', { p: q, de: p, x: r1(t.x), z: r1(t.z) });
+    }
+  }
+  granada(p, r, i) {
+    const c = this.c[p];
+    if (c.gr <= 0 || c.fuera || c.disf != null || c.caido > 0 || this.fase === 'anuncio' || c.cg > this.time) return;
+    c.gr--;
+    c.cg = this.time + 0.4;
+    i = Math.max(-0.3, Math.min(1.2, i));
+    c.b = 0;
+    this.gran.push({
+      i: (this.ng = (this.ng || 0) + 1),
+      p,
+      x: c.x + Math.sin(r) * 0.6,
+      y: c.y + 1.7,
+      z: c.z + Math.cos(r) * 0.6,
+      vx: Math.sin(r) * 17 * Math.cos(i) + c.vx * 0.3,
+      vz: Math.cos(r) * 17 * Math.cos(i) + c.vz * 0.3,
+      vy: 4 + 15 * Math.sin(i),
+      t: 1.7,
+    });
+    this.emit(null, 'tiraG', { p });
+  }
+  vuelan(dt) {
+    for (const g of this.gran) {
+      g.t -= dt;
+      g.vy -= 20 * dt;
+      g.x += g.vx * dt;
+      g.y += g.vy * dt;
+      g.z += g.vz * dt;
+      const b = { x: g.x, y: g.y, z: g.z, suelo: false },
+        n = choca(this.M, b, 0.18, 0.2);
+      if (n) {
+        const v = g.vx * n[0] + g.vz * n[1];
+        if (v < 0) ((g.vx -= 1.5 * v * n[0]), (g.vz -= 1.5 * v * n[1]));
+        g.x = b.x;
+        g.z = b.z;
+      }
+      const s = suelo(this.M, g.x, g.z, g.y, 0.05) + 0.15;
+      if (g.y < s) ((g.y = s), (g.vy = Math.abs(g.vy) * 0.42), (g.vx *= 0.62), (g.vz *= 0.62));
+      if (this.bichos.some((q) => q.e !== 4 && hyp(q.x - g.x, q.z - g.z) < 1 && g.y < 2.4)) g.t = 0;
+      if (g.t <= 0) {
+        this.emit(null, 'pum', { p: g.p, x: r1(g.x), y: r1(g.y), z: r1(g.z), k: 'granada' });
+        for (const q of this.bichos)
+          if (hyp(q.x - g.x, q.z - g.z) < 5.2 && g.y < 5) {
+            const a = Math.atan2(q.x - g.x, q.z - g.z);
+            q.vida -= 2;
+            if (q.vida <= 0 || hyp(q.x - g.x, q.z - g.z) < 2.6) this.tumba(q, g.p, a, 'granada');
+            else if (q.e !== 4) {
+              if (q.e === 3) this.libera(q, g.p);
+              ((q.e = 2), (q.t = 1), (q.dir = a), (q.va = g.p));
+            }
+          }
+      }
+    }
+    this.gran = this.gran.filter((g) => g.t > 0);
+    for (const d of this.dobles) {
+      d.t -= dt;
+      if (d.t <= 0) {
+        this.emit(null, 'pum', { p: d.p, x: r1(d.x), y: r1(d.y), z: r1(d.z), k: 'doble' });
+        for (const b of this.bichos) if (hyp(b.x - d.x, b.z - d.z) < 4) this.tumba(b, d.p, Math.atan2(b.x - d.x, b.z - d.z), 'doble');
+      }
+    }
+    this.dobles = this.dobles.filter((d) => d.t > 0);
+  }
+  humano(p) {
+    return this.time - this.c[p].at < 3 && this.c[p].at > 0;
+  }
+
+  // ==================== los juegos ====================
+  // --- reparto ---
+  ini_reparto() {
+    this.d = { suelo: [], casas: [], nh: 0 };
+    this.casa();
+    if (this.ids.length > 2) this.casa();
+    this.suelta_bicho('bruno', 1);
+    this.aPlaza();
+  }
+  casa() {
+    const u = this.d.casas,
+      b = this.pick(this.M.buzones.filter((q) => !u.some((c) => hyp(c.x - q.x, c.z - q.z) < 8) && hyp(q.x, q.z) > 14));
+    u.push({ x: b.x, z: b.z, y: b.y, n: ++this.d.nh });
+  }
+  suelta(p) {
+    const c = this.c[p];
+    for (let i = 0; i < c.lleva; i++) {
+      const a = this.rng() * TAU;
+      this.d.suelo.push({ x: c.x + Math.cos(a) * 1.8, z: c.z + Math.sin(a) * 1.8, y: suelo(this.M, c.x, c.z, c.y), t: 14, e: 0.7 });
+    }
+    c.lleva = 0;
+  }
+  paso_reparto(dt) {
+    const d = this.d;
+    d.suelo = d.suelo.filter((q) => ((q.e -= dt), (q.t -= dt) > 0));
+    for (const p of this.ids) {
+      const c = this.c[p];
+      if (c.lleva < 3) {
+        if (!(c.horno > this.time) && this.junto(p, 5.4, -1.9, 2.1, 0, 1.6)) {
+          c.lleva++;
+          c.horno = this.time + 0.45;
+          this.emit(p, 'coge', {});
+        }
+        const q = d.suelo.find((q) => q.e <= 0 && this.junto(p, q.x, q.z, 1.2, q.y, 1.5));
+        if (q) {
+          d.suelo.splice(d.suelo.indexOf(q), 1);
+          c.lleva++;
+          this.emit(p, 'coge', {});
+        }
+      }
+      const k = d.casas.find((q) => this.junto(p, q.x, q.z, 2.3, q.y, 2));
+      if (k && c.lleva) {
+        this.suma(p, c.lleva * 2 + (c.lleva === 3 ? 1 : 0));
+        this.emit(null, 'entrega', { p, n: c.lleva, x: k.x, z: k.z });
+        c.lleva = 0;
+        d.casas.splice(d.casas.indexOf(k), 1);
+        this.casa();
+      }
+      this.mul[p] = 1 - c.lleva * 0.045;
+    }
+  }
+  // --- careta ---
+  ini_careta() {
+    const z = this.pick(this.M.zonas.slice(1));
+    this.lim = [z.x * 0.5, z.z * 0.5, 30];
+    this.reparte();
+    this.suelta_bicho(this.pick(['tima', 'otto']), 0.95);
+    this.d = { quien: null, t: 0, paso: 0 };
+    this.nueva_careta();
+  }
+  reparte(r = 14) {
+    // cada cual a un hueco dentro del límite
+    for (const p of this.ids) {
+      const [x, z] = this.hueco(this.lim[0], this.lim[1], Math.min(r, this.lim[2] - 3));
+      this.lleva(p, x, 0, z, this.rng() * TAU);
+    }
+  }
+  nueva_careta() {
+    const min = Math.min(...this.ids.map((p) => this.pts[p])),
+      a = this.ids.filter((p) => p !== this.d.quien || this.ids.length < 2);
+    this.d.quien = this.pick(a.length ? a : this.ids);
+    void min;
+    this.d.t = this.d.T = this.between(13, 21);
+    this.d.paso = 1.2;
+  }
+  paso_careta(dt) {
+    const d = this.d,
+      c = this.c[d.quien];
+    d.t -= dt;
+    d.paso -= dt;
+    for (const p of this.ids) this.mul[p] = p === d.quien ? 1.14 : 1;
+    if (d.paso <= 0)
+      for (const q of this.others(d.quien)) {
+        const t = this.c[q];
+        if (hyp(t.x - c.x, t.z - c.z) < 1.55 && Math.abs(t.y - c.y) < 1.8) {
+          this.pasa(q);
+          break;
+        }
+      }
+    if (d.t <= 0) {
+      const p = d.quien;
+      for (const q of this.others(p)) this.suma(q, 1);
+      this.emit(null, 'revienta', { p, x: r1(c.x), y: r1(c.y), z: r1(c.z) });
+      c.prot = 0;
+      this.tira(p, this.rng() - 0.5, this.rng() - 0.5, 7, null, 13);
+      this.nueva_careta();
+    }
+  }
+  pasa(q) {
+    const de = this.d.quien;
+    this.d.quien = q;
+    this.d.paso = 0.9;
+    this.emit(null, 'pasa', { p: q, de });
+  }
+  golpe_careta(p, de) {
+    if (this.fase === 'ronda' && de && de === this.d.quien) this.pasa(p);
+  }
+  // --- trastos vivos ---
+  ini_escondite() {
+    const z = this.pick(this.M.zonas.filter((q) => !['pizzeria', 'cancha', 'estanque'].includes(q.k)));
+    this.lim = [z.x, z.z, 20];
+    this.d = { busca: this.ids[this.i % this.ids.length], n: 0, t: 11, fase: 0, vistos: [] };
+    this.suelta_bicho('tiko', 0.85);
+    this.turno();
+  }
+  turno() {
+    const d = this.d;
+    d.fase = 0;
+    d.t = 11;
+    d.vistos = [];
+    d.pita = 8;
+    d.base = 0;
+    this.reparte(16);
+    for (const p of this.ids) this.c[p].disf = p === d.busca ? null : Math.floor(this.rng() * DISFRAZ.length);
+    this.emit(null, 'turno', { p: d.busca });
+  }
+  paso_escondite(dt) {
+    const d = this.d,
+      e = this.others(d.busca);
+    d.t -= dt;
+    for (const p of this.ids) this.mul[p] = p === d.busca ? (d.fase ? 1.12 : 0) : 0.92;
+    if (!d.fase) {
+      if (d.t <= 0) {
+        d.fase = 1;
+        d.t = 28;
+        this.emit(null, 'busca', {});
+      }
+      return;
+    }
+    d.base += dt;
+    if (d.base > 7) {
+      d.base = 0;
+      for (const p of e) if (!d.vistos.includes(p)) this.suma(p, 1);
+    }
+    d.pita -= dt;
+    if (d.pita <= 0) {
+      d.pita = 6;
+      for (const p of e) if (!d.vistos.includes(p)) this.emit(null, 'pita', { p, x: r1(this.c[p].x), y: 0.5, z: r1(this.c[p].z) });
+    }
+    if (d.t <= 0 || d.vistos.length === e.length) {
+      d.n++;
+      if (d.n >= this.ids.length) return (d.fin = true);
+      d.busca = this.ids[(this.ids.indexOf(d.busca) + 1) % this.ids.length];
+      this.turno();
+    }
+  }
+  golpea_escondite(p) {
+    const d = this.d,
+      c = this.c[p];
+    if (p !== d.busca) {
+      if (d.vistos.includes(p)) return false;
+      c.disf = (c.disf + 1) % DISFRAZ.length;
+      c.cd = 0.25;
+      return true;
+    }
+    if (!d.fase) return true;
+    c.cd = 0.7;
+    this.emit(null, 'manotazo', { p });
+    const q = this.others(p).find((o) => {
+      const t = this.c[o],
+        a = hyp(t.x - c.x, t.z - c.z);
+      return (
+        !d.vistos.includes(o) && a < 2.9 && Math.abs(t.y - c.y) < 2 && (a < 1 || Math.abs(dang(Math.atan2(t.x - c.x, t.z - c.z), c.r)) < 1)
+      );
+    });
+    if (q) {
+      d.vistos.push(q);
+      this.c[q].disf = null;
+      this.suma(p, 2);
+      this.tira(q, this.c[q].x - c.x, this.c[q].z - c.z, 9, p, 7);
+      this.emit(null, 'pillado', { p: q, de: p });
+    } else c.cd = 1.1;
+    return true;
+  }
+  // --- chatarra ---
+  ini_chatarra() {
+    const n = this.ids.length;
+    this.d = { hecho: 0, meta: 5 + n * 3 + (this.dif > 3 ? 2 : 0), cosas: [], cam: [14, 13.6] };
+    const zs = this.shuffle(this.M.zonas.slice(1));
+    for (let i = 0; i < 10 + n * 3; i++) {
+      const z = zs[i % zs.length],
+        [x, y] = this.hueco(z.x, z.z, 17),
+        g = i % 4 === 0;
+      this.d.cosas.push({ i, x, z: y, g, k: g ? i % 3 : i % 5, de: null });
+    }
+    this.suelta_bicho('tima', 1.06);
+    if (n > 2) this.suelta_bicho('otto', 0.92);
+    this.aPlaza();
+  }
+  paso_chatarra(dt) {
+    const d = this.d;
+    for (const q of d.cosas) {
+      if (q.de) {
+        const c = this.c[q.de];
+        q.x = c.x;
+        q.z = c.z;
+        if (c.caido > 0.3 || c.fuera) {
+          q.de = null;
+          c.lleva = 0;
+          q.e = this.time + 0.8;
+        } else if (hyp(c.x - d.cam[0], c.z - d.cam[1]) < 3.6 && c.y < 2) {
+          const v = q.g ? 3 : 1;
+          d.hecho += v;
+          this.suma(q.de, v);
+          if (q.g) for (const o of this.others(q.de)) if (hyp(this.c[o].x - c.x, this.c[o].z - c.z) < 4.5) this.suma(o, 1);
+          this.emit(null, 'carga', { p: q.de, n: v });
+          c.lleva = 0;
+          q.fuera = true;
+          if (d.hecho >= d.meta) d.fin = true;
+        }
+      } else if (!(q.e > this.time)) {
+        const p = this.ids.find((p) => !this.c[p].lleva && !this.c[p].caido && this.junto(p, q.x, q.z, 1.35, 0, 1.6));
+        if (p) {
+          q.de = p;
+          this.c[p].lleva = q.g ? 2 : 1;
+          this.emit(p, 'coge', { g: q.g });
+        }
+      }
+    }
+    d.cosas = d.cosas.filter((q) => !q.fuera);
+    if (d.cosas.length < 6) {
+      const z = this.pick(this.M.zonas.slice(1)),
+        [x, y] = this.hueco(z.x, z.z, 17);
+      this.d.cosas.push({ i: Math.floor(this.time * 100), x, z: y, g: false, k: Math.floor(this.rng() * 5), de: null });
+    }
+    for (const p of this.ids) {
+      const l = this.c[p].lleva;
+      this.mul[p] =
+        l === 2 ? (this.others(p).some((o) => hyp(this.c[o].x - this.c[p].x, this.c[o].z - this.c[p].z) < 3.4) ? 1 : 0.55) : l ? 0.92 : 1;
+    }
+  }
+  // --- plataformas ---
+  plataforma(R, capas) {
+    const L = [],
+      n = Math.ceil(R / LOSA);
+    capas.forEach((y, c) => {
+      for (let i = -n; i <= n; i++)
+        for (let j = -n; j <= n; j++)
+          if (hyp(i, j) * LOSA <= R)
+            L.push({ x: i * LOSA, z: j * LOSA, w: LOSA - 0.06, d: LOSA - 0.06, h: 0.4, y: y - 0.4, c, e: 0, t: 0, R: hyp(i, j) * LOSA });
+    });
+    this.losas = L;
+    this.pisos = capas;
+    this.din();
+    this.ids.forEach((p, i) => {
+      const a = (i / this.ids.length) * TAU,
+        l = this.losa(Math.cos(a) * R * 0.6, Math.sin(a) * R * 0.6, 0);
+      this.lleva(p, l.x, capas[0], l.z, a + Math.PI);
+    });
+    return L;
+  }
+  din() {
+    this.M.din = this.losas.filter((l) => l.e < 2);
+  }
+  losa(x, z, c) {
+    let b = null,
+      bd = 1e9;
+    for (const l of this.losas) {
+      if (l.c !== c || l.e) continue;
+      const d = hyp(l.x - x, l.z - z);
+      if (d < bd) {
+        bd = d;
+        b = l;
+      }
+    }
+    return b;
+  }
+  caidas(y) {
+    for (const p of this.ids) {
+      const c = this.c[p];
+      if (c.fuera || c.y > y) continue;
+      const de = c.ult && this.time - c.ultT < 4 ? c.ult : null;
+      for (const q of this.others(p)) this.suma(q, q === de ? 2 : 1);
+      this.emit(null, 'cae', { p, de, x: r1(c.x), y: r1(c.y), z: r1(c.z) });
+      c.fuera = 1.6;
+      c.ult = null;
+    }
+  }
+  vuelve(p) {
+    if (!this.losas || !this.M.din || !['suelo', 'molinillo'].includes(this.modo)) return;
+    this.sortea(p);
+    const a = this.rng() * TAU,
+      l = this.losa(Math.cos(a) * 3, Math.sin(a) * 3, 0);
+    if (l) this.lleva(p, l.x, this.pisos[0] + 1.6, l.z, a);
+    this.c[p].prot = 1.5;
+  }
+  ini_suelo() {
+    this.plataforma(9.4, [17, 12]);
+    this.d = { quieto: true };
+  }
+  paso_suelo(dt) {
+    let cambia = false;
+    for (const l of this.losas) {
+      if (l.e === 1 && (l.t -= dt) <= 0) ((l.e = 2), (l.t = 6.5), (cambia = true));
+      else if (l.e === 2 && (l.t -= dt) <= 0) ((l.e = 0), (cambia = true));
+      else if (l.e === 0)
+        for (const p of this.ids) {
+          const c = this.c[p];
+          if (
+            c.suelo &&
+            !c.fuera &&
+            Math.abs(c.y - l.y - 0.4) < 0.3 &&
+            Math.abs(c.x - l.x) < l.w / 2 + 0.1 &&
+            Math.abs(c.z - l.z) < l.d / 2 + 0.1
+          ) {
+            l.e = 1;
+            l.t = 0.75 - Math.min(0.25, (MODOS.suelo.dur - this.t) / 240);
+            break;
+          }
+        }
+    }
+    if (cambia) this.din();
+    this.caidas(9);
+  }
+  ini_molinillo() {
+    this.plataforma(9.4, [15]);
+    this.d = { quieto: true, a: 0, w: 0, a2: Math.PI / 2, w2: 0 };
+  }
+  paso_molinillo(dt) {
+    const d = this.d,
+      e = MODOS.molinillo.dur - this.t;
+    d.w = 1.0 + Math.min(1.7, e * 0.026);
+    d.w2 = e > 26 ? -(0.8 + Math.min(1.1, (e - 26) * 0.022)) : 0;
+    d.a = (d.a + d.w * dt) % TAU;
+    d.a2 = (d.a2 + d.w2 * dt) % TAU;
+    let cambia = false;
+    for (const l of this.losas) {
+      const lim = e > 58 ? 5.2 : e > 38 ? 7.4 : 99;
+      if (!l.e && l.R > lim) ((l.e = 1), (l.t = 0.6 + this.rng() * 2.2));
+      else if (l.e === 1 && (l.t -= dt) <= 0) ((l.e = 2), (cambia = true));
+    }
+    if (cambia) this.din();
+    for (const p of this.ids) {
+      const c = this.c[p];
+      if (c.fuera || c.y > 15.62 || c.y < 14) continue;
+      const r = hyp(c.x, c.z),
+        a = Math.atan2(c.x, c.z);
+      if (r < 0.9 || r > 9.6) continue;
+      for (const [b, w] of [
+        [d.a, d.w],
+        [d.a2, d.w2],
+      ]) {
+        if (!w) continue;
+        for (const o of [0, Math.PI]) {
+          const q = dang(a, b + o);
+          if (Math.abs(q) * r < 0.42 + Math.abs(w) * r * dt) {
+            const s = Math.sign(w),
+              u = c.ult,
+              ut = c.ultT;
+            if (this.tira(p, Math.cos(a) * s + Math.sin(a) * 0.7, -Math.sin(a) * s + Math.cos(a) * 0.7, 9.5 + Math.abs(w) * 2, null, 6))
+              ((c.ult = u), (c.ultT = ut));
+          }
+        }
+      }
+    }
+    this.caidas(11);
+  }
+  // --- carrera ---
+  ini_carrera() {
+    const z = this.shuffle(this.M.zonas.slice(1))
+        .slice(0, 5)
+        .sort((a, b) => Math.atan2(a.x, a.z) - Math.atan2(b.x, b.z)),
+      arcos = [];
+    for (const q of z) {
+      const b = this.M.buzones.find((o) => hyp(o.x - q.x, o.z - q.z) < 20),
+        [x, y] = b && b.y < 0.1 && this.rng() < 0.6 ? [b.x, b.z] : this.hueco(q.x, q.z, 13);
+      arcos.push([r1(x), r1(y)]);
+    }
+    arcos.push([0, 13.4]);
+    for (const k of ['bruno', 'tima', 'otto']) this.suelta_bicho(k, 0.95);
+    this.d = { arcos, va: Object.fromEntries(this.ids.map((p) => [p, 0])), fin1: 0, n: 0, quieto: true };
+    this.ids.forEach((p, i) => this.lleva(p, -3 + i * 2, 0, 20.6, Math.atan2(arcos[0][0], arcos[0][1] - 20)));
+  }
+  paso_carrera(dt) {
+    const d = this.d;
+    for (const p of this.ids) {
+      const a = d.arcos[d.va[p]];
+      if (!a) continue;
+      if (hyp(this.c[p].x - a[0], this.c[p].z - a[1]) < 2.8) {
+        d.va[p]++;
+        this.pts[p]++;
+        this.emit(p, 'arco', { n: d.va[p] });
+        if (d.va[p] === d.arcos.length) {
+          this.suma(p, 10 - d.n * 3);
+          d.n++;
+          this.emit(null, 'meta', { p, n: d.n });
+          if (d.n === 1) this.t = Math.min(this.t, 25);
+          if (d.n >= Math.max(1, this.ids.length - (this.ids.length > 2 ? 1 : 0))) this.t = Math.min(this.t, 1.5);
+        }
+      }
+    }
+    // a quien va detrás le empuja el viento
+    const m = Math.max(...this.ids.map((p) => d.va[p]));
+    for (const p of this.ids) this.mul[p] = 1 + Math.min(0.12, (m - d.va[p]) * 0.05);
+    void dt;
+  }
+  // --- corona ---
+  ini_corona() {
+    const z = this.pick(this.M.zonas.slice(1));
+    this.lim = [z.x * 0.55, z.z * 0.55, 33];
+    this.reparte(20);
+    this.suelta_bicho('bruno', 1);
+    if (this.ids.length > 2) this.suelta_bicho('tiko', 0.9);
+    const [x, y] = this.hueco(this.lim[0], this.lim[1], 6);
+    this.d = { de: null, x, z: y, y: 0, t: 0, e: 0 };
+  }
+  paso_corona(dt) {
+    const d = this.d;
+    d.e = Math.max(0, d.e - dt);
+    for (const p of this.ids) this.mul[p] = p === d.de ? 0.95 : 1;
+    if (d.de) {
+      const c = this.c[d.de];
+      [d.x, d.y, d.z] = [c.x, c.y, c.z];
+      d.t += dt;
+      if (d.t >= 1) {
+        d.t -= 1;
+        this.pts[d.de]++;
+        this.emit(d.de, 'tic', {});
+      }
+    } else if (d.e <= 0) {
+      const p = this.ids.find((p) => !this.c[p].caido && this.junto(p, d.x, d.z, 1.4, d.y, 2));
+      if (p) {
+        d.de = p;
+        d.t = 0;
+        this.emit(null, 'corona', { p });
+      }
+    }
+  }
+  golpe_corona(p, de) {
+    const d = this.d;
+    if (this.fase !== 'ronda' || d.de !== p) return;
+    if (de) {
+      d.de = de;
+      d.t = 0;
+      this.emit(null, 'corona', { p: de, de: p });
+    } else {
+      d.de = null;
+      d.e = 0.6;
+      d.y = suelo(this.M, d.x, d.z, d.y);
+    }
+  }
+  // --- que no te vea ---
+  ini_muneca() {
+    const eje = this.rng() < 0.5 ? 'x' : 'z',
+      lado = this.rng() < 0.5 ? -22 : 22;
+    this.d = { eje, lado, mira: 0, t: 3, sal: -38, met: 34, quieto: true };
+    this.ids.forEach((p) => this.salida(p));
+    this.cajasPista();
+  }
+  cajasPista() {
+    // obstáculos para cubrirse o tropezar
+    const d = this.d,
+      L = [];
+    for (let v = -28; v < 28; v += 9) {
+      const o = this.between(-1.9, 1.9),
+        w = 1.9,
+        b = d.eje === 'x' ? { x: v, z: d.lado + o } : { x: d.lado + o, z: v };
+      L.push({ ...b, w: d.eje === 'x' ? 1 : w, d: d.eje === 'x' ? w : 1, h: 1.05, y: 0, c: 0, e: 0 });
+    }
+    this.losas = L;
+    this.M.din = L;
+  }
+  salida(p) {
+    const d = this.d,
+      o = (this.ids.indexOf(p) - (this.ids.length - 1) / 2) * 1.4;
+    if (d.eje === 'x') this.lleva(p, d.sal, 0, d.lado + o, Math.PI / 2);
+    else this.lleva(p, d.lado + o, 0, d.sal, 0);
+  }
+  palazo_muneca(p) {
+    const d = this.d,
+      c = this.c[p];
+    if ((d.eje === 'x' ? c.x : c.z) < d.met - 5.5 || d.k > this.time) return;
+    d.k = this.time + 3;
+    d.mira = 0;
+    d.t = 3.4;
+    this.suma(p, 5);
+    c.ko++;
+    this.emit(null, 'tumba', { p, k: 'muneca', con: 'espalda', x: r1(c.x), z: r1(c.z), a: r2(c.r), n: c.ko });
+    this.emit(null, 'llega', { p });
+    c.sale = this.time + 1.3;
+  }
+  paso_muneca(dt) {
+    const d = this.d,
+      e = MODOS.muneca.dur - this.t;
+    d.t -= dt;
+    if (d.t <= 0) {
+      d.mira = (d.mira + 1) % 3; // 0 canta, 1 se está girando, 2 mira
+      d.t = d.mira === 0 ? this.between(1.5, Math.max(2.2, 4.2 - e * 0.02)) : d.mira === 1 ? 0.42 : this.between(1.3, 2.6);
+      this.emit(null, 'mira', { m: d.mira });
+      if (d.mira === 2) for (const p of this.ids) this.c[p].ojo = null;
+    }
+    for (const p of this.ids) {
+      const c = this.c[p],
+        v = d.eje === 'x' ? c.x : c.z,
+        w = (d.eje === 'x' ? c.z : c.x) - d.lado;
+      if (Math.abs(w) > 7 || v < d.sal - 6 || v > d.met + 7) this.salida(p);
+      if (d.mira === 2 && v > d.sal + 2) {
+        if (!c.ojo) c.ojo = [c.x, c.z, this.time];
+        else if (this.time - c.ojo[2] > 0.2 && hyp(c.x - c.ojo[0], c.z - c.ojo[1]) > 0.34) {
+          this.emit(null, 'vista', { p, x: r1(c.x), y: r1(c.y), z: r1(c.z) });
+          c.prot = 0;
+          this.salida(p);
+          c.ojo = null;
+          continue;
+        }
+      }
+      if (c.sale) {
+        if (this.time > c.sale) ((c.sale = 0), this.salida(p));
+        continue;
+      }
+      if (v > d.met) {
+        this.suma(p, 3);
+        this.emit(null, 'llega', { p });
+        this.salida(p);
+      }
+    }
+  }
+  // --- bolazo ---
+  ini_bolazo() {
+    const z = this.M.zonas.find((q) => q.k === 'cancha'),
+      g = z.g % 2; // cancha girada: las porterías miran a otro eje
+    this.lim = [z.x, z.z, 21];
+    const eq = this.ids.length === 3 ? null : Object.fromEntries(this.shuffle(this.ids).map((p, i) => [p, i % 2]));
+    this.d = { x: z.x, y: 4, z: z.z, vx: 0, vy: 0, vz: 0, eq, g, cx: z.x, cz: z.z, ult: null, e: 0, m: [0, 0], quieto: true };
+    this.suelta_bicho('otto', 0.8);
+    this.saque();
+  }
+  saque() {
+    const d = this.d;
+    Object.assign(d, { x: d.cx, y: 5, z: d.cz, vx: 0, vy: 0, vz: 0, ult: null, e: 0 });
+    this.ids.forEach((p, i) => {
+      const s = d.eq ? (d.eq[p] ? 1 : -1) : i - 1,
+        o = d.eq ? (this.ids.filter((q) => d.eq[q] === d.eq[p]).indexOf(p) - 0.5) * 4 * (this.ids.length > 2 ? 1 : 0) : i === 1 ? 7 : 0,
+        [x, z] = d.g ? [o, s * 9] : [s * 9, o];
+      this.lleva(p, d.cx + x, 0, d.cz + z, Math.atan2(-x, -z));
+    });
+  }
+  paso_bolazo(dt) {
+    const d = this.d,
+      R = 1.15;
+    if (d.e > 0) {
+      d.e -= dt;
+      if (d.e <= 0) this.saque();
+    }
+    for (const p of this.ids) {
+      const c = this.c[p],
+        dx = d.x - c.x,
+        dz = d.z - c.z,
+        dy = d.y - (c.y + 0.7),
+        q = hyp(dx, dz) || 0.01;
+      if (q < R + 0.5 && Math.abs(dy) < 1.6) {
+        const nx = dx / q,
+          nz = dz / q,
+          v = Math.max(0, c.vx * nx + c.vz * nz),
+          b = d.vx * nx + d.vz * nz,
+          f = Math.min(17, v * (c.s === 3 ? 1.75 : 1.2) + 1.2);
+        if (f > b) {
+          d.vx += nx * (f - b);
+          d.vz += nz * (f - b);
+          d.vy = Math.max(d.vy, c.s === 3 ? 5 : Math.min(3.4, v * 0.33));
+          if (!(c.toque > this.time)) this.emit(null, 'toque', { p, f: r1(f) });
+          c.toque = this.time + 0.25;
+        }
+        d.x = c.x + nx * (R + 0.5);
+        d.z = c.z + nz * (R + 0.5);
+        d.ult = p;
+      }
+    }
+    d.vy -= 17 * dt;
+    d.x += d.vx * dt;
+    d.z += d.vz * dt;
+    d.y += d.vy * dt;
+    const s = suelo(this.M, d.x, d.z, d.y - R + 0.2, 0.3) + R;
+    if (d.y < s) {
+      d.y = s;
+      d.vy = Math.abs(d.vy) > 1.5 ? -d.vy * 0.62 : 0;
+      const f = Math.exp(-0.75 * dt);
+      d.vx *= f;
+      d.vz *= f;
+    }
+    const b = { x: d.x, y: d.y - R, z: d.z, suelo: false },
+      n = choca(this.M, b, R, R * 2);
+    d.x = b.x;
+    d.z = b.z;
+    if (n) {
+      const v = d.vx * n[0] + d.vz * n[1];
+      if (v < 0) ((d.vx -= 1.75 * v * n[0]), (d.vz -= 1.75 * v * n[1]));
+    }
+    // muro invisible de la cancha: la bola nunca se escapa
+    const u = d.g ? 'z' : 'x',
+      w = d.g ? 'x' : 'z',
+      cu = d.g ? d.cz : d.cx,
+      cw = d.g ? d.cx : d.cz;
+    if (Math.abs(d[w] - cw) > 10.6) {
+      d[w] = cw + Math.sign(d[w] - cw) * 10.6;
+      d['v' + w] *= -0.75;
+    }
+    const lejos = d[u] - cu;
+    if (Math.abs(lejos) > 15.7 && (Math.abs(d[w] - cw) > 2.75 || d.y > 2.4)) {
+      d[u] = cu + Math.sign(lejos) * 15.7;
+      d['v' + u] *= -0.75;
+    }
+    if (Math.abs(lejos) > 17.3 && !d.e) {
+      const l = lejos > 0 ? 0 : 1; // en la portería de la derecha marca el equipo 0
+      let quien = d.ult;
+      if (d.eq) {
+        d.m[l]++;
+        for (const p of this.ids) if (d.eq[p] === l) this.suma(p, 1);
+        if (quien && d.eq[quien] !== l) quien = null;
+      } else if (quien) this.suma(quien, 1);
+      this.emit(null, 'gol', { p: quien, x: r1(d.x), z: r1(d.z) });
+      d.e = 2.2;
+    }
+  }
+  golpea_bolazo(p) {
+    const d = this.d,
+      c = this.c[p],
+      dx = d.x - c.x,
+      dz = d.z - c.z,
+      q = hyp(dx, dz) || 0.01;
+    if (q > 3 || Math.abs(d.y - c.y - 0.8) > 2) return false;
+    c.cd = 0.6;
+    d.vx = (dx / q) * 5 + Math.sin(c.r) * 11;
+    d.vz = (dz / q) * 5 + Math.cos(c.r) * 11;
+    d.vy = 5.5;
+    d.ult = p;
+    this.emit(null, 'manotazo', { p });
+    this.emit(null, 'toque', { p, f: 16 });
+    return true;
+  }
+
+  // ==================== muñecos ====================
+  suelta_bicho(k, v = 1) {
+    const L = this.lim,
+      z = L ? null : this.shuffle(this.M.zonas.slice(1))[0],
+      [x, y] = L ? this.hueco(L[0], L[1], L[2] - 2, L[2] * 0.6) : this.hueco(z.x * 0.75, z.z * 0.75, 14);
+    this.bichos.push({
+      k,
+      x,
+      z: y,
+      r: this.rng() * TAU,
+      v,
+      e: 0,
+      va: null,
+      ruta: null,
+      tr: 0,
+      des: 4,
+      pierde: 0,
+      vida: 3,
+      t: 0,
+      hielo: 0,
+      dir: 0,
+    });
+  }
+  // Atrapado: el animatrónico lo levanta y lo zarandea. Si nadie le pega a tiempo, reaparece lejos con otra habilidad
+  agarra(b, p) {
+    const c = this.c[p];
+    b.e = 3;
+    b.t = 3.4;
+    b.va = p;
+    c.preso = b.k;
+    c.fuera = 9;
+    c.b = 0;
+    this['pierde_' + this.modo]?.(p);
+    this.emit(null, 'pilla', { p, k: b.k, x: r1(b.x), z: r1(b.z) });
+  }
+  pierde_reparto(p) {
+    if (this.fase === 'ronda') this.suelta(p);
+  }
+  pierde_chatarra(p) {
+    if (this.fase !== 'ronda') return;
+    const q = this.d.cosas.find((k) => k.de === p);
+    if (q) ((q.de = null), (q.e = this.time + 1));
+    this.c[p].lleva = 0;
+  }
+  pierde_corona(p) {
+    if (this.fase === 'ronda' && this.d.de === p) ((this.d.de = null), (this.d.e = 0.8), (this.d.y = 0));
+  }
+  reaparece(p, b) {
+    const c = this.c[p],
+      L = this.lim || [b.x, b.z, 34],
+      [x, z] = this.hueco(L[0], L[1], L[2] - 2, this.lim ? 0 : 20);
+    c.preso = null;
+    c.fuera = 0;
+    this.lleva(p, x, 0, z, this.rng() * TAU);
+    c.prot = 3;
+    this.sortea(p);
+    this.emit(null, 'renace', { p, x: r1(x), z: r1(z) });
+  }
+  interesa(p) {
+    // a quién persigue en cada juego
+    if (this.fase !== 'ronda') return true;
+    if (this.modo === 'escondite') return this.c[p].disf == null || this.c[p].vh > 2.5;
+    return true;
+  }
+  paso_bichos(dt) {
+    if (this.fase === 'podio') return;
+    for (const b of this.bichos) {
+      b.des = Math.max(0, b.des - dt);
+      if (b.hielo > 0) {
+        b.hielo -= dt;
+        continue;
+      }
+      if (b.e === 4) {
+        b.t -= dt;
+        if (b.t <= 0) {
+          b.e = 0;
+          b.vida = 3;
+          b.des = 0.5;
+          this.emit(null, 'levanta', { k: b.k, x: r1(b.x), z: r1(b.z) });
+        } else if (b.t > 5.7) this.desliza(b, dt * 5.5);
+        continue;
+      }
+      if (b.e === 2) {
+        b.t -= dt;
+        if (b.t > 0.45) this.desliza(b, dt * 4);
+        if (b.t <= 0) {
+          b.e = b.va ? 1 : 0;
+          b.pierde = 3;
+          b.tr = 0;
+        }
+        continue;
+      }
+      if (b.e === 3) {
+        const c = this.c[b.va];
+        b.t -= dt;
+        if (!c || c.preso !== b.k) ((b.e = 0), (b.va = null));
+        else {
+          c.x = b.x + Math.sin(b.r) * 0.95;
+          c.z = b.z + Math.cos(b.r) * 0.95;
+          c.y = 0.9;
+          c.r = b.r + Math.PI;
+          if (b.t <= 0) {
+            const p = b.va;
+            b.e = 0;
+            b.va = null;
+            b.des = 2;
+            this.reaparece(p, b);
+          }
+        }
+        continue;
+      }
+      for (const q of this.sucia)
+        if (q.y < 1 && hyp(q.x - b.x, q.z - b.z) < 1.5) {
+          q.t = 0;
+          this.tumba(b, q.de, b.r, 'queso');
+          break;
+        }
+      if (b.e === 4) continue;
+      b.tr -= dt;
+      let q = null,
+        bd = b.e ? 26 : 20;
+      const L = this.dobles.map((d) => ({ d, x: d.x, z: d.z }));
+      const cebo = L.find((d) => hyp(d.x - b.x, d.z - b.z) < 24);
+      if (!b.des && !cebo)
+        for (const p of this.ids) {
+          const c = this.c[p],
+            d = hyp(c.x - b.x, c.z - b.z);
+          if (c.fuera || c.prot > 0.2 || c.y > 3 || c.efe === 'capa' || !this.interesa(p)) continue;
+          const oye = d < (c.vh > 7 ? 12 : c.vh > 1 ? 5.5 : 2.2),
+            ve = d < bd && Math.abs(dang(Math.atan2(c.x - b.x, c.z - b.z), b.r)) < (b.e ? 1.5 : 1) && !tapado(this.M, b.x, b.z, c.x, c.z);
+          // ya persigue a alguien: no cambia de presa salvo que otra esté mucho más cerca, así se le puede ir por detrás
+          if ((oye || ve) && d < bd * (b.e && b.va !== p ? 0.45 : 1)) {
+            if (b.e && b.va !== p && !ve) continue;
+            bd = d;
+            q = p;
+          }
+        }
+      if (q) {
+        if (!b.e) {
+          this.emit(null, 'caza', { k: b.k, p: q, x: r1(b.x), z: r1(b.z) });
+          b.tr = 0;
+        }
+        b.e = 1;
+        b.va = q;
+        b.pierde = 3.2;
+      } else if (b.e && (cebo || (b.pierde -= dt) <= 0)) {
+        b.e = 0;
+        b.va = null;
+        b.ruta = null;
+      }
+      const meta = b.e ? this.c[b.va] : cebo || null;
+      if (b.tr <= 0 || !b.ruta) {
+        b.tr = meta ? 0.5 : 6;
+        if (meta) b.ruta = camino(this.M, b.x, b.z, meta.x, meta.z);
+        else {
+          const p = this.c[this.pick(this.ids)],
+            [x, z] = this.lim ? this.hueco(this.lim[0], this.lim[1], this.lim[2] - 2) : this.hueco(p.x, p.z, 24, 6);
+          b.ruta = camino(this.M, b.x, b.z, x, z);
+        }
+      }
+      if (b.des) continue;
+      if (b.e && meta.y < 1.6 && hyp(meta.x - b.x, meta.z - b.z) < 1.5) {
+        if (
+          meta.efe === 'burbuja' ||
+          this.ids.some((o) => this.c[o].efe === 'burbuja' && hyp(this.c[o].x - meta.x, this.c[o].z - meta.z) < 3)
+        ) {
+          ((b.e = 2), (b.t = 1), (b.dir = Math.atan2(b.x - meta.x, b.z - meta.z)));
+          this.emit(null, 'rebota', { k: b.k, x: r1(b.x), z: r1(b.z) });
+        } else if (meta.efe !== 'gigante') this.agarra(b, b.va);
+        continue;
+      }
+      if (cebo && !b.e && hyp(cebo.x - b.x, cebo.z - b.z) < 1.8) {
+        b.r += dang(Math.atan2(cebo.x - b.x, cebo.z - b.z), b.r) * Math.min(1, 6 * dt);
+        continue;
+      }
+      let v = (b.e || cebo ? 7 : 2.9) * b.v * (0.9 + this.dif * 0.05) * dt;
+      while (v > 0 && b.ruta?.length) {
+        const [x, z] = b.ruta[0],
+          d = hyp(x - b.x, z - b.z);
+        if (d < 0.05) {
+          b.ruta.shift();
+          continue;
+        }
+        const s = Math.min(v, d),
+          a = Math.atan2(x - b.x, z - b.z);
+        b.x += ((x - b.x) / d) * s;
+        b.z += ((z - b.z) / d) * s;
+        b.r += dang(a, b.r) * Math.min(1, 7 * dt);
+        v -= s;
+        if (s >= d) b.ruta.shift();
+      }
+    }
+  }
+  desliza(b, d) {
+    const c = { x: b.x + Math.sin(b.dir) * d, y: 0, z: b.z + Math.cos(b.dir) * d, suelo: true };
+    choca(this.M, c, 0.6, 2);
+    b.x = c.x;
+    b.z = c.z;
+    b.ruta = null;
+  }
+
+  // ==================== automáticos ====================
+  bot(p, dt) {
+    const c = this.c[p],
+      m = this.mem[p];
+    if (this.humano(p)) return; // recién desconectado: su cuerpo se queda quieto un momento
+    if (c.fuera) return;
+    const e = { dx: 0, dz: 0, corre: false, salta: false, lanza: false, k: this.k(p) };
+    m.gt = (m.gt || 0) - dt;
+    if (this.fase === 'podio') {
+      if (!c.b) this.input(p, { a: 'b', n: 1 + Math.floor(this.rng() * 12) });
+    } else {
+      c.b = 0;
+      const o = this.pelea(p, m) || this.quiere(p, m, dt);
+      if (o) {
+        let { x, z } = o;
+        const d = hyp(x - c.x, z - c.z);
+        if (d > (o.cerca ?? 0.5)) {
+          if (!o.recto && (d > 3 || tapado(this.M, c.x, c.z, x, z, 0.8))) {
+            // por el camino; se recalcula cada poco
+            if (!m.ruta || (m.tr -= dt) <= 0 || hyp(m.fx - x, m.fz - z) > 6) {
+              m.ruta = camino(this.M, c.x, c.z, x, z);
+              m.tr = 1.3 + this.rng();
+              m.fx = x;
+              m.fz = z;
+            }
+            while (m.ruta.length && hyp(m.ruta[0][0] - c.x, m.ruta[0][1] - c.z) < 0.9) m.ruta.shift();
+            if (m.ruta.length) [x, z] = m.ruta[Math.min(1, m.ruta.length - 1)];
+          }
+          const n = hyp(x - c.x, z - c.z) || 1;
+          e.dx = (x - c.x) / n;
+          e.dz = (z - c.z) / n;
+          e.corre = !!o.corre;
+          // atascado: salta
+          if (hyp(c.vx, c.vz) < 1 && e.k > 0.2) {
+            m.at = (m.at || 0) + dt;
+            if (m.at > 0.35) {
+              e.salta = true;
+              m.at = 0;
+              m.ruta = null;
+            }
+          } else m.at = 0;
+        }
+        if (o.salta) e.salta = true;
+        if (o.lanza) e.lanza = true;
+      }
+      // empuja si le conviene
+      if (m.gt <= 0) {
+        m.gt = 0.45 + this.rng() * 0.7;
+        const v = this.others(p).find((q) => hyp(this.c[q].x - c.x, this.c[q].z - c.z) < 2.2 && Math.abs(this.c[q].y - c.y) < 1.2);
+        if (o?.golpe || (v && this.rng() < this.malicia(p, v))) {
+          if (v) c.r = Math.atan2(this.c[v].x - c.x, this.c[v].z - c.z);
+          this.empuja(p);
+        } else if (
+          !c.hcd &&
+          this.rng() < 0.12 &&
+          this.fase !== 'anuncio' &&
+          !(this.modo === 'molinillo' || this.modo === 'suelo' || this.modo === 'muneca')
+        )
+          this.usa(p);
+      }
+    }
+    mueve(this.M, c, e, dt);
+    if (this.lim && this.fase === 'ronda') this.dentro(c);
+    c.vh = hyp(c.vx, c.vz);
+    c.s = c.caido ? 4 : c.lanza ? 3 : c.suelo ? 0 : 1;
+  }
+  dentro(c) {
+    const [x, z, r] = this.lim,
+      d = hyp(c.x - x, c.z - z);
+    if (d > r) ((c.x = x + ((c.x - x) / d) * r), (c.z = z + ((c.z - z) / d) * r));
+  }
+  // Va a por el animatrónico que tiene a alguien, o le pega si le da la espalda
+  pelea(p, m) {
+    const c = this.c[p];
+    if (c.disf != null || this.fase === 'anuncio') return null;
+    for (const b of this.bichos) {
+      if (b.e === 4 || b.des > 1) continue;
+      const d = hyp(b.x - c.x, b.z - c.z),
+        otro = (b.e === 3 || b.e === 1) && b.va !== p;
+      if (d < 2.7 && (otro || b.e === 0 || this.rng() < 0.03) && this.rng() < 0.25) {
+        c.r = Math.atan2(b.x - c.x, b.z - c.z);
+        this.palazo(p);
+      }
+      if (d > 6 && d < 13 && b.e === 1 && c.gr > 1 && this.rng() < 0.006) this.granada(p, Math.atan2(b.x - c.x, b.z - c.z), 0.12);
+      if (otro && d < (b.e === 3 ? 26 : 12) && !(m.pz > this.time))
+        return { x: b.x - Math.sin(b.r) * 1.4, z: b.z - Math.cos(b.r) * 1.4, corre: true, cerca: 0.3 };
+    }
+    return null;
+  }
+  malicia(p, v) {
+    if (this.fase === 'libre') return 0.12;
+    if (this.fase !== 'ronda' || this.modo === 'chatarra') return 0;
+    if (this.modo === 'corona') return this.d.de === v ? 0.95 : 0.1;
+    if (this.modo === 'reparto') return this.c[v].lleva ? 0.7 : 0.15;
+    if (this.modo === 'escondite') return 0;
+    if (this.modo === 'bolazo') return this.d.eq?.[p] === this.d.eq?.[v] && this.d.eq ? 0 : 0.2;
+    if (this.modo === 'muneca') return this.d.mira === 2 ? 0 : 0.35;
+    return 0.4;
+  }
+  paseo(p, m, cx = 0, cz = 0, r = 40) {
+    const c = this.c[p];
+    if (!m.w || hyp(m.w.x - c.x, m.w.z - c.z) < 2 || (m.wt -= 0.05) <= 0) {
+      const [x, z] = this.hueco(cx, cz, r);
+      m.w = { x, z };
+      m.wt = 14;
+    }
+    return m.w;
+  }
+  cercano(p, L) {
+    const c = this.c[p];
+    let b = null,
+      bd = 1e9;
+    for (const q of L) {
+      const d = hyp(q.x - c.x, q.z - c.z);
+      if (d < bd) ((bd = d), (b = q));
+    }
+    return b;
+  }
+  huye(p, m, de, r = 12) {
+    const c = this.c[p],
+      f = this.c[de];
+    if (!m.h || (m.ht -= 0.05) <= 0 || hyp(m.h.x - c.x, m.h.z - c.z) < 1.5) {
+      let b = null,
+        bd = -1;
+      for (let i = 0; i < 5; i++) {
+        const [x, z] = this.hueco(this.lim?.[0] ?? c.x, this.lim?.[1] ?? c.z, this.lim?.[2] ?? 30),
+          d = hyp(x - f.x, z - f.z) - hyp(x - c.x, z - c.z) * 0.4;
+        if (d > bd) ((bd = d), (b = { x, z }));
+      }
+      m.h = b;
+      m.ht = 2.4;
+    }
+    return { ...m.h, corre: hyp(f.x - c.x, f.z - c.z) < r };
+  }
+  quiere(p, m, dt) {
+    const c = this.c[p],
+      d = this.d;
+    if (this.fase === 'libre')
+      return {
+        ...(this.cercano(
+          p,
+          this.cunas.filter((q) => q.on && (q.i + this.ids.indexOf(p)) % 2 === 0),
+        ) || this.paseo(p, m, 0, 8, 22)),
+        corre: this.rng() < 0.6,
+      };
+    if (this.fase === 'anuncio')
+      return ['suelo', 'molinillo', 'carrera', 'muneca', 'bolazo', 'escondite'].includes(this.modo) ? null : this.paseo(p, m, c.x, c.z, 5);
+    switch (this.modo) {
+      case 'reparto':
+        if (c.lleva >= (m.cuota ||= 1 + Math.floor(this.rng() * 3))) return { ...this.cercano(p, d.casas), corre: true };
+        {
+          const s = this.cercano(p, d.suelo);
+          if (s && hyp(s.x - c.x, s.z - c.z) < 10) return { ...s, corre: true };
+          if (c.lleva === 0) m.cuota = 0;
+          return { x: 5.4, z: -1.7, corre: true };
+        }
+      case 'careta':
+        if (d.quien === p) return { ...this.c[this.cercanoP(p)], corre: true, cerca: 0.2 };
+        return this.huye(p, m, d.quien);
+      case 'escondite':
+        if (d.busca === p) {
+          if (!d.fase) return null;
+          const v = this.others(p).find(
+            (q) => !d.vistos.includes(q) && hyp(this.c[q].x - c.x, this.c[q].z - c.z) < (this.c[q].vh > 1 ? 9 : 3.2),
+          );
+          if (v) return { x: this.c[v].x, z: this.c[v].z, corre: true, cerca: 1.2, golpe: hyp(this.c[v].x - c.x, this.c[v].z - c.z) < 2.4 };
+          return this.paseo(p, m, this.lim[0], this.lim[1], 17);
+        }
+        if (d.vistos.includes(p)) return this.paseo(p, m, this.lim[0], this.lim[1], 17);
+        if (d.fase && hyp(c.x - this.c[d.busca].x, c.z - this.c[d.busca].z) < 3 && this.rng() < 0.02) m.sus = 1.4;
+        m.sus = (m.sus || 0) - dt;
+        return !d.fase || m.sus > 0 ? this.paseo(p, m, this.lim[0], this.lim[1], 17) : null;
+      case 'chatarra': {
+        const b = this.cercano(p, this.bichos);
+        if (b?.e && b.va === p && hyp(b.x - c.x, b.z - c.z) < 9 && !c.lleva)
+          return { x: c.x + (c.x - b.x), z: c.z + (c.z - b.z), corre: true };
+        if (c.lleva) return { x: d.cam[0] - 1.8, z: d.cam[1] - 1, corre: true, cerca: 0.3 };
+        const s =
+          this.cercano(
+            p,
+            d.cosas.filter((q) => !q.de && q.i % this.ids.length === this.ids.indexOf(p)),
+          ) ||
+          this.cercano(
+            p,
+            d.cosas.filter((q) => !q.de),
+          );
+        return s ? { x: s.x, z: s.z, corre: true, cerca: 0.3 } : this.paseo(p, m);
+      }
+      case 'suelo': {
+        const capa = c.y > 14.5 ? 0 : 1;
+        if (!m.l || m.l.e || m.l.c !== capa || hyp(m.l.x - c.x, m.l.z - c.z) < 0.6) {
+          const L = this.losas.filter((l) => l.c === capa && !l.e && hyp(l.x - c.x, l.z - c.z) > 1 && hyp(l.x - c.x, l.z - c.z) < 3.6);
+          m.l = L.length ? this.pick(L) : this.losa(c.x, c.z, capa);
+        }
+        if (!m.l) return null;
+        const s = suelo(this.M, c.x + (m.l.x - c.x) * 0.45, c.z + (m.l.z - c.z) * 0.45, c.y);
+        return { x: m.l.x, z: m.l.z, recto: true, cerca: 0.2, salta: s < c.y - 2 && c.suelo };
+      }
+      case 'molinillo': {
+        const r = hyp(c.x, c.z),
+          a = Math.atan2(c.x, c.z);
+        let s = false;
+        for (const [b, w] of [
+          [d.a, d.w],
+          [d.a2, d.w2],
+        ])
+          for (const o of [0, Math.PI])
+            if (w && r > 0.5) {
+              const q = dang(a, b + o) * Math.sign(w);
+              if (q > 0 && q / Math.abs(w) < 0.24 + (m.torpe ||= this.rng() * 0.1)) s = true;
+            }
+        if (s && this.rng() < 0.05) s = false;
+        if (!m.pm || (m.pt -= dt) <= 0) ((m.pt = 3), (m.pm = this.losa((this.rng() - 0.5) * 9, (this.rng() - 0.5) * 9, 0)));
+        return { x: m.pm?.x ?? 0, z: m.pm?.z ?? 0, recto: true, salta: s && this.rng() < 0.4 };
+      }
+      case 'carrera': {
+        const a = d.arcos[d.va[p]];
+        return a ? { x: a[0], z: a[1], corre: true, cerca: 0.2 } : this.paseo(p, m, 0, 14, 8);
+      }
+      case 'corona':
+        if (d.de === p) return this.huye(p, m, this.cercanoP(p), 14);
+        return { x: d.x, z: d.z, corre: true, cerca: d.de ? 1.1 : 0.2, golpe: d.de && hyp(d.x - c.x, d.z - c.z) < 2.1 };
+      case 'muneca': {
+        if (d.mira === 1) m.reac = this.rng() < 0.14;
+        if (d.mira === 2 || (d.mira === 1 && d.t < 0.25)) {
+          if (!m.reac || d.mira === 1) {
+            c.vx *= 0.7;
+            c.vz *= 0.7;
+            return null;
+          }
+        }
+        const o = (this.ids.indexOf(p) - 1) * 1.3;
+        const v = (d.eje === 'x' ? c.x : c.z) + 5;
+        return d.eje === 'x' ? { x: v, z: d.lado + o, recto: true, corre: true } : { x: d.lado + o, z: v, recto: true, corre: true };
+      }
+      case 'bolazo': {
+        const t = d.eq ? (d.eq[p] ? -1 : 1) : this.ids.indexOf(p) % 2 ? 1 : -1,
+          gx = d.g ? d.cx : d.cx + t * 18,
+          gz = d.g ? d.cz + t * 18 : d.cz,
+          n = hyp(gx - d.x, gz - d.z) || 1,
+          x = d.x - ((gx - d.x) / n) * 1.9,
+          z = d.z - ((gz - d.z) / n) * 1.9,
+          tras = hyp(x - c.x, z - c.z) < 1.3;
+        return tras
+          ? { x: d.x + (gx - d.x) / n, z: d.z + (gz - d.z) / n, recto: true, corre: true, golpe: this.rng() < 0.3 }
+          : { x, z, recto: true, corre: true, cerca: 0.3 };
+      }
+    }
+    return null;
+  }
+  cercanoP(p) {
+    const c = this.c[p];
+    return this.others(p).sort((a, b) => hyp(this.c[a].x - c.x, this.c[a].z - c.z) - hyp(this.c[b].x - c.x, this.c[b].z - c.z))[0] || p;
+  }
+
+  // ==================== lo que ve cada cual ====================
+  view(yo) {
+    const c = this.c[yo],
+      o = {
+        k: 'mundo',
+        f: this.fase,
+        t: r1(Math.max(0, this.t)),
+        i: this.i,
+        N: this.N,
+        m: this.modo || null,
+        seed: this.seed,
+        h: r2(this.time),
+        p: Object.fromEntries(
+          this.ids.map((q) => {
+            const a = this.c[q],
+              oculto = q !== yo && this.modo === 'escondite' && this.fase === 'ronda' && a.disf != null;
+            return [
+              q,
+              [
+                r2(a.x),
+                r2(a.y),
+                r2(a.z),
+                r2(a.r),
+                r1(a.vh || 0),
+                a.fuera ? 5 : a.s,
+                a.b,
+                oculto && a.disf == null ? 0 : a.lleva,
+                a.efe ? HABS.indexOf(a.efe) + 1 : 0,
+                a.disf ?? -1,
+                a.bt || 0,
+              ],
+            ];
+          }),
+        ),
+        yo: {
+          tp: c.tp,
+          k: r2(this.k(yo)),
+          hab: c.hab,
+          cd: r1(c.hcd),
+          ef: r1(c.ef),
+          gr: c.gr,
+          fuera: c.fuera ? r1(c.fuera) : 0,
+          pr: c.preso ? 1 : 0,
+          ko: c.ko,
+        },
+        pts: this.pts,
+        est: this.estrellas,
+        ca: this.cajas.map((k) => (k.t > 0 ? 0 : 1)).join(''),
+        lim: this.lim,
+      };
+    if (this.sucia.length) o.su = this.sucia.map((q) => [r1(q.x), r1(q.y), r1(q.z)]);
+    if (this.bichos?.length)
+      o.bi = this.bichos.map((b) => [b.k, r2(b.x), r2(b.z), r2(b.r), b.e, b.hielo > 0 ? 1 : 0, b.va, r2(b.dir), r1(b.t)]);
+    if (this.gran.length) o.gr = this.gran.map((g) => [g.i, r1(g.x), r1(g.y), r1(g.z)]);
+    if (this.dobles.length) o.db = this.dobles.map((d) => [d.p, r1(d.x), r1(d.y), r1(d.z), r1(d.r), d.b]);
+    if (this.fase === 'libre') o.cu = this.cunas.map((q) => (q.on ? 1 : 0)).join('');
+    if (this.fase === 'podio') Object.assign(o, { gan: this.gan, dicho: this.dicho, podio: this.podio });
+    if ((this.fase === 'ronda' || this.fase === 'anuncio') && this.d) o.d = this.ve(yo);
+    // lo que no cambia se manda de vez en cuando
+    const f = `${this.seed}|${this.i}|${this.fase}`;
+    if (this.mem[yo].fijo !== f || this.time - (this.mem[yo].fijoT || 0) > 2) {
+      this.mem[yo].fijo = f;
+      this.mem[yo].fijoT = this.time;
+      o.cajas = this.cajas.map((k) => [r1(k.x), r1(k.z)]);
+      if (this.fase === 'libre') o.cunas = this.cunas.map((q) => [r1(q.x), r1(q.z)]);
+      if (this.M.din && this.losas) o.losas = this.losas.map((l) => [r2(l.x), r2(l.y), r2(l.z), l.w, l.h, l.d]);
+    }
+    return o;
+  }
+  ve(yo) {
+    const d = this.d;
+    switch (this.modo) {
+      case 'reparto':
+        return { casas: d.casas.map((q) => [r1(q.x), r1(q.y), r1(q.z), q.n]), suelo: d.suelo.map((q) => [r1(q.x), r1(q.y), r1(q.z)]) };
+      case 'careta':
+        return { quien: d.quien, t: r1(d.t), T: r1(d.T) };
+      case 'escondite':
+        return { busca: d.busca, fase: d.fase, t: r1(d.t), vistos: d.vistos, quedan: this.ids.length - 1 - d.vistos.length };
+      case 'chatarra':
+        return { hecho: d.hecho, meta: d.meta, cam: d.cam, c: d.cosas.map((q) => [q.i, r1(q.x), r1(q.z), q.g ? 1 : 0, q.k, q.de]) };
+      case 'suelo':
+        return { l: this.losas.map((l) => l.e).join('') };
+      case 'molinillo':
+        return { l: this.losas.map((l) => l.e).join(''), a: r2(d.a), w: r2(d.w), a2: r2(d.a2), w2: r2(d.w2) };
+      case 'carrera':
+        return { arcos: d.arcos, va: d.va };
+      case 'corona':
+        return { de: d.de, x: r1(d.x), y: r1(d.y), z: r1(d.z) };
+      case 'muneca':
+        return { eje: d.eje, lado: d.lado, mira: d.mira, sal: d.sal, met: d.met };
+      case 'bolazo':
+        return { b: [r2(d.x), r2(d.y), r2(d.z), r1(d.vx), r1(d.vy), r1(d.vz)], eq: d.eq, m: d.m, g: d.g, c: [d.cx, d.cz] };
+    }
+    void yo;
+  }
+}
+export { TEMAS, PASO };
+
+const uno = (k) => ({
+  n: MODOS[k].n,
+  tipo: MODOS[k].coop ? 'Cooperativo' : 'Suelto',
+  min: 2,
+  hz: 15,
+  C: Abierto,
+  que: MODOS[k].que,
+  como: [
+    'Tres rondas seguidas de este juego.',
+    'Entre ronda y ronda hay recreo por el recinto.',
+    'Mantén la B (o el botón de baile) para bailar.',
+  ],
+  opts: { solo: k },
+});
+export const MUNDO = {
+  noche: {
+    n: 'La noche entera',
+    tipo: 'Mundo abierto',
+    min: 2,
+    hz: 15,
+    C: Abierto,
+    que: 'Un recinto enorme que cambia cada noche. Seis rondas de juegos distintos, y entre medias, lo que os dé la gana.',
+    como: [
+      'Corre, salta, lánzate y empuja. Mantén la B para bailar.',
+      'Cada ronda es un juego distinto. El primer puesto gana 4 estrellas, el segundo 2 y el tercero 1.',
+      'Bate y granadas para todos, solo contra los animatrónicos. Por la espalda caen de un palazo.',
+      'Una habilidad al azar en cada ronda y al reaparecer. Las cajas con interrogante la cambian.',
+    ],
+  },
+  ...Object.fromEntries(LISTA.map((k) => [k + '3', uno(k)])),
+};

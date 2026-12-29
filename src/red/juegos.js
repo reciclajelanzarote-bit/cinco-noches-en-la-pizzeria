@@ -1,5 +1,7 @@
 // Los juegos para tres. Corren en el servidor de la sala: cada pantalla recibe solo lo que su papel puede saber.
 // Cada juego: input(quién, mensaje), tick(dt), view(quién), bot(quién, dt) y result cuando acaba.
+import { Juego } from './base.js';
+import { MUNDO } from './abierto.js';
 import { Night, CAMS, KINDS, ADJACENT, HOURS, LURE_COOLDOWN, seededRng } from '../engine.js';
 
 export const ROOMS = CAMS.map((c) => c.room);
@@ -21,57 +23,6 @@ export const LINKS = {
 const TO_DOOR = { hallL: 'DL', cornerL: 'DL', hallR: 'DR' };
 const FROM_DOOR = { DL: 'hallL', DR: 'hallR' };
 
-class Juego {
-  constructor({ ids, names = {}, rng = Math.random, round = 0, opts = {} }) {
-    this.ids = [...ids];
-    this.names = names;
-    this.rng = rng;
-    this.round = round;
-    this.opts = opts;
-    this.time = 0;
-    this.result = null;
-    this.ev = Object.fromEntries(ids.map((i) => [i, []]));
-    this.think = Object.fromEntries(ids.map((i) => [i, 1 + rng()]));
-    this.mem = Object.fromEntries(ids.map((i) => [i, {}]));
-  }
-  between(a, b) {
-    return a + this.rng() * (b - a);
-  }
-  pick(a) {
-    return a[Math.floor(this.rng() * a.length)];
-  }
-  shuffle(a) {
-    a = [...a];
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(this.rng() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  }
-  others(p) {
-    return this.ids.filter((i) => i !== p);
-  }
-  emit(to, type, data = {}) {
-    for (const p of to ? [].concat(to) : this.ids) this.ev[p]?.push({ type, ...data });
-  }
-  take(p) {
-    const e = this.ev[p];
-    this.ev[p] = [];
-    return e;
-  }
-  name(p) {
-    return this.names[p] || p;
-  }
-  end(winners, text, extra = {}) {
-    if (!this.result) this.result = { winners, text, ...extra };
-  }
-  ready(p, dt, every) {
-    if ((this.think[p] -= dt) > 0) return false;
-    this.think[p] = every * (0.8 + this.rng() * 0.4);
-    return true;
-  }
-  pre() {} // elecciones antes de empezar
-}
 // Lo que necesita la pantalla de la oficina. Quien no se ve, no se envía.
 function snap(g, { camOpen = false, cam = 0, can, hideP = false, extra = {} }) {
   const room = camOpen ? CAMS[cam].room : null,
@@ -1968,4 +1919,5 @@ export const JUEGOS = {
     ],
   },
 };
-export const ORDEN = Object.keys(JUEGOS);
+Object.assign(JUEGOS, MUNDO);
+export const ORDEN = Object.keys(MUNDO);
