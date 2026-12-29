@@ -96,7 +96,7 @@ export const COSA = {
     }
   }),
   careta: pz((P) => {
-    P.esf(0, 0, 0.02, 0.27, T.pintura, '#d8d0c0', { s: [1, 1.15, 0.8] });
+    P.esf(0, 0, 0.02, 0.27, T.liso, '#f0e6d0', { s: [1, 1.15, 0.8] });
     for (const a of [-1, 1]) {
       P.esf(a * 0.1, 0.05, 0.19, 0.075, T.liso, '#0a0505');
       P.esf(a * 0.1, 0.05, 0.225, 0.035, T.luz, '#ff2410', { ex: 5 });

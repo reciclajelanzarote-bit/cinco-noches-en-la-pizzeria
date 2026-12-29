@@ -949,14 +949,14 @@ export class Cliente {
       if (k) {
         q.gorro = cosa(k, this.E.mat);
         q.av.h.head.add(q.gorro);
-        q.gorro.position.set(0, k === 'corona' ? 0.34 : 0.13, k === 'corona' ? 0 : 0.13);
+        q.gorro.position.set(0, k === 'corona' ? 0.34 : 0.16, k === 'corona' ? 0 : 0.2);
         q.gorro.scale.setScalar(k === 'corona' ? 1.25 : 1.05);
       }
     }
     if (k === 'careta') {
       const u = V.d.t / (V.d.T || 1),
         hz = 2 + (1 - u) * 11;
-      q.gorro.scale.setScalar(1.05 + 0.14 * max(0, sin(this.T * hz * PI)) * (1.2 - u));
+      q.gorro.scale.setScalar(1.6 + 0.18 * max(0, sin(this.T * hz * PI)) * (1.2 - u));
       if ((this.tb = (this.tb || 0) - this.dt) <= 0) {
         this.tb = max(0.09, u * 0.8);
         this.son('tick_bomba', q.x, q.y + 1.7, q.z, 1.2);

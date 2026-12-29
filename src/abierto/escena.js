@@ -164,6 +164,68 @@ diffuseColor.rgb=c;gE=em;gR=clamp(ro,.05,1.);gM=me;gA=al;}`,
   };
   return m;
 }
+// Copas: hojas sueltas a dos caras sobre el bulto, con la normal hacia fuera para que la luz las trate como un volumen
+const malla = (P, N) => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  return g;
+};
+const doble = (P, N, a, b, c, d, n) => {
+  for (const v of [a, b, c, a, c, d, c, b, a, d, c, a]) {
+    P.push(v.x, v.y, v.z);
+    N.push(n.x, n.y, n.z);
+  }
+};
+function hojas(r, n, k) {
+  const R = seededRng(Math.floor(Math.abs(k) * 9973) + 1),
+    P = [],
+    N = [];
+  for (let i = 0; i < n; i++) {
+    const y = 1 - (2 * (i + 0.5)) / n,
+      f = i * 2.39996 + R() * 0.5,
+      l = Math.sqrt(1 - y * y),
+      o = new THREE.Vector3(cos(f) * l, y, sin(f) * l),
+      c = o.clone().multiplyScalar(r * (0.86 + R() * 0.12)),
+      t = new THREE.Vector3(R() - 0.5, R() - 0.8, R() - 0.5).cross(o).normalize(),
+      w = t
+        .clone()
+        .cross(o)
+        .multiplyScalar(0.13 + R() * 0.09),
+      e = t.multiplyScalar(0.24 + R() * 0.16).addScaledVector(o, 0.16 + R() * 0.16);
+    doble(P, N, c.clone().sub(e), c.clone().add(w), c.clone().add(e), c.clone().sub(w), o);
+  }
+  return malla(P, N);
+}
+function ramasPino(h, r, k) {
+  const R = seededRng(Math.floor(Math.abs(k) * 7919) + 1),
+    P = [],
+    N = [],
+    V = (x, y, z) => new THREE.Vector3(x, y, z);
+  for (let j = 0; j < 9; j++) {
+    const u = j / 9,
+      l = r * (1 - u * 0.86),
+      n = 13 - j,
+      y = h * u + 0.5;
+    for (let i = 0; i < n; i++) {
+      const f = ((i + (j % 2) / 2 + R() * 0.3) / n) * PI * 2,
+        L = l * (0.82 + R() * 0.3),
+        an = L * 0.3,
+        X = sin(f),
+        Z = cos(f);
+      doble(
+        P,
+        N,
+        V(0, y + L * 0.42, 0),
+        V(X * L * 0.6 + Z * an, y - 0.02, Z * L * 0.6 - X * an),
+        V(X * L, y - L * 0.2, Z * L),
+        V(X * L * 0.6 - Z * an, y - 0.02, Z * L * 0.6 + X * an),
+        V(X * 0.8, 0.6, Z * 0.8),
+      );
+    }
+  }
+  return malla(P, N);
+}
 const RELIEVE = (k) =>
   `{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);float hx=dFdx(gA)*${k},hy=dFdy(gA)*${k};vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);if(abs(dt)>1e-9){vec3 g=sign(dt)*(hx*r1+hy*r2);float lim=abs(dt)*.85;g*=clamp(1.3-length(fwidth(vW))*16.,0.,1.)*min(1.,lim/max(length(g),1e-9));normal=normalize(abs(dt)*normal-g);}}`;
 // --- constructor de piezas ---
@@ -536,28 +598,22 @@ function pieza(P, o, R, L, N) {
           rz: sin(a + i * 1.6) * 0.6,
           n: 6,
         });
-      if (c < 0.45)
-        for (let i = 0; i < 4; i++)
-          P.mete(
-            new THREE.ConeGeometry(2.2 - i * 0.45, 2.2, 11, 2),
-            x,
-            y + h * 0.36 + i * 1.35,
-            z,
-            T.hoja,
-            ['#2f6a3c', '#2b7a4a', '#3a7a3a'][Math.floor(c * 6)] || '#2f6a3c',
-            { ry: i, k: s },
-          );
-      else
-        for (let i = 0; i < 4; i++)
-          P.esf(
-            x + sin(a + i * 2.1) * (i ? 1.05 : 0),
-            y + h * 0.66 + (i ? 0 : 1.1) + (i % 2) * 0.4,
-            z + cos(a + i * 2.1) * (i ? 1.05 : 0),
-            1.75 - i * 0.12,
-            T.hoja,
-            c > 0.8 ? '#b0552a' : c > 0.65 ? '#7c8a2c' : '#3f7a34',
-            { ico: 3, k: s + i },
-          );
+      if (c < 0.45) {
+        const v = ['#2f6a3c', '#2b7a4a', '#3a7a3a'][Math.floor(c * 6)] || '#2f6a3c';
+        P.mete(new THREE.ConeGeometry(1.15, h * 0.62 + 2.6, 9, 3), x, y + h * 0.55 + 1.1, z, T.hoja, '#1c4028', { k: s });
+        P.mete(ramasPino(h * 0.62 + 2.9, 2.5, s), x, y + h * 0.24, z, T.hoja, v, { ry: a, k: s });
+      } else
+        for (let i = 0; i < 4; i++) {
+          const v = c > 0.8 ? '#b0552a' : c > 0.65 ? '#7c8a2c' : '#3f7a34',
+            r = 1.75 - i * 0.12,
+            q = [
+              x + sin(a + i * 2.1) * (i ? 1.05 : 0),
+              y + h * 0.66 + (i ? 0 : 1.1) + (i % 2) * 0.4,
+              z + cos(a + i * 2.1) * (i ? 1.05 : 0),
+            ];
+          P.esf(...q, r * 0.93, T.hoja, v, { ico: 3, k: s + i });
+          P.mete(hojas(r, 110, s + i), ...q, T.hoja, v, { k: s + i });
+        }
       break;
     }
     case 'arbolSeco':

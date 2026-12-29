@@ -719,7 +719,16 @@ export class Marcador {
     }
     e.hidden = false;
     e.className = 'mk ' + (fuera ? 'lado ' : '') + (borde || '');
-    e.style.transform = `translate(${((u + 1) / 2) * W}px,${((1 - w) / 2) * H}px)`;
+    // si dos rótulos caen en el mismo sitio, el segundo sube
+    const X = ((u + 1) / 2) * W;
+    let Y = ((1 - w) / 2) * H;
+    for (let i = 0; i < 4; i++) {
+      const o = this.pl.find((q) => abs(q[0] - X) < 62 && abs(q[1] - Y) < 17);
+      if (!o) break;
+      Y = o[1] - 18;
+    }
+    this.pl.push([X, Y]);
+    e.style.transform = `translate(${X}px,${Y}px)`;
     e.style.setProperty('--c', c);
     e.style.setProperty('--a', `${atan2(u * W, w * H)}rad`);
     if (e.lastChild.textContent !== t) e.lastChild.textContent = t;
@@ -734,6 +743,7 @@ export class Marcador {
       this.dibuja();
     }
     for (const k in this.mk) this.mk[k].vivo = false;
+    this.pl = [];
     const me = C.me;
     const oc = V.f === 'ronda' && V.m === 'escondite';
     if (V.f !== 'podio')
