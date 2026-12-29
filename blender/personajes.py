@@ -155,7 +155,10 @@ def teeth(cx, y, z, rx, ry, n, up, M, size=(.016, .012, .032), spread=150, point
     for i in range(n):
         a = math.radians(-90 - spread / 2 + spread * i / (n - 1)); p = Vector((cx + rx * math.cos(a), y + ry * math.sin(a), z)); k = 1 + random.uniform(-jitter, jitter)
         s = size[2] * k * (1 if up else -1)
-        if pointy: out.append(cyl(p, p + Vector((random.uniform(-.004, .004), random.uniform(-.004, .004), s)), size[0], .001, seg=8, mat=M['teeth']))
+        if pointy:  # de tiburón viejo: unos largos, otros partidos, alguno ha caído
+            if random.random() < .1: continue
+            roto = random.random() < .16; s *= random.uniform(.62, 1.22) * (.55 if roto else 1); w = size[0] * random.uniform(.78, 1.12); b = Vector((random.uniform(-.007, .007), random.uniform(-.005, .008), 0)); mid = p + b * .35 + Vector((0, 0, s * .55)); end = p + b * 1.6 + Vector((0, 0, s))
+            out.append(tube([p, p + (mid - p) * .5, mid, end], [w, w * .86, w * .62, w * .34 if roto else .0012], 4, mat=M['teeth']))
         else: out.append(box(p + Vector((0, 0, s / 2)), (size[0] * 1.9, size[1] * 1.6, abs(s)), (random.uniform(-5, 5), random.uniform(-6, 6), math.degrees(a) + 90), .005, M['teeth'], 2))
     return out
 

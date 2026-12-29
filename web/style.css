@@ -248,3 +248,7 @@ body[data-mp~=nodoor] .ctrl.door,body[data-mp~=nolight] .ctrl.lamp,body[data-mp~
 @media (max-height:520px){#menu nav{display:grid;grid-template-columns:auto auto;gap:2px 18px;justify-items:start;align-content:center}#menu nav .btn,#menu nav .nights{grid-column:1/3}#menu nav .link{min-height:44px}.phone p{min-height:1.2em!important}}
 @media (max-width:860px) and (orientation:portrait){.mgo{flex-wrap:nowrap;gap:6px;box-shadow:0 -14px 18px #0b090d}.mgo .btn{min-width:0!important;min-height:46px;padding:6px 10px;font-size:15px;flex:1 1 auto}.phone p{min-height:1.3em}}
 @media (max-height:520px) and (orientation:landscape){.map button small{font-size:12px!important;letter-spacing:-.02em}}
+
+.pzf{display:flex;gap:16px;align-items:center}.pizza{width:112px;flex:none}.pizza svg{display:block;width:100%;filter:drop-shadow(0 6px 10px #000a)}.pzf .mped{flex:1;margin:0}.ming b{display:flex;align-items:center;gap:8px}.tz{width:34px;height:34px;flex:none}.tz svg{display:block;width:100%}
+@media (min-width:861px) and (min-height:621px){.pgrid.ing{align-items:end;padding-bottom:6px}.pgrid.ing .pizq{align-content:end}}
+@media (max-height:620px){.pizza{width:74px}.tz{width:24px;height:24px}}

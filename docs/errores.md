@@ -15,6 +15,12 @@ Cada fallo encontrado por los jueces o en las pruebas se apunta aquí con la for
 | La prueba de silencio de la voz fallaba a veces | Medía el ruido del receptor y no lo que envía el micrófono | `node test/tres.mjs URL voz` mide la energía enviada |
 | La sangre casi no se veía y las caras salían cortadas en los ataques | Se aprobó sin mirar los fotogramas a tamaño real | `node test/fotos.mjs carpeta susto`, y mirarlos |
 | Brazos y piernas parecían bolas pegadas, piel pintada | Se fundían elipsoides y el pelo era solo relieve | `node test/fotos.mjs carpeta escena`, y mirarlos |
+| Los ataques no tocaban a nadie: caras sin manos | Las animaciones se movían sin objetivo | `node test/fotos.mjs carpeta susto 1 bruno`: se ven las manos |
+| Los que gateaban salían cortados o de espaldas | Su sitio se calculaba para andar de pie | `node test/capturas.mjs carpeta poseidos comedor` |
+| La piel de Tiko tenía rayas | El relieve de cerca estaba estirado diez veces a lo largo | `node test/fotos.mjs carpeta susto 1 tiko` |
+| La voz de Marga decía otra cosa que el texto | Se cambió la frase sin volver a grabarla | Al tocar `CALLS`, ejecutar `blender/voces.py` con esa frase, por ejemplo `1_4` |
+| Una sala de prueba desaparecía a mitad de partida | Se tocó el código con `wrangler dev` abierto y se reinició solo | No editar `src/` mientras corre `test/tres.mjs` contra Wrangler |
+| La prueba de guardado agotaba el tiempo | Dejaba páginas abiertas dibujando de fondo | `test/e2e.mjs` cierra cada página antes de abrir otra |
 
 ## Reglas de trabajo
 1. Una nota no se da por buena sin mirar capturas nuevas a tamaño real.

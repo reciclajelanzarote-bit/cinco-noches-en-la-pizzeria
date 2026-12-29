@@ -1,9 +1,9 @@
 """Voz de Marga (sintética, modelo Kokoro-82M, licencia Apache 2.0) pasada por un teléfono viejo, y susurros con palabras.
-Uso: python voces.py carpeta_modelo salida. La voz se va rompiendo según el Sistema deja de fingir."""
+Uso: python voces.py carpeta_modelo salida [1_4 2m_0 …]. La voz se va rompiendo según el Sistema deja de fingir."""
 import sys, json, subprocess, re, os, numpy as np
 from kokoro_onnx import Kokoro
 from scipy.signal import butter, sosfilt, stft, istft, resample
-M, OUT = sys.argv[1:3]; k = Kokoro(f'{M}/kokoro-v1.0.int8.onnx', f'{M}/voices-v1.0.bin'); SR = 24000; rng = np.random.default_rng(3); FF = os.environ.get('FFMPEG', 'ffmpeg')
+M, OUT = sys.argv[1:3]; SOLO = sys.argv[3:]; k = Kokoro(f'{M}/kokoro-v1.0.int8.onnx', f'{M}/voices-v1.0.bin'); SR = 24000; rng = np.random.default_rng(3); FF = os.environ.get('FFMPEG', 'ffmpeg')
 src = json.loads(subprocess.run(['node', '--input-type=module', '-e', "import {CALLS,END} from './src/story.js'; console.log(JSON.stringify({...CALLS, fin_ask:[END.ask[2]], fin_off:[END.off[1]], fin_stay:[END.stay[2]]}))"], capture_output=True, text=True, check=True).stdout)
 band = lambda x, a, b, o=4: sosfilt(butter(o, [a, b], 'band', fs=SR, output='sos'), x)
 def say(t, speed=.95): x, _ = k.create(re.sub(r'[«»]', '', t), voice='ef_dora', speed=speed, lang='es'); return np.asarray(x, float)
@@ -24,10 +24,11 @@ def whisper(x):  # quita la voz y deja solo el aire: magnitud suavizada con fase
     return istft(A * np.exp(1j * rng.uniform(0, 6.283, A.shape)), SR, nperseg=512, noverlap=384)[1]
 def save(n, x, ch=1, kb=48, p=.85):
     x = x / np.abs(x).max() * p; x = x if ch == 1 else x.T.reshape(-1); subprocess.run([FF, '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-b:a', f'{kb}k', f'{OUT}/{n}.mp3'], input=x.astype(np.float32).tobytes(), check=True)
-BAD = {'1': 0, '2': 0, '3': .12, '4': .25, '5': .5, '6': 1, '6b': 1, '7': .6, 'fin_ask': 1, 'fin_off': .9, 'fin_stay': .35}; dur = {}
+BAD = {'1': 0, '2': 0, '3': .12, '4': .25, '5': .5, '6': 1, '6b': 1, '7': .6, '1m': .1, '2m': .15, '3m': .3, '4m': .45, '5m': .85, '6m': 1, 'fin_ask': 1, 'fin_off': .9, 'fin_stay': .35}; dur = {}
 for g, L in src.items():
     for i, t in enumerate(L):
+        if SOLO and f'{g}_{i}' not in SOLO: continue
         x = phone(say(t, .95 if BAD[g] < .4 else .84), min(1, BAD[g] + (.15 * i if g == '5' else 0))); save(f'voz_{g}_{i}', x); dur[f'{g}_{i}'] = round(len(x) / SR, 2)
-for i, (a, b) in enumerate((('Estoy detrás de ti.', 'No te gires.'), ('No te vayas. Quédate.', 'Quédate con nosotros.'), ('Te estoy viendo.', 'Abre la puerta.'))):
+for i, (a, b) in enumerate(() if SOLO else (('Estoy detrás de ti.', 'No te gires.'), ('No te vayas. Quédate.', 'Quédate con nosotros.'), ('Te estoy viendo.', 'Abre la puerta.'))):
     A, B = whisper(say(a, .72)), whisper(say(b, .68)); n = int(SR * .5) + max(len(A), len(B) + int(SR * .9)); s = np.zeros((2, n)); s[0, :len(A)] += A; s[1, :len(A)] += A * .25; o = int(SR * .9); s[1, o:o + len(B)] += B; s[0, o:o + len(B)] += B * .25; save(f'susurro{i}', s, 2, 72, .8)
 print(json.dumps(dur))

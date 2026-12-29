@@ -7,7 +7,14 @@ export const CALLS = {
   5: ['Última noche. Quería decirte la verdad.', 'Marga dejó esta pizzería hace nueve años. Nadie arregla nada aquí.', 'Llevo cinco noches usando su voz porque a ella sí la escuchabas.', 'Hoy imitaré pasos y abriré tus puertas. Fíate solo de la luz. Aguanta hasta las 6 y hablamos.'],
   6: ['Me apagaste. Pero alguien ha vuelto a dar la luz.', 'Esta vez no voy a fingir que soy Marga.'],
   '6b': ['Firmaste. Y aun así te sientas a vigilar, como si pudieras irte.', 'Esta vez no voy a fingir que soy Marga.'],
-  7: ['Turno a medida. Tú lo has pedido.']
+  7: ['Turno a medida. Tú lo has pedido.'],
+  // segunda llamada, a las dos de la madrugada: aquí se cuenta quiénes son los muñecos
+  '1m': ['Soy Marga. Se me olvidaba. Si oyes al guardia de antes, no le contestes.', 'Me dicen que nunca hubo un guardia de antes.'],
+  '2m': ['Ha aparecido la linterna del otro guardia. Estaba dentro de Otto.', 'Seguía encendida.'],
+  '3m': ['Los muñecos no andaban de noche. Empezaron cuando instalamos el Sistema.', 'Lo instalé yo. Creo que lo instalé yo.'],
+  '4m': ['Dicen que me fui en marzo. No recuerdo haber salido.', 'Mira los brazos de tu silla. Esas marcas de uñas todavía no son tuyas.'],
+  '5m': ['Cuatro guardias. Cuatro muñecos. Nunca preguntaste qué llevan dentro.', 'Hay un quinto traje en el taller. Es de tu talla.'],
+  '6m': ['Tu traje ya está cosido. Solo falta rellenarlo.']
 };
 export const BIO = {
   bruno: 'Hacía las pizzas delante de los niños y nunca aceptó un no. Es el jefe: avanza por la derecha, solo cuando no lo miras.',

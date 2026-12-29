@@ -99,7 +99,7 @@ function beginNight() {
   for (const c of Object.values(world.chars)) c.singing = false; show('hud'); snd.level('ambient', 0.5); snd.level('fan', 0.09); nextAmb = 9; beat = 0; startCall(); world.note(NOTES[night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night] || NOTES[1]); checkRotate(); if (document.hidden && !paused) pause();
 }
 // llamada de Marga
-let call = null; function startCall() { stopCall(); const id = night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night, lines = CALLS[id]; if (!lines) return; call = { id, lines, i: 0, c: 0, hold: 0, wait: 2.2 }; snd.voices(CALLS, id); }
+let call = null; function startCall(mitad) { stopCall(); const id = mitad ? night + 'm' : night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night, lines = CALLS[id]; if (!lines) return; call = { id, lines, i: 0, c: 0, hold: 0, wait: 2.2 }; snd.voices(CALLS, id); }
 function stopCall() { call = null; snd.hangUp(); $('phone').hidden = true; }
 $('phone-skip').onclick = () => { stopCall(); snd.click(); };
 function stepCall(dt) {
@@ -148,7 +148,7 @@ function events() {
     case 'lie': snd.steps(e.side === 'L' ? -0.85 : 0.85, 4, 0.95); caption(`[pasos cerca, a la ${sideName(e.side)}]`); break; // suena igual que los de verdad: solo la luz lo desmiente
     case 'hack': snd.glitch(); snd.whisper(e.side === 'L' ? -0.6 : 0.6); world.watch(1.8); caption(`«Voy a abrir la ${sideName(e.side)}.»`); break;
     case 'override': snd.laugh(e.side === 'L' ? -0.5 : 0.5); break;
-    case 'hour': snd.hour(); caption(`Son las ${HOURS[e.hour].replace(' AM', '')}`); break;
+    case 'hour': snd.hour(); caption(`Son las ${HOURS[e.hour].replace(' AM', '')}`); if (e.hour === 2 && !call && !game.remote) startCall(true); break;
     case 'blackout': world.on = { L: false, R: false }; world.closed = { L: false, R: false }; world.powerT = 0; world.setView('office'); show('hud'); $('ctl').hidden = false; stopCall(); $('hud').classList.add('out'); snd.powerDown(); caption('[se va la luz]'); vib(300); break;
     case 'eyes': snd.steps(0.7, 3, 0.8); snd.musicBox(1.4); caption('[cajita de música a la derecha]'); break;
     case 'dark': snd.cut(0.03); break;
