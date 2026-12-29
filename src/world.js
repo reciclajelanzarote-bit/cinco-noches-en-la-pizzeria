@@ -861,6 +861,15 @@ export class World {
     const t = await new Promise((ok, no) =>
       new THREE.TextureLoader().load(this.base + name, ok, undefined, () => no(new Error('No se pudo cargar ' + name))),
     );
+    // En móvil la sala se guarda a dos tercios: casi no se nota y ocupa menos de la mitad de memoria
+    if (matchMedia('(pointer:coarse)').matches && t.image.width > 1800) {
+      const k = 2 / 3,
+        c = document.createElement('canvas');
+      c.width = Math.round(t.image.width * k);
+      c.height = Math.round(t.image.height * k);
+      c.getContext('2d').drawImage(t.image, 0, 0, c.width, c.height);
+      t.image = c;
+    }
     t.colorSpace = THREE.SRGBColorSpace;
     t.generateMipmaps = false;
     t.minFilter = THREE.LinearFilter;
