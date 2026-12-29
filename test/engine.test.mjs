@@ -241,3 +241,13 @@ test('Tima muerde los cables del trastero, gasta más y el señuelo desde el pas
   assert.ok(!g.gnawing);
   assert.ok(g.drain().some((e) => e.type === 'gnawend' && e.lured));
 });
+
+test('la dificultad experta sube a todos y la ayuda gasta menos', async () => {
+  const { modo, NIGHT_LEVELS } = await import('../src/engine.js');
+  for (let n = 1; n <= 6; n++) {
+    const e = modo(n, 'experto').levels;
+    for (const k in e) assert.ok(NIGHT_LEVELS[n][k] ? e[k] > NIGHT_LEVELS[n][k] && e[k] <= 20 : e[k] === 0);
+  }
+  assert.equal(modo(3).levels, null);
+  assert.ok(modo(3, 'ayuda').drain < 1);
+});

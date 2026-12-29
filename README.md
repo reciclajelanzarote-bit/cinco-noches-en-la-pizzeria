@@ -33,6 +33,17 @@ Sale una dirección para los demás ordenadores. La que empieza por `https` perm
 
 Con `node build.mjs wifi` se crea `dist/noche-wifi`, una carpeta que se abre con doble clic en Mac o Windows.
 
+## Instalarlo como aplicación
+
+En el menú, «Instalar como aplicación». En el móvil se abre a pantalla completa, sin la barra del navegador. En el ordenador queda en su propia ventana. Hace falta que la dirección empiece por `https`.
+
+## Opciones
+
+- La primera noche tiene una guía de ocho pasos que se puede saltar.
+- Tres dificultades: con ayuda, normal y experta.
+- Se pueden cambiar las teclas, agrandar el texto, describir los sonidos en pantalla, quitar la sangre y reducir los destellos.
+- Se juega con teclado y ratón, con el dedo o con un mando de consola.
+
 ## Jugar en compañía
 
 Una persona crea la sala y pasa el enlace. Entran de dos a tres personas, cada una en su ordenador. Los huecos se pueden llenar con jugadores automáticos.
@@ -78,6 +89,11 @@ npm run e2e       # recorre el juego en un navegador (necesita Playwright)
 node test/tres.mjs http://localhost:8080        # tres navegadores en la misma sala, todos los juegos
 node test/tres.mjs https://localhost:8081 voz   # chat de voz con micrófonos simulados
 node test/ataque.mjs 8080                       # mensajes rotos y conexiones falsas contra el servidor de casa
+node test/guia.mjs                              # guía de la primera noche y mando simulado
+node test/escenas.mjs                           # la escena propia de cada noche
+node test/opciones.mjs                          # teclas, texto grande, dificultad y plano
+node test/instalar.mjs                          # instalación y juego sin conexión
+node test/apaisado.mjs comanda,fusibles         # nada cortado ni tapado en un móvil
 ```
 
 ## Personajes

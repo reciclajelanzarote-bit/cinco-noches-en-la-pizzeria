@@ -28,3 +28,7 @@ Cada fallo encontrado por los jueces o en las pruebas se apunta aquí con la for
 1. Una nota no se da por buena sin mirar capturas nuevas a tamaño real.
 2. Un arreglo entra con su prueba, o con la captura que lo demuestra.
 3. A los jueces se les pide la nota sin decirles cuál se espera.
+| En «No te muevas» Bruno salía de perfil cuando ya miraba | El giro iba por fotogramas y en un aparato lento llegaba tarde | El giro usa el reloj real; foto en `node test/tres.mjs URL quieto carpeta` |
+| La cabeza de Tima parecía suelta | Subía más que el cuello | Cada muñeco tiene un cuello que se estira con la cabeza |
+| Los dibujos nuevos de la comanda empujaban «Al horno» fuera del móvil | Se añadieron sin mirar el móvil apaisado | `node test/apaisado.mjs comanda` después de tocar esa pantalla |
+| Quien creaba una sala podía pisar otra con gente reconectando | Solo se miraba quién estaba conectado en ese momento | Se mira también a quien puede volver |

@@ -1,6 +1,6 @@
-import { Night, seededRng, HOUR_SECONDS } from '../src/engine.js';
+import { Night, modo, seededRng, HOUR_SECONDS } from '../src/engine.js';
 import { play } from './bots.mjs';
-const N = Number(process.argv[2] || 1000);
+const N = Number(process.argv[2] || 1000), dif = process.argv[3] || 'normal';
 for (const kind of ['quieto', 'normal', 'atento'])
   for (let night = 1; night <= 7; night++) {
     let win = 0,
@@ -10,7 +10,7 @@ for (const kind of ['quieto', 'normal', 'atento'])
     for (let i = 0; i < N; i++) {
       const g = play(
         Night,
-        { night, levels: night === 7 ? { bruno: 20, tima: 20, otto: 20, tiko: 20 } : null },
+        { night, ...modo(night, dif), ...(night === 7 && { levels: { bruno: 20, tima: 20, otto: 20, tiko: 20 } }) },
         kind,
         seededRng(i * 7919 + night),
       );

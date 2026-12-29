@@ -1,4 +1,4 @@
-import { Night, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN } from './engine.js';
+import { Night, modo, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN } from './engine.js';
 import { World, JUMP } from './world.js';
 import { Sound } from './audio.js';
 import { multi } from './multi.js';
@@ -31,7 +31,7 @@ const fresh = () => ({
   fps: false,
   guia: false,
   grande: false,
-  ayuda: false,
+  dif: 'normal',
   teclas: { ...TECLAS },
   unlocked: 1,
   beaten: [],
@@ -55,6 +55,7 @@ function clean(s) {
     unlocked: Math.round(num(s.unlocked, 1, 6, 1)),
     deaths: Math.round(num(s.deaths, 0, 1e6, 0)),
     wins: Math.round(num(s.wins, 0, 1e6, 0)),
+    dif: ['ayuda', 'normal', 'experto'].includes(s.dif) ? s.dif : 'normal',
     quality: ['auto', '0', '1', '2'].includes(s.quality) ? s.quality : 'auto',
     custom: {},
     beaten: arr(s.beaten, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
@@ -65,7 +66,7 @@ function clean(s) {
     micro: typeof s.micro === 'string' ? s.micro.slice(0, 200) : '',
   };
   o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
-  for (const k of ['muted', 'captions', 'gore', 'reduced', 'fps', 'guia', 'grande', 'ayuda'])
+  for (const k of ['muted', 'captions', 'gore', 'reduced', 'fps', 'guia', 'grande'])
     o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
   for (const k of KINDS) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));
   return o;
@@ -276,7 +277,7 @@ function options() {
   $('o-gore').checked = save.gore;
   $('o-fps').checked = save.fps;
   $('o-big').checked = save.grande;
-  $('o-easy').checked = save.ayuda;
+  $('o-dif').value = save.dif;
   for (const k in TECLAS) $('k-' + k).value = save.teclas[k].toUpperCase();
   $('o-kerr').hidden = true;
   $('o-reset').hidden = phase !== 'menu' || M.on;
@@ -290,7 +291,7 @@ function options() {
     save.gore = $('o-gore').checked;
     save.fps = $('o-fps').checked;
     save.grande = $('o-big').checked;
-    save.ayuda = $('o-easy').checked;
+    save.dif = $('o-dif').value;
     const t = leeTeclas();
     if (teclasOk(t)) save.teclas = t;
     persist();
@@ -337,7 +338,7 @@ $('o-reset').onclick = () => open('d-reset');
 $('r-yes').onclick = () => {
   const k = save;
   save = fresh();
-  for (const p of ['volume', 'bright', 'muted', 'quality', 'captions', 'gore', 'reduced', 'fps', 'grande', 'ayuda', 'teclas'])
+  for (const p of ['volume', 'bright', 'muted', 'quality', 'captions', 'gore', 'reduced', 'fps', 'grande', 'dif', 'teclas'])
     save[p] = k[p];
   persist();
   $('d-reset').close();
@@ -519,7 +520,8 @@ async function startNight(n) {
   later(beginNight, TEST ? 150 : 2300);
 }
 function beginNight() {
-  game = new Night({ night, levels: night === 7 ? save.custom : null, drain: save.ayuda ? 0.7 : 1 });
+  const md = modo(night, save.dif);
+  game = new Night({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain });
   phase = 'play';
   world.jump && world.endJump();
   world.isMenu = false;
