@@ -492,6 +492,7 @@ export class Cliente {
         H.pop(mia ? '¡Te han visto!' : `${nm(e.p)}, al descubierto`, mia ? 'mal' : 'bien');
         break;
       case 'cae':
+        if (this.V.f !== 'ronda') break;
         this.dice(e.p, 'cae', 1.3);
         if (e.n === 0) H.aviso(mia ? 'Sin vidas. ¡Golpea y rompe baldosas!' : `${nm(e.p)}, fuera`, mia ? 'mal' : 'aviso', 2.4);
         else if (mia) H.aviso(e.n === 1 ? 'Te queda una vida' : 'Te quedan dos vidas', 'mal', 1.6);
