@@ -92,7 +92,7 @@ async function startNight(n) {
   later(beginNight, TEST ? 150 : 2300);
 }
 function beginNight() {
-  game = new Night({ night, levels: night === 7 ? save.custom : null }); phase = 'play'; world.jump && world.endJump(); world.isMenu = false; world.zoom = 1; world.on = { L: false, R: false }; world.closed = { L: false, R: false }; world.lights = { L: 0, R: 0 }; world.doors = { L: 0, R: 0 }; world.power = world.powerT = 1; Object.assign(world.look, { yaw: 0, pitch: 0, ty: 0, tp: 0 }); world.fx.fade = 0; world.fx.fadeT = 1; world.setView('office'); hud = {}; lastSync = ''; fright = night === 1 ? 45 : 24; risen.clear(); revealed.clear(); world.clearBlood(); world.stains(night); world?.setDecay(Math.min(1, 0.45 + night * 0.1)); $('hud').classList.remove('out');
+  game = new Night({ night, levels: night === 7 ? save.custom : null }); phase = 'play'; world.jump && world.endJump(); world.isMenu = false; world.zoom = 1; world.on = { L: false, R: false }; world.closed = { L: false, R: false }; world.lights = { L: 0, R: 0 }; world.doors = { L: 0, R: 0 }; world.power = world.powerT = 1; Object.assign(world.look, { yaw: 0, pitch: 0, ty: 0, tp: 0 }); world.fx.fade = 0; world.fx.fadeT = 1; world.setView('office'); hud = {}; lastSync = ''; fright = night === 1 ? 45 : 24; risen.clear(); revealed.clear(); fakeDone = false; world.clearBlood(); world.stains(night); world?.setDecay(Math.min(1, 0.45 + night * 0.1)); $('hud').classList.remove('out');
   for (const c of Object.values(world.chars)) c.singing = false; show('hud'); snd.level('ambient', 0.5); snd.level('fan', 0.09); nextAmb = 9; beat = 0; startCall(); world.note(NOTES[night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night] || NOTES[1]); checkRotate(); if (document.hidden && !paused) pause();
 }
 // llamada de Marga
@@ -142,7 +142,7 @@ function events() {
 }
 const revealed = new Set();
 function moved(e) {
-  const at = (r) => game.room === r; if (at(e.from) || at(e.to)) { world.fx.stat = 1.1; snd.glitch(); } world.arrive(e.who); if (at(e.to)) snd.steps(0, 3, 0.7, 0.5);
+  const at = (r) => game.room === r; if (at(e.from) || at(e.to)) { world.fx.stat = 1.1; snd.glitch(); } world.arrive(e.who); if (at(e.to)) snd.steps(0.12, 3, 0.7, 0.5);
   if (e.to === 'DL' || e.to === 'DR') { const s = e.to === 'DL' ? 'L' : 'R'; revealed.delete(e.who + s); snd.steps(s === 'L' ? -0.85 : 0.85, 4, 0.95); caption(`[pasos cerca, a la ${sideName(s)}]`); if (e.who === 'bruno') snd.laugh(0.8); if (game.light[s]) game.emit('reveal', { side: s, who: e.who }); }
   else if (e.from === 'DL' || e.from === 'DR') { const p = e.from === 'DL' ? -0.8 : 0.8; snd.steps(p * 0.8, 4, 0.55, 0.5); caption(`[pasos que se alejan por la ${sideName(e.from === 'DL' ? 'L' : 'R')}]`); }
   else { if (e.who === 'bruno') snd.laugh(0.3); else if (Math.random() < 0.7) snd.steps({ hallL: -0.6, cornerL: -0.8, hallR: 0.6, kitchen: 0.7 }[e.to] || 0, 2, 0.22); }
@@ -155,7 +155,7 @@ function lose(k) {
 }
 function win() {
   phase = 'won'; stopCall(); snd.hush(0.6); snd.cut(0.1); later(() => snd.win(), 900); save.wins++; if (!save.beaten.includes(night) && night <= 6) save.beaten.push(night); if (night < 5) save.unlocked = Math.max(save.unlocked, night + 1); if (night === 5) save.unlocked = 6;
-  const g = game; persist(); if (night === 1) medal('primera'); if (night === 5) medal('contrato'); if (night === 6) medal('pesadilla'); if (g.blackout) medal('apagon'); if (g.power >= 45) medal('ahorro'); if (g.stats.camTime === 0) medal('ciego'); if (KINDS.every((k) => g.levels[k] === 20)) medal('maximo');
+  const g = game; persist(); if (night === 1) medal('primera'); if (night === 5) medal('contrato'); if (night === 6) medal('pesadilla'); if (g.blackout) medal('apagon'); if (night <= 6 && g.power >= 45) medal('ahorro'); if (night <= 6 && g.stats.camTime === 0) medal('ciego'); if (KINDS.every((k) => g.levels[k] === 20)) medal('maximo');
   $('won-t').textContent = g.blackout ? 'Son las 6. A oscuras, pero vivo.' : 'Son las 6. Has sobrevivido.'; $('won-s').textContent = `Energía: ${Math.ceil(g.power)} %. Rechazados: ${g.stats.repelled}. Desviados con el señuelo: ${g.stats.lured}.`;
   $('w-next').textContent = night === 5 ? 'Continuar' : night < 5 ? `Ir a la noche ${night + 1}` : 'Repetir la noche'; $('w-menu').hidden = night === 5; show('won'); world.fx.fadeT = 0.35; focus('w-next');
 }
@@ -197,10 +197,10 @@ function drawHud() {
   put('cd', Math.round((1 - g.lureCd / LURE_COOLDOWN) * 100), (v) => { $('lure-cd').style.width = v >= 100 ? '0' : v + '%'; $('b-lure').disabled = v < 100; });
 }
 // Director de sustos: cosas que pasan al azar y no hacen daño. Nunca avisa y nunca repite dos veces seguidas.
-let fright = 26, lastSpook = ''; const risen = new Set(), any = (a) => a[Math.floor(Math.random() * a.length)];
+let fakeDone = false, fright = 26, lastSpook = ''; const risen = new Set(), any = (a) => a[Math.floor(Math.random() * a.length)];
 function spook(force) {
-  const g = game, off = !g.camOpen, pan = Math.random() < 0.5 ? -0.85 : 0.85, pool = { susurro: 1, toctoc: 1, risa: 1, luz: off && 1, ojos: off && 1, figura: off && 1, lente: !off && 1, nuca: 1, techo: 1, gatea: 1, gotea: save.gore && night > 1 && 1 }; const k = force || any(Object.keys(pool).filter((n) => pool[n] && n !== lastSpook)); lastSpook = k; const who = any(['bruno', 'tima', 'otto']);
-  if (k === 'nuca') { snd.nape(); caption('[alguien respira en tu nuca]'); } else if (k === 'techo') { snd.overhead(); caption('[pasos en el techo]'); } else if (k === 'gatea') { snd.crawl(pan); caption('[algo se arrastra]'); } else if (k === 'gotea') { snd.drip(pan); caption('[algo gotea]'); } else if (k === 'susurro') { snd.whisper(pan); caption('[susurros]'); } else if (k === 'toctoc') { snd.knock(pan * 0.4); caption('[tres golpes en la pared]'); } else if (k === 'risa') { snd.child(pan); caption('[una risa de niña]'); }
+  const g = game, off = !g.camOpen, pan = Math.random() < 0.5 ? -0.85 : 0.85, pool = { susurro: 1, toctoc: 1, risa: 1, luz: off && 1, ojos: off && 1, figura: off && 1, lente: !off && 1, nuca: 1, techo: 1, gatea: 1, cae: !off && night > 1 && 1, falsa: night > 2 && g.hour > 1 && !fakeDone && 1, gotea: save.gore && night > 1 && 1 }; const k = force || any(Object.keys(pool).filter((n) => pool[n] && n !== lastSpook)); lastSpook = k; const who = any(['bruno', 'tima', 'otto']);
+  if (k === 'cae') { monitor(false); snd.sting(); world.phantom(who); caption('[el monitor cae solo]'); } else if (k === 'falsa') { fakeDone = true; snd.hour(); $('h-time').textContent = '6 AM'; world.watchT = 0; setTimeout(() => { hud.t = -1; if (phase === 'play') { snd.glitch(); snd.laugh(0.6); if (!paused) world.fx.stat = 0.8; } }, 1900); } else if (k === 'nuca') { snd.nape(); caption('[alguien respira en tu nuca]'); } else if (k === 'techo') { snd.overhead(); caption('[pasos en el techo]'); } else if (k === 'gatea') { snd.crawl(pan); caption('[algo se arrastra]'); } else if (k === 'gotea') { snd.drip(pan); caption('[algo gotea]'); } else if (k === 'susurro') { snd.whisper(pan); caption('[susurros]'); } else if (k === 'toctoc') { snd.knock(pan * 0.4); caption('[tres golpes en la pared]'); } else if (k === 'risa') { snd.child(pan); caption('[una risa de niña]'); }
   else if (k === 'luz') { if (!save.reduced) world.brown(0.8); snd.glitch(); snd.whisper(pan); caption('[la luz falla]'); } else if (k === 'ojos') { world.watch(1.8); snd.glitch(); caption('[los monitores te miran]'); }
   else if (k === 'figura') { world.phantom(who); snd.sting(); } else lens(who);
 }
@@ -209,7 +209,7 @@ function atmosphere(dt) {
   const g = game, out = !!g.blackout; snd.level('ambient', out ? 0.12 : 0.5 + g.hour * 0.06, 1); snd.level('fan', out || g.camOpen ? 0 : 0.09); snd.level('cam', g.camOpen ? 0.025 : 0, 0.05); snd.level('buzz', g.light.L || g.light.R ? 0.035 : 0, 0.02);
   const near = g.atDoor('L') || g.atDoor('R'); snd.level('breath', near && !g.camOpen ? 0.16 : 0, 0.8); const danger = (near ? 0.3 : 0) + (g.c.tiko.at === 'hallL' ? 0.5 : 0) + (g.power < 15 ? 0.3 : 0); snd.level('dread', out ? 0 : Math.min(0.7, danger) * 0.35, 1.2);
   if (danger > 0.45 || out) { beat -= dt; if (beat <= 0) { beat = g.c.tiko.at === 'hallL' ? 0.5 : 0.95; snd.heart(0.7); } } nextAmb -= dt; if (nextAmb <= 0) { nextAmb = 7 + Math.random() * 12; if (!out) snd.creak(); } snd.turn(g.camOpen ? 0 : world.look.yaw); if (near) snd.breathAt(g.atDoor('L') ? 'L' : 'R');
-  for (const s of ['L', 'R']) { const w = g.atDoor(s), c = w && g.c[w]; if (c && !g.door[s] && c.wait < 3 && !risen.has(w)) { risen.add(w); snd.riser(); caption('[la tensión sube]'); } if (!c || g.door[s]) for (const k of [...risen]) if (g.c[k].at !== 'DL' && g.c[k].at !== 'DR') risen.delete(k); }
+  for (const s of ['L', 'R']) { const w = g.atDoor(s), c = w && g.c[w]; if (c && !g.door[s] && c.wait < 3 && !risen.has(w)) { risen.add(w); snd.riser(); caption('[un zumbido que crece]'); } if (!c || g.door[s]) for (const k of [...risen]) if (g.c[k].at !== 'DL' && g.c[k].at !== 'DR') risen.delete(k); }
   if (!out && !call && (fright -= dt) <= 0) { fright = (34 - g.hour * 2.5 - Math.min(6, night) * 1.5) * (0.5 + Math.random()); spook(); }
 }
 function frame(now) {
@@ -232,5 +232,5 @@ let loading; async function boot() {
   if (phase !== 'boot') return; $('boot-msg').textContent = 'Todo listo'; $('boot-go').hidden = false; focus('boot-go'); $('boot-go').onclick = () => { snd.start(); snd.set(save.volume, save.muted); snd.ensureLoops(); toMenu(); snd.sting(); }; last = performance.now(); requestAnimationFrame(frame);
 }
 function bootFail(msg, retry) { phase = 'fail'; clearTimeout(timer); $('boot-msg').textContent = msg; show('boot'); const b = $('boot-go'); b.hidden = !retry; b.textContent = 'Reintentar'; b.onclick = () => location.reload(); }
-if (TEST) window.__noche = { frozen: null, freeze(k, t, v = 1) { this.frozen = null; if (world.jump) world.endJump(); world.fx.fade = world.fx.fadeT = 1; world.isMenu = false; world.zoom = 1; world.jumpscare(k, v); world.jump.pre = 0.42; world.jump.m = 1; for (let i = 0; i < t; i += 0.05) world.render(Math.min(0.05, t - i), null); this.frozen = true; }, get game() { return game; }, get world() { return world; }, get phase() { return phase; }, get save() { return save; }, get paused() { return paused; }, get ready() { return ready; }, set speed(v) { speed = v; }, snd, spookAll() { const l = ['susurro', 'toctoc', 'risa', 'luz', 'ojos', 'figura', 'lente', 'nuca', 'techo', 'gatea', 'gotea']; l.forEach((n) => spook(n)); return l.length; } };
+if (TEST) window.__noche = { frozen: null, freeze(k, t, v = 1) { this.frozen = null; if (world.jump) world.endJump(); world.fx.fade = world.fx.fadeT = 1; world.isMenu = false; world.zoom = 1; world.jumpscare(k, v); world.jump.pre = 0.42; world.jump.m = 1; for (let i = 0; i < t; i += 0.05) world.render(Math.min(0.05, t - i), null); this.frozen = true; }, get game() { return game; }, get world() { return world; }, get phase() { return phase; }, get save() { return save; }, get paused() { return paused; }, get ready() { return ready; }, set speed(v) { speed = v; }, snd, spookAll() { const l = ['susurro', 'toctoc', 'risa', 'luz', 'ojos', 'figura', 'lente', 'nuca', 'techo', 'gatea', 'gotea', 'cae', 'falsa']; l.forEach((n) => spook(n)); return l.length; } };
 boot();

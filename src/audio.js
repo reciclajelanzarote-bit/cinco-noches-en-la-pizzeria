@@ -20,7 +20,7 @@ export class Sound {
   play(n, { g = 1, pan = 0, rate = 1, t = 0, lpf = 0, at = null, path = null, dur = 0 } = {}) {
     if (!this.ctx || !this.buf[n]) return false; const c = this.ctx, b = c.createBufferSource(), v = c.createGain(); b.buffer = this.buf[n]; b.playbackRate.value = rate; v.gain.value = g; let x = b;
     if (lpf) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lpf; x.connect(f); x = f; } x.connect(v); x = v; if (pan && !at) { at = this.spot(pan); v.gain.value = g * 1.9; }
-    if (at) { const p = this.panner(at, path, dur || this.buf[n].duration / rate, t); x.connect(p); x = p; } x.connect(this.fx); b.start(c.currentTime + t); return b;
+    if (at) { const p = this.panner(at, path, dur || this.buf[n].duration / rate, t); x.connect(p); x = p; } x.connect(this.fx); if (this.fxWet && at) { const w = c.createGain(); w.gain.value = 0.16; x.connect(w).connect(this.fxWet); } b.start(c.currentTime + t); return b;
   }
 
   // Los navegadores solo dejan sonar tras un toque: se llama desde el primer botón.
@@ -31,10 +31,9 @@ export class Sound {
     try {
       const c = (this.ctx = new AC());
       this.master = c.createGain();
-      const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; comp.attack.value = 0.002;
-      // Techo de seguridad: por mucho que coincidan sonidos, la salida nunca pasa de -3 dB y los picos se frenan en un milisegundo.
-      const lim = c.createDynamicsCompressor(), roof = c.createWaveShaper(), rc = new Float32Array(1025); lim.threshold.value = -9; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.14; for (let i = 0; i < 1025; i++) rc[i] = 0.84 * Math.tanh((i / 512 - 1) / 0.84); roof.curve = rc;
-      this.master.connect(comp).connect(lim).connect(roof).connect(c.destination);
+            // Techo de seguridad: por mucho que coincidan sonidos, la salida nunca pasa de -3 dB y los picos se frenan en un milisegundo.
+      const lim = c.createDynamicsCompressor(), roof = c.createWaveShaper(), rc = new Float32Array(1025); lim.threshold.value = -6; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.14; for (let i = 0; i < 1025; i++) rc[i] = 0.84 * Math.tanh((i / 512 - 1) / 0.84); roof.curve = rc;
+      const trim = c.createGain(); trim.gain.value = 0.72; this.master.connect(lim).connect(trim).connect(roof).connect(c.destination);
       const len = c.sampleRate * 2; this.noise = c.createBuffer(1, len, c.sampleRate);
       const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       // reverberación de local vacío
@@ -114,7 +113,7 @@ export class Sound {
   monitor(open) { this.hiss({ d: 0.18, g: 0.2, f: open ? 700 : 2600, to: open ? 3600 : 500, wet: 0 }); this.tone({ f: open ? 240 : 900, to: open ? 1500 : 120, type: 'triangle', d: 0.14, g: 0.06, wet: 0 }); }
   cam() { this.hiss({ d: 0.09, g: 0.2, f: 3800, wet: 0 }); this.tone({ f: 1760, type: 'square', d: 0.03, g: 0.03, wet: 0 }); }
   glitch() { if (this.play('interferencia', { g: 0.45, rate: 0.8 + Math.random() * 0.5 })) return; for (let i = 0; i < 7; i++) this.hiss({ t: i * 0.06 + Math.random() * 0.03, d: 0.04, g: 0.28, f: 800 + Math.random() * 5000, q: 3, wet: 0 }); this.tone({ f: 90, type: 'square', d: 0.4, g: 0.06, vib: 60, vibF: 27, wet: 0 }); }
-  lure(ok) { if (this.play('senuelo', { g: 0.6 })) { if (ok) this.steps(0, 3, 0.35, 0.36); return; } [659, 784, 988, 784, 1175].forEach((f, i) => { this.tone({ f, type: 'square', t: i * 0.13, d: 0.16, g: 0.06, wet: 0.7, lp: 2600 }); this.tone({ f: f * 1.007, type: 'triangle', t: i * 0.13, d: 0.3, g: 0.09, wet: 0.7 }); }); if (ok) this.steps(0, 3, 0.35, 0.36); }
+  lure(ok) { if (this.play('senuelo', { g: 0.6 })) { if (ok) this.steps(0.3, 3, 0.35, 0.36); return; } [659, 784, 988, 784, 1175].forEach((f, i) => { this.tone({ f, type: 'square', t: i * 0.13, d: 0.16, g: 0.06, wet: 0.7, lp: 2600 }); this.tone({ f: f * 1.007, type: 'triangle', t: i * 0.13, d: 0.3, g: 0.09, wet: 0.7 }); }); if (ok) this.steps(0, 3, 0.35, 0.36); }
   laugh(pan = 0) { if (this.play('risa_bruno', { pan, g: 0.7, rate: 0.9 + Math.random() * 0.12 })) return; [0, 0.2, 0.38, 0.55, 0.75].forEach((t, i) => { this.tone({ f: 105 - i * 7, to: 72 - i * 5, type: 'sawtooth', t, a: 0.02, d: 0.14, g: 0.22, pan, wet: 0.9, lp: 520, vib: 9, vibF: 30 }); this.hiss({ t, d: 0.12, g: 0.07, f: 500, pan, wet: 0.9 }); }); }
   creak() { if (this.play('crujido' + Math.floor(Math.random() * 3), { pan: Math.random() * 2 - 1, g: 0.35 })) return; const p = Math.random() * 2 - 1; if (Math.random() < 0.5) this.tone({ f: 170 + Math.random() * 90, to: 120, type: 'sawtooth', a: 0.15, d: 0.7, g: 0.025, pan: p, wet: 1, vib: 20, vibF: 13, lp: 1400 }); else this.steps(p, 1, 0.25); }
   sting() { if (this.play('golpe_susto', { g: 0.95, rate: 0.95 + Math.random() * 0.1 })) return; [196, 207.6, 277.2, 293.7].forEach((f) => this.tone({ f: f * 2, type: 'sawtooth', a: 0.01, d: 1.1, g: 0.09, wet: 0.8, lp: 2600 })); this.tone({ f: 60, to: 40, d: 0.8, g: 0.7 }); }
@@ -122,7 +121,7 @@ export class Sound {
   powerDown() { if (this.buf.apagon) { this.hush(0.25); this.play('apagon', { g: 1.1 }); return; } this.hush(0.25); this.tone({ f: 220, to: 18, type: 'sawtooth', d: 2.6, g: 0.3, lp: 900 }); this.tone({ f: 60, to: 22, d: 1.6, g: 0.9 }); this.hiss({ d: 0.3, g: 0.6, f: 300, type: 'lowpass' }); }
   // Nana original en modo menor, como de cajita de música gastada
   musicBox(t = 0) { if (this.play('nana', { pan: 0.6, g: 0.8, t })) return; const n = [[587, 0], [698, 0.5], [880, 1], [831, 1.75], [698, 2.25], [587, 2.75], [554, 3.5], [659, 4], [784, 4.5], [698, 5.25], [587, 5.75], [440, 6.25], [466, 7], [587, 7.5], [698, 8], [659, 8.75], [554, 9.25], [587, 10]]; this.box = n.map(([f, t]) => this.tone({ f: f * (1 - t * 0.004), t: t * 0.92, d: 1.5, g: 0.16, pan: 0.65, wet: 0.8, type: 'triangle' }) || this.tone({ f: f * 3.01, t: t * 0.92, d: 0.4, g: 0.03, pan: 0.65, wet: 0.8 })); }
-  scream(kind) { if (this.buf['grito_' + kind]) { this.hush(0.02); this.cut(0.01); const A = { bruno: [1.8, 0, -1.2], tima: [0, -1.2, -0.8], otto: [0, 1.8, -0.4], tiko: [-2.4, 0, -1.6] }[kind]; this.play('grito_' + kind, { g: 0.8, at: A, path: [[A[0] * 0.2, A[1] * 0.2, -0.8], [0, 0, -0.7], [0, 0, -0.6]], dur: 0.6 }); this.play('grito_' + kind, { g: 0.32 }); this.play('golpe_susto', { g: 0.55, rate: 0.8 }); this.flesh(0.42); return; }
+  scream(kind) { if (this.buf['grito_' + kind]) { this.hush(0.02); this.cut(0.01); const A = { bruno: [1.8, 0, -1.2], tima: [0, -1.2, -0.8], otto: [0, 1.8, -0.4], tiko: [-2.4, 0, -1.6] }[kind]; this.play('grito_' + kind, { g: 1.0, at: A, path: [[A[0] * 0.2, A[1] * 0.2, -0.8], [0, 0, -0.7], [0, 0, -0.6]], dur: 0.6 }); this.play('grito_' + kind, { g: 0.32 }); this.play('golpe_susto', { g: 0.55, rate: 0.8 }); this.flesh(0.42); return; }
     this.hush(0.02); this.cut(0.01); const base = { bruno: 150, tima: 420, otto: 610, tiko: 230 }[kind] || 200;
     for (const [m, g, v] of [[1, 0.5, 40], [1.51, 0.4, 70], [2.13, 0.35, 90], [0.5, 0.5, 20]]) this.tone({ f: base * m, to: base * m * 0.62, type: 'sawtooth', a: 0.01, d: 1.55, g, vib: v, vibF: 31 + m * 7, dist: true, wet: 0.2 });
     this.hiss({ a: 0.005, d: 1.4, g: 0.9, f: 2400, to: 700, q: 0.4, wet: 0.2 }); this.tone({ f: 48, to: 30, d: 1.2, g: 1 });
@@ -136,7 +135,7 @@ export class Sound {
   voices(calls, id) { const names = id === 'fin' ? ['fin_ask_0', 'fin_off_0', 'fin_stay_0'] : calls[id].map((_, i) => `${id}_${i}`); for (const n of names) { const f = 'voz_' + n; if (this.buf[f] || this.raw[f]) continue; fetch(`${this.base}sfx/${f}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((a) => { if (a) { this.raw[f] = a; if (this.ctx) return this.decode(f); } }).catch(() => {}); } }
   say(n) { this.hangUp(); const b = this.play(n, { g: 0.95, dry: true }); if (!b) return 0; this.voice = b; return this.buf[n].duration; }
   hangUp() { try { this.voice?.stop(); } catch { /* ya había terminado */ } this.voice = null; }
-  whisper() { const m = Math.random() < 0.5 ? -1 : 1; this.play('susurro' + Math.floor(Math.random() * 3), { g: 0.4, at: [0.28 * m, 0, 0.1], path: [[0.16 * m, 0, 0.3], [-0.16 * m, 0, 0.3], [-0.24 * m, 0, 0.02]] }); } // de un oído al otro, por la nuca
+  whisper(pan = Math.random() - 0.5) { const m = pan < 0 ? -1 : 1; this.play('susurro' + Math.floor(Math.random() * 3), { g: 0.4, at: [0.28 * m, 0, 0.1], path: [[0.16 * m, 0, 0.3], [-0.16 * m, 0, 0.3], [-0.24 * m, 0, 0.02]] }); } // de un oído al otro, por la nuca
   nape() { this.play('respira', { g: 0.75, rate: 1.12, at: [0.05, 0, 0.32], path: [[0.12, 0, 0.2]] }); }
   overhead() { for (let i = 0; i < 7; i++) this.play('paso' + (i % 4), { g: 1.5, t: i * 0.5 + (i > 4 ? 0.5 : 0), rate: 0.85, lpf: 1500, at: [-2.4 + i * 0.75, 2.2, -0.6 + i * 0.15] }); }
   crawl(pan) { const q = this.spot(pan, 4), e = this.spot(pan * 0.8, 1.6); for (let i = 0; i < 11; i++) { const f = i / 10; this.play('crujido' + (i % 3), { g: 0.5, rate: 2.2 + Math.random() * 0.8, t: i * 0.17 + Math.random() * 0.05, at: [q[0] + (e[0] - q[0]) * f, -0.8, q[2] + (e[2] - q[2]) * f] }); } }

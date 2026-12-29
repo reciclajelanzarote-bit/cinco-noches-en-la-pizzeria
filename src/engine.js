@@ -41,10 +41,10 @@ export const ADJACENT = {
 export const NIGHT_LEVELS = {
   1: { bruno: 0, tima: 4, otto: 2, tiko: 0 },
   2: { bruno: 1, tima: 5, otto: 3, tiko: 2 },
-  3: { bruno: 3, tima: 6, otto: 5, tiko: 4 },
-  4: { bruno: 5, tima: 8, otto: 7, tiko: 6 },
-  5: { bruno: 8, tima: 11, otto: 10, tiko: 9 },
-  6: { bruno: 14, tima: 16, otto: 16, tiko: 14 }
+  3: { bruno: 2, tima: 5, otto: 4, tiko: 3 },
+  4: { bruno: 3, tima: 6, otto: 5, tiko: 5 },
+  5: { bruno: 5, tima: 8, otto: 7, tiko: 7 },
+  6: { bruno: 10, tima: 12, otto: 12, tiko: 11 }
 };
 
 export const LURE_COOLDOWN = 12;

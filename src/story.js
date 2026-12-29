@@ -1,6 +1,6 @@
 // Textos del juego. La historia: el Sistema aprende de cada guardia y no quiere quedarse solo.
 export const CALLS = {
-  1: ['Hola, soy Marga, de mantenimiento. Bienvenido a La Luna de Queso.', 'Los muñecos se mueven de noche. Es normal. No dejes que entren en la oficina.', 'Arrastra la vista a los lados. Enciende la luz de cada pasillo antes de fiarte.', 'Si ves a alguien, cierra esa puerta y espera a oír cómo se marcha. Luego ábrela, que gasta.', 'Y prueba el señuelo de las cámaras: van hacia la música. Suerte.'],
+  1: ['Hola, soy Marga, de mantenimiento. Bienvenido a La Luna de Queso.', 'Los muñecos se mueven de noche. Es normal. No dejes que entren en la oficina.', 'Mira a los lados. Enciende la luz de cada pasillo antes de fiarte.', 'Si ves a alguien, cierra esa puerta y espera a oír cómo se marcha. Luego ábrela, que gasta.', 'Y prueba el señuelo de las cámaras: van hacia la música. Suerte.'],
   2: ['Soy Marga. Una noche entera, enhorabuena. El anterior no llegó.', 'Hoy se despierta Tiko, en el Rincón Marino. Míralo de vez en cuando por la cámara 3.', 'Si las cortinas están vacías, ya viene corriendo. Cierra la puerta izquierda.'],
   3: ['Tercera noche. Bruno ya se atreve a salir.', 'Se queda quieto mientras lo miras. En cuanto apartas la cámara, avanza.', 'He notado que el señuelo falla más. El Sistema aprende de lo que haces.'],
   4: ['Marga otra vez. ¿Has mirado la fecha de mi contrato en el corcho?', 'Qué tontería. Da igual. Hoy vendrán varios a la vez.', 'Otto odia la luz: si lo iluminas con la puerta cerrada, se va antes.'],

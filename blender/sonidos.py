@@ -31,9 +31,9 @@ def rev(x, h, wet=.35):
     w = np.stack([fftconvolve(x[c], h[c]) for c in (0, 1)]); d = np.pad(x, ((0, 0), (0, w.shape[1] - x.shape[1]))); return d + wet * w
 def small(x, k): # armónicos entre 450 Hz y 2,6 kHz: el golpe se sigue oyendo en el altavoz de un móvil
     lo = lp(x, 260); d = np.tanh(6 * lo / (np.abs(lo).max() + 1e-9)); return x + k * bp(np.abs(d) * np.sign(d) + .6 * d ** 2, 450, 2600) * np.abs(x).max()
-SMALL = dict(paso=1.1, carrera=1.3, latido=1.6, ambiente=.10, golpe_susto=.6, golpes=.8, toctoc=.8, apagon=.5)
+SMALL = dict(paso=2.6, carrera=2.6, puerta_cierra=1.6, latido=1.6, ambiente=.10, golpe_susto=1.4, golpes=2., toctoc=.8, apagon=.5)
 def save(name, x, p=.92, kb=96, mono=False, fade=.02):
-    k = SMALL.get(name.rstrip('0123456789')); x = small(x, k) if k else x; p = min(p, .84)
+    k = SMALL.get(name.rstrip('0123456789')); x = small(x, k) if k else x; p = min(p, .5 if name.startswith('grito') else .84)  # el mp3 sube el pico de los gritos hasta un 60 %
     if x.ndim == 1: x = np.stack([x, x])
     e = np.where(np.abs(x).max(0) > 2e-3 * np.abs(x).max())[0][-1] + 1; x = x[:, :min(x.shape[1], e + 200)]; f = min(int(fade * SR), x.shape[1]); 
     if fade: x[:, -f:] *= np.linspace(1, 0, f)
@@ -69,7 +69,7 @@ for k in ('bruno', 'tima', 'otto', 'tiko'): scream(k)
 
 # --- metal y pasos
 def step(i):
-    x = thump(.4, 105, 42, 30) * 1.2; x = add(x, lp(nz(int(.05 * SR)), 600) * np.exp(-T(.05) * 70) * 1.1); x = add(x, modal(.7, 260 + 60 * i, 14, 11) * .16, .012); x = add(x, bp(nz(int(.09 * SR)), 1200, 5000) * np.exp(-T(.09) * 45) * .1, .03)
+    x = thump(.4, 105, 42, 30) * 1.2; x = add(x, lp(nz(int(.05 * SR)), 600) * np.exp(-T(.05) * 70) * 1.1); x = add(x, modal(.7, 260 + 60 * i, 14, 11) * .16, .012); x = add(x, bp(nz(int(.09 * SR)), 1200, 5000) * np.exp(-T(.09) * 45) * .55, .02); x = add(x, modal(.35, 1450 + 170 * i, 7, 26) * .3, .015)
     n = int(.24 * SR); f = 360 + 210 * np.linspace(0, 1, n) + 30 * slow(n, 30); sv = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.hanning(n); return add(x, bp(sv, 500, 3400) * .07, .11)
 for i in range(4): save(f'paso{i}', rev(step(i), HALL, .55), .9, 64, True)
 x = np.zeros(1)
