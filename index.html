@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#07080c" />
+  <title>Noche en el Sistema — 3D Horror Edition</title>
+  <style>
+    :root {
+      --bg: #07080c;
+      --panel: #121520;
+      --accent: #e11d48;
+      --accent-soft: rgba(225, 29, 72, 0.25);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden; touch-action: manipulation;
+    }
+    .screen-hidden { display: none !important; pointer-events: none !important; }
+
+    /* Splash */
+    #splash {
+      position: fixed; inset: 0; z-index: 90;
+      background: radial-gradient(circle at center, #151929 0%, #050609 75%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      transition: opacity 0.4s ease;
+    }
+    .splash-bar { width: 240px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .splash-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
+
+    /* Rotate warning */
+    #rotate-warn {
+      display: none; position: fixed; inset: 0; z-index: 85;
+      background: rgba(5,6,9,0.96); align-items: center; justify-content: center;
+      text-align: center; padding: 24px;
+    }
+    @media (max-width: 768px) and (orientation: portrait) {
+      #rotate-warn.active { display: flex; }
+    }
+
+    /* Menu */
+    #menu-screen {
+      position: fixed; inset: 0; z-index: 40;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 28px;
+      background:
+        radial-gradient(ellipse at 50% 15%, rgba(255,220,170,0.14), transparent 55%),
+        linear-gradient(180deg, #0b0d14 0%, #050609 100%);
+    }
+    .beam {
+      position: absolute; top: -10%; left: 50%; transform: translateX(-50%);
+      width: 65vw; height: 75vh; pointer-events: none;
+      background: conic-gradient(from 180deg at 50% 0%, transparent 38%, rgba(255,235,200,0.08) 50%, transparent 62%);
+      filter: blur(14px);
+    }
+    .menu-title { position: relative; z-index: 2; }
+    .menu-title h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.6rem); letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 0 28px rgba(225,29,72,0.45); }
+    .menu-title p { margin: 6px 0 0; color: var(--muted); }
+    .showcase {
+      position: relative; z-index: 2;
+      display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 14px;
+      max-width: 920px; width: 100%; margin: 0 auto;
+    }
+    .card-anim {
+      background: rgba(18, 21, 32, 0.85); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 12px; text-align: center;
+      box-shadow: 0 14px 30px rgba(0,0,0,0.5);
+    }
+    .menu-actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 12px; }
+    button {
+      background: var(--panel); color: var(--text);
+      border: 1px solid rgba(255,255,255,0.16); border-radius: 10px;
+      padding: 12px 18px; min-height: 44px; font-weight: 600; cursor: pointer;
+    }
+    button.primary { background: var(--accent); border-color: #fb7185; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Office 3D */
+    #game-screen { position: fixed; inset: 0; z-index: 10; background: #040508; }
+    .office-viewport { position: absolute; inset: 0; overflow: hidden; perspective: 1100px; }
+    .office-rig {
+      position: absolute; inset: -6% -12%;
+      transform-origin: center center;
+      transition: transform 0.08s linear;
+      will-change: transform;
+    }
+    .ceiling {
+      position: absolute; top: 0; left: 0; right: 0; height: 28%;
+      background: repeating-linear-gradient(90deg, #10131c 0 110px, #080a0f 110px 124px);
+      border-bottom: 2px solid rgba(255,255,255,0.06);
+    }
+    .bulb-cone {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 48%; height: 85%; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 0%, rgba(255, 224, 175, 0.22), transparent 70%);
+    }
+    .back-wall {
+      position: absolute; top: 22%; left: 16%; right: 16%; bottom: 26%;
+      background: linear-gradient(180deg, #161a26 0%, #0d1018 100%);
+      border: 1px solid rgba(255,255,255,0.07);
+      display: flex; align-items: center; justify-content: center; gap: 24px;
+    }
+    .poster { width: 96px; height: 120px; border-radius: 6px; background: #1e2436; border: 2px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: #e5e7eb; text-align: center; padding: 6px; }
+    .hallway {
+      position: absolute; top: 14%; bottom: 22%; width: 22%;
+      background: linear-gradient(90deg, #07090e, #1a2030 50%, #07090e);
+      border: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: flex-end; justify-content: center; padding-bottom: 18px;
+    }
+    .hallway.left { left: 2%; }
+    .hallway.right { right: 2%; }
+    .hall-light { opacity: 0; transition: opacity 0.12s ease; box-shadow: inset 0 0 80px rgba(220, 238, 255, 0.45); }
+    .hall-light.on { opacity: 1; }
+    .door-panel {
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(180deg, #2b3245 0 18px, #1d2230 18px 22px);
+      border: 3px solid #475569;
+      transform: translateY(-102%); transition: transform 0.22s cubic-bezier(.2,.8,.2,1);
+      z-index: 4;
+    }
+    .door-panel.closed { transform: translateY(0%); }
+    .floor {
+      position: absolute; left: -10%; right: -10%; bottom: 0; height: 32%;
+      background:
+        linear-gradient(180deg, rgba(4,5,8,0.85), rgba(4,5,8,0.15)),
+        repeating-conic-gradient(#1f2433 0% 25%, #0e1118 0% 50%) 0 0 / 64px 64px;
+      border-top: 2px solid rgba(255,255,255,0.08);
+    }
+    .desk {
+      position: absolute; left: 18%; right: 18%; bottom: 0; height: 22%;
+      background: linear-gradient(180deg, #1b2030, #0c0f17);
+      border-top: 3px solid #334155; border-radius: 10px 10px 0 0;
+      display: flex; align-items: center; justify-content: space-around; padding: 0 24px;
+      z-index: 6;
+    }
+    .fan { width: 54px; height: 54px; border-radius: 50%; border: 3px solid #64748b; display: grid; place-items: center; animation: spin 0.22s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* HUD */
+    .hud-top {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 25;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none;
+    }
+    .hud-box {
+      pointer-events: auto;
+      background: rgba(10, 13, 20, 0.84); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px; padding: 10px 14px; backdrop-filter: blur(6px);
+    }
+    .usage-bars { display: flex; gap: 4px; margin-top: 6px; }
+    .usage-bar { width: 16px; height: 10px; border-radius: 2px; background: rgba(255,255,255,0.14); }
+    .usage-bar.on.ok { background: var(--ok); }
+    .usage-bar.on.warn { background: var(--warn); }
+    .usage-bar.on.danger { background: var(--danger); }
+
+    .controls-bottom {
+      position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 25;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .ctrl-group { display: flex; gap: 8px; }
+    .ctrl-btn[aria-pressed="true"] { border-color: #38bdf8; box-shadow: 0 0 14px rgba(56,189,248,0.45); }
+    .led { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #475569; margin-right: 6px; }
+    .ctrl-btn[aria-pressed="true"] .led { background: #22c55e; }
+
+    /* Cameras CRT */
+    #cam-overlay {
+      position: fixed; inset: 0; z-index: 30;
+      background: #06090f; padding: 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .crt-frame {
+      position: relative; flex: 1; margin: 10px 0; border-radius: 14px;
+      border: 2px solid rgba(148,163,184,0.3); overflow: hidden;
+      background: radial-gradient(circle at center, #151c2c, #05070b);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .crt-lines {
+      position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(180deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 4px);
+    }
+    .cam-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Jumpscare & Glitch */
+    #glitch-flash {
+      position: fixed; inset: 0; z-index: 50; pointer-events: none;
+      display: none; align-items: center; justify-content: center;
+      font-size: clamp(2.5rem, 9vw, 6rem); font-weight: 900; letter-spacing: 0.2em;
+      color: #fff; background: rgba(185, 28, 28, 0.35);
+    }
+    #jumpscare-overlay {
+      position: fixed; inset: 0; z-index: 60;
+      background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .js-shake { animation: jsShake 0.08s infinite; }
+    @keyframes jsShake {
+      0% { transform: translate(-8px, 6px) scale(1.12); }
+      50% { transform: translate(8px, -7px) scale(1.22); }
+      100% { transform: translate(-6px, -5px) scale(1.15); }
+    }
+
+    /* Modals */
+    .modal {
+      position: fixed; inset: 0; z-index: 70;
+      background: rgba(0,0,0,0.78); display: flex; align-items: center; justify-content: center; padding: 18px;
+    }
+    .modal-card {
+      width: min(560px, 100%); background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.16); border-radius: 16px; padding: 22px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; gap: 12px; }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <div style="font-size:1.3rem;font-weight:700;letter-spacing:0.08em;">CARGANDO SISTEMA 3D...</div>
+    <div class="splash-bar"><div id="splash-fill" class="splash-fill"></div></div>
+  </div>
+
+  <div id="rotate-warn">
+    <div>
+      <h2>Gira el dispositivo a horizontal</h2>
+      <p style="color:var(--muted)">La oficina 3D y las cámaras están diseñadas para apaisado.</p>
+    </div>
+  </div>
+
+  <section id="menu-screen">
+    <div class="beam"></div>
+    <div class="menu-title">
+      <h1>Noche en el Sistema</h1>
+      <p>Edición 3D · 7 Cámaras CRT · IA con Foxy desde Noche 2</p>
+    </div>
+
+    <div class="showcase" id="menu-showcase"></div>
+
+    <div class="menu-actions">
+      <button id="btn-play" class="primary">Jugar</button>
+      <button id="btn-options">Opciones</button>
+      <button id="btn-extras">Extras</button>
+    </div>
+  </section>
+
+  <section id="game-screen" class="screen-hidden">
+    <div class="office-viewport">
+      <div id="office-rig" class="office-rig">
+        <div class="ceiling"><div id="bulb-cone" class="bulb-cone"></div></div>
+        <div class="back-wall">
+          <div class="poster">REGLAS<br/>NO CORRER</div>
+          <div class="poster">CELEBRA<br/>CON NOSOTROS</div>
+        </div>
+        <div id="hall-left" class="hallway left">
+          <div id="door-left" class="door-panel"></div>
+          <span id="presence-left" style="position:relative;z-index:5;font-size:0.85rem;color:#fca5a5;"></span>
+        </div>
+        <div id="hall-right" class="hallway right">
+          <div id="door-right" class="door-panel"></div>
+          <span id="presence-right" style="position:relative;z-index:5;font-size:0.85rem;color:#fca5a5;"></span>
+        </div>
+        <div class="floor"></div>
+        <div class="desk">
+          <div class="fan">✦</div>
+          <div style="font-size:0.85rem;color:var(--muted);">MONITOR AUX · 3D-RIG</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-top">
+      <div class="hud-box">
+        <div>Noche <strong id="hud-night">1</strong> · <strong id="hud-time">12 AM</strong></div>
+        <div style="margin-top:4px;">Batería: <strong id="hud-power">100%</strong></div>
+        <div class="usage-bars" id="usage-bars"></div>
+      </div>
+      <div class="hud-box" style="display:flex;gap:8px;">
+        <button id="btn-fullscreen">Pantalla</button>
+        <button id="btn-pause">Pausa</button>
+      </div>
+    </div>
+
+    <div class="controls-bottom">
+      <div class="ctrl-group">
+        <button id="btn-door-left" class="ctrl-btn" aria-pressed="false"><span class="led"></span>Puerta Izq (A)</button>
+        <button id="btn-light-left" class="ctrl-btn" aria-pressed="false"><span class="led"></span>Luz Izq (Q)</button>
+      </div>
+      <button id="btn-toggle-cam" class="primary">Cámaras (Espacio / C)</button>
+      <div class="ctrl-group">
+        <button id="btn-light-right" class="ctrl-btn" aria-pressed="false"><span class="led"></span>Luz Der (E)</button>
+        <button id="btn-door-right" class="ctrl-btn" aria-pressed="false"><span class="led"></span>Puerta Der (D)</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="cam-overlay" class="screen-hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong id="cam-label">CAM-01 · Escenario Principal</strong>
+      <button id="btn-close-cam">Bajar Monitor</button>
+    </div>
+    <div class="crt-frame">
+      <div class="crt-lines"></div>
+      <div id="cam-animatronics" style="display:flex;gap:18px;z-index:2;"></div>
+      <div id="cam-status" style="margin-top:12px;color:var(--muted);z-index:2;"></div>
+    </div>
+    <div class="cam-grid" id="cam-buttons"></div>
+  </section>
+
+  <div id="glitch-flash">IT'S ME</div>
+
+  <div id="jumpscare-overlay" class="screen-hidden">
+    <div id="js-svg-wrap" class="js-shake"></div>
+    <button id="btn-js-exit" class="screen-hidden" style="margin-top:20px;">Volver a Extras</button>
+  </div>
+
+  <div id="modal-options" class="modal screen-hidden">
+    <div class="modal-card">
+      <h2>Opciones</h2>
+      <div class="row"><label>Volumen</label><input id="opt-vol" type="range" min="0" max="1" step="0.05" value="0.7" /></div>
+      <div class="row"><label>Noche personalizada (IA 0–20)</label><input id="opt-ai" type="number" min="0" max="20" value="4" style="width:72px;" /></div>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="btn-opt-close" class="primary">Guardar y cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-extras" class="modal screen-hidden">
+    <div class="modal-card">
+      <h2>Extras · Récords y Jumpscare Test</h2>
+      <div id="records-box" style="font-size:0.9rem;color:var(--muted);margin-bottom:14px;"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+        <button data-js="freddy">Test Freddy</button>
+        <button data-js="bonnie">Test Bonnie</button>
+        <button data-js="chica">Test Chica</button>
+        <button data-js="foxy">Test Foxy</button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="btn-extras-close" class="primary">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-pause" class="modal screen-hidden">
+    <div class="modal-card">
+      <h2>Pausa</h2>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button id="btn-resume" class="primary">Reanudar</button>
+        <button id="btn-mute">Silenciar / Activar Audio</button>
+        <button id="btn-exit-menu">Salir al Menú</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'noche_sistema_3d_v1';
+    const CAMS = [
+      { id: 'CAM-01', name: 'Escenario Principal' },
+      { id: 'CAM-02', name: 'Comedor' },
+      { id: 'CAM-03', name: 'Cueva Pirata' },
+      { id: 'CAM-04', name: 'Pasillo Izquierdo' },
+      { id: 'CAM-05', name: 'Esquina Izquierda' },
+      { id: 'CAM-06', name: 'Pasillo Derecho' },
+      { id: 'CAM-07', name: 'Cocina' }
+    ];
+
+    const defaultSave = {
+      volume: 0.7,
+      muted: false,
+      customAI: 4,
+      bestNight: 1,
+      blackoutSurvived: false
+    };
+
+    function loadSave() {
+      try {
+        return { ...defaultSave, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
+      } catch {
+        return { ...defaultSave };
+      }
+    }
+    let saveData = loadSave();
+    function persistSave() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData)); } catch {}
+    }
+
+    // Procedural WebAudio
+    let audioCtx = null;
+    function ensureAudio() {
+      if (saveData.muted) return null;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch { return null; }
+    }
+    function playTone(freq, duration = 0.14, type = 'sawtooth', gainVal = 0.12) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.value = gainVal * saveData.volume;
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    }
+    function vibrate(pattern) {
+      try { if (navigator.vibrate && !saveData.muted) navigator.vibrate(pattern); } catch {}
+    }
+
+    function animatronicSVG(kind, uid) {
+      const palette = {
+        freddy: ['#6b3e26', '#2a1810', 'Micrófono'],
+        bonnie: ['#5b4b8a', '#241c3d', 'Guitarra'],
+        chica: ['#b59b2d', '#3a3210', "LET'S EAT!"],
+        foxy: ['#8f2d24', '#330f0c', 'Garfio']
+      }[kind] || ['#6b3e26', '#2a1810', ''];
+      return `
+        <svg width="118" height="148" viewBox="0 0 120 150" aria-label="${kind}">
+          <defs>
+            <linearGradient id="g_${kind}_${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${palette[0]}"/>
+              <stop offset="100%" stop-color="${palette[1]}"/>
+            </linearGradient>
+          </defs>
+          <rect x="28" y="16" width="64" height="58" rx="18" fill="url(#g_${kind}_${uid})" stroke="#111" stroke-width="3"/>
+          <circle cx="46" cy="40" r="8" fill="#fff"/><circle cx="74" cy="40" r="8" fill="#fff"/>
+          <circle cx="46" cy="40" r="3" fill="#000"/><circle cx="74" cy="40" r="3" fill="#000"/>
+          <rect x="34" y="56" width="52" height="14" rx="5" fill="#18181b"/>
+          <rect x="22" y="78" width="76" height="58" rx="16" fill="url(#g_${kind}_${uid})" stroke="#111" stroke-width="3"/>
+          <text x="60" y="112" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="700">${palette[2]}</text>
+        </svg>`;
+    }
+
+    // Game State
+    const state = {
+      phase: 'menu', // menu | playing | jumpscare | ended
+      night: 1,
+      hourIndex: 0, // 0..6 -> 12 AM .. 6 AM
+      power: 100,
+      isPowerOut: false,
+      doorLeft: false,
+      doorRight: false,
+      lightLeft: false,
+      lightRight: false,
+      camOpen: false,
+      camIndex: 0,
+      paused: false,
+      lastNow: 0,
+      hourTimer: 0,
+      drainAcc: 0,
+      aiTimer: 0,
+      testJumpscare: false,
+      positions: { freddy: 'CAM-01', bonnie: 'CAM-01', chica: 'CAM-01', foxy: 'CAM-03' }
+    };
+
+    const el = {
+      splash: document.getElementById('splash'),
+      splashFill: document.getElementById('splash-fill'),
+      rotateWarn: document.getElementById('rotate-warn'),
+      menu: document.getElementById('menu-screen'),
+      game: document.getElementById('game-screen'),
+      camOverlay: document.getElementById('cam-overlay'),
+      glitch: document.getElementById('glitch-flash'),
+      jsOverlay: document.getElementById('jumpscare-overlay'),
+      jsWrap: document.getElementById('js-svg-wrap'),
+      btnJsExit: document.getElementById('btn-js-exit'),
+      officeRig: document.getElementById('office-rig'),
+      doorLeft: document.getElementById('door-left'),
+      doorRight: document.getElementById('door-right'),
+      hallLeft: document.getElementById('hall-left'),
+      hallRight: document.getElementById('hall-right'),
+      presenceLeft: document.getElementById('presence-left'),
+      presenceRight: document.getElementById('presence-right'),
+      btnDoorLeft: document.getElementById('btn-door-left'),
+      btnDoorRight: document.getElementById('btn-door-right'),
+      btnLightLeft: document.getElementById('btn-light-left'),
+      btnLightRight: document.getElementById('btn-light-right'),
+      hudNight: document.getElementById('hud-night'),
+      hudTime: document.getElementById('hud-time'),
+      hudPower: document.getElementById('hud-power'),
+      usageBars: document.getElementById('usage-bars'),
+      modalOptions: document.getElementById('modal-options'),
+      modalExtras: document.getElementById('modal-extras'),
+      modalPause: document.getElementById('modal-pause')
+    };
+
+    function renderShowcase() {
+      const box = document.getElementById('menu-showcase');
+      box.innerHTML = ['freddy', 'bonnie', 'chica', 'foxy'].map((k, i) => `
+        <div class="card-anim">
+          ${animatronicSVG(k, 'm' + i)}
+          <div style="margin-top:6px;text-transform:capitalize;font-weight:700;">${k}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderUsageBars() {
+      const usage =
+        (state.doorLeft ? 1 : 0) +
+        (state.doorRight ? 1 : 0) +
+        (state.lightLeft ? 1 : 0) +
+        (state.lightRight ? 1 : 0) +
+        (state.camOpen ? 1 : 0);
+      const cls = usage >= 4 ? 'danger' : usage >= 2 ? 'warn' : 'ok';
+      el.usageBars.innerHTML = [1,2,3,4,5].map(n =>
+        `<div class="usage-bar ${n <= usage ? 'on ' + cls : ''}"></div>`
+      ).join('');
+      return usage;
+    }
+
+    function syncOfficeUI() {
+      el.doorLeft.classList.toggle('closed', state.doorLeft);
+      el.doorRight.classList.toggle('closed', state.doorRight);
+      el.hallLeft.classList.toggle('on', state.lightLeft && !state.isPowerOut);
+      el.hallRight.classList.toggle('on', state.lightRight && !state.isPowerOut);
+
+      el.btnDoorLeft.setAttribute('aria-pressed', String(state.doorLeft));
+      el.btnDoorRight.setAttribute('aria-pressed', String(state.doorRight));
+      el.btnLightLeft.setAttribute('aria-pressed', String(state.lightLeft));
+      el.btnLightRight.setAttribute('aria-pressed', String(state.lightRight));
+
+      const disabled = state.isPowerOut;
+      [el.btnDoorLeft, el.btnDoorRight, el.btnLightLeft, el.btnLightRight, document.getElementById('btn-toggle-cam')]
+        .forEach(b => { b.disabled = disabled; });
+
+      const leftThreat = Object.entries(state.positions).find(([, p]) => p === 'LEFT_DOOR')?.[0];
+      const rightThreat = Object.entries(state.positions).find(([, p]) => p === 'RIGHT_DOOR')?.[0];
+      el.presenceLeft.textContent = (state.lightLeft && leftThreat) ? leftThreat.toUpperCase() : '';
+      el.presenceRight.textContent = (state.lightRight && rightThreat) ? rightThreat.toUpperCase() : '';
+
+      const hours = ['12 AM', '1 AM', '2 AM', '3 AM', '4 AM', '5 AM', '6 AM'];
+      el.hudNight.textContent = String(state.night);
+      el.hudTime.textContent = hours[state.hourIndex] || '6 AM';
+      el.hudPower.textContent = `${Math.max(0, Math.ceil(state.power))}%`;
+      renderUsageBars();
+    }
+
+    function resetDoorsAndLightsState() {
+      state.doorLeft = false;
+      state.doorRight = false;
+      state.lightLeft = false;
+      state.lightRight = false;
+      state.camOpen = false;
+      el.camOverlay.classList.add('screen-hidden');
+      syncOfficeUI();
+    }
+
+    function startNight(nightNum = 1) {
+      ensureAudio();
+      state.phase = 'playing';
+      state.night = nightNum;
+      state.hourIndex = 0;
+      state.hourTimer = 0;
+      state.power = 100;
+      state.drainAcc = 0;
+      state.aiTimer = 0;
+      state.isPowerOut = false;
+      state.paused = false;
+      state.positions = { freddy: 'CAM-01', bonnie: 'CAM-01', chica: 'CAM-01', foxy: 'CAM-03' };
+      resetDoorsAndLightsState();
+      el.menu.classList.add('screen-hidden');
+      el.modalPause.classList.add('screen-hidden');
+      el.game.classList.remove('screen-hidden');
+      state.lastNow = performance.now();
+    }
+
+    function exitToMenu() {
+      state.phase = 'menu';
+      state.paused = false;
+      resetDoorsAndLightsState();
+      el.modalPause.classList.add('screen-hidden');
+      el.game.classList.add('screen-hidden');
+      el.jsOverlay.classList.add('screen-hidden');
+      el.menu.classList.remove('screen-hidden');
+    }
+
+    function triggerJumpscare(kind, isTest = false) {
+      state.phase = 'jumpscare';
+      state.testJumpscare = isTest;
+      state.camOpen = false;
+      el.camOverlay.classList.add('screen-hidden');
+      el.jsWrap.innerHTML = animatronicSVG(kind, 'js');
+      el.jsOverlay.classList.remove('screen-hidden');
+      el.btnJsExit.classList.toggle('screen-hidden', !isTest);
+      playTone(110, 0.55, 'sawtooth', 0.35);
+      vibrate([120, 40, 220]);
+      if (!isTest) {
+        setTimeout(() => {
+          exitToMenu();
+        }, 1800);
+      }
+    }
+
+    function triggerWin() {
+      state.phase = 'ended';
+      if (state.isPowerOut) saveData.blackoutSurvived = true;
+      saveData.bestNight = Math.max(saveData.bestNight, state.night + 1);
+      persistSave();
+      alert(state.isPowerOut
+        ? '¡6:00 AM! Logro desbloqueado: Sobrevive a un apagón total.'
+        : '¡6:00 AM! Noche superada.');
+      exitToMenu();
+    }
+
+    function renderCam() {
+      const cam = CAMS[state.camIndex];
+      document.getElementById('cam-label').textContent = `${cam.id} · ${cam.name}`;
+      const here = Object.entries(state.positions).filter(([, p]) => p === cam.id).map(([k]) => k);
+      document.getElementById('cam-animatronics').innerHTML = here.length
+        ? here.map((k, i) => animatronicSVG(k, 'c' + i)).join('')
+        : '<div style="color:var(--muted)">Sin señales de movimiento</div>';
+      document.getElementById('cam-status').textContent = here.length ? `Detectado: ${here.join(', ')}` : 'Canal estable';
+
+      document.getElementById('cam-buttons').innerHTML = CAMS.map((c, idx) =>
+        `<button data-cam="${idx}" class="${idx === state.camIndex ? 'primary' : ''}">${c.id}</button>`
+      ).join('');
+    }
+
+    function bindDebounced(btn, fn) {
+      let last = 0;
+      btn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        const now = performance.now();
+        if (now - last < 120) return;
+        last = now;
+        ensureAudio();
+        fn();
+      });
+    }
+
+    bindDebounced(el.btnDoorLeft, () => { if (!state.isPowerOut) { state.doorLeft = !state.doorLeft; playTone(210, 0.08, 'square', 0.1); syncOfficeUI(); } });
+    bindDebounced(el.btnDoorRight, () => { if (!state.isPowerOut) { state.doorRight = !state.doorRight; playTone(210, 0.08, 'square', 0.1); syncOfficeUI(); } });
+    bindDebounced(el.btnLightLeft, () => { if (!state.isPowerOut) { state.lightLeft = !state.lightLeft; state.lightRight = false; playTone(520, 0.06, 'triangle', 0.08); syncOfficeUI(); } });
+    bindDebounced(el.btnLightRight, () => { if (!state.isPowerOut) { state.lightRight = !state.lightRight; state.lightLeft = false; playTone(520, 0.06, 'triangle', 0.08); syncOfficeUI(); } });
+
+    document.getElementById('btn-toggle-cam').addEventListener('click', () => {
+      if (state.isPowerOut) return;
+      state.camOpen = !state.camOpen;
+      el.camOverlay.classList.toggle('screen-hidden', !state.camOpen);
+      if (state.camOpen) renderCam();
+      syncOfficeUI();
+    });
+    document.getElementById('btn-close-cam').addEventListener('click', () => {
+      state.camOpen = false;
+      el.camOverlay.classList.add('screen-hidden');
+      syncOfficeUI();
+    });
+    document.getElementById('cam-buttons').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-cam]');
+      if (!b) return;
+      state.camIndex = Number(b.dataset.cam);
+      playTone(880, 0.04, 'sine', 0.05);
+      renderCam();
+    });
+
+    // Menu & Modals
+    document.getElementById('btn-play').addEventListener('click', () => startNight(saveData.bestNight || 1));
+    document.getElementById('btn-options').addEventListener('click', () => {
+      document.getElementById('opt-vol').value = saveData.volume;
+      document.getElementById('opt-ai').value = saveData.customAI;
+      el.modalOptions.classList.remove('screen-hidden');
+    });
+    document.getElementById('btn-opt-close').addEventListener('click', () => {
+      saveData.volume = Number(document.getElementById('opt-vol').value) || 0.7;
+      saveData.customAI = Math.max(0, Math.min(20, Number(document.getElementById('opt-ai').value) || 4));
+      persistSave();
+      el.modalOptions.classList.add('screen-hidden');
+    });
+    document.getElementById('btn-extras').addEventListener('click', () => {
+      document.getElementById('records-box').innerHTML =
+        `Mejor noche alcanzada: <strong>Noche ${saveData.bestNight}</strong><br/>` +
+        `Logro <em>Sobrevive a un apagón total</em>: <strong>${saveData.blackoutSurvived ? 'Desbloqueado' : 'Pendiente'}</strong>`;
+      el.modalExtras.classList.remove('screen-hidden');
+    });
+    document.getElementById('btn-extras-close').addEventListener('click', () => el.modalExtras.classList.add('screen-hidden'));
+    el.modalExtras.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-js]');
+      if (!b) return;
+      el.modalExtras.classList.add('screen-hidden');
+      triggerJumpscare(b.dataset.js, true);
+    });
+    document.getElementById('btn-js-exit').addEventListener('click', () => {
+      el.jsOverlay.classList.add('screen-hidden');
+      el.modalExtras.classList.remove('screen-hidden');
+      state.phase = 'menu';
+    });
+
+    document.getElementById('btn-pause').addEventListener('click', () => {
+      if (state.phase !== 'playing') return;
+      state.paused = true;
+      el.modalPause.classList.remove('screen-hidden');
+    });
+    document.getElementById('btn-resume').addEventListener('click', () => {
+      state.paused = false;
+      state.lastNow = performance.now();
+      el.modalPause.classList.add('screen-hidden');
+    });
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      saveData.muted = !saveData.muted;
+      persistSave();
+    });
+    document.getElementById('btn-exit-menu').addEventListener('click', exitToMenu);
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      try {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      } catch {}
+    });
+
+    // Parallax 3D
+    window.addEventListener('pointermove', (e) => {
+      if (state.phase !== 'playing' || state.camOpen) return;
+      const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+      el.officeRig.style.transform = `translate3d(${(-nx * 36).toFixed(1)}px, ${(-ny * 12).toFixed(1)}px, 0) rotateY(${(nx * 6).toFixed(2)}deg)`;
+    });
+
+    // Keyboard
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.key === 'Escape' && state.phase === 'playing') {
+        state.paused = !state.paused;
+        el.modalPause.classList.toggle('screen-hidden', !state.paused);
+        state.lastNow = performance.now();
+        return;
+      }
+      if (state.phase !== 'playing' || state.paused) return;
+      const k = e.key.toLowerCase();
+      if (k === 'a') el.btnDoorLeft.dispatchEvent(new Event('pointerdown'));
+      if (k === 'd') el.btnDoorRight.dispatchEvent(new Event('pointerdown'));
+      if (k === 'q') el.btnLightLeft.dispatchEvent(new Event('pointerdown'));
+      if (k === 'e') el.btnLightRight.dispatchEvent(new Event('pointerdown'));
+      if (k === ' ' || k === 'c') document.getElementById('btn-toggle-cam').click();
+    });
+
+    // Visibility safety
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) state.lastNow = performance.now();
+      else state.lastNow = performance.now();
+    });
+
+    function stepAI() {
+      const level = Math.max(1, Math.min(20, saveData.customAI + state.night));
+      const candidates = ['freddy', 'bonnie', 'chica'];
+      if (state.night >= 2) candidates.push('foxy');
+      const actor = candidates[Math.floor(Math.random() * candidates.length)];
+      if (Math.random() * 22 > level) return;
+
+      const cur = state.positions[actor];
+      if (cur === 'LEFT_DOOR') {
+        if (state.doorLeft) { state.positions[actor] = 'CAM-01'; playTone(160, 0.12, 'square', 0.1); }
+        else triggerJumpscare(actor, false);
+        return;
+      }
+      if (cur === 'RIGHT_DOOR') {
+        if (state.doorRight) { state.positions[actor] = 'CAM-01'; playTone(160, 0.12, 'square', 0.1); }
+        else triggerJumpscare(actor, false);
+        return;
+      }
+      const routes = {
+        freddy: ['CAM-01', 'CAM-02', 'CAM-07', 'RIGHT_DOOR'],
+        bonnie: ['CAM-01', 'CAM-04', 'CAM-05', 'LEFT_DOOR'],
+        chica: ['CAM-01', 'CAM-02', 'CAM-06', 'RIGHT_DOOR'],
+        foxy: ['CAM-03', 'CAM-04', 'LEFT_DOOR']
+      }[actor];
+      const idx = routes.indexOf(cur);
+      state.positions[actor] = routes[Math.min(routes.length - 1, idx + 1)];
+      if (state.camOpen) renderCam();
+    }
+
+    function gameLoop(now) {
+      if (state.phase === 'playing' && !state.paused) {
+        const rawDt = (now - (state.lastNow || now)) / 1000;
+        const dt = Math.max(0, Math.min(0.1, rawDt));
+        state.lastNow = now;
+
+        state.hourTimer += dt;
+        if (state.hourTimer >= 45) {
+          state.hourTimer = 0;
+          state.hourIndex += 1;
+          if (state.hourIndex >= 6) {
+            triggerWin();
+          }
+        }
+
+        if (!state.isPowerOut) {
+          const usage = renderUsageBars();
+          const drainPerSec = 0.22 + usage * 0.24;
+          state.drainAcc += drainPerSec * dt;
+          if (state.drainAcc >= 0.25) {
+            state.power = Math.max(0, state.power - state.drainAcc);
+            state.drainAcc = 0;
+          }
+          if (state.power <= 0) {
+            state.isPowerOut = true;
+            state.doorLeft = false;
+            state.doorRight = false;
+            state.lightLeft = false;
+            state.lightRight = false;
+            state.camOpen = false;
+            el.camOverlay.classList.add('screen-hidden');
+            setTimeout(() => {
+              if (state.phase === 'playing' && state.isPowerOut) triggerJumpscare('freddy', false);
+            }, 6500);
+          }
+        }
+
+        state.aiTimer += dt;
+        if (state.aiTimer >= 5.2) {
+          state.aiTimer = 0;
+          stepAI();
+        }
+
+        if (state.power < 35 && Math.random() < 0.0025) {
+          el.glitch.style.display = 'flex';
+          setTimeout(() => { el.glitch.style.display = 'none'; }, 110);
+        }
+
+        syncOfficeUI();
+      } else {
+        state.lastNow = now;
+      }
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Boot
+    renderShowcase();
+    syncOfficeUI();
+    let p = 0;
+    const iv = setInterval(() => {
+      p += 35;
+      el.splashFill.style.width = Math.min(100, p) + '%';
+      if (p >= 100) {
+        clearInterval(iv);
+        el.splash.style.opacity = '0';
+        setTimeout(() => el.splash.classList.add('screen-hidden'), 420);
+      }
+    }, 120);
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
