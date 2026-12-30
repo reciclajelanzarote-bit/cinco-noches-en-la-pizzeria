@@ -678,7 +678,7 @@ export class Marcador {
       this.C.M.placas.forEach(([x, z], i) => {
         const q = this.C.M.puertas[i];
         if (V.bi?.some((b) => b[4] !== 4 && hypot(b[1] - q.x, b[2] - q.z) < 11))
-          L.push({ x, y: 0.35, z, c: '#ff3a2a', t: d.pu[i] ? 'Cerrada' : '¡Cierra!' });
+          L.push({ x, y: 2.75, z, c: '#ff3a2a', t: d.pu[i] ? 'Cerrada' : '¡Cierra!' });
       });
       if (hypot(o.x - this.C.me.x, o.z - this.C.me.z) > 14) L.push({ x: o.x, y: 3.2, z: o.z, c: '#8ad0ff', t: 'Oficina' });
       return L;

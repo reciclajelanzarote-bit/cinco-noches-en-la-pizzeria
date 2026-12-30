@@ -1400,7 +1400,7 @@ export class Local {
     if (G && G.t >= G.dur) this.finAgarra();
   }
   // El instante en que te ven: silencio, y al volver la luz ya viene gritando
-  susto(dt) {
+  meVen(dt) {
     const D = this.descubre;
     if (!D) return;
     if (this.ag) return void (this.descubre = null);
@@ -1421,7 +1421,7 @@ export class Local {
     if (D.t > 1.5) this.descubre = null;
   }
   camara(dt, I) {
-    this.susto(dt);
+    this.meVen(dt);
     const T = this.T,
       p = T.p,
       c = this.cam,
