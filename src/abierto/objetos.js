@@ -110,15 +110,21 @@ export const COSA = {
       P.esf(sin(a) * 0.25, 0.32, cos(a) * 0.25, 0.034, T.luz, ['#ff5a4a', '#5fe0ff', '#8fff6a'][i % 3], { ex: 2.4, n: 8, n2: 6 });
     }
   }),
+  // la cara arrancada de uno de ellos: felpa podrida, hueso a la vista y cables colgando
   careta: pz((P) => {
-    P.esf(0, 0, 0.02, 0.27, T.liso, '#f0e6d0', { s: [1, 1.15, 0.8] });
+    P.esf(0, 0, 0.02, 0.27, T.felpa, '#4a3426', { s: [1, 1.15, 0.8] });
+    P.esf(0.09, -0.02, 0.06, 0.24, T.metal, '#3a3632', { s: [0.8, 0.9, 0.8] });
+    P.esf(0, -0.1, 0.13, 0.16, T.felpa, '#6a5038', { s: [1.1, 0.7, 0.9] });
+    P.esf(-0.15, 0.12, 0.15, 0.09, T.liso, '#4a0a08', { s: [1, 0.8, 0.5] });
+    for (let i = 0; i < 5; i++)
+      P.cil(-0.16 + i * 0.075, -0.4, 0.02, 0.011, 0.18 + (i % 3) * 0.07, T.goma, ['#5a100c', '#1a1a1c', '#6a5a20'][i % 3], { n: 5 });
     for (const a of [-1, 1]) {
       P.esf(a * 0.1, 0.05, 0.19, 0.075, T.liso, '#0a0505');
-      P.esf(a * 0.1, 0.05, 0.225, 0.035, T.luz, '#ff2410', { ex: 5 });
-      P.mete(new THREE.ConeGeometry(0.06, 0.26, 8), a * 0.17, 0.33, 0, T.pintura, '#7a1a14', { rz: -a * 0.4 });
+      P.esf(a * 0.1, 0.05, 0.225, 0.024, T.luz, '#ff2410', { ex: 2.6 });
+      P.mete(new THREE.ConeGeometry(0.06, 0.26, 8), a * 0.17, 0.33, 0, T.liso, '#2c2018', { rz: -a * 0.4 });
     }
     for (let i = -3; i <= 3; i++)
-      P.mete(new THREE.ConeGeometry(0.028, 0.09, 5), i * 0.045, -0.13 + Math.abs(i) * 0.012, 0.2, T.liso, '#fff7dc', { rx: PI });
+      P.mete(new THREE.ConeGeometry(0.028, 0.09, 5), i * 0.045, -0.13 + Math.abs(i) * 0.012, 0.24, T.liso, '#9a8458', { rx: PI });
     P.cil(0, 0.28, 0, 0.012, 0.22, T.paja, '#caa', { n: 6 });
   }),
   bombilla: pz((P) => P.esf(0, 0, 0, 0.055, T.luz, '#ffe9c0', { ex: 8, n: 10, n2: 8 })),

@@ -790,8 +790,19 @@ export class Cliente {
       F.echa(e.x, e.y + 0.2, e.z, 26, { col: ['#cfc4b2'], tipo: 1, v: 5, up: 1, tam: 0.8, g: 0, vida: 0.8, roce: 3 });
   }
   aparece(x, y, z) {
-    this.fx.echa(x, y + 1, z, 44, { col: ['#c77dff', '#5fe0ff', '#fff'], v: 6, up: 1, g: 0, tam: 0.24, luz: 3, vida: 0.6, ancho: 0.5 });
-    this.fx.onda(x, y, z, 2.4, '#b06aff', 0.45);
+    this.fx.echa(x, y + 1, z, 34, {
+      col: ['#241a22', '#0c090c', '#3a1210'],
+      tipo: 1,
+      v: 3.4,
+      up: 0.6,
+      g: -0.3,
+      tam: 0.55,
+      roce: 2.6,
+      vida: 0.9,
+      ancho: 0.5,
+      a: 0.8,
+    });
+    this.fx.onda(x, y, z, 1.6, '#7a1610', 0.35);
   }
   destello(x, y, z) {
     if (!this.luzP) {
@@ -1209,7 +1220,7 @@ export class Cliente {
     if (k === 'careta') {
       const u = V.d.t / (V.d.T || 1),
         hz = 2 + (1 - u) * 11;
-      q.gorro.scale.setScalar(1.22 + 0.16 * max(0, sin(this.T * hz * PI)) * (1.2 - u));
+      q.gorro.scale.setScalar(1.02 + 0.1 * max(0, sin(this.T * hz * PI)) * (1.2 - u));
       if ((this.tb = (this.tb || 0) - this.dt) <= 0) {
         this.tb = max(0.09, u * 0.8);
         this.son('tick_bomba', q.x, q.y + 1.7, q.z, 1.2);

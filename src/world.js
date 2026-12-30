@@ -406,10 +406,22 @@ function eyeTexture(col, size, ciego) {
         g.lineTo(x + l * Math.cos(a + 1.1), y + l * Math.sin(a + 1.1));
         g.stroke();
       }
-      g.fillStyle = 'rgba(10,6,5,.72)';
-      g.beginPath();
-      g.ellipse(134, 131, 21, 17, 0.5, 0, 7);
-      g.fill();
+      // ni pupila: una raja que cruza el cristal y venas reventadas que nacen de ella
+      g.strokeStyle = 'rgba(8,4,3,.9)';
+      for (let i = 0; i < 15; i++) {
+        let x = 40 + Math.random() * 176,
+          y = 128 + (x - 128) * 0.55 + (Math.random() - 0.5) * 8;
+        g.lineWidth = i < 3 ? 4 : 1.4;
+        if (i > 8) g.strokeStyle = em ? '#000' : 'rgba(96,10,6,.85)';
+        g.beginPath();
+        g.moveTo(x, y);
+        for (let j = 0; j < 6; j++) {
+          x += i < 3 ? 15 : (Math.random() - 0.5) * 26;
+          y += i < 3 ? 8 + (Math.random() - 0.5) * 9 : (i % 2 ? 1 : -1) * Math.random() * 20;
+          g.lineTo(x, y);
+        }
+        g.stroke();
+      }
     }
     const t = new THREE.Texture(g.getImageData(0, 0, 256, 256));
     t.colorSpace = THREE.SRGBColorSpace;
