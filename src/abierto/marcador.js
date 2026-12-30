@@ -546,7 +546,7 @@ export class Marcador {
             el('i'),
             el('span', '', p === C.yo ? 'Tú' : C.name(p)),
             el('b', '', V.f === 'podio' ? `+${V.gan[p]}` : ro && V.d?.vid ? '♥'.repeat(V.d.vid[p]) || 'Fuera' : String(V.pts[p])),
-            el('em', '', `${V.est[p]} ★`),
+            ro ? '' : el('em', '', `${V.est[p]}`),
           );
           l.style.setProperty('--c', C.color(p));
           return l;
@@ -774,7 +774,7 @@ export class Marcador {
     const C = this.C,
       V = C.V;
     this.t += dt;
-    if (this.t > 24 && !this.pv) {
+    if (this.t > 14 && !this.pv) {
       this.pv = true;
       this.pista.classList.add('no');
     }

@@ -127,13 +127,16 @@ export const COSA = {
     P.esf(0, 0.1, 0.12, 0.09, T.liso, '#2a2016', { n: 10, n2: 8 });
     for (const a of [-1, 1]) P.esf(a * 0.17, 0.13, 0, 0.13, T.luz, '#e8ffd0', { ex: 1.2, n: 10, n2: 6, s: [1.3, 0.12, 0.7] });
   }),
+  // caja de música vieja: madera, flejes, manivela y algo que mira por la rendija
   sorpresa: pz((P) => {
-    P.caja(0, -0.45, 0, 0.9, 0.9, 0.9, T.pintura, '#7a2bd8', { r: 0.12 });
-    for (const [x, y, z, w, h, d] of [
-      [0, -0.46, 0, 0.2, 0.92, 0.94],
-      [0, -0.46, 0, 0.94, 0.92, 0.2],
-    ])
-      P.caja(x, y, z, w, h, d, T.luz, '#ffd04a', { ex: 1.5 });
+    P.caja(0, -0.42, 0, 0.92, 0.58, 0.74, T.tablas, '#3a2014', { r: 0.03, k: 0.6 });
+    P.caja(0, 0.24, -0.06, 0.96, 0.16, 0.78, T.tablas, '#2c170e', { r: 0.04, rx: -0.16 });
+    for (const a of [-0.3, 0.3]) P.caja(a, -0.43, 0, 0.08, 0.61, 0.77, T.metal, '#6a5a3a', { r: 0.01 });
+    P.caja(0, 0.165, 0.2, 0.8, 0.05, 0.34, T.luz, '#ff5a20', { ex: 1.6, r: 0 });
+    for (const a of [-0.13, 0.13]) P.esf(a, 0.2, 0.365, 0.04, T.luz, '#ffe0b0', { ex: 4, n: 8, n2: 6 });
+    P.cil(0.46, -0.15, 0, 0.03, 0.2, T.metal, '#8a7a58', { rz: -PI / 2, n: 8 });
+    P.caja(0.65, -0.17, 0, 0.04, 0.26, 0.05, T.metal, '#8a7a58');
+    P.esf(0.7, 0.1, 0, 0.06, T.pintura, '#5a1410', { n: 10, n2: 8 });
   }),
   cuna: pz((P) => {
     const s = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.62, 0.2), new THREE.Vector2(0.62, -0.2)]);
@@ -184,34 +187,59 @@ export const COSA = {
       });
     }
   }),
+  // bola de restos prensados: chapas, trapos y caras de muñecos viejos cosidos con cable
   bola: pz((P) => {
-    P.esf(0, 0, 0, 1.12, T.pintura, '#f4efe4', { n: 40, n2: 28 });
-    for (const [x, y, z] of [
-      [1, 0, 0],
-      [-1, 0, 0],
-      [0, 1, 0],
-      [0, -1, 0],
-      [0, 0, 1],
-      [0, 0, -1],
-      [0.58, 0.58, 0.58],
-      [-0.58, 0.58, 0.58],
-      [0.58, -0.58, 0.58],
-      [0.58, 0.58, -0.58],
-      [-0.58, -0.58, 0.58],
-      [-0.58, 0.58, -0.58],
-      [0.58, -0.58, -0.58],
-      [-0.58, -0.58, -0.58],
+    P.esf(0, 0, 0, 1.06, T.chapa, '#4a2e22', { n: 30, n2: 22 });
+    const C = ['#5a3420', '#6a5a44', '#3a3e42', '#6a1a14', '#7a6a50', '#2c2420'];
+    for (let i = 0; i < 26; i++) {
+      const u = 1 - (2 * (i + 0.5)) / 26,
+        a = i * 2.39996,
+        r = Math.sqrt(1 - u * u),
+        q = 0.3 + ((i * 7) % 5) * 0.04;
+      P.esf(cos(a) * r * 0.9, u * 0.9, sin(a) * r * 0.9, q, i % 3 ? T.pintura : T.chapa, C[i % 6], { n: 14, n2: 10, k: 0.8 });
+      if (i % 4 === 1)
+        for (const s of [-1, 1]) {
+          const b = a + s * 0.13;
+          P.esf(cos(b) * r * 1.17, u * 1.17 + 0.05, sin(b) * r * 1.17, 0.055, T.luz, i % 8 === 1 ? '#ff3a1c' : '#ffd8a0', {
+            ex: 3,
+            n: 8,
+            n2: 6,
+          });
+        }
+    }
+    for (const [x, z] of [
+      [0.4, 0.2],
+      [1.5, 0.9],
+      [0.9, 2.1],
     ])
-      P.esf(x * 0.86, y * 0.86, z * 0.86, 0.36, T.luz, '#ff3a2a', { ex: 0.7, n: 16, n2: 10 });
+      P.toro(0, 0, 0, 1.16, 0.045, T.metal, '#77706a', { rx: x, rz: z, n: 40 });
   }),
+  // viga de matadero: hierro oxidado, cuchillas a los lados y ganchos colgando
   brazo: pz((P) => {
-    P.caja(0, 0, 0, 0.55, 0.55, 19.2, T.rayas, '#ffb02a', { r: 0.2 });
-    P.caja(0, 0.2, 0, 0.62, 0.12, 19.3, T.luz, '#ff3a2a', { ex: 2.2 });
-    P.cil(0, -0.3, 0, 0.8, 1.6, T.metal, '#d8362f', { n: 28 });
+    P.caja(0, 0.05, 0, 0.42, 0.42, 19.2, T.chapa, '#5a3a2a', { r: 0.04, k: 0.8 });
+    P.caja(0, 0.45, 0, 0.12, 0.05, 19.2, T.luz, '#ff2a14', { ex: 1.8 });
+    for (let i = -11; i <= 11; i++) {
+      if (!i) continue;
+      const z = i * 0.82;
+      for (const a of [-1, 1])
+        P.mete(new THREE.ConeGeometry(0.17, 0.5, 4), a * 0.38, 0.26, z, T.metal, i % 3 ? '#a8aaa8' : '#6a1a12', {
+          rz: (-a * PI) / 2,
+          ry: 0,
+        });
+    }
+    P.cil(0, -0.3, 0, 0.62, 1.7, T.chapa, '#4a2c22', { n: 20, k: 0.7 });
+    P.toro(0, 1.2, 0, 0.62, 0.1, T.luz, '#ff2a14', { rx: PI / 2, ex: 1.6 });
   }),
+  // puerta de la carrera: dos postes de obra, travesaño torcido y bombillas rojas
   arco: pz((P) => {
-    P.mete(new THREE.TorusGeometry(2.5, 0.2, 10, 40, PI), 0, 1.2, 0, T.luz, '#ffffff', { ex: 2.6 });
-    for (const a of [-2.5, 2.5]) P.cil(a, 0, 0, 0.26, 1.2, T.rayas, '#d8362f', { n: 14 });
+    for (const a of [-1, 1]) {
+      P.caja(a * 2.3, 0, 0, 0.24, 3.1, 0.24, T.tablas, '#3a2418', { k: 0.6, rz: a * 0.02 });
+      P.caja(a * 2.3, 0, 0, 0.5, 0.14, 0.7, T.metal, '#3a3e42');
+      P.esf(a * 2.3, 3.2, 0, 0.16, T.luz, '#ff3018', { ex: 5, n: 12, n2: 8 });
+    }
+    P.caja(0, 2.85, 0, 4.9, 0.26, 0.2, T.tablas, '#2e1b12', { rz: 0.03 });
+    for (let i = -4; i <= 4; i++)
+      P.esf(i * 0.48, 2.72 - (16 - i * i) * 0.018, 0.12, 0.07, T.luz, i % 3 ? '#ffb060' : '#3a2010', { ex: 5, n: 10, n2: 6 });
   }),
   // trituradora de chatarra: tolva abierta con dos rodillos de dientes
   camionC: pz((P) => {

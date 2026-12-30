@@ -5258,3 +5258,184 @@ body:has(.w.repite) #mp-voz {
     filter: brightness(4);
   }
 }
+
+/* el marcador de la noche en grupo: sobrio, pequeño y sin tapar la sala */
+.w {
+  --hueso: #e4d9c4;
+  --sangre: #c3261a;
+  color: var(--hueso);
+}
+.w-hora {
+  background: none;
+  gap: 14px;
+  padding: 0;
+  font:
+    600 17px/1 Barlow,
+    sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 6px #000;
+}
+.w-reloj {
+  font:
+    600 34px/1 Barlow,
+    sans-serif;
+  letter-spacing: 0.04em;
+  color: var(--hueso);
+}
+.w-reloj.poco {
+  color: #ff4a36;
+}
+.w .w-obj {
+  font-weight: 500;
+  font-size: clamp(17px, 2.2vh, 21px);
+}
+.w-lista {
+  gap: 2px;
+  font-size: 17px;
+}
+.w-lista li,
+.w-lista li.yo {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 3px 8px;
+  min-width: 140px;
+  text-shadow: 0 1px 5px #000;
+}
+.w-lista li.yo {
+  border-left: 3px solid var(--sangre);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent);
+}
+.w-lista i {
+  width: 8px;
+  height: 8px;
+}
+.w-lista b {
+  font:
+    600 19px/1 Barlow,
+    sans-serif;
+}
+.w-lista em {
+  color: #b9a98c;
+  min-width: 20px;
+}
+.w-plano {
+  width: clamp(84px, 15vh, 132px);
+  border-radius: 3px;
+  opacity: 0.82;
+  box-shadow: 0 0 0 1px rgba(228, 217, 196, 0.3);
+}
+.w-zona {
+  font-size: 15px;
+  color: #cbbfa8;
+}
+.w-menu {
+  top: calc(clamp(84px, 15vh, 132px) + 48px + var(--st));
+  background: none;
+  color: #cbbfa8;
+}
+.w kbd {
+  background: rgba(0, 0, 0, 0.5);
+  color: var(--hueso);
+  box-shadow: inset 0 0 0 1px rgba(228, 217, 196, 0.45);
+  border-radius: 3px;
+}
+.w-gran,
+.w-hab {
+  background: none;
+  border-radius: 0;
+}
+.w-gran svg {
+  color: #c98a5a;
+}
+.w-hab {
+  font:
+    600 18px/1 Barlow,
+    sans-serif;
+  padding: 9px 4px;
+  color: #a89c88;
+}
+.w-hab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: calc(var(--u) * 100%);
+  background: var(--sangre);
+}
+.w-hab.lista {
+  box-shadow: none;
+  color: var(--hueso);
+}
+.w-hab.lista::after {
+  width: 100%;
+  background: var(--hueso);
+}
+.w-hab.viva {
+  background: none;
+  color: #ff5a44;
+}
+.w-agu i {
+  background: #cdbf9f;
+}
+.w-pista {
+  font-size: 15px;
+  font-weight: 500;
+}
+.w .pop,
+.w-aviso {
+  font-family: Barlow, sans-serif;
+  font-weight: 600;
+}
+.w .pop.ko {
+  color: var(--hueso);
+  font-weight: 700;
+  text-shadow: 0 2px 16px #000;
+}
+.w .pop.ya {
+  color: var(--sangre);
+  font-weight: 700;
+}
+.w .pop.mas,
+.w-aviso.bien,
+.w-aviso.ya {
+  color: #d8e0b0;
+}
+.w-carta {
+  background: linear-gradient(90deg, transparent, rgba(6, 3, 2, 0.9) 18%, rgba(6, 3, 2, 0.9) 82%, transparent);
+  border-radius: 0;
+  animation: w-carta2 0.7s ease-out both;
+}
+@keyframes w-carta2 {
+  from {
+    opacity: 0;
+  }
+}
+.w-carta h2 {
+  font:
+    700 clamp(34px, 7vh, 64px)/1 Barlow,
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--hueso);
+}
+.w-carta small {
+  color: #b9a98c;
+}
+.w-ch {
+  background: none;
+  border-radius: 0;
+  border-top: 1px solid rgba(228, 217, 196, 0.3);
+}
+.w-rueda g.on path {
+  fill: #8c1a10;
+}
+.w-rueda g.on text {
+  fill: #fff;
+}
+.w-rn b {
+  font-family: Barlow, sans-serif;
+  font-weight: 700;
+  color: var(--hueso);
+}

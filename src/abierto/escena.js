@@ -1,4 +1,5 @@
 // El recinto en 3D: una malla por zona con todos los materiales en un solo dibujo, cielo, luz, lluvia, nieve y lámparas.
+import { carteles } from './carteles.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -266,13 +267,7 @@ export class Piezas {
   }
 }
 // Cornisa, pilastras y carteles de la pizzería, por las dos caras
-const CARTEL = [
-  ['#7a1420', '#ffd24a', '#fff2d8'],
-  ['#123a5a', '#ff8a3a', '#e8f4ff'],
-  ['#14502c', '#fff2d8', '#ff5a4a'],
-  ['#3a1650', '#7affd0', '#ffd24a'],
-];
-function adorna(P, x, y, z, w, h, d) {
+function adorna(P, x, y, z, w, h, d, A) {
   const lar = w > d,
     L = lar ? w : d,
     e = lar ? d : w,
@@ -285,29 +280,11 @@ function adorna(P, x, y, z, w, h, d) {
   for (let i = 0; i < n; i++)
     for (const s of [-1, 1]) {
       const a = -L / 2 + 0.16 + ((i + 0.5) * (L - 0.32)) / n,
-        k = Math.abs(Math.round(x * 3 + z * 5 + i * 7 + s)) % 6,
-        c = CARTEL[k % 4],
-        b = s * (e / 2 + 0.02);
-      if (k > 4) continue;
-      pon(a, b, 1.52, 0.98, 1.32, 0.05, T.tablas, '#2a1a12');
-      pon(a, b + s * 0.02, 1.58, 0.86, 1.2, 0.05, T.liso, c[0], { r: 0 });
-      // una pizza, un ojo o una cara con cuernos, con cuatro formas
-      const f = (da, yy, r, col, r2) =>
-        P.cil(lar ? x + a + da : x + b + s * 0.05, y + yy - 0.02, lar ? z + b + s * 0.05 : z + a + da, r, 0.03, T.liso, col, {
-          [lar ? 'rx' : 'rz']: PI / 2,
-          r2,
-          n: k % 2 ? 24 : 3,
-        });
-      f(0, 2.25, 0.27, c[1]);
-      if (k % 2)
-        for (const [u, v] of [
-          [-0.09, 0.07],
-          [0.1, 0.03],
-          [-0.02, -0.12],
-        ])
-          f(u, 2.25 + v, 0.05, '#a01a14');
-      pon(a, b + s * 0.05, 1.68, 0.62, 0.09, 0.02, T.liso, c[2], { r: 0 });
-      pon(a, b + s * 0.05, 1.83, 0.42, 0.06, 0.02, T.liso, c[2], { r: 0 });
+        k = Math.abs(Math.round(x * 3 + z * 5 + i * 7 + s)) % 7,
+        b = s * (e / 2 + 0.035);
+      // cuatro carteles y, en los demás huecos, pared
+      if (k > 3) continue;
+      A?.carteles.push([lar ? x + a : x + b, y + 2.12, lar ? z + b : z + a, lar ? (s > 0 ? 0 : PI) : (s * PI) / 2, k]);
     }
 }
 function bulto(r, k, d) {
@@ -326,10 +303,26 @@ function bulto(r, k, d) {
   return g;
 }
 const COL = {
-  fun: ['#c2412c', '#2c6fae', '#d59a2a', '#3c8d5a', '#7d4aa8'],
+  fun: ['#c2412c', '#2c6fae', '#d59a2a', '#3c8d5a', '#5b4634'],
   cas: ['#d8362f', '#2f7fd0', '#e0a52a', '#3fa46a'],
 };
 // Pintura de las paredes y color de la luz de cada sala
+// Juego: color que tinta las lámparas, cuánto tinta y cuánta luz queda
+const LUZ = {
+  reparto: ['#ff7a2a', 0.4, 0.62],
+  careta: ['#ff3a24', 0.55, 0.42],
+  escondite: ['#8fb0ff', 0.6, 0.3],
+  chatarra: ['#ff6a30', 0.35, 0.5],
+  suelo: ['#ff3a1c', 0.55, 0.6],
+  carrera: ['#d02a1c', 0.6, 0.36],
+  corona: ['#ffb048', 0.5, 0.4],
+  molinillo: ['#8fd0c0', 0.5, 0.6],
+  muneca: ['#ffc0d0', 0.4, 0.42],
+  oficina: ['#62e8a8', 0.4, 0.45],
+  bolazo: ['#c8dcff', 0.6, 0.5],
+};
+const ROJO = new THREE.Color('#ff1408'),
+  TC = new THREE.Color();
 export const SALA_C = {
   pizzeria: ['#a8763e', '#ffcf8a'],
   recreativos: ['#4a2f72', '#b98aff'],
@@ -706,7 +699,7 @@ function muro(P, o, A, M) {
       lar ? P.caja(x + a, yy, z + b, ww, hh, dd, t, col, e) : P.caja(x + b, yy, z + a, dd, hh, ww, t, col, e);
   P.caja(x, y, z, w, h, d, T.ladrillo, pin, { r: 0, ex: 1, k: ((x * 7 + z * 3) % 10) / 10 });
   if (!y) {
-    if (l > 1.4 && l < 60) adorna(P, x, 0, z, w, 3.2, d);
+    if (l > 1.4 && l < 60) adorna(P, x, 0, z, w, 3.2, d, A);
     pon(0, 0, 0, l + 0.02, 0.24, 0.62, T.tablas, '#2a1a12', { r: 0.02 });
     if (l > 60) for (let i = -60; i <= 60; i += 7.5) pon(i, 0, 0, 0.5, h, 0.8, T.tablas, '#33211a', { r: 0.03 });
     return;
@@ -1023,7 +1016,7 @@ export class Escena {
     // piezas por zona
     const mat = (this.mat = materialEscena(this.U)),
       L = (this.L = []),
-      A = (this.A = { rotulos: [], letreros: [] }),
+      A = (this.A = { rotulos: [], letreros: [], carteles: [] }),
       Z = {};
     const zona = (x, z) =>
       (Z[`${Math.round(Math.max(-1.4, Math.min(1.4, x / PASO)))},${Math.round(Math.max(-1.4, Math.min(1.4, z / PASO)))}`] ||= new Piezas());
@@ -1091,11 +1084,27 @@ export class Escena {
       return p;
     });
     this.manchas(M, R);
+    const ca = carteles(A.carteles);
+    if (ca) s.add(ca);
     // la linterna de quien juega
     const li = (this.linterna = new THREE.SpotLight('#ffe9c4', 0, 40, 0.46, 0.65, 0.6));
     s.add(li, li.target);
     this.ap = 0;
+    this.lc0 = this.U.uLC.value.map((c) => c.clone());
+    this.osc = 1;
+    this.alerta = 0;
     this.clima(M.tema);
+  }
+  // Cada juego tinta el local a su manera; con el peligro encima las lámparas laten en rojo
+  tinta(m, dt) {
+    const [c, k, o] = LUZ[m] || ['#ffffff', 0, 0.85],
+      v = Math.min(1, dt * 1.6),
+      r = this.alerta * (0.55 + 0.45 * sin(this.t * 7));
+    (this.tin ||= new THREE.Color('#ffffff')).lerp(TC.set(c), v);
+    this.tik = (this.tik || 0) + (k - (this.tik || 0)) * v;
+    this.osc += (o - this.osc) * v;
+    this.rojo = r;
+    this.U.uLC.value.forEach((q, i) => q.copy(this.lc0[i]).lerp(this.tin, this.tik).lerp(ROJO, r));
   }
   // color de las lámparas de cada sala, teñido por cómo está el local esta noche
   colores(M) {
@@ -1567,18 +1576,20 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
     }
     // un corte breve: todo se apaga un instante
     this.corte = Math.max(0, (this.corte || 0) - dt);
+    this.tinta(this.modo, dt);
     const luz = (1 - this.ap) * (this.corte > 0 && sin(t * 60) < 0.4 ? 0.15 : 1);
-    this.sol.intensity = this.te.si * (0.12 + 0.88 * luz);
-    if (this.M.tema !== 'goteras' || !(this.ra > 0.02)) this.hemi.intensity = this.te.hemi[2] * (0.22 + 0.78 * luz);
+    this.sol.intensity = this.te.si * (0.12 + 0.88 * luz) * this.osc;
+    if (this.M.tema !== 'goteras' || !(this.ra > 0.02))
+      this.hemi.intensity = this.te.hemi[2] * (0.22 + 0.78 * luz) * (0.35 + 0.65 * this.osc);
     this.halos.visible = luz > 0.5;
-    this.U.uLu.value += (luz * 1.0 - this.U.uLu.value) * Math.min(1, dt * 14);
+    this.U.uLu.value += (luz * this.osc - this.U.uLu.value) * Math.min(1, dt * 14);
     this.U.uMa.value.forEach((v, i) => {
       const b = this.malos?.[i],
         f = b ? (b.e === 1 ? (sin(t * 41 + i) * sin(t * 17) > -0.1 ? 0.9 : 0.35) : 0.82) : 0;
       if (b) ((v.x = b.x), (v.y = b.z));
       v.z += (f - v.z) * Math.min(1, dt * (b?.e === 1 ? 22 : 4));
     });
-    this.linterna.intensity = 24 + this.ap * 34 + (this.foco || 0) * 40;
+    this.linterna.intensity = 24 + (1 - this.osc) * 26 + this.ap * 34 + (this.foco || 0) * 40;
     // focos a las lámparas más cercanas
     if ((this.tl = (this.tl || 0) - dt) <= 0) {
       this.tl = 0.35;
@@ -1612,7 +1623,8 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
           : 0.08
         : 1;
       const rota = l.rota ? (sin(t * 31 + l.x) * sin(t * 7.3 + l.z) * sin(t * 1.1 + l.x) > 0.22 ? 0.7 : 0.03) : 1;
-      const q = rota * fallo * luz * l.i * (l.f ? 0.85 + 0.2 * sin(t * 11 + l.x) + 0.12 * sin(t * 23) : 1);
+      p.color.set(l.c).lerp(this.tin, this.tik).lerp(ROJO, this.rojo);
+      const q = (0.3 + 0.7 * this.osc) * rota * fallo * luz * l.i * (l.f ? 0.85 + 0.2 * sin(t * 11 + l.x) + 0.12 * sin(t * 23) : 1);
       p.intensity += (q - p.intensity) * Math.min(1, dt * 6);
     }
     if (this.let) this.let.material.color.setScalar(luz > 0.5 ? 1.25 : 0.25);

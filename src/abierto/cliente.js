@@ -1045,7 +1045,7 @@ export class Cliente {
     q.aro.visible = ver && q.y > -1 && !(efe === 'capa' && !soy);
     const su = suelo(this.M, q.x, q.z, q.y + 0.3);
     q.aro.position.set(q.x, su + 0.04, q.z);
-    q.aro.material.opacity = (V.f === 'ronda' ? 0.26 : 0.5) * max(0, 1 - (q.y - su) * 0.16);
+    q.aro.material.opacity = (V.f === 'ronda' ? 0 : 0.35) * max(0, 1 - (q.y - su) * 0.16);
     if (a.root.visible) {
       // en el suelo, por los aires o en brazos de un animatrónico, el cuerpo es un trapo
       const fl = tum ? 1 : q.s === 4 ? max(0.15, 1.25 - q.ts * 0.9) : bic ? 0.85 : q.s === 3 ? 0.4 : q.s === 1 ? 0.22 : 0;
@@ -1202,17 +1202,28 @@ export class Cliente {
     if (q.bur?.visible) q.te = 0;
   }
   // ---------- cámara ----------
+  // cuánto rojo piden las lámparas: la muñeca mirando, la careta puesta, los últimos segundos
+  alarma() {
+    const V = this.V,
+      d = V.d;
+    if (V.f !== 'ronda' || !d) return 0;
+    if (V.m === 'muneca' && d.mira === 2) return 1;
+    if (V.m === 'careta' && d.quien === this.yo) return 0.8;
+    return V.t < 10 ? 0.6 : 0;
+  }
   camara(dt) {
     if (this.rep?.va) return this.rep.camara(dt);
     const q = this.mio(),
       V = this.V,
       c = this.cam;
     if (!q) return;
-    let dist = V.f === 'ronda' ? 3.55 : 4.4,
-      alto = V.f === 'ronda' ? 1.62 : 1.75,
-      lado = 0.72,
+    // cada juego se mira a su manera: pegada al hombro en los pasillos, desde arriba donde el peligro es el suelo
+    const [cd, ca, cl, cf, cx] = (V.f === 'ronda' && CAMARA[V.m]) || CAMARA.libre;
+    let dist = cd,
+      alto = ca,
+      lado = cl,
       yaw = this.cy,
-      pit = this.cp,
+      pit = this.cp + cx,
       X = q.x,
       Y = q.y,
       Z = q.z;
@@ -1339,7 +1350,7 @@ export class Cliente {
     this.giba = max(0, this.giba - dt * 1.9);
     this.fovK = am(this.fovK, 0, 6, dt);
     const v = q.id === this.yo && !V.yo.fuera ? max(0, q.v - 6.6) : 0;
-    this.fovB = am(this.fovB ?? 66, 66 + min(16, v * 1.9) + (c.aspect < 1 ? 12 : 0), 6, dt);
+    this.fovB = am(this.fovB ?? cf, cf + min(16, v * 1.9) + (c.aspect < 1 ? 12 : 0), 6, dt);
     c.fov = this.fovB + this.fovK;
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
@@ -1868,6 +1879,8 @@ export class Cliente {
     this.lente = max(0, (this.lente || 0) - dt * (this.V.yo.fuera ? 0.09 : 0.6));
     BRILLO.value += ((this.V.f === 'ronda' ? 0.4 : 1) - BRILLO.value) * min(1, dt * 2);
     this.E.malos = Object.values(this.bi).filter((b) => b.e < 4);
+    this.E.modo = this.V.f === 'ronda' || this.V.f === 'anuncio' ? this.V.m : null;
+    this.E.alerta = am(this.E.alerta, this.world.reduced ? 0 : this.alarma(), 6, dt);
     this.E.paso(dt, this.cam, this.camS || this.me);
     this.sonidos(dt);
     this.hud.frame(dt);
@@ -1886,7 +1899,22 @@ export class Cliente {
     });
   }
 }
-const V3 = V,
+// distancia, altura, al hombro, campo de visión e inclinación
+const CAMARA = {
+    libre: [3.2, 1.66, 0.7, 62, 0],
+    reparto: [2.6, 1.56, 0.66, 62, 0],
+    careta: [2.35, 1.54, 0.62, 60, 0],
+    escondite: [2.6, 1.56, 0.62, 58, 0],
+    chatarra: [2.9, 1.7, 0.7, 62, 0.04],
+    suelo: [5.2, 2.1, 0, 60, 0.34],
+    carrera: [2.25, 1.45, 0.5, 66, 0],
+    corona: [2.6, 1.56, 0.66, 62, 0],
+    molinillo: [5.6, 2.2, 0, 60, 0.3],
+    muneca: [2.3, 1.42, 0.62, 56, -0.02],
+    oficina: [2.4, 1.56, 0.62, 60, 0],
+    bolazo: [4.6, 2.1, 0.3, 60, 0.16],
+  },
+  V3 = V,
   TV = V(),
   TW = V(),
   QA = new THREE.Quaternion(),
