@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { ASPECTOS, tejido, materialDe } from './aspectos.js';
+import { ASPECTOS, BRILLO, tejido, materialDe } from './aspectos.js';
 const V3 = THREE.Vector3,
   Q4 = THREE.Quaternion;
 let BASE = null;
@@ -137,9 +137,9 @@ function matOjo(tipo) {
     fragmentShader: `varying vec3 n,w;uniform vec4 m;uniform vec3 col,luz;uniform float g;
 void main(){vec2 u=n.xy-m.xy*.42;float d=length(u);float lid=1.-m.z*2.1;float up=n.y+n.x*m.w*.55;
 if(g>.5&&g<1.5){float l=smoothstep(lid+.05,lid,up)*smoothstep(-lid-.02,-lid+.05,n.y+.1);gl_FragColor=vec4(col*(.25+2.6*l*smoothstep(1.05,.2,length(n.xy))),1.);return;}
-vec3 c=vec3(.95,.94,.9);if(g>1.5)c=vec3(.02);else{c=mix(c,vec3(.23,.12,.05),smoothstep(.52,.49,d));c=mix(c,vec3(.01),smoothstep(.36,.33,d));}
+vec3 c=vec3(.95,.94,.9);if(g>1.5)c=vec3(.02);else{float ve=smoothstep(.55,1.,length(n.xy))*(.5+.5*sin(atan(n.y,n.x)*17.+4.*sin(length(n.xy)*9.)));c=mix(c,vec3(.62,.16,.12),ve*.5);c=mix(c,vec3(.19,.11,.06),smoothstep(.43,.4,d));c=mix(c,vec3(.01),smoothstep(.26,.23,d));}
 float s=smoothstep(.17,.12,length(n.xy-m.xy*.42-vec2(.2,.24)));c=mix(c,vec3(1.),s);float k=.42+.58*clamp(dot(w,normalize(vec3(.3,.6,.8))),0.,1.);
-if(up>lid&&g<1.5)c=vec3(.62,.4,.28)*.75;gl_FragColor=vec4(c*luz*k+s*.35,1.);}`,
+if(up>lid&&g<1.5)c=vec3(.62,.4,.28)*.75;gl_FragColor=vec4((c*k+s*.35)*luz,1.);}`,
   });
 }
 const matBoca = () =>
@@ -246,7 +246,7 @@ export class Avatar {
       this.ojos = [1, -1].map((s) => {
         const o = new THREE.Mesh(ojoGeo, this.ojoM);
         o.position.set(s * x - H.x, y - H.y, z - H.z);
-        o.scale.set(r, r * 1.16, r * 0.62);
+        o.scale.set(r * 0.84, r * 0.95, r * 0.56);
         o.rotation.y = s * 0.2;
         if (s < 0) o.userData.espejo = 1;
         this.h.head.add(o);
@@ -357,7 +357,7 @@ void main(){vec2 p=(u-.5)*vec2(2.,1.1);p.x=abs(p.x);float d=9.;vec2 q=p-vec2(.38
     this.par -= dt;
     if (this.par < -0.13) this.par = 1.5 + Math.random() * 3.5;
     const p = this.pose,
-      ce = Math.max(p.oj[2], this.par < 0 ? 1 : 0);
+      ce = Math.max(p.oj[2], this.par < 0 ? 1 : 0, (1 - BRILLO.value) * 0.42); // de servicio, ojos cansados
     this.late += (late - this.late) * (1 - Math.exp(-14 * dt));
     if (this.ojos) {
       const u = this.ojoM.uniforms;

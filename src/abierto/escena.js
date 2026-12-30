@@ -321,6 +321,8 @@ const LUZ = {
   oficina: ['#62e8a8', 0.4, 0.45],
   bolazo: ['#c8dcff', 0.6, 0.5],
 };
+// color, altura y fuerza de la luz que sube por el pozo
+const FOSO = { suelo: ['#ff3a14', 7.5, 90], molinillo: ['#7ad8c8', 21.5, 46] };
 const ROJO = new THREE.Color('#ff1408'),
   TC = new THREE.Color();
 export const SALA_C = {
@@ -1083,6 +1085,9 @@ export class Escena {
       s.add(p);
       return p;
     });
+    // luz de foso: sube desde abajo en los juegos de altura
+    this.foso = new THREE.PointLight('#ff3010', 0, 34, 1.1);
+    s.add(this.foso);
     this.manchas(M, R);
     const ca = carteles(A.carteles);
     if (ca) s.add(ca);
@@ -1104,6 +1109,9 @@ export class Escena {
     this.tik = (this.tik || 0) + (k - (this.tik || 0)) * v;
     this.osc += (o - this.osc) * v;
     this.rojo = r;
+    const F = FOSO[m];
+    if (F) (this.foso.color.set(F[0]), this.foso.position.set(0, F[1], 0));
+    this.foso.intensity += ((F ? F[2] * (0.82 + 0.18 * sin(this.t * 5.3) * sin(this.t * 2.1)) : 0) - this.foso.intensity) * v;
     this.U.uLC.value.forEach((q, i) => q.copy(this.lc0[i]).lerp(this.tin, this.tik).lerp(ROJO, r));
   }
   // color de las lámparas de cada sala, teñido por cómo está el local esta noche

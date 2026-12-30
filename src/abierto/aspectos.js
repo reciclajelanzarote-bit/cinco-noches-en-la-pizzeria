@@ -169,6 +169,7 @@ ${
 c=re==1.?uC[0]:re==2.?uC[1]:re==3.?uC[2]:re==4.?uC[3]:re==0.?uC[4]:uC[5];`
 }
 ${EST[est]}
+{float su=1.-smoothstep(.45,1.,uLz),mu=smoothstep(.42,.72,af(p*5.3+2.)+.22*an(p*31.)-.1);mu=max(mu,.75*smoothstep(.55,.05,p.y)*step(re,4.));float go=smoothstep(.66,.7,af(vec3(p.x*13.,p.y*4.6,p.z*13.)+5.));c=mix(c,c*vec3(.36,.3,.25),mu*su*.85);c=mix(c,vec3(.045,.03,.022),go*su*.8);ro=mix(ro,.95,mu*su*(1.-me));em*=1.-.5*su*mu;}
 diffuseColor.rgb=c;
 `;
 // lo que brillan los aspectos: entero en la vitrina y el recreo, apagado durante los juegos para que no espante el miedo
@@ -198,7 +199,7 @@ export function tejido(est, col, plano, o = {}) {
       )
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uLz*gE+uLz*gF*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)+vec3(.12,.155,.22)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.4);',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uLz*gE+uLz*gF*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)+vec3(.07,.085,.12)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.4);',
       );
   };
   m.customProgramCacheKey = () => `asp${est}${plano ? 1 : 0}`;

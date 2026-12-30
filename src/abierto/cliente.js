@@ -1053,7 +1053,12 @@ export class Cliente {
       // en el suelo, por los aires o en brazos de un animatrónico, el cuerpo es un trapo
       const fl = tum ? 1 : q.s === 4 ? max(0.15, 1.25 - q.ts * 0.9) : bic ? 0.85 : q.s === 3 ? 0.4 : q.s === 1 ? 0.22 : 0;
       a.aplica((q.flojo ||= new Flojo()).paso(q.pose, q.x, q.y, q.z, q.r, min(1, fl), n ? 0 : dt));
-      a.vive(dt, { late: n ? exp(-(q.golpe % 1) * 5) : 0, aleteo: q.s === 1 || q.s === 3, vel: q.v });
+      a.vive(dt, {
+        luz: LUZO.setScalar(max(0.16, this.E.osc * 0.62 + 0.32 * (BRILLO.value - 0.4))),
+        late: n ? exp(-(q.golpe % 1) * 5) : 0,
+        aleteo: q.s === 1 || q.s === 3,
+        vel: q.v,
+      });
       // el bate, siempre hacia donde toca
       q.b.visible = !n && !d[7] && !bic;
       if (q.b.visible) {
@@ -1919,6 +1924,7 @@ const CAMARA = {
     bolazo: [4.6, 2.1, 0.3, 60, 0.16],
   },
   V3 = V,
+  LUZO = new THREE.Color(),
   TV = V(),
   TW = V(),
   QA = new THREE.Quaternion(),
