@@ -93,7 +93,7 @@ export const TIP_PIE = {
 export const BIO = {
   bruno: 'Hacía las pizzas delante de los niños y nunca aceptó un no. Es el jefe: avanza por la derecha, solo cuando no lo miras.',
   tima: 'Tocaba el timple en todos los cumpleaños. Llega por la izquierda, sin prisa y sin pausa. El señuelo la vuelve loca.',
-  otto: 'Baterista. Lo ve todo y lo oye todo. Viene por la derecha, a veces por la cocina. La luz en los ojos lo espanta.',
+  otto: 'Baterista. Lo oye todo. Viene por la derecha, a veces por la cocina. La luz en los ojos lo espanta.',
   tiko: 'Lo retiraron cuando perdió la funda del brazo. Se asoma en el Rincón Marino y, si nadie lo vigila, corre a la puerta izquierda.',
 };
 export const HOW = {
@@ -128,6 +128,8 @@ export const MEDALS = {
   timple: ['Flautista', 'Desvía a diez con el señuelo en una noche'],
   maximo: ['4 × 20', 'Supera la noche personalizada al máximo'],
   finales: ['Las dos salidas', 'Descubre los dos finales'],
+  apie: ['Suelas gastadas', 'Supera las cinco noches en modo libre'],
+  nervios: ['Nervios de acero', 'Mira los ocho sustos en Extras'],
 };
 export const END = {
   ask: [

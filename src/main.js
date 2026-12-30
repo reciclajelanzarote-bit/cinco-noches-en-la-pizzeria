@@ -43,6 +43,8 @@ const fresh = () => ({
   custom: { bruno: 4, tima: 4, otto: 4, tiko: 4 },
   medals: [],
   endings: [],
+  pie: [], // noches superadas en modo libre
+  sustos: [], // sustos vistos en Extras
   deaths: 0,
   wins: 0,
   nombre: '',
@@ -67,6 +69,8 @@ function clean(s) {
     beaten: arr(s.beaten, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
     medals: arr(s.medals, (m) => m in MEDALS),
     endings: arr(s.endings, (e) => e === 'off' || e === 'stay'),
+    pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
+    sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko)[01]$/.test(v)),
     nombre: typeof s.nombre === 'string' ? s.nombre.slice(0, 12) : '',
     voz: num(s.voz, 0, 1, 1),
     micro: typeof s.micro === 'string' ? s.micro.slice(0, 200) : '',
@@ -447,79 +451,256 @@ for (const [id, m] of [
     startNight(7, m === 'normal');
   };
 
-let xk = 'bruno';
-function extras(k = 'bruno') {
+// ---------- extras ----------
+const SECS = { munecos: 'Muñecos', sustos: 'Sustos', trofeos: 'Trofeos', llamadas: 'Llamadas', finales: 'Finales' };
+const COPA =
+  '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v5h7v5c0 6-4 10-9 11-1 3-3 5-6 6v5h7v5H15v-5h7v-5c-3-1-5-3-6-6-5-1-9-5-9-11v-5h7zm0 9h-3v1c0 3 1 5 3 6zm20 0v7c2-1 3-3 3-6v-1z"/></svg>';
+let xk = 'bruno',
+  xs = 'munecos',
+  oye = null; // llamada o final que está sonando
+const boton = (t, fn, c = 'chip') => {
+  const b = document.createElement('button');
+  b.className = c;
+  b.textContent = t;
+  b.onclick = fn;
+  return b;
+};
+const nodo = (t, txt, c) => {
+  const e = document.createElement(t);
+  if (txt != null) e.textContent = txt;
+  if (c) e.className = c;
+  return e;
+};
+function calla() {
+  if (!oye) return;
+  clearTimeout(oye.t);
+  oye.b.textContent = 'Escuchar';
+  oye.b.setAttribute('aria-pressed', false);
+  for (const q of oye.p) q.classList.remove('suena');
+  oye = null;
+  snd.hangUp();
+}
+function escucha(b, id, n, p) {
+  const era = oye?.b === b;
+  calla();
+  if (era) return;
+  const o = (oye = { b, p, t: 0 });
+  b.textContent = 'Parar';
+  b.setAttribute('aria-pressed', true);
+  if (id.startsWith('fin')) snd.voices(null, 'fin');
+  else snd.voices(CALLS, id);
+  const va = (i, prueba = 0) => {
+    if (oye !== o) return;
+    if (i >= n) return calla();
+    const d = snd.say(`voz_${id}_${i}`);
+    if (!d && prueba < 20) return void (o.t = setTimeout(() => va(i, prueba + 1), 200)); // aún se descarga
+    p.forEach((q, j) => q.classList.toggle('suena', i === j));
+    o.t = setTimeout(() => va(i + 1), (d || 2) * 1000 + 400);
+  };
+  va(0);
+}
+function pista(t, id, L, n = L.length) {
+  const d = nodo('div', null, 'ex-pista'),
+    p = L.map((x) => nodo('p', x)),
+    b = boton('Escuchar', () => escucha(b, id, n, p));
+  b.setAttribute('aria-label', 'Escuchar: ' + t);
+  const c = nodo('div', null, 'ex-cab');
+  c.append(nodo('h4', t), b);
+  d.append(c, ...p);
+  return d;
+}
+const cerrada = (t, d) => {
+  const e = nodo('div', null, 'ex-pista no');
+  e.append(nodo('h4', t), nodo('p', d));
+  return e;
+};
+function extras(k = xk, sec = xs) {
   if (!world.chars[k]) {
     toast('Aún se está cargando');
     return;
   }
+  calla();
   xk = k;
+  xs = sec;
   phase = 'extras';
   world.isMenu = true;
   world.zoom = 1.35;
   world.setView('stage');
   world.showOne(k);
-  $('x-name').textContent = CAST[k].name;
-  $('x-role').textContent = CAST[k].role;
-  $('x-bio').textContent = BIO[k];
-  $('x-tabs').replaceChildren(
-    ...KINDS.map((n) => {
-      const b = document.createElement('button');
-      b.textContent = CAST[n].name;
-      b.setAttribute('aria-pressed', n === k);
-      b.onclick = () => {
-        snd.click();
-        extras(n);
-        $('x-tabs').children[KINDS.indexOf(n)].focus();
-      };
+  $('extras').dataset.sec = sec;
+  for (const e of document.querySelectorAll('.ex-p')) e.hidden = e.dataset.s !== sec;
+  $('ex-secs').replaceChildren(
+    ...Object.entries(SECS).map(([id, t]) => {
+      const b = boton(
+        t,
+        () => {
+          snd.click();
+          extras(xk, id);
+          $('ex-secs').querySelector('[aria-pressed=true]').focus();
+        },
+        '',
+      );
+      b.dataset.id = id;
+      b.setAttribute('aria-pressed', id === sec);
       return b;
     }),
   );
-  $('x-med').replaceChildren(
-    ...Object.entries(MEDALS).map(([id, [t, d]]) => {
-      const li = document.createElement('li'),
-        b = document.createElement('b'),
-        ok = save.medals.includes(id);
-      b.textContent = t;
-      li.className = ok ? 'ok' : '';
-      li.append(b, ok ? d + '. Conseguido.' : d);
-      return li;
-    }),
-  );
-  $('x-rec').textContent = `Noches superadas: ${save.wins}. Sustos: ${save.deaths}.`;
+  RELLENA[sec]();
   show('extras');
 }
+const RELLENA = {
+  munecos() {
+    const k = xk;
+    $('x-name').textContent = CAST[k].name;
+    $('x-role').textContent = CAST[k].role;
+    $('x-bio').textContent = BIO[k];
+    $('x-ofi').textContent = HOW[k];
+    $('x-pie').textContent = PIE[k];
+    $('x-tabs').replaceChildren(
+      ...KINDS.map((n) => {
+        const b = boton(CAST[n].name, () => {
+          snd.click();
+          extras(n);
+          $('x-tabs').children[KINDS.indexOf(n)].focus();
+        });
+        b.setAttribute('aria-pressed', n === k);
+        return b;
+      }),
+    );
+  },
+  sustos() {
+    $('x-sus').replaceChildren(
+      ...KINDS.map((k) => {
+        const c = nodo('div', null, 'ex-sus'),
+          im = nodo('img'),
+          f = nodo('div', null, 'chips');
+        im.src = `assets/juegos/susto_${k}.webp`;
+        im.alt = '';
+        im.width = 480;
+        im.height = 270;
+        for (const [v, t] of ['De golpe', 'Con espera'].entries()) {
+          const visto = save.sustos.includes(k + v),
+            b = boton(t, () => demo([k + v]));
+          b.dataset.v = k + v;
+          b.classList.toggle('visto', visto);
+          b.setAttribute('aria-label', `${CAST[k].name}, ${t.toLowerCase()}${visto ? ', visto' : ''}`);
+          f.append(b);
+        }
+        c.append(im, nodo('h4', CAST[k].name), f);
+        return c;
+      }),
+    );
+  },
+  trofeos() {
+    const T = Object.entries(MEDALS),
+      n = save.medals.length;
+    $('x-cta').textContent = `${n} de ${T.length}`;
+    $('x-bar').style.width = (n / T.length) * 100 + '%';
+    $('x-med').replaceChildren(
+      ...T.map(([id, [t, d]]) => {
+        const li = document.createElement('li'),
+          ok = save.medals.includes(id),
+          x = nodo('span', ok ? d + '. Conseguido.' : d);
+        li.className = ok ? 'ok' : '';
+        li.innerHTML = COPA;
+        const v = { apie: [save.pie.filter((q) => q < 6).length, 5], nervios: [save.sustos.length, 8], finales: [save.endings.length, 2] }[
+          id
+        ];
+        if (v && !ok) x.textContent += ` (${v[0]} de ${v[1]})`;
+        li.append(nodo('b', t), x);
+        return li;
+      }),
+    );
+    $('x-rec').textContent = `Noches superadas: ${save.wins}. Veces que te han cogido: ${save.deaths}.`;
+  },
+  llamadas() {
+    $('x-lla-s').textContent = 'Se abren al llegar a cada noche.';
+    const L = [];
+    for (let n = 1; n <= 6; n++) {
+      if (n > save.unlocked) {
+        L.push(cerrada(`Noche ${n}`, 'Todavía no has llegado.'));
+        continue;
+      }
+      if (CALLS[n]) L.push(pista(`Noche ${n}`, String(n), CALLS[n]));
+      if (CALLS['t' + n]) L.push(pista(`Noche ${n}, modo libre`, 't' + n, CALLS['t' + n]));
+    }
+    $('x-lla').replaceChildren(...L);
+  },
+  finales() {
+    $('x-fin').replaceChildren(
+      ...[
+        ['off', 'Apagar el Sistema'],
+        ['stay', 'Firmar el contrato'],
+      ].map(([k, t], i) =>
+        save.endings.includes(k)
+          ? pista(t, 'fin_' + k, END[k], 1)
+          : cerrada('Final ' + (i + 1), 'Supera la noche 5 y elige para descubrirlo.'),
+      ),
+    );
+  },
+};
 $('m-extras').onclick = () => {
   snd.click();
-  extras();
+  extras('bruno', 'munecos');
 };
 $('x-back').onclick = () => {
+  calla();
   snd.click();
   toMenu();
 };
-$('x-scare').onclick = () => {
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && phase === 'extras' && !anyDialog()) $('x-back').click();
+});
+// enseña uno o varios sustos y vuelve al mismo sitio; v es el muñeco y 0 (de golpe) o 1 (con espera)
+function demo(L) {
+  const foco = document.activeElement?.id || document.activeElement?.dataset.v,
+    sec = xs,
+    antes = xk;
+  calla();
   phase = 'demo';
   show();
   world.isMenu = false;
   world.zoom = 1;
-  scare(xk, () => {
-    world.endJump();
-    world.fx.fadeT = 1;
-    snd.level('ambient', 0.45);
-    extras(xk);
-    focus('x-scare');
-  });
+  const va = (i) => {
+    const v = L[i];
+    scare(
+      v.slice(0, -1),
+      () => {
+        world.endJump();
+        if (!save.sustos.includes(v)) {
+          save.sustos.push(v);
+          persist();
+        }
+        if (i + 1 < L.length) return va(i + 1);
+        world.fx.fadeT = 1;
+        snd.level('ambient', 0.45);
+        extras(antes, sec);
+        if (save.sustos.length === 8) medal('nervios');
+        (document.getElementById(foco) || document.querySelector(`[data-v="${foco}"]`))?.focus();
+      },
+      v.at(-1) === '1' ? 0 : 1,
+    );
+  };
+  va(0);
+}
+const OCHO = KINDS.flatMap((k) => [k + 0, k + 1]);
+$('x-scare').onclick = () => demo([xk + any([0, 1])]);
+$('x-azar').onclick = () => demo([any(OCHO)]);
+$('x-todos').onclick = () => demo([...OCHO].sort(() => Math.random() - 0.5));
+$('x-tema').onclick = () => {
+  snd.hush(0.05);
+  snd.play('tema_' + xk, { g: 0.8 });
 };
 // El susto va por el tiempo del juego, no por el reloj: en un aparato lento no se corta.
 let jumpEnd = null,
   screamed = null;
-function scare(k, end) {
+function scare(k, end, variante) {
   snd.hush(0.02);
   snd.cut(0.01);
   snd.tone({ f: 90, to: 25, d: 0.3, g: 0.5 });
   screamed = k;
   jumpEnd = end;
-  world.jumpscare(k);
+  world.jumpscare(k, variante);
 }
 function stepScare() {
   const J = world.jump;
@@ -1098,6 +1279,11 @@ function win(T = null) {
   if (night === 5) medal('contrato');
   if (night === 6) medal('pesadilla');
   if (T) {
+    if (night <= 6 && !save.pie.includes(night)) {
+      save.pie.push(night);
+      persist();
+    }
+    if ([1, 2, 3, 4, 5].every((n) => save.pie.includes(n))) medal('apie');
     if (T.apagon) medal('apagon');
     if (T.stats.fallos === 0) medal('manitas');
     if (T.stats.sustos === 0) medal('sombra');

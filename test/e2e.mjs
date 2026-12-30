@@ -137,6 +137,47 @@ await test('menu', 'todas las pantallas del menú se abren y se cierran', async 
   await p.keyboard.press('Escape');
   clean(p);
 });
+await test('extras', 'extras: sustos, trofeos, llamadas y finales, y guarda lo que ya se ha visto', async () => {
+  const p = await page(
+    {},
+    { noche_sistema_v2: JSON.stringify({ v: 2, unlocked: 3, beaten: [1, 2], endings: ['off'], medals: ['primera'] }) },
+  );
+  await enter(p);
+  await ready(p);
+  await p.click('#m-extras');
+  const va = (n) => ev(p, (n) => document.querySelector(`#ex-secs [data-id=${n}]`).click(), n);
+  await va('sustos');
+  assert.equal(await p.locator('#x-sus button').count(), 8);
+  assert.equal(
+    await ev(p, async () =>
+      (await Promise.all([...document.querySelectorAll('#x-sus img')].map((i) => i.decode().then(() => i.naturalWidth)))).every(
+        (w) => w > 0,
+      ),
+    ),
+    true,
+    'las fotos cargan',
+  );
+  await p.focus('[data-v=tiko1]');
+  await p.keyboard.press('Enter');
+  await phase(p, 'demo');
+  assert.equal(await ev(p, () => __noche.world.jump.slow), true, 'con espera');
+  await phase(p, 'extras');
+  assert.equal(await p.locator('#x-sus .visto').count(), 1);
+  assert.equal(await ev(p, () => document.activeElement.dataset.v), 'tiko1');
+  await va('trofeos');
+  assert.equal(await p.locator('#x-med li.ok').count(), 1);
+  assert.match(await p.textContent('#x-med'), /1 de 8/);
+  await va('llamadas');
+  assert.equal(await p.locator('#x-lla .no').count(), 3);
+  await ev(p, () => document.querySelector('#x-lla button').click());
+  await p.waitForFunction(() => document.querySelector('#x-lla .suena'));
+  await va('finales');
+  assert.equal(await p.locator('#x-fin .no').count(), 1);
+  await p.keyboard.press('Escape');
+  await phase(p, 'menu');
+  assert.deepEqual(await ev(p, () => __noche.save.sustos), ['tiko1']);
+  clean(p);
+});
 await test('guardado', 'volumen 0 y personajes a 0 se conservan al recargar', async () => {
   const p = await page();
   await enter(p);

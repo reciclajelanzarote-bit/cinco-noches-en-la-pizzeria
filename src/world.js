@@ -1828,7 +1828,7 @@ export class World {
   showOne(k) {
     this.hideAll();
     if (!this.chars[k]) return;
-    this.place(k, this.w > this.h * 1.1 ? [-0.32, -2.55, 0.12, 'loom'] : [0, -3.1, 0, 'loom'], 0.12);
+    this.place(k, this.w > this.h * 1.1 ? [-0.72, -2.7, 0.2, 'loom'] : [0, -3.1, 0, 'loom'], 0.12);
     this.chars[k].crane = 0;
     this.solo = k;
   }

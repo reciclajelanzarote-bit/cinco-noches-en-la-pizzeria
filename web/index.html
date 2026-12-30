@@ -38,7 +38,7 @@
     <button id="m-multi" class="btn mm">Jugar en compañía <small>mundo abierto online, de 2 a 4</small></button>
     <button id="m-custom" class="link">Noche personalizada</button>
     <button id="m-how" class="link">Cómo se juega</button>
-    <button id="m-extras" class="link">Personajes y logros</button>
+    <button id="m-extras" class="link">Extras <small>sustos, trofeos, muñecos y finales</small></button>
     <button id="m-options" class="link">Opciones</button>
     <button id="m-instala" class="link" hidden>Instalar como aplicación</button>
   </nav>
@@ -125,10 +125,13 @@
   <p class="mut keys"><kbd>A</kbd> <kbd>D</kbd> puertas · <kbd>Q</kbd> <kbd>E</kbd> luces · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>7</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados. Con mando: <kbd>LB</kbd> <kbd>RB</kbd> puertas, <kbd>LT</kbd> <kbd>RT</kbd> luces, <kbd>A</kbd> cámaras, <kbd>X</kbd> señuelo.</p></details>
   <div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
 
-<section id="extras" class="screen" hidden>
-  <div class="ex-info"><h2 id="x-name"></h2><p id="x-role"></p><p id="x-bio"></p><div class="chips" id="x-tabs" role="group" aria-label="Personajes"></div><button id="x-scare" class="link">Ver su susto</button></div>
-  <div class="ex-med"><h3>Logros</h3><ul id="x-med"></ul><p id="x-rec" class="mut"></p></div>
-  <button id="x-back" class="btn">Volver al menú</button>
+<section id="extras" class="screen" hidden aria-labelledby="ex-t">
+  <nav class="ex-nav"><h2 id="ex-t">Extras</h2><div id="ex-secs" role="group" aria-label="Apartados"></div><button id="x-back" class="btn">Volver</button></nav>
+  <div class="ex-p" data-s="munecos"><div class="chips" id="x-tabs" role="group" aria-label="Personajes"></div><h3 id="x-name"></h3><p id="x-role"></p><p id="x-bio"></p><dl><dt>En la oficina</dt><dd id="x-ofi"></dd><dt>A pie</dt><dd id="x-pie"></dd></dl><div class="chips"><button id="x-scare" class="chip">Ver su susto</button><button id="x-tema" class="chip">Oír su canción</button></div></div>
+  <div class="ex-p" data-s="sustos"><h3>Sustos</h3><p class="mut">Con sonido fuerte. Baja el volumen si llevas cascos.</p><div id="x-sus"></div><div class="chips"><button id="x-azar" class="chip">Uno al azar</button><button id="x-todos" class="chip">Los ocho seguidos</button></div></div>
+  <div class="ex-p" data-s="trofeos"><h3>Trofeos <span id="x-cta"></span></h3><div class="ex-bar"><i id="x-bar"></i></div><ul id="x-med"></ul><p id="x-rec" class="mut"></p></div>
+  <div class="ex-p" data-s="llamadas"><h3>Llamadas de Marga</h3><p class="mut" id="x-lla-s"></p><div id="x-lla"></div></div>
+  <div class="ex-p" data-s="finales"><h3>Finales</h3><div id="x-fin"></div></div>
 </section>
 
 <dialog id="d-pause"><form method="dialog"><h2>Pausa</h2><div class="stack"><button class="btn main">Reanudar</button><button id="p-options" type="button" class="btn">Opciones</button><button id="p-how" type="button" class="btn">Cómo se juega</button><button id="p-exit" type="button" class="link">Salir al menú</button></div></form></dialog>
