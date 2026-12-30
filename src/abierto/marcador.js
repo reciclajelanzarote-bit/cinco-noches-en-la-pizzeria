@@ -724,15 +724,23 @@ export class Marcador {
     }
     e.hidden = false;
     e.className = 'mk ' + (fuera ? 'lado ' : '') + (borde || '');
-    // si dos rótulos caen en el mismo sitio, el segundo sube
-    const X = ((u + 1) / 2) * W;
+    // si dos rótulos caen en el mismo sitio, el segundo se aparta
+    let X = ((u + 1) / 2) * W;
     let Y = ((1 - w) / 2) * H;
+    if (this.C.V.f === 'podio') Y = max(Y, 118);
+    if (!fuera) Y = max(Y, 26);
+    else X = min(W - 46, max(46, X));
+    // nada encima del marcador, el reloj, el plano ni los botones
+    const an = min(1, W / 1280);
+    if (X > W - 190 * an && Y < 262 * an) Y = 262 * an;
+    if (X < 270 * an && Y < 236 * an) Y = 236 * an;
+    if (abs(X - W / 2) < 230 * an && Y < 158 * an) Y = 158 * an;
+    if ((abs(X - W / 2) < 140 * an || X > W - 420 * an) && Y > H - 104 * an) Y = H - 104 * an;
     for (let i = 0; i < 4; i++) {
       const o = this.pl.find((q) => abs(q[0] - X) < 62 && abs(q[1] - Y) < 17);
       if (!o) break;
-      Y = o[1] - 18;
+      Y = o[1] + (Y < H / 2 ? 18 : -18);
     }
-    if (this.C.V.f === 'podio') Y = max(Y, 118);
     this.pl.push([X, Y]);
     e.style.transform = `translate(${X}px,${Y}px)`;
     e.style.setProperty('--c', c);

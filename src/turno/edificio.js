@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Piezas, T, materialEscena } from '../abierto/escena.js';
 import { ALTO, SALAS, TRAMOS, HUECOS, MUEBLES, ENCARGOS, BOTELLAS, CAMARAS, sala } from './plano.js';
+import { AGUA } from './sucesos.js';
 import { seededRng } from '../engine.js';
 const { PI, sin, cos, max, min, abs, hypot } = Math;
 // piel de cada sala: [suelo, color, pared, color, dato de la pared]
@@ -446,6 +447,25 @@ const HACE = {
     P.esf(0.05, 0.22, 0.45, 0.26, T.goma, '#121214', { s: [1, 0.8, 0.9] });
   },
 };
+const ROJO = new THREE.Color('#ff1a08');
+// ondas del agua: relieve suave que se repite
+function ondas() {
+  const n = 128,
+    d = new Uint8Array(n * n * 4),
+    a = (2 * PI) / n;
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const u = cos(x * a * 3 + sin(y * a * 2) * 1.5) + 0.6 * cos((x + y) * a * 5),
+        v = cos(y * a * 4 + sin(x * a * 3) * 1.2) + 0.6 * cos((x - y) * a * 6),
+        i = (y * n + x) * 4;
+      d.set([128 + u * 34, 128 + v * 34, 235, 255], i);
+    }
+  const t = new THREE.DataTexture(d, n, n);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
 const LETRERO = {
   oficina: 'OFICINA',
   trastero: 'TRASTERO',
@@ -596,7 +616,7 @@ export class Edificio {
       s.add(m);
       return m;
     });
-    this.av = ENCARGOS.map((e) => {
+    this.av = ENCARGOS.flatMap((e) => (e.lleva ? [e, e.lleva] : [e])).map((e) => {
       const g = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), new THREE.MeshBasicMaterial({ color: '#ff3a1a', fog: false }));
       g.position.set(e.x, 1.5, e.z);
       const h = new THREE.Sprite(
@@ -610,7 +630,45 @@ export class Edificio {
     });
     this.t = 0;
     this.ap = 0;
-    // el horno, vivo hasta que se apaga
+    this.sucesos();
+  }
+  // lo que hace falta para los sucesos de cada noche: agua, el traje de pie y la luz roja
+  sucesos() {
+    this.roja = 0;
+    this.agua = AGUA.map((k) => {
+      const [x0, z0, x1, z1] = SALAS[k].r,
+        m = new THREE.Mesh(
+          new THREE.PlaneGeometry(x1 - x0, z1 - z0, 1, 1),
+          new THREE.MeshStandardMaterial({ color: '#0b1a1c', roughness: 0.04, metalness: 0.55, transparent: true, opacity: 0.72 }),
+        );
+      m.material.normalMap = ondas();
+      m.material.normalMap.repeat.set((x1 - x0) / 3, (z1 - z0) / 3);
+      m.material.normalScale.setScalar(0.5);
+      m.rotation.x = -PI / 2;
+      m.position.set((x0 + x1) / 2, 0.035, (z0 + z1) / 2);
+      m.visible = false;
+      this.s.add(m);
+      return m;
+    });
+    // el quinto traje, de pie: tela sin cara, cosida, con la cabeza ladeada
+    const P = new Piezas(),
+      c = '#9a8a64';
+    P.esf(0, 1.12, 0, 0.3, T.tela, c, { s: [0.95, 1.45, 0.7] });
+    P.esf(0.03, 1.82, 0.03, 0.24, T.tela, c, { s: [1, 1.12, 1] });
+    for (const a of [-1, 1]) {
+      P.esf(a * 0.09 + 0.03, 1.86, 0.24, 0.05, T.liso, '#040202', { n: 12, n2: 8 });
+      P.esf(a * 0.2 + 0.03, 2.05, 0, 0.08, T.tela, c);
+      P.caja(a * 0.36, 0.72, 0.02, 0.14, 0.78, 0.15, T.tela, c, { rz: a * 0.09, r: 0.06 });
+      P.esf(a * 0.41, 0.68, 0.03, 0.09, T.tela, '#5a1812', { s: [1, 1.3, 0.8] });
+      P.caja(a * 0.15, 0.06, 0, 0.18, 0.78, 0.19, T.tela, c, { r: 0.07 });
+      P.caja(a * 0.15, 0, 0.07, 0.19, 0.1, 0.32, T.tela, '#6a5c40', { r: 0.04 });
+    }
+    P.caja(0.03, 1.7, 0.22, 0.2, 0.03, 0.06, T.liso, '#1a0504', { rx: 0.1 });
+    for (let i = 0; i < 7; i++) P.caja(-0.05 + i * 0.027, 1.68, 0.26, 0.007, 0.07, 0.012, T.liso, '#3a0a08', { r: 0 });
+    for (let i = 0; i < 9; i++) P.caja(0.02, 0.8 + i * 0.075, 0.2, 0.1, 0.013, 0.03, T.liso, '#5a0a08', { rz: 0.3, r: 0 });
+    this.muerto = P.malla(this.mat);
+    this.muerto.visible = false;
+    this.s.add(this.muerto);
   }
   botella() {
     const P = new Piezas();
@@ -1108,6 +1166,30 @@ export class Edificio {
       a.g.material.color.setRGB(1.6 * q + 0.3, 0.25 * q, 0.1 * q);
       a.g.children[0].material.opacity = 0.35 + 0.5 * q;
     }
+    const S = T.su;
+    for (const m of this.agua) {
+      m.visible = !!S.agua;
+      m.material.normalMap.offset.set(sin(t * 0.13) * 0.2, t * 0.02);
+    }
+    this.muerto.visible = !!S.traje;
+    if (S.traje) {
+      this.muerto.position.set(S.traje.x, 0, S.traje.z);
+      this.muerto.rotation.y = S.traje.r;
+    }
+    // en alerta roja todas las lámparas laten en rojo
+    const roja = S.roja ? 1 : 0;
+    this.roja += (roja - this.roja) * min(1, dt * 8);
+    if (this.roja > 0.02) {
+      const v = this.roja * (0.65 + 0.35 * sin(t * 7));
+      this.hemi.intensity += v * 0.55;
+      for (const p of this.pl) {
+        p.color.copy(p.l.c).lerp(ROJO, this.roja);
+        p.intensity = max(p.intensity, v * 9);
+      }
+      for (const l of this.L) l.m.material.color.lerp(ROJO, v);
+    } else if (this.eraRoja) for (const p of this.pl) if (p.l) p.color.copy(p.l.c);
+    this.eraRoja = this.roja > 0.02;
+    this.hemi.color.set(this.eraRoja ? '#ff3020' : '#7f8fb0');
     if (this.tel) this.tel.position.x = sin(t * 0.7) * 0.015;
   }
   quita() {

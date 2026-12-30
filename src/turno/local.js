@@ -4,6 +4,7 @@ import { Turno, GENIO, FUELLE, AIRE } from './reglas.js';
 import { SALAS, TRAMOS, MUEBLES, ESCONDITES, CAMARAS, sala, vista } from './plano.js';
 import { Edificio } from './edificio.js';
 import { Bicho } from '../abierto/bichos.js';
+import { FALSA } from '../story.js';
 import { HOURS } from '../engine.js';
 const { sin, cos, PI, exp, max, min, hypot, abs, atan2, random } = Math;
 const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
@@ -16,6 +17,7 @@ const HTML = `
 <div class="t-ojo" aria-hidden="true"></div>
 <div class="t-rendija" hidden aria-hidden="true"></div>
 <div class="t-mira" aria-hidden="true"></div>
+<div class="t-roja" hidden>No te muevas</div>
 <div class="t-top"><div class="t-hora"><b></b><span></span></div><ul class="t-enc"></ul></div>
 <div class="t-sys"><button type="button" class="ic t-plano" aria-label="Plano"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></button><button type="button" class="ic t-pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></div>
 <div class="t-usa" hidden><kbd>E</kbd><span></span><i><em></em></i><div class="t-agu" hidden><b></b><u></u></div></div>
@@ -52,6 +54,8 @@ export class Local {
     this.paso = 0;
     this.susto = 24 + random() * 16;
     this.lat = 0;
+    if (this.T.su.k === 'voz') this.snd.voices({ falsa: FALSA }, 'falsa');
+    this.voces = {};
     this.teclas = new Set();
     this.tac = { mx: 0, my: 0, corre: false, agacha: false, usa: false };
     this.visto = {};
@@ -340,6 +344,89 @@ export class Local {
           this.pinta = true;
           this.vib(40);
           break;
+        case 'recoge':
+          S.medal();
+          this.pinta = true;
+          this.aviso('Lo llevas encima. ' + e.e.t + '. Con las manos ocupadas corres menos', 'bien');
+          this.vib(40);
+          break;
+        // ---- lo especial de cada noche ----
+        case 'nana':
+          this.musica = S.play('nana', { g: 0.8, at: [0, 1.2, 0] });
+          this.aviso('Suena la nana: mientras dure, ninguno se mueve. Aléjate de aquí', 'mal');
+          this.di('[una caja de música por todo el local]');
+          break;
+        case 'nana_calla':
+          try {
+            this.musica?.stop();
+          } catch {
+            /* ya había acabado */
+          }
+          S.glitch();
+          this.E.corte = 0.7;
+          this.di('[la música se corta y todos echan a andar hacia donde estabas]');
+          break;
+        case 'fuga':
+          S.play('golpes', { g: 0.7, rate: 0.6 });
+          S.hiss({ d: 2.2, g: 0.3, f: 1200, to: 300 });
+          this.aviso('Ha reventado una tubería: baños y pasillo izquierdo inundados. El agua borra tu olor, pero chapotea', 'mal');
+          break;
+        case 'corte':
+          S.riser();
+          this.di('[algo ha arrancado los cables]');
+          break;
+        case 'voz_falsa': {
+          const d = hypot(e.x - p.x, e.z - p.z);
+          this.son('voz_falsa_' + e.n, e.x, 1.6, e.z, { g: 1.5, rate: 0.9 });
+          this.di(`[la voz de Marga, ${this.donde(e.x, e.z)}, a ${Math.round(d)} m: «${FALSA[e.n]}»]`);
+          if (!this.voces.una) this.aviso('Alguien te llama. Marga nunca está en el local', 'mal');
+          this.voces.una = 1;
+          break;
+        }
+        case 'voz_calla':
+          this.di('[la voz se ríe y se calla]');
+          this.son('risa_nina', p.x + 6, 1.5, p.z, { g: 0.5, rate: 0.7 });
+          break;
+        case 'voz_trampa':
+          S.sting();
+          S.glitch();
+          this.E.corte = 1;
+          this.giba = 0.7;
+          this.stat = 0.4;
+          this.aviso('Aquí no hay nadie. Era una trampa: vienen', 'mal');
+          break;
+        case 'traje':
+          if (!this.voces.traje) this.aviso('El traje del taller no está en su silla. No lo toques ni lo alumbres mucho', 'mal');
+          this.voces.traje = 1;
+          if (hypot(e.x - p.x, e.z - p.z) < 9) this.son('crujido3', e.x, 1.4, e.z, { g: 0.8, rate: 0.7 });
+          break;
+        case 'traje_grita':
+          this.son('grito_tima', e.x, 1.7, e.z, { g: 0.9, rate: 0.62 });
+          this.giba = 1;
+          this.stat = 0.5;
+          this.E.corte = 0.8;
+          this.vib([80, 40, 160]);
+          this.aviso('El traje ha gritado. Lo han oído todos', 'mal');
+          break;
+        case 'sirena':
+          for (const t of [0, 1.25]) S.tone({ f: 330, to: 640, type: 'sawtooth', t, d: 1.15, a: 0.15, g: 0.13, lp: 1500, wet: 0.6 });
+          this.aviso('Sirena: cuando se ponga rojo, no te muevas', 'mal');
+          break;
+        case 'roja':
+          S.glitch();
+          this.el.classList.add('roja');
+          this.q('.t-roja').hidden = false;
+          this.vib(120);
+          break;
+        case 'roja_pilla':
+          S.sting();
+          this.giba = 0.8;
+          this.aviso('Te has movido. Ya saben dónde estás', 'mal');
+          break;
+        case 'roja_fin':
+          this.el.classList.remove('roja');
+          this.q('.t-roja').hidden = true;
+          break;
         case 'falla':
           S.denied();
           S.play('golpes', { g: 0.5, at: [sin(this.cy) * 0.6, -0.2, cos(this.cy) * 0.6] });
@@ -382,6 +469,7 @@ export class Local {
             at: [0, -1.5, 0.01],
             lpf: e.agacha ? 700 : 2400,
           });
+          if (e.agua) S.hiss({ d: 0.22, g: 0.1 + c * 0.25, f: 1800, to: 500 });
           break;
         }
         case 'ahogo':
@@ -774,6 +862,17 @@ export class Local {
         if (b.e === 'caza' && d < 7) this.giba = max(this.giba, 0.16 * (1 - d / 7));
       }
       B.np = n;
+      // cada uno suena a lo suyo aunque esté parado: respiración, servos, cascos
+      if (b.e !== 'casa' && !G && d < 13 && !((B.ruge ||= this.t + random() * 3) > this.t)) {
+        const q = b.e === 'caza' ? 0.45 : 1;
+        B.ruge = this.t + (2.2 + random() * 3.4) * q;
+        const v = random();
+        if (b.k === 'bruno') this.son('respira', x, 1.9, z, { g: 0.9, rate: 0.52 + random() * 0.08 });
+        else if (b.k === 'tima') this.son('crujido' + Math.floor(random() * 7), x, 1.7, z, { g: 0.75, rate: 1.5 + random() * 0.4 });
+        else if (b.k === 'otto') this.son(v < 0.5 ? 'toctoc' : 'crujido2', x, 1.8, z, { g: 0.5, rate: v < 0.5 ? 2.6 : 0.7 });
+        else this.son('respira', x, 1.4, z, { g: 0.8, rate: 1.7 + random() * 0.3 });
+        if (d < 6) this.servo(x, z, b.k);
+      }
       if (b.e === 'caza') caza = true;
       if (b.e !== 'casa' && d < cd) {
         cd = d;
@@ -808,6 +907,24 @@ export class Local {
     B.c.root.scale.setScalar(ESCALA[b.k]);
     B.carne = true; // a pie cada uno tiene su postura y corre a su manera
     return B;
+  }
+  // motores viejos: un zumbido corto con el tono de cada uno
+  servo(x, z, k) {
+    const a = giro(atan2(x - this.T.p.x, z - this.T.p.z), this.cy),
+      f = { bruno: 90, tima: 210, otto: 150, tiko: 120 }[k] * (0.9 + random() * 0.2);
+    this.snd.tone({
+      f,
+      to: f * (random() < 0.5 ? 1.5 : 0.7),
+      type: 'sawtooth',
+      d: 0.35,
+      a: 0.05,
+      g: 0.035,
+      lp: 900,
+      wet: 0.4,
+      vib: 6,
+      vibF: 34,
+      pan: -sin(a),
+    });
   }
   // el sonar de Otto: chasquido desde su sitio y una cortina de luz que crece por la sala
   onda(e) {
@@ -1051,7 +1168,7 @@ export class Local {
   quita() {
     this.ac.abort();
     this.geoOnda?.dispose();
-    this.el.classList.remove('agarra');
+    this.el.classList.remove('agarra', 'roja');
     clearTimeout(this.avT);
     this.sueltaRaton();
     for (const b of Object.values(this.bi)) b.suelta();

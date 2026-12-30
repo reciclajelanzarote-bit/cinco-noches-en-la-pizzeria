@@ -293,3 +293,54 @@ test('la linterna en los ojos espanta a Tima y a Otto le da igual', () => {
     assert.equal(huye, va, k);
   }
 });
+
+test('los encargos de llevar tienen dos mitades y solo cuentan al entregar', () => {
+  const T = nuevo(),
+    f = ENCARGOS.find((e) => e.k === 'caja'),
+    e = Object.assign(T.enc[0], { p: 0 }, f);
+  cerca(T, e.x, e.z);
+  corre(T, 3.2, { usa: true });
+  assert.equal(T.stats.encargos, 0);
+  assert.equal(T.lleva, e);
+  assert.equal(e.s, 'oficina');
+  cerca(T, e.x, e.z);
+  corre(T, 0.1);
+  corre(T, 3.2, { usa: true });
+  assert.equal(T.stats.encargos, 1);
+  assert.equal(T.lleva, null);
+});
+test('cada noche tiene su suceso y todos llegan a ocurrir', () => {
+  const V = { 1: 'nana_calla', 2: 'fuga', 3: 'corte', 4: 'voz_calla', 5: 'traje', 6: 'roja_fin' };
+  for (const n in V) {
+    const T = nuevo({ night: +n }),
+      L = new Set();
+    for (let t = 0; t < 265 && !T.result; t += 0.05) {
+      T.tick(0.05, {});
+      for (const e of T.drain()) L.add(e.type);
+    }
+    assert.ok(L.has(V[n]), n + ' ' + V[n]);
+  }
+});
+test('en alerta roja nadie se mueve, y si te mueves vienen a por ti', () => {
+  for (const anda of [false, true]) {
+    const T = nuevo({ night: 6 });
+    cerca(T, 0, 0);
+    T.su.sig = 1; // lejos del cambio de hora, que también los llama
+    while (!T.su.roja) T.tick(0.05, {});
+    const b = saca(T, 'bruno', 8, -4);
+    let t = 0;
+    for (; T.su.roja; t += 0.05) T.tick(0.05, anda ? { mz: Math.sin(t * 6) > 0 ? 1 : -1, r: 0 } : {});
+    assert.ok(Math.hypot(b.x - 8, b.z + 4) < 0.2, 'quieto');
+    assert.equal(b.e === 'oye', anda);
+  }
+});
+test('acudir a la voz falsa es caer en la trampa', () => {
+  const T = nuevo({ night: 4 });
+  while (!T.su.trampa) T.tick(0.05, {});
+  saca(T, 'bruno', 8, -4);
+  const q = T.su.trampa;
+  cerca(T, q.x, q.z);
+  T.tick(0.05, {});
+  assert.equal(T.su.trampa, null);
+  assert.ok(T.drain().some((e) => e.type === 'voz_trampa'));
+});

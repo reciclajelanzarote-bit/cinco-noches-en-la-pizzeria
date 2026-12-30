@@ -71,6 +71,8 @@ export const CALLS_PIE = {
     'Quería ver cómo andabas. El traje del taller ya tiene tus medidas. Aguanta hasta las seis y hablamos.',
   ],
 };
+// noche 4 a pie: algo te llama con la voz de Marga
+export const FALSA = ['Ven. Estoy aquí. Ya se han ido.', '¿Me ayudas? No puedo salir.', 'Soy yo, Marga. No enciendas la luz.'];
 export const PIE = {
   bruno: 'Quieto mientras lo miras. Avanza en cuanto te giras.',
   tima: 'Ve y oye bien, pero odia la luz: apúntale a los ojos con la linterna y huye un rato.',

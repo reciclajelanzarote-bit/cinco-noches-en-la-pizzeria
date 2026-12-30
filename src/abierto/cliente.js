@@ -871,6 +871,8 @@ export class Cliente {
   // Caída al vacío: el cuerpo da vueltas hasta el suelo, se aplasta y rebota
   tumbo(q, dt) {
     const u = q.tum;
+    // el golpe propio se ve a cámara lenta
+    if (q.id === this.yo && u.pum) dt *= 0.45;
     u.t += dt;
     if (u.t > 2.1 || (q.s !== 5 && u.t > 0.6)) return void (q.tum = null);
     if (!u.pum) {
@@ -1198,10 +1200,10 @@ export class Cliente {
         this.pY = true;
         const c = q.tum || q;
         [X, Y, Z] = [c.x, c.y, c.z];
-        pit = 0.62;
+        pit = 0.36;
         lado = 0;
-        alto = 0.7;
-        dist = 4.4;
+        alto = 0.55;
+        dist = 2.9;
       }
     }
     if (!alta || q.y > 14 || V.yo.fuera > 20) this.pY = null;
@@ -1747,7 +1749,7 @@ export class Cliente {
     this.fade = min(1, (this.fade ?? 1) + dt * 1.6);
     this.hiela = max(0, (this.hiela || 0) - dt);
     this.world.pinta3d(this.s, this.cam, {
-      exp: this.E.te.exp * (1 - 0.45 * this.E.ap),
+      exp: this.E.te.exp * (1 - 0.45 * this.E.ap) * (1 + 0.75 * (this.claro = am(this.claro || 0, this.pY ? 1 : 0, 6, dt))), // la caída propia, con luz
       vig: 0.62 + this.miedo * 0.4 + this.E.ap * 0.2,
       stat: 0.018 + this.stat,
       sangre: this.lente,

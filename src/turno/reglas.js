@@ -17,6 +17,7 @@ import {
   INICIO,
   PUERTAS,
 } from './plano.js';
+import { crea, suceso, quietos, chapotea } from './sucesos.js';
 const { sin, cos, hypot, max, min, atan2, abs, PI } = Math;
 export const HORA = 45,
   ANDA = 2.8,
@@ -30,7 +31,7 @@ const giro = (a, b) => atan2(sin(a - b), cos(a - b));
 export const GENIO = {
   bruno: { v: 1.25, c: 3.05, oye: 1, ve: 9, casa: [-1, -13] },
   tima: { v: 1.35, c: 3.2, oye: 1.3, ve: 8, casa: [3, -13] },
-  otto: { v: 1.5, c: 3.45, oye: 1.6, ve: 0, casa: [1, -14] },
+  otto: { v: 1.5, c: 3.25, oye: 1.6, ve: 0, casa: [1, -14] },
   tiko: { v: 1.5, c: 4.5, oye: 0, ve: 8, casa: [-12.6, -4] },
 };
 // a qué hora sale cada uno (0 = desde el principio); null, esa noche no sale
@@ -67,6 +68,7 @@ export class Turno {
     this.salsa = null; // una botella rota huele más que nadie
     this.limpio = 0; // hasta cuándo dura el lavado
     this.vz = 0;
+    this.su = crea(night, seededRng(seed + 991)); // lo que tiene de especial esta noche
     this.enojo = 0;
     this.paz = 0; // tras una persecución, un rato sin que te huelan
     this.hecho = 0;
@@ -229,7 +231,16 @@ export class Turno {
       this.emit('falla', { k: e.k });
     }
   }
+  // lo que se lleva en las manos ahora mismo
+  get lleva() {
+    return this.enc.find((e) => e.enMano) || null;
+  }
   cumple(e) {
+    if (e.lleva) {
+      // primera mitad: se coge; la segunda es llevarlo a su sitio
+      Object.assign(e, e.lleva, { lleva: null, enMano: true, punto: false, p: 0 });
+      return this.emit('recoge', { e });
+    }
     this.enc.splice(this.enc.indexOf(e), 1);
     this.stats.encargos++;
     this.power = min(100, this.power + 12);
@@ -309,6 +320,7 @@ export class Turno {
       for (const b of this.suelo) if (!b.hay && hypot(b.x - p.x, b.z - p.z) > 9 && this.R() < 0.6) b.hay = true;
     }
     this.energia(dt);
+    suceso(this, this.t / HORA);
     this.refugio(dt);
     this.muevo(dt, I);
     this.uso(dt, I);
@@ -323,7 +335,13 @@ export class Turno {
     }
     this.vuelo = this.vuelo.filter((v) => !v.fin);
     p.visto = 0;
+    const para = quietos(this);
     for (const b of this.bi) {
+      if (para && b.e !== 'casa') {
+        b.vel = 0;
+        b.fijo = true;
+        continue;
+      }
       this.bicho(b, dt, I);
       if (this.result) return;
     }
@@ -388,7 +406,7 @@ export class Turno {
       p.fuelle = min(FUELLE, p.fuelle + dt * (l ? 0.7 : 1.15));
       if (p.sin && p.fuelle > 2.4) p.sin = false;
     }
-    const v = l ? (p.agacha ? AGACHA : p.corre ? CORRE : p.sin ? ANDA * 0.8 : ANDA) * min(1, l) : 0;
+    const v = l ? (p.agacha ? AGACHA : p.corre ? CORRE * (this.lleva ? 0.88 : 1) : p.sin ? ANDA * 0.8 : ANDA) * min(1, l) : 0;
     p.v = v;
     // dentro del escondite, la tecla de correr contiene la respiración
     p.calla = !!p.esc && !!I.corre && p.aire > 0 && !p.boquea;
@@ -407,7 +425,8 @@ export class Turno {
     }
     // y dejan olor, más si se corre
     const o = this.olor.at(-1);
-    if (this.t > this.limpio && (!o || hypot(o.x - p.x, o.z - p.z) > 0.9)) {
+    const agua = chapotea(this);
+    if (this.t > this.limpio && !agua && (!o || hypot(o.x - p.x, o.z - p.z) > 0.9)) {
       this.olor.push({ x: p.x, z: p.z, t: this.t + (p.corre ? 12 : 0) });
       if (this.olor.length > 70) this.olor.shift();
     }
@@ -415,8 +434,8 @@ export class Turno {
     p.zan = (p.zan || 0) + v * dt;
     if (p.zan > (p.corre ? 1.5 : 0.95)) {
       p.zan = 0;
-      this.ruido(p.x, p.z, p.agacha ? 1.1 : p.corre ? 10.5 : 4.2);
-      this.emit('paso', { corre: p.corre, agacha: p.agacha });
+      this.ruido(p.x, p.z, (p.agacha ? 1.1 : p.corre ? 10.5 : 4.2) * (agua ? 1.7 : 1) * (this.lleva ? 1.2 : 1));
+      this.emit('paso', { corre: p.corre, agacha: p.agacha, agua });
     }
   }
   uso(dt, I) {
@@ -614,7 +633,7 @@ export class Turno {
     }
     if (b.eco && this.t >= b.eco) {
       b.eco = 0;
-      if (d < 9 && !p.esc && p.v > 0.2 && vista(b.x, b.z, p.x, p.z, this.door)) {
+      if (d < 8 && !p.esc && p.v > 0.2 && vista(b.x, b.z, p.x, p.z, this.door)) {
         b.oyoT = this.t + (p.agacha ? 0.7 : 1.5);
         this.emit('eco', { who: b.k });
       }

@@ -61,6 +61,10 @@ export class Sala {
     this.empty = 0;
     this.n = 0;
   }
+  // ha llegado con la partida empezada: no juega hasta la siguiente
+  mira(q) {
+    return this.fase !== 'sala' && !!this.g && !this.g.ids.includes(q.id);
+  }
   get vivos() {
     return this.p.filter((q) => q.on);
   }
@@ -79,17 +83,29 @@ export class Sala {
       if (this.p.length >= MAX) {
         const gone = this.p.find((x) => !x.on && (x.bot || (this.fase === 'sala' && this.now() - (x.off || 0) > 90000)));
         if (!gone) return { error: 'llena' };
-        if (this.fase !== 'sala') return { error: 'empezada' };
-        if (gone.mudo) gone.send({ t: 'adios', por: 'llena' });
-        this.quita(gone);
+        if (this.fase === 'sala') {
+          if (gone.mudo) gone.send({ t: 'adios', por: 'llena' });
+          this.quita(gone);
+        }
       }
-      if (this.fase !== 'sala') return { error: 'empezada' };
+      // con la partida empezada se releva a un automático; si no hay, se espera dentro a la siguiente
+      const b = this.fase !== 'sala' && this.p.find((x) => x.bot && !x.on);
+      if (b) {
+        Object.assign(b, { token, send, on: true, bot: false, auto: false, ok: true, oido: null, mic: 0, tk: 60, pts: 0, wins: 0 });
+        b.name = this.unico(limpio(name) || `Guardia ${b.c + 1}`, b);
+        if (this.g?.names) this.g.names[b.id] = b.name;
+        if (this.fase === 'reglas') b.ok = false;
+        return this.entra(b);
+      }
       const used = this.p.map((x) => x.c),
         c = [0, 1, 2, 3].find((i) => !used.includes(i));
       q = { id: 'j' + ++this.n, token, c, on: true, send, pts: 0, wins: 0, ok: false, bot: false, auto: false, tk: 60, sk: this.skin() };
       q.name = this.unico(limpio(name) || `Guardia ${c + 1}`, q);
       this.p.push(q);
     }
+    return this.entra(q);
+  }
+  entra(q) {
     if (!this.host || !this.p.find((x) => x.id === this.host)?.on) this.host = q.id;
     this.empty = 0;
     this.sync();
@@ -171,8 +187,9 @@ export class Sala {
     }
     if (m.t === 'i') {
       if (this.g && this.fase === 'juego') {
-        if (this.g.input(id, m) !== false) this.empuja();
+        if (!this.mira(q) && this.g.input(id, m) !== false) this.empuja();
       } else if (this.g && this.fase === 'reglas') {
+        if (this.mira(q)) return;
         this.g.pre(id, m);
         for (const x of this.vivos) this.vista(x, true);
       }
@@ -283,7 +300,7 @@ export class Sala {
     for (const q of this.vivos) this.vista(q, true);
   }
   checkReady() {
-    if (this.p.every((q) => q.ok || !q.on)) this.arranca();
+    if (this.p.every((q) => q.ok || !q.on || this.mira(q))) this.arranca();
   }
   arranca() {
     if (this.fase !== 'reglas') return;
@@ -389,7 +406,7 @@ export class Sala {
       const h = Math.min(0.05, left);
       left -= h;
       this.g.tick(h);
-      for (const q of this.p) if (q.bot || (!q.on && this.now() - q.off > 4000)) this.g.bot(q.id, h);
+      for (const q of this.p) if (this.g.ids.includes(q.id) && (q.bot || (!q.on && this.now() - q.off > 4000))) this.g.bot(q.id, h);
     } // quien se cae juega en automático hasta que vuelve
     this.acc += dt;
     if (this.g.result) return this.acaba();
@@ -403,7 +420,7 @@ export class Sala {
     for (const q of this.vivos) this.vista(q);
   }
   vista(q, quiet) {
-    if (!q.on || !this.g) return;
+    if (!q.on || !this.g || this.mira(q)) return;
     q.send({ t: 'v', s: this.g.view(q.id), ev: quiet ? [] : this.g.take(q.id) });
   }
   estado(q) {
@@ -430,6 +447,7 @@ export class Sala {
         wins,
         ok,
         mic: on ? mic || 0 : 0,
+        mira: this.mira({ id }) || undefined,
       })),
     };
   }

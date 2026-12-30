@@ -592,6 +592,23 @@ export function multi(A) {
       pend = true;
       return;
     }
+    if (P(S.yo)?.mira) {
+      // la partida ya había empezado: se espera dentro, sin perder el sitio
+      if (fase !== 'espera') {
+        fase = 'espera';
+        ended = false;
+        quitaJuego();
+        A.bg('stage');
+        paint(
+          'espera',
+          h('h2', { text: 'Hay una partida en marcha' }),
+          h('p', { text: 'Ya tienes sitio. Entras en cuanto acabe esta partida.' }),
+          h('div', { cls: 'vslot' }),
+          h('button', { type: 'button', cls: 'link', text: 'Salir de la sala', on: () => M.leave() }),
+        );
+      }
+      return;
+    }
     if (S.fase === 'juego' || (S.fase === 'final' && !ended && fase === 'juego')) {
       if (S.fase === 'juego') {
         if (fase !== 'juego') empieza();

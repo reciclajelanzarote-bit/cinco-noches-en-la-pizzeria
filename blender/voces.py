@@ -4,7 +4,7 @@ import sys, json, subprocess, re, os, numpy as np
 from kokoro_onnx import Kokoro
 from scipy.signal import butter, sosfilt, stft, istft, resample
 M, OUT = sys.argv[1:3]; SOLO = sys.argv[3:]; k = Kokoro(f'{M}/kokoro-v1.0.int8.onnx', f'{M}/voices-v1.0.bin'); SR = 24000; rng = np.random.default_rng(3); FF = os.environ.get('FFMPEG', 'ffmpeg')
-src = json.loads(subprocess.run(['node', '--input-type=module', '-e', "import {CALLS,CALLS_PIE,END} from './src/story.js'; console.log(JSON.stringify({...CALLS, ...CALLS_PIE, fin_ask:[END.ask[2]], fin_off:[END.off[1]], fin_stay:[END.stay[2]]}))"], capture_output=True, text=True, check=True).stdout)
+src = json.loads(subprocess.run(['node', '--input-type=module', '-e', "import {CALLS,CALLS_PIE,END,FALSA} from './src/story.js'; console.log(JSON.stringify({...CALLS, ...CALLS_PIE, falsa:FALSA, fin_ask:[END.ask[2]], fin_off:[END.off[1]], fin_stay:[END.stay[2]]}))"], capture_output=True, text=True, check=True).stdout)
 band = lambda x, a, b, o=4: sosfilt(butter(o, [a, b], 'band', fs=SR, output='sos'), x)
 def say(t, speed=.95): x, _ = k.create(re.sub(r'[«»]', '', t), voice='ef_dora', speed=speed, lang='es'); return np.asarray(x, float)
 def shift(x, r):  # cambia el tono sin cambiar la duración
@@ -24,7 +24,7 @@ def whisper(x):  # quita la voz y deja solo el aire: magnitud suavizada con fase
     return istft(A * np.exp(1j * rng.uniform(0, 6.283, A.shape)), SR, nperseg=512, noverlap=384)[1]
 def save(n, x, ch=1, kb=48, p=.85):
     x = x / np.abs(x).max() * p; x = x if ch == 1 else x.T.reshape(-1); subprocess.run([FF, '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-b:a', f'{kb}k', f'{OUT}/{n}.mp3'], input=x.astype(np.float32).tobytes(), check=True)
-BAD = {'t1': 0, 't2': 0, 't3': .1, 't4': .25, 't5': .5, '1': 0, '2': 0, '3': .12, '4': .25, '5': .5, '6': 1, '6b': 1, '7': .6, '1m': .1, '2m': .15, '3m': .3, '4m': .45, '5m': .85, '6m': 1, 'fin_ask': 1, 'fin_off': .9, 'fin_stay': .35}; dur = {}
+BAD = {'falsa': .4, 't1': 0, 't2': 0, 't3': .1, 't4': .25, 't5': .5, '1': 0, '2': 0, '3': .12, '4': .25, '5': .5, '6': 1, '6b': 1, '7': .6, '1m': .1, '2m': .15, '3m': .3, '4m': .45, '5m': .85, '6m': 1, 'fin_ask': 1, 'fin_off': .9, 'fin_stay': .35}; dur = {}
 for g, L in src.items():
     for i, t in enumerate(L):
         if SOLO and f'{g}_{i}' not in SOLO: continue

@@ -674,3 +674,48 @@ test('la noche acaba con un premio distinto para cada persona', () => {
   assert.equal(g.result.premios[a].t, 'Bate de oro');
   assert.equal(g.result.premios[b].t, 'Peluche favorito');
 });
+
+const llega = (M, name) => {
+  const q = { rx: [] };
+  q.c = atiende(M.s, (m) => q.rx.push(JSON.parse(JSON.stringify(m))), {});
+  q.di = (m) => q.c.recibe(JSON.stringify(m));
+  q.di({ t: 'hola', n: name, k: 'tarde' + name });
+  q.sala = () => q.rx.filter((m) => m.t === 'sala').at(-1);
+  return q;
+};
+test('quien llega con la partida empezada releva a un automático y juega ya', () => {
+  const M = mesa(2);
+  M.g[0].di({ t: 'bot' });
+  lanza(M, 'corona3');
+  M.pasa(2);
+  const q = llega(M, 'Tomas');
+  assert.equal(M.s.p.length, 3);
+  const yo = M.s.p.find((x) => x.name === 'Tomas');
+  assert.ok(yo.on && !yo.bot && !yo.auto);
+  assert.equal(M.s.g.names[yo.id], 'Tomas');
+  M.pasa(0.5);
+  assert.ok(q.rx.some((m) => m.t === 'v' && m.s));
+  assert.ok(!q.sala().p.find((x) => x.name === 'Tomas').mira);
+});
+test('sin automáticos espera dentro, no estorba y entra en la siguiente', () => {
+  const M = mesa(2);
+  lanza(M, 'corona3');
+  const q = llega(M, 'Tomas'),
+    yo = () => M.s.p.find((x) => x.name === 'Tomas');
+  assert.equal(q.sala().p.find((x) => x.name === 'Tomas').mira, true);
+  q.di({ t: 'i', a: 'm', x: 1 });
+  M.pasa(6);
+  assert.equal(M.s.fase, 'juego');
+  assert.ok(!q.rx.some((m) => m.t === 'v'));
+  M.g[0].di({ t: 'lista' });
+  assert.equal(M.s.fase, 'sala');
+  M.g[0].di({ t: 'empieza' });
+  assert.ok(M.s.g.ids.includes(yo().id));
+});
+test('con cuatro personas de verdad no cabe nadie más, ni a media partida', () => {
+  const M = mesa(4);
+  lanza(M, 'corona3');
+  llega(M, 'Tomas');
+  assert.equal(M.s.p.length, 4);
+  assert.ok(!M.s.p.some((x) => x.name === 'Tomas'));
+});
