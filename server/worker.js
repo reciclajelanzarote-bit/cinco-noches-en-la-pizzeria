@@ -6,6 +6,12 @@ export class SalaDO extends DurableObject {
   async fetch(req) {
     const url = new URL(req.url),
       code = url.pathname.split('/').pop();
+    // Una sala aparte, «visitas», no es de juego: solo guarda un número. Va en esta misma clase para no necesitar otra migración
+    if (code === 'visitas') {
+      let n = (await this.ctx.storage.get('n')) || 0;
+      if (req.method === 'POST') await this.ctx.storage.put('n', ++n);
+      return Response.json({ n }, { headers: { 'cache-control': 'no-store' } });
+    }
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Hace falta un WebSocket', { status: 426 });
     const crea = url.searchParams.has('crea');
     if (crea && this.sala?.p.length) return new Response('ocupada', { status: 409 });
@@ -67,7 +73,7 @@ export class SalaDO extends DurableObject {
 // Freno por conexión: 40 intentos de entrar o crear por minuto. Así nadie prueba códigos hasta dar con una sala.
 const intentos = new Map();
 let minuto = 0;
-const pasa = (ip) => {
+const pasa = (ip, tope = 40) => {
   const m = Math.floor(Date.now() / 60000);
   if (m !== minuto) {
     minuto = m;
@@ -75,12 +81,21 @@ const pasa = (ip) => {
   }
   const n = (intentos.get(ip) || 0) + 1;
   intentos.set(ip, n);
-  return n <= 40;
+  return n <= tope;
 };
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/api/hola') return Response.json({ salas: true });
+    // Cuánta gente ha entrado. No se guarda nada de nadie: el navegador avisa una sola vez y aquí se suma uno
+    if (url.pathname === '/api/visitas') {
+      if (req.method !== 'GET' && req.method !== 'POST') return new Response('No', { status: 405 });
+      if (req.method === 'POST') {
+        if (!mismoSitio(req.headers.get('Origin'), url.host)) return new Response('Origen no permitido', { status: 403 });
+        if (!pasa('v' + (req.headers.get('CF-Connecting-IP') || ''), 10)) return new Response('Demasiados', { status: 429 });
+      }
+      return env.SALAS.get(env.SALAS.idFromName('visitas')).fetch(req);
+    }
     if (url.pathname.startsWith('/api/sala/')) {
       const code = url.pathname.slice(10),
         o = req.headers.get('Origin');

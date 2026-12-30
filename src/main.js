@@ -1,3 +1,4 @@
+import { gente } from './visitas.js';
 import { Night, modo, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN } from './engine.js';
 import { World, JUMP } from './world.js';
 import { Sound } from './audio.js';
@@ -324,6 +325,7 @@ function toMenu() {
       return b;
     }),
   );
+  if (!TEST || window.__cuenta) gente($('m-gente'));
   show('menu');
   focus('m-play');
 }

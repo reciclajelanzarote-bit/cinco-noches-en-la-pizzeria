@@ -1,4 +1,4 @@
-// La mano izquierda con la linterna, siempre a la vista: da peso al cuerpo y deja claro si va encendida.
+// La mano derecha con la linterna, siempre a la vista: da peso al cuerpo y deja claro si va encendida.
 import * as THREE from 'three';
 import { Piezas, T } from '../abierto/escena.js';
 import { esculpe, une, bola, hueso } from './esculpe.js';
@@ -90,7 +90,18 @@ export class Mano {
       '#26303f',
       { k: 0.2 },
     );
-    const m = P.malla(mat);
+    // la luz sale por delante de la mano: su propio foco no puede quemarla
+    const suya = mat.clone(),
+      antes = mat.onBeforeCompile;
+    suya.onBeforeCompile = (s, r) => {
+      antes?.call(mat, s, r);
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <lights_fragment_begin>',
+        THREE.ShaderChunk.lights_fragment_begin.replace('( NUM_SPOT_LIGHTS > 0 )', '( NUM_SPOT_LIGHTS < 0 )'),
+      );
+    };
+    suya.customProgramCacheKey = () => 'mano' + mat.customProgramCacheKey();
+    const m = P.malla(suya);
     m.castShadow = false;
     m.frustumCulled = false;
     g.add(m);
@@ -118,15 +129,15 @@ export class Mano {
     g.quaternion.copy(cam.quaternion);
     g.position
       .set(
-        -0.205 + this.gx + cos(m.paso) * 0.011 * b,
+        0.205 + this.gx + cos(m.paso) * 0.011 * b,
         -0.185 - this.gy - Math.abs(sin(m.paso)) * 0.013 * b - (1 - this.y) * 0.25 - this.co * 0.045,
         -0.42 + this.co * 0.06,
       )
       .applyQuaternion(cam.quaternion)
       .add(cam.position);
-    g.rotateY(-0.13 + this.gx * 2.4 + this.co * 0.25 * sin(m.paso));
+    g.rotateY(0.13 + this.gx * 2.4 + this.co * 0.25 * sin(m.paso));
     g.rotateX(0.075 + this.gy * 2 - this.co * 0.35);
-    g.rotateZ(0.12 + cos(m.paso) * 0.03 * b);
+    g.rotateZ(-0.12 + cos(m.paso) * 0.03 * b);
     this.luz.material.color.set(m.on ? '#fff2d2' : '#0a0a0a').multiplyScalar(m.on ? 4 : 1);
   }
 }

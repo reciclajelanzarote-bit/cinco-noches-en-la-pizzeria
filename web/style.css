@@ -251,9 +251,15 @@ h1 {
   text-shadow: 0 4px 30px #000;
 }
 #menu header p {
-  margin: 14px 0 0;
-  max-width: 34ch;
+  margin: 12px 0 0;
+  max-width: 60ch;
   font-size: clamp(17px, 2.2vh, 22px);
+}
+#menu header #m-gente {
+  margin-top: 4px;
+  max-width: none;
+  font-size: 18px;
+  color: var(--moon);
 }
 #menu nav {
   display: flex;
