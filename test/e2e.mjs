@@ -691,7 +691,7 @@ await test('pieV', 'a pie: el micrófono de verdad hace que te oiga Tima y no el
     const T = __noche.pie.T;
     const V = [];
     const h = T.habla.bind(T);
-    for (const b of T.bi) Object.assign(b, { sale: 0, e: 'ronda', x: 0, z: 6, t: 99, ruta: null });
+    for (const b of T.bi) Object.assign(b, { sale: 0, e: 'ronda', x: T.p.x, z: T.p.z - 3, t: 99, ruta: null }); // a tres pasos: el pitido unas veces llega fuerte y otras flojo
     T.bicho = () => {};
     T.habla = (v) => (V.push(v), h(v));
     for (let i = 0; i < 100 && !V.length; i++) await new Promise((r) => setTimeout(r, 200));
@@ -706,7 +706,7 @@ await test('pieV', 'a pie: el micrófono de verdad hace que te oiga Tima y no el
 await test('pieP', 'noche personalizada: se elige modo libre o normal en su pantalla, y a pie respeta los niveles', async () => {
   const p = await page(
     { viewport: { width: 1280, height: 720 } },
-    { noche_sistema_v2: JSON.stringify({ v: 2, unlocked: 6, beaten: [1, 2, 3, 4, 5], endings: ['off'], reduced: true }) },
+    { noche_sistema_v2: JSON.stringify({ v: 2, unlocked: 6, beaten: [1, 2, 3, 4, 5], endings: ['off'], reduced: true, quality: '0' }) },
     true,
   );
   await enter(p);
