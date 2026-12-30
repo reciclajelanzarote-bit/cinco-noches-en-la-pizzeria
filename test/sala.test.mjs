@@ -581,8 +581,38 @@ test('un animatrónico aparece a la espalda, espera y ataca', () => {
   g.acecha();
   assert.equal(B.ace, a);
   assert(Math.hypot(B.x - g.c[a].x, B.z - g.c[a].z) > 6);
-  for (let i = 0; i < 34; i++) g.paso_bichos(0.1);
+  // de espaldas avanza; si lo miran se queda clavado; y al llegar, ataca
+  const d = () => Math.hypot(B.x - g.c[a].x, B.z - g.c[a].z);
+  for (let i = 0; i < 18; i++) g.paso_bichos(0.1);
+  const d1 = d();
+  assert(d1 < 10);
+  g.c[a].r = Math.atan2(B.x - g.c[a].x, B.z - g.c[a].z);
+  for (let i = 0; i < 15; i++) g.paso_bichos(0.1);
+  assert.equal(d(), d1);
+  assert.equal(B.quieta, true);
+  assert.equal(B.ace, a);
+  g.c[a].r += Math.PI;
+  for (let i = 0; i < 60 && !g.c[a].preso; i++) g.paso_bichos(0.1);
   assert.equal(B.va, a);
+});
+test('si le aguantan la mirada, el que acecha se va o se lanza', () => {
+  const { M, g, a, B } = campo();
+  M.pasa(3);
+  g.bichos = [B];
+  for (const [r, quiere] of [
+    [0.9, null],
+    [0.1, a],
+  ]) {
+    Object.assign(B, { e: 0, des: 0, hielo: 0, va: null, ace: a, act: 0, mir: 0, tr: 0, x: 0, z: 34 });
+    for (const p of g.ids) Object.assign(g.c[p], { x: -45, z: -45, y: 0, fuera: 999 });
+    Object.assign(g.c[a], { x: 0, y: 0, z: 27, r: 0, fuera: 0, prot: 0, preso: null, efe: null });
+    const o = g.rng;
+    g.rng = () => r;
+    for (let i = 0; i < 26; i++) g.paso_bichos(0.1);
+    g.rng = o;
+    assert.equal(B.ace, null);
+    assert.equal(B.va, quiere);
+  }
 });
 test('sin vidas se rompen baldosas y las luciérnagas afinan el olfato', () => {
   const { g, a } = enRonda('molinillo');

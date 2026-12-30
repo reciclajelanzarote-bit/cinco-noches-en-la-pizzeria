@@ -9,7 +9,7 @@ export const TEMA_N = {
   lluvia: 'Tormenta',
   niebla: 'Niebla verde',
   nieve: 'Noche de nieve',
-  atardecer: 'Atardecer rojo',
+  atardecer: 'Luna de sangre',
   neon: 'Apagón de neón',
 };
 export const ZONA_N = {

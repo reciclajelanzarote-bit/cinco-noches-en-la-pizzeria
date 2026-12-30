@@ -106,6 +106,7 @@ export const COSA = {
       P.mete(new THREE.ConeGeometry(0.028, 0.09, 5), i * 0.045, -0.13 + Math.abs(i) * 0.012, 0.2, T.liso, '#fff7dc', { rx: PI });
     P.cil(0, 0.28, 0, 0.012, 0.22, T.paja, '#caa', { n: 6 });
   }),
+  bombilla: pz((P) => P.esf(0, 0, 0, 0.055, T.luz, '#ffe9c0', { ex: 8, n: 10, n2: 8 })),
   luciernaga: pz((P) => {
     P.esf(0, 0, 0, 0.13, T.luz, '#c8ff5a', { ex: 7, n: 12, n2: 8 });
     P.esf(0, 0.1, 0.12, 0.09, T.liso, '#2a2016', { n: 10, n2: 8 });
@@ -214,21 +215,24 @@ export function muneca(mat) {
   const g = new THREE.Group(),
     b = new Piezas(),
     c = new Piezas();
-  b.cil(0, 0, 0, 1.35, 2.6, T.pintura, '#c9281d', { r2: 0.35, n: 36 });
-  b.toro(0, 0.12, 0, 1.33, 0.12, T.liso, '#f4efe4', { rx: PI / 2, n: 40 });
+  b.cil(0, 0, 0, 1.35, 2.6, T.pintura, '#5a1410', { r2: 0.35, n: 36 });
+  b.toro(0, 0.12, 0, 1.33, 0.12, T.liso, '#8f8674', { rx: PI / 2, n: 40 });
   for (const a of [-1, 1]) {
-    b.cil(a * 0.62, 1.05, 0.1, 0.13, 1.35, T.pintura, '#e9c9a8', { rz: a * 0.45, n: 14 });
-    b.esf(a * 0.95, 1.0, 0.15, 0.2, T.pintura, '#e9c9a8');
+    b.cil(a * 0.62, 1.05, 0.1, 0.13, 1.35, T.pintura, '#a89a86', { rz: a * 0.45, n: 14 });
+    b.esf(a * 0.95, 1.0, 0.15, 0.2, T.pintura, '#a89a86');
   }
-  c.esf(0, 0.75, 0, 0.85, T.pintura, '#efd4b6', { s: [1, 0.98, 0.94], n: 36, n2: 26 });
-  c.mete(new THREE.SphereGeometry(0.92, 36, 20, 0, PI * 2, 0, PI * 0.52), 0, 0.8, -0.08, T.pintura, '#2a1712');
+  c.esf(0, 0.75, 0, 0.85, T.pintura, '#b9ac98', { s: [1, 0.98, 0.94], n: 36, n2: 26 });
+  c.mete(new THREE.SphereGeometry(0.92, 36, 20, 0, PI * 2, 0, PI * 0.52), 0, 0.8, -0.08, T.pintura, '#120b0a');
   for (const a of [-1, 1]) {
-    c.esf(a * 0.98, 0.7, -0.1, 0.36, T.pintura, '#2a1712', { s: [0.8, 1.3, 0.8] });
-    c.esf(a * 0.32, 0.72, 0.68, 0.17, T.liso, '#0a0506', { s: [1, 1.25, 0.6] });
-    c.esf(a * 0.52, 0.45, 0.62, 0.14, T.pintura, '#e08a7a', { s: [1, 0.7, 0.4] });
+    c.esf(a * 0.98, 0.7, -0.1, 0.36, T.pintura, '#120b0a', { s: [0.8, 1.3, 0.8] });
+    c.esf(a * 0.32, 0.72, 0.66, 0.24, T.liso, '#050203', { s: [1, 1.3, 0.6] });
+    // lloró sangre hace mucho
+    c.caja(a * 0.32, 0.2, 0.77, 0.09, 0.42, 0.05, T.liso, '#3a0403', { rx: -0.22 });
+    c.caja(a * 0.38, 0.32, 0.755, 0.04, 0.3, 0.05, T.liso, '#4a0604', { rx: -0.2 });
+    c.esf(a * 0.52, 0.45, 0.62, 0.14, T.pintura, '#6e2a24', { s: [1, 0.7, 0.4] });
   }
   for (let i = -4; i <= 4; i++)
-    c.caja(i * 0.07, 0.24 + Math.abs(i) * 0.02, 0.78 - Math.abs(i) * 0.018, 0.055, 0.12, 0.04, T.liso, '#f6eed8');
+    c.caja(i * 0.085, 0.16 + Math.abs(i) * 0.035, 0.79 - Math.abs(i) * 0.024, 0.06, 0.2 - (i & 1) * 0.05, 0.05, T.liso, '#c9b98a');
   const B = b.malla(mat),
     C = c.malla(mat);
   C.position.y = 2.5;
@@ -239,8 +243,30 @@ export function muneca(mat) {
     o.position.set(a * 0.32, 0.72, 0.8);
     C.add(o);
   }
+  // el haz con el que barre el pasillo
+  const haz = cono('#ff2a14', 0.5, 5.5, 26);
+  haz.position.set(0, 0.7, 0.7);
+  haz.rotation.x = 0.1;
+  C.add(haz);
   g.add(B, C);
-  return { g, c: C, oj };
+  return { g, c: C, oj, haz };
+}
+// Cono de luz visible, de la linterna o de unos ojos, a lo largo de +z
+export function cono(color, r0, r1, l) {
+  const m = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms: { c: { value: new THREE.Color(color) }, k: { value: 0 } },
+      vertexShader:
+        'varying float v,f;void main(){v=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);f=abs(dot(n,normalize(-m.xyz)));f*=smoothstep(.6,3.,-m.z);gl_Position=projectionMatrix*m;}',
+      fragmentShader: 'varying float v,f;uniform vec3 c;uniform float k;void main(){float a=v*v*v*f*f*k;gl_FragColor=vec4(c*a,a);}',
+    }),
+    o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, l, 24, 1, true).translate(0, -l / 2, 0).rotateX(-PI / 2), m);
+  o.renderOrder = 4;
+  o.frustumCulled = false;
+  return o;
 }
 export const cosa = (k, mat) => COSA[k](new Piezas()).malla(mat);
 // Columna de luz para marcar un sitio desde lejos

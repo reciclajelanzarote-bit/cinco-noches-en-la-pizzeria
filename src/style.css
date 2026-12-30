@@ -4111,3 +4111,12 @@ body:has(.w.bailando) #toast {
 .m-final .mbox .acts {
   position: static;
 }
+/* en sus manos no hay marcadores: solo él */
+.w.preso .w-lista,
+.w.preso .w-sup,
+.w.preso .w-inf,
+.w.preso .w-der,
+.w.preso .w-marcas {
+  opacity: 0;
+  transition: opacity 0.12s;
+}

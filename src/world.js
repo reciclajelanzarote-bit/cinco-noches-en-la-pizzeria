@@ -412,7 +412,16 @@ void decay(inout vec3 c){
   // costura central con puntadas
   float sx=abs(vR.x), seam=smoothstep(.0075,.002,sx)*step(.5,vR.y)*step(vR.y,uE[0].y-.32), sti=smoothstep(.030,.024,sx)*smoothstep(.62,.72,sin(vR.y*150.))*step(.5,vR.y)*step(vR.y,uE[0].y-.32);
   c*=1.-.85*seam*g; c=mix(c,vec3(.045,.038,.03),sti*.8*g);
+  // sangre: chorrea de la boca al pecho, empapa los antebrazos y salpica las piernas
+  float bz=0.;
+  if(uB>.01){
+    float my=uE[0].y-uR*2.4-vR.y,fr=smoothstep(-.12,.1,vR.z),ho=dn(vec3(vR.x*24.,vR.y*1.5,vR.z*24.)),gr=dn(vR*7.+9.)*.6+dn(vR*21.)*.4;
+    float ch=smoothstep(-.03,.05,my)*smoothstep(.2+1.05*ho*ho,.02,my-.05)*smoothstep(.34+.12*gr,.1,abs(vR.x))*fr*smoothstep(.22,.42,ho);
+    float an=uW*smoothstep(.3,.46,gr),pi=smoothstep(.95,.35,vR.y)*smoothstep(.56,.62,gr),sp=smoothstep(.69,.72,dn(vR*31.))*smoothstep(.4,.6,dn(vR*4.+3.));
+    bz=clamp(max(max(ch,an),max(max(pi*.9,sp),uJ*smoothstep(.2,.4,gr))),0.,1.)*uB;
+  }
   wet=clamp(max(max(tear,drip*.8),mouth*.75),0.,1.)*g; c=mix(c,mix(vec3(.012,.008,.006),vec3(.17,.004,.003),max(max(mouth,tear*.85),drip*.7*step(.5,g))),wet*.93);
+  c=mix(c,mix(vec3(.26,.006,.004),vec3(.07,.002,.002),dn(vR*11.)),bz*.94); wet=max(wet,bz);
 }`;
 const LEGS = `
 uniform mat4 uRest;uniform mat4 uRestI;uniform vec4 uL;varying vec3 vR;
@@ -1360,6 +1369,7 @@ export class World {
       scene.updateMatrixWorld(true);
       c.uG = { value: 0.8 };
       c.uL = { value: new THREE.Vector4() };
+      c.uB = { value: 0 }; // sangre: solo en el recinto abierto
       c.uE = { value: ['L', 'R'].map((n) => scene.getObjectByName('eye' + n).getWorldPosition(new THREE.Vector3())) };
       c.uR = { value: scene.getObjectByName('eyeL').getWorldScale(new THREE.Vector3()).x };
     }
@@ -1367,9 +1377,11 @@ export class World {
       rest = { value: o.matrixWorld.clone() },
       resti = { value: o.matrixWorld.clone().invert() };
     let jaw = 0,
+      fore = 0,
       body = true;
     for (let p = o; p; p = p.parent) {
       if (/^jaw/.test(p.name)) jaw = 1;
+      if (/^fore/.test(p.name)) fore = 1;
       if (/^(jaw|head|arm|fore)/.test(p.name)) body = false;
     }
     const patch = (s) => {
@@ -1381,6 +1393,8 @@ export class World {
         uRestI: resti,
         uL: body ? c.uL : { value: new THREE.Vector4() },
         uJ: { value: jaw },
+        uB: c.uB,
+        uW: { value: fore },
         uS: { value: { bruno: 0, tima: 0, otto: 1, tiko: 2 }[c.kind] },
       });
       s.vertexShader = s.vertexShader
@@ -1391,7 +1405,7 @@ export class World {
         )
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=q0;transformed=(uRestI*vec4(q1,1.)).xyz;');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uG,uR,uJ,uS;uniform vec3 uE[2];varying vec3 vR;' + DECAY)
+        .replace('#include <common>', '#include <common>\nuniform float uG,uR,uJ,uS,uB,uW;uniform vec3 uE[2];varying vec3 vR;' + DECAY)
         .replace('#include <map_fragment>', '#include <map_fragment>\ndecay(diffuseColor.rgb);')
         .replace(
           '#include <roughnessmap_fragment>',
@@ -2477,10 +2491,14 @@ export class World {
     this.compone(this.scene, this.cam, cam ? 0.13 : 0.2);
   }
   // El recinto abierto usa el mismo acabado: resplandor, color y grano
-  pinta3d(scene, cam, { exp = 1.5, vig = 0.4, ab = 0.35, stat = 0, flash = 0, fade = 1, bloom = 0.22 } = {}) {
+  pinta3d(scene, cam, { exp = 1.5, vig = 0.4, ab = 0.35, stat = 0, flash = 0, fade = 1, bloom = 0.22, sangre = 0 } = {}) {
     const pu = this.post.uniforms;
     pu.uT.value = (performance.now() / 1000) % 1000;
     pu.uCam.value = pu.uBl.value = pu.uBt.value = pu.uLift.value = 0;
+    if (sangre > 0 && this.gore) {
+      pu.uBl.value = Math.min(1, sangre);
+      pu.uBt.value = 1.1;
+    }
     pu.uStat.value = this.reduced ? Math.min(0.15, stat) : stat;
     pu.uFlash.value = flash;
     pu.uFade.value = fade;

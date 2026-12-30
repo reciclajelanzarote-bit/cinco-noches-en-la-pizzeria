@@ -6,6 +6,7 @@ const sv = (a, b, x) => {
   const t = max(0, min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+export const TAM = 1.42;
 export class Bicho {
   constructor(world, k, s) {
     this.w = world;
@@ -18,9 +19,12 @@ export class Bicho {
       if (o.isMesh && o.name !== 'pelo') o.castShadow = true;
     });
     this.c.root.visible = true;
-    this.c.root.scale.setScalar(1.22);
+    this.c.root.scale.setScalar(TAM);
     this.c.root.rotation.order = 'YXZ';
+    this.c.uB.value = world.gore ? 1 : 0;
     this.x = this.z = this.r = 0;
+    this.tic = [0, 0, 0];
+    this.tt = 0;
     this.e = 0;
     this.t = 0;
     this.f = 0;
@@ -39,7 +43,9 @@ export class Bicho {
   frame(dt, d, T, cam, cerca) {
     const c = this.c,
       e = d[4],
-      hielo = d[5];
+      hielo = d[5] === 1 ? 1 : 0,
+      ace = d[5] === 3, // se acerca por la espalda
+      fijo = d[5] === 2; // lo están mirando: ni respira
     if (this.nuevo) {
       [this.x, this.z, this.r] = [d[1], d[2], d[3]];
       this.nuevo = false;
@@ -52,6 +58,13 @@ export class Bicho {
       if (e === 3) this.tg = 0;
     }
     if (hielo) dt *= 0.04;
+    if (fijo) dt *= 0.12;
+    // tics: la cabeza se parte de golpe a un lado y vuelve
+    if ((this.tt -= dt) < 0) {
+      const g = Math.random() < 0.5 ? 0.9 : 0.25;
+      this.tt = 0.07 + Math.random() ** 2 * (g > 0.5 ? 0.5 : 1.7);
+      this.tic = [(Math.random() - 0.5) * 0.4 * g, (Math.random() - 0.5) * 0.9 * g, (Math.random() - 0.5) * 1.5 * g];
+    }
     this.t += dt;
     const k = 1 - exp(-13 * dt),
       ox = this.x,
@@ -80,15 +93,26 @@ export class Bicho {
       oz1 = 0;
     if (e === 0 || e === 1) {
       const g = e ? 1 : 0;
-      p.b = [0.06 + 0.2 * co, 0.16 * s * an, -0.05 * cf * an];
-      p.h = [-0.12 * co + 0.05 * sin(t * 1.3), g ? 0 : 0.55 * sin(t * 0.7) * (1 - co), 0.12 * sin(t * 0.9) + 0.08 * cf * an];
-      p.j = g ? 0.3 + 0.22 * abs(sin(this.f * 1.0)) : 0.06;
+      const [ta, tb, tc] = this.tic;
+      p.b = [0.2 + 0.16 * co, 0.16 * s * an, -0.09 * cf * an];
+      p.h = [-0.2 - 0.12 * co + ta, (g ? 0 : 0.45 * sin(t * 0.7) * (1 - co)) + tb, 0.16 * sin(t * 0.9) + 0.08 * cf * an + tc];
+      p.j = g ? 0.55 + 0.2 * abs(sin(this.f)) : 0.16 + 0.1 * sin(t * 0.8);
+      rot = 22;
+      if (ace || fijo) {
+        // encorvado, brazos colgando hacia ti, la cabeza tumbada y la boca abriéndose
+        p.b = [0.34, 0.06 * s * an, 0.05 * sin(t * 0.6)];
+        p.h = [-0.34 + ta * 0.6, tb * 0.35, (this.k === 'tima' ? -0.62 : 0.55) + tc * 0.35];
+        p.j = 0.62;
+        rot = 26;
+      }
       // corriendo: brazos por delante, manotazos alternos
-      p.L = [-0.35 * s * an * (1 - co) - co * (1.35 + 0.35 * s), 0, 0.14 + co * 0.1];
-      p.R = [0.35 * s * an * (1 - co) - co * (1.35 - 0.35 * s), 0, -0.14 - co * 0.1];
+      const cu = ace || fijo ? 0.75 : 0;
+      p.L = [-0.35 * s * an * (1 - co) - co * (1.35 + 0.35 * s) - cu, 0, 0.14 + co * 0.1];
+      p.R = [0.35 * s * an * (1 - co) - co * (1.35 - 0.35 * s) - cu, 0, -0.14 - co * 0.1];
       p.l = p.r = -0.25 - co * (0.35 + 0.2 * abs(s));
       y = abs(cf) * (0.03 + 0.07 * co) * an;
-      rz = -s * 0.04 * an;
+      rz = -s * 0.07 * an * (1 - co * 0.4);
+      y -= max(0, s) * 0.05 * an * (1 - co); // cojea
     } else if (e === 3) {
       // zarandea a la presa
       const z = sin(u * 15);
@@ -132,7 +156,7 @@ export class Bicho {
         r2 = u > 1.22 ? min(1, (u - 1.22) / 0.24) : 0,
         alto = (va === 1 ? 1.5 : 2.3) * 4 * F * (1 - F) + 0.62 * 4 * r1 * (1 - r1) + 0.2 * 4 * r2 * (1 - r2),
         cae = sv(0, 1, F) * (1 - re),
-        hc = 1.25;
+        hc = 1.45;
       // tres maneras: voltereta doble, hélice o tabla tiesa
       const giro = (va === 0 ? 2 : va === 1 ? 0 : 1) * 2 * PI * F;
       rx = de * (1.52 * cae + giro);
@@ -185,7 +209,23 @@ export class Bicho {
     c.root.position.set(this.x + ox1, y, this.z + oz1);
     c.root.rotation.set(rx, this.r + ry, rz);
     if (c.shadow) c.shadow.visible = false;
-    c.eyeMat.emissiveIntensity = hielo === 1 ? 0.4 : e === 4 ? (sin(T * 40) > 0.4 && u < 5.4 ? 2 : 0.1) : e === 1 || e === 3 ? 7 : 3;
+    c.eyeMat.emissiveIntensity =
+      hielo === 1
+        ? 0.4
+        : e === 4
+          ? sin(T * 40) > 0.4 && u < 5.4
+            ? 2
+            : 0.1
+          : e === 1 || e === 3
+            ? 9
+            : fijo
+              ? 7
+              : ace
+                ? 5
+                : sin(T * 0.9 + c.seed) > 0.93
+                  ? 0.1
+                  : 4;
+    c.eyeMat.emissive.set(e === 1 || e === 3 || ace || fijo ? '#ff5a3c' : '#ffffff');
     if (cerca) this.w.peina(c);
     else if (c.pelos)
       for (const m of c.pelos) {
@@ -195,6 +235,8 @@ export class Bicho {
   suelta() {
     const c = this.c;
     c.root.visible = false;
+    c.uB.value = 0;
+    c.eyeMat.emissive.set('#ffffff');
     c.root.scale.setScalar(1);
     c.root.rotation.set(0, 0, 0);
     c.root.rotation.order = 'XYZ';

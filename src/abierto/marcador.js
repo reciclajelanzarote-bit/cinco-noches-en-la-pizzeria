@@ -637,7 +637,8 @@ export class Marcador {
     if (V.f !== 'podio') (C.cajas || []).forEach((q, i) => V.ca[i] === '1' && pto(...q, 3.5, '#b56bff'));
     if (V.f === 'libre' && V.cu) (C.cunas || []).forEach((q, i) => V.cu[i] === '1' && pto(...q, 3.5, '#ffc83a'));
     for (const m of this.objs()) pto(m.x, m.z, 7, m.c, true);
-    for (const b of V.bi || []) pto(b[1], b[2], 6, b[4] === 4 ? '#6b5a5a' : '#ff3a2a', b[4] === 1 || b[4] === 3);
+    // el plano no avisa de quien ronda ni de quien acecha: solo de quien ya persigue o está en el suelo
+    for (const b of V.bi || []) if (b[4]) pto(b[1], b[2], 6, b[4] === 4 ? '#6b5a5a' : '#ff3a2a', b[4] === 1 || b[4] === 3);
     const oc = V.f === 'ronda' && V.m === 'escondite';
     for (const id in V.p)
       if (id !== C.yo && !(oc && V.p[id][9] >= 0) && V.p[id][8] !== 4) pto(V.p[id][0], V.p[id][2], 6, C.color(id), true);
@@ -764,15 +765,15 @@ export class Marcador {
     for (const b of V.bi || [])
       if (b[4] === 1 || b[4] === 3) {
         const mio = b[6] === C.yo;
-        if (b[4] === 3 && mio) continue;
+        if (mio) continue; // a quien persiguen le basta con oírlo
         this.marca(
           'b' + b[0],
           b[1],
-          2.75,
+          3.2,
           b[2],
           '#ff3a2a',
-          b[4] === 3 ? `¡Salva a ${C.name(b[6])}!` : mio ? '¡Va a por ti!' : `Persigue a ${C.name(b[6])}`,
-          mio || b[4] === 3 ? 'peligro' : '',
+          b[4] === 3 ? `¡Salva a ${C.name(b[6])}!` : `Persigue a ${C.name(b[6])}`,
+          b[4] === 3 ? 'peligro' : '',
         );
       }
     if (V.f === 'podio')

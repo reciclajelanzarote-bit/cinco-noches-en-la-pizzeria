@@ -173,35 +173,168 @@ const TEMAS = {
     lp: 1100,
     eco: 1,
   },
-  caza: {
-    r: 38,
-    k: 'x..x..x.x..x..x.',
-    s: '....x.......x...',
-    h: 'x.x.x.x.x.x.x.x.',
-    b: [0, 0, , 0, 1, , 0, , 0, 0, , 3, , 1, , -1],
-    l: [, , , , 12, , 13, , , , , , 18, , 13, ,],
-    a: [
-      [0, 3, 6],
-      [1, 4, 7],
-    ],
-    o: 'sawtooth',
-    lp: 700,
-  },
-  paseo: {
-    r: 45,
-    k: 'x.......x.......',
-    s: '................',
-    h: '....x.......x...',
-    b: [0, , , , , , 7, , , , , , 3, , , ,],
-    l: [, , 12, , , , 15, , , , 19, , , , 18, ,],
-    a: [
-      [0, 3, 7],
-      [-4, 0, 3],
-    ],
-    o: 'triangle',
-    lp: 900,
-  },
 };
+// Lo que suena mientras se juega: cada juego lleva su nana rota, su pulso y su ruido de fondo.
+// m: melodía por vueltas (A, B, A, C), en semitonos; p: golpes sordos; q: chasquidos de metal; b: bajo; t: timbre
+const _ = null,
+  NOCHE = {
+    paseo: {
+      r: 45,
+      bpm: 66,
+      t: 'caja',
+      p: 'x.......x.......',
+      q: '......x.........',
+      b: [0, _, _, _, _, _, _, _, 1, _, _, _, _, _, _, _],
+      m: [
+        [12, _, _, 15, _, _, 18, _, _, _, 17, _, _, _, _, _],
+        [12, _, _, 15, _, _, 13, _, _, _, _, _, 11, _, _, _],
+        [24, _, 23, _, _, _, 18, _, _, _, _, _, _, _, _, _],
+      ],
+    },
+    reparto: {
+      r: 43,
+      bpm: 112,
+      t: 'pizz',
+      p: 'x...x..x....x...',
+      q: '..x...x...x...xx',
+      b: [0, _, 0, _, _, 0, _, 1, _, _, 0, _, 3, _, 1, _],
+      m: [
+        [12, _, 13, _, 12, _, 6, _, _, _, 7, _, 6, _, _, _],
+        [12, _, 15, _, 18, _, 17, _, 15, _, 13, _, _, _, _, _],
+        [_, _, 24, _, _, 23, _, _, 18, _, _, _, 13, _, _, _],
+      ],
+    },
+    careta: {
+      r: 40,
+      bpm: 126,
+      t: 'caja',
+      p: 'x.x.....x.x.....',
+      q: '....x.......x...',
+      b: [0, _, _, 0, _, _, 6, _, 0, _, _, 0, _, _, 5, _],
+      m: [
+        [12, _, 12, _, 18, _, 17, _, 12, _, 12, _, 11, _, _, _],
+        [12, _, 13, _, 15, _, 18, _, 19, _, 18, _, _, _, _, _],
+        [24, 23, 24, 23, _, _, 18, _, _, _, 17, _, _, _, _, _],
+      ],
+    },
+    escondite: {
+      r: 38,
+      bpm: 58,
+      t: 'caja',
+      p: 'x.x.............',
+      q: '............x...',
+      b: [0, _, _, _, _, _, _, _, _, _, _, _, _, _, -1, _],
+      m: [
+        [24, _, _, _, 21, _, _, _, 24, _, _, _, 21, _, _, _],
+        [24, _, 26, _, 24, _, _, _, 20, _, _, _, _, _, _, _],
+        [_, _, _, _, 18, _, _, _, _, _, _, _, 17, _, _, _],
+      ],
+    },
+    chatarra: {
+      r: 36,
+      bpm: 96,
+      t: 'metal',
+      p: 'x.....x.x.......',
+      q: 'x..x..x.x..x.xx.',
+      b: [0, _, _, 0, _, _, 1, _, 0, _, _, 0, _, _, -1, _],
+      m: [
+        [12, _, _, _, _, _, 13, _, _, _, _, _, _, _, 6, _],
+        [12, _, _, 13, _, _, 19, _, _, _, _, _, 18, _, _, _],
+        [_, _, _, _, 24, _, _, _, _, _, 25, _, _, _, _, _],
+      ],
+    },
+    suelo: {
+      r: 41,
+      bpm: 132,
+      t: 'pizz',
+      p: 'x...x...x...x...',
+      q: '..x...x...x...x.',
+      b: [0, _, 1, _, 2, _, 3, _, 4, _, 3, _, 2, _, 1, _],
+      m: [
+        [12, _, 11, _, 10, _, 9, _, 8, _, _, _, _, _, _, _],
+        [18, _, 17, _, 16, _, 15, _, 14, _, 13, _, 12, _, _, _],
+        [24, _, _, 23, _, _, 22, _, _, 21, _, _, 20, _, _, _],
+      ],
+    },
+    carrera: {
+      r: 40,
+      bpm: 150,
+      t: 'cuerda',
+      p: 'x..x..x.x..x..x.',
+      q: 'x.x.x.x.x.x.x.x.',
+      b: [0, 0, _, 0, 0, _, 0, _, 1, 1, _, 1, 3, _, 1, _],
+      m: [
+        [12, _, _, 13, _, _, 12, _, 15, _, _, 13, _, _, 12, _],
+        [18, _, _, 17, _, _, 15, _, 13, _, _, 12, _, _, _, _],
+        [24, _, _, _, _, _, 25, _, _, _, _, _, 24, _, _, _],
+      ],
+    },
+    corona: {
+      r: 42,
+      bpm: 118,
+      t: 'organo',
+      p: 'x.....x...x.....',
+      q: '....x.......x..x',
+      b: [0, _, _, _, 7, _, _, _, 6, _, _, _, 1, _, _, _],
+      m: [
+        [12, _, _, _, 13, _, 12, _, 7, _, _, _, 6, _, _, _],
+        [15, _, 13, _, 12, _, _, _, 18, _, _, _, _, _, _, _],
+        [19, _, _, _, 18, _, _, _, 13, _, _, _, 12, _, _, _],
+      ],
+    },
+    molinillo: {
+      r: 44,
+      bpm: 108,
+      t: 'organo',
+      p: 'x.....x.....x...',
+      q: '...x.....x.....x',
+      b: [0, _, _, 7, _, _, 1, _, _, 7, _, _, 0, _, _, _],
+      m: [
+        [12, _, _, 15, _, _, 18, _, _, 15, _, _, 13, _, _, _],
+        [12, _, _, 11, _, _, 12, _, _, 18, _, _, 17, _, _, _],
+        [24, _, _, 18, _, _, 24, _, _, 18, _, _, 23, _, _, _],
+      ],
+    },
+    muneca: {
+      r: 45,
+      bpm: 84,
+      t: 'caja',
+      p: 'x...............',
+      q: '................',
+      b: [0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _],
+      m: [
+        [24, _, 24, _, 21, _, 24, _, 26, _, 24, _, 21, _, _, _],
+        [24, _, 24, _, 21, _, 19, _, 18, _, _, _, _, _, _, _],
+        [24, _, 23, _, 24, _, 18, _, _, _, _, _, _, _, _, _],
+      ],
+    },
+    bolazo: {
+      r: 38,
+      bpm: 122,
+      t: 'metal',
+      p: 'x...x.x.x...x...',
+      q: '..x...x...x.x.x.',
+      b: [0, _, 0, _, _, _, 3, _, 1, _, 1, _, _, _, 0, _],
+      m: [
+        [12, _, _, _, 12, _, 15, _, _, _, 13, _, _, _, _, _],
+        [18, _, _, _, 17, _, 13, _, _, _, 12, _, _, _, _, _],
+        [_, _, 24, _, _, _, _, _, 23, _, _, _, _, _, _, _],
+      ],
+    },
+    podio: {
+      r: 45,
+      bpm: 88,
+      t: 'organo',
+      p: 'x.....x.....x...',
+      q: '................',
+      b: [0, _, _, 7, _, _, 0, _, _, 6, _, _, 1, _, _, _],
+      m: [
+        [12, _, _, 16, _, _, 19, _, _, 18, _, _, 16, _, _, _],
+        [12, _, _, 15, _, _, 19, _, _, 20, _, _, 18, _, _, _],
+        [24, _, _, 23, _, _, 19, _, _, 18, _, _, 12, _, _, _],
+      ],
+    },
+  };
 import { VOCES } from './voces.js';
 export class Musica {
   constructor(snd) {
@@ -227,7 +360,8 @@ export class Musica {
       return;
     }
     this.para();
-    if (!TEMAS[k]) return;
+    const N = NOCHE[k];
+    if (!TEMAS[k] && !N) return;
     const c = this.c;
     this.k = k;
     this.bpm = bpm;
@@ -235,6 +369,7 @@ export class Musica {
     this.g.gain.value = 0;
     this.co = c.createDynamicsCompressor();
     this.g.connect(this.co).connect(this.snd.fx);
+    if (N && this.snd.fxWet) this.g.connect(this.snd.fxWet);
     this.t0 = c.currentTime - (golpe * 60) / bpm;
     this.i = Math.ceil(golpe * 4 + 0.2);
     this.v = -1;
@@ -260,16 +395,74 @@ export class Musica {
   golpe() {
     return this.g ? ((this.c.currentTime - this.t0) * this.bpm) / 60 : null;
   }
+  // k: qué juego; inten: de 0 (solo un zumbido) a 3 (te persiguen); vol: cuánto se oye
+  noche(k, inten, vol) {
+    this.inten = inten;
+    if (!NOCHE[k]) k = 'paseo';
+    this.pon(k, NOCHE[k].bpm, 0, vol);
+  }
+  timbre(t, f, a, d, g) {
+    const ro = 1 + (Math.random() - 0.5) * 0.012; // la cuerda está floja
+    if (t === 'caja') {
+      this.nota(f * 2 * ro, a, d * 2.6, 'sine', g, 6000);
+      this.nota(f * 5.4 * ro, a, d * 0.7, 'sine', g * 0.3, 9000);
+    } else if (t === 'pizz') this.nota(f * ro, a, d * 0.7, 'triangle', g * 1.5, 1800, 2);
+    else if (t === 'metal') {
+      this.nota(f * ro, a, d * 3, 'triangle', g * 0.8, 3000);
+      this.nota(f * 2.76 * ro, a, d * 2, 'sine', g * 0.5, 6000);
+    } else if (t === 'cuerda') {
+      this.nota(f, a, d * 1.6, 'sawtooth', g * 0.7, 1500, 2);
+      this.nota(f * 1.013, a, d * 1.6, 'sawtooth', g * 0.7, 1500, 2);
+    } else {
+      this.nota(f * ro, a, d * 2, 'square', g * 0.5, 900, 1);
+      this.nota(f * 2.01, a, d * 2, 'square', g * 0.25, 1400, 1);
+    }
+  }
+  pasoNoche(N, i, t, p) {
+    const s = ((i % 16) + 16) % 16,
+      vu = Math.floor(i / 16),
+      I = this.inten || 0,
+      sec = [0, 0, 1, 1, 0, 0, 2, 2][Math.floor(vu / 2) % 8],
+      f0 = F(N.r - 12);
+    // zumbido que respira, con una quinta rebajada que asoma de vez en cuando
+    if (s === 0 && vu % 2 === 0) {
+      const d = p * 34;
+      this.nota(f0, t, d, 'sawtooth', 0.15, 190, 3);
+      this.nota(f0 * 1.008, t, d, 'sawtooth', 0.15, 160, 3);
+      if (vu % 8 >= 4) this.nota(f0 * 2 * 2 ** (6 / 12), t, d, 'triangle', 0.05, 500, 2);
+    }
+    const n = N.m[sec][s];
+    if (n != null && vu % 2 === (I > 1 ? vu % 2 : 0) && Math.random() < 0.93) this.timbre(N.t, F(N.r + n), t, p * 2, 0.085);
+    if (N.p[s] === 'x' && I >= 1) this.nota(46, t, 0.34, 'sine', 0.5 + 0.12 * I, 120);
+    if (N.b[s] != null && I >= 1.5) this.nota(F(N.r - 12 + N.b[s]), t, p * 1.8, 'sawtooth', 0.2, 260 + 180 * I, 5);
+    if (N.q[s] === 'x' && I >= 2) {
+      this.rafaga(t, 0.05, 0.13, 2600 + (i % 5) * 420, 'bandpass', 14);
+      if (s % 8 === 4) this.rafaga(t, 0.22, 0.16, 900, 'bandpass', 6);
+    }
+    if (I >= 3) {
+      if (s % 4 === 0) this.bombo(t);
+      // cuerdas apretadas que suben sin llegar a ningún sitio
+      if (s % 2 === 0) {
+        const u = F(N.r + 24) * 2 ** (((i % 64) / 64) * (7 / 12));
+        for (const k of [1, 1.06, 1.42]) this.nota(u * k, t, p * 1.7, 'sawtooth', 0.035, 2600, 2);
+      }
+    }
+  }
   frame() {
     if (!this.g) return;
     const c = this.c,
       p = 15 / this.bpm,
-      T = TEMAS[this.k];
+      T = TEMAS[this.k],
+      N = NOCHE[this.k];
     let n = 0;
     if (this.t0 + this.i * p < c.currentTime - 0.3) this.i = Math.ceil((c.currentTime - this.t0) / p);
     while (this.t0 + this.i * p < c.currentTime + 0.14 && n++ < 16) {
-      const t = Math.max(c.currentTime, this.t0 + this.i * p),
-        s = ((this.i % 16) + 16) % 16,
+      const t = Math.max(c.currentTime, this.t0 + this.i * p);
+      if (N) {
+        this.pasoNoche(N, this.i++, t, p);
+        continue;
+      }
+      const s = ((this.i % 16) + 16) % 16,
         co = T.a[Math.floor(this.i / 16) & 1];
       if (T.k[s] === 'x') this.bombo(t);
       if (T.s[s] === 'x') T.palma ? this.palma(t) : this.caja(t);
@@ -351,7 +544,7 @@ export class Musica {
       /* sin voces también se juega */
     }
   }
-  voz(n, at = null, g = 1, ritmo = 1) {
+  voz(n, at = null, g = 1, ritmo = 1, mega = false) {
     const S = this.snd,
       c = this.c,
       v = VOCES[n];
@@ -361,7 +554,17 @@ export class Musica {
     b.buffer = S.buf.recinto;
     b.playbackRate.value = ritmo;
     w.gain.value = g;
-    b.connect(w);
+    if (mega) {
+      // altavoz viejo: estrecho, saturado y con eco
+      const f = c.createBiquadFilter(),
+        d = c.createWaveShaper();
+      f.type = 'bandpass';
+      f.frequency.value = 1250;
+      f.Q.value = 1.1;
+      d.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 7));
+      b.connect(f).connect(d).connect(w);
+      if (S.fxWet) w.connect(S.fxWet);
+    } else b.connect(w);
     if (at) w.connect(S.panner(at, null, 1, 0)).connect(S.fx);
     else w.connect(S.fx);
     b.start(0, v[0], v[1]);
@@ -439,8 +642,8 @@ export class Musica {
         tono(700, 1300, 0.09, 'sine', 0.1, 0.04);
         break;
       case 'punto':
-        tono(880, 880, 0.09, 'square', 0.1);
-        tono(1320, 1320, 0.22, 'square', 0.1, 0.075);
+        tono(622, 620, 0.5, 'sine', 0.2);
+        tono(1570, 1560, 0.4, 'sine', 0.09, 0.05);
         break;
       case 'tic':
         tono(1500, 1400, 0.04, 'square', 0.09);
@@ -467,21 +670,39 @@ export class Musica {
         tono(1500, 800, 0.13, 'sine', 0.3, 0.1);
         break;
       case 'ya':
-        tono(660, 660, 0.5, 'square', 0.16);
-        tono(990, 990, 0.5, 'square', 0.12);
+        // campanada
+        for (const [k, g] of [
+          [1, 0.4],
+          [2.02, 0.2],
+          [2.74, 0.16],
+          [5.1, 0.07],
+        ])
+          tono(196 * k, 195 * k, 2.2, 'sine', g);
+        ru(0.05, 0.4, 1800);
         break;
       case 'cuenta':
-        tono(440, 440, 0.12, 'square', 0.14);
+        tono(98, 92, 0.3, 'sine', 0.6);
+        tono(1480, 1470, 0.05, 'square', 0.05);
         break;
       case 'fanfarria':
-        [0, 4, 7, 12, 7, 12, 16].forEach((n, i) => tono(F(65 + n), F(65 + n), 0.24, 'sawtooth', 0.12, i * 0.11));
+        // fanfarria de feria con la cinta gastada
+        [0, 3, 7, 12, 6, 11, 12].forEach((n, i) => {
+          tono(F(53 + n), F(52.8 + n), 0.34, 'sawtooth', 0.11, i * 0.13);
+          tono(F(53.2 + n), F(52.9 + n), 0.34, 'square', 0.06, i * 0.13);
+        });
         break;
       case 'cae':
         tono(900, 130, 0.9, 'sine', 0.3);
         break;
       case 'mira':
-        tono(233, 220, 0.6, 'sawtooth', 0.22);
-        tono(247, 233, 0.6, 'sawtooth', 0.22);
+        for (const [a, b] of [
+          [233, 208],
+          [247, 233],
+          [349, 392],
+          [370, 415],
+        ])
+          tono(a, b, 1.1, 'sawtooth', 0.15);
+        ru(0.5, 0.3, 1900, 'bandpass', 3);
         break;
       case 'trueno':
         ru(2.2, 0.9, 260, 'lowpass').frequency.exponentialRampToValueAtTime(60, t + 2);

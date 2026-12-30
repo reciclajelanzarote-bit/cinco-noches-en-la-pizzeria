@@ -243,9 +243,11 @@ export class Abierto extends Juego {
     }
     this.emit(null, 'apagon', { k });
   }
-  // Uno de los sueltos aparece callado a la espalda de alguien, espera tres segundos y ataca
+  // Uno de los sueltos aparece callado a la espalda de alguien. Avanza solo mientras nadie lo mira
   acecha() {
-    this.aceT = 22 + this.rng() * 16;
+    // cuanto más avanza la ronda, más seguido
+    const pr = this.fase === 'ronda' ? 1 - this.t / (MODOS[this.modo].dur * (this.modo === 'escondite' ? this.ids.length : 1)) : 0;
+    this.aceT = (17 + this.rng() * 13) * (1 - 0.45 * Math.max(0, pr));
     const lejos = (x, z, d) => this.ids.every((p) => hyp(this.c[p].x - x, this.c[p].z - z) > d),
       b = this.bichos.find((q) => !q.e && !q.des && !(q.hielo > 0) && !q.ace && lejos(q.x, q.z, 15)),
       L = this.ids.filter((p) => {
@@ -255,15 +257,68 @@ export class Abierto extends Juego {
     if (!b || !L.length) return;
     const p = this.pick(L),
       c = this.c[p];
-    for (const l of [9, 7.5, 11])
+    for (const l of [10, 8.5, 12])
       for (const o of [0, 0.5, -0.5]) {
         const x = c.x - Math.sin(c.r + o) * l,
           z = c.z - Math.cos(c.r + o) * l;
         if (Math.abs(x) > LADO - 3 || Math.abs(z) > LADO - 3 || !libre(this.M, x, z) || !lejos(x, z, 6)) continue;
-        Object.assign(b, { x, z, r: Math.atan2(c.x - x, c.z - z), ace: p, des: 3.2, ruta: null, tr: 0 });
+        Object.assign(b, { x, z, r: Math.atan2(c.x - x, c.z - z), ace: p, des: 1.2, ruta: null, tr: 0, mir: 0, act: 0, quieta: false });
         this.emit(p, 'acecho', { k: b.k, x: r1(x), z: r1(z) });
         return;
       }
+  }
+  // ¿Lo tiene alguien delante de los ojos?
+  visto(b, l = 24) {
+    return this.ids.some((p) => {
+      const c = this.c[p];
+      return (
+        !c.fuera &&
+        hyp(c.x - b.x, c.z - b.z) < l &&
+        Math.abs(dang(Math.atan2(b.x - c.x, b.z - c.z), c.r)) < 0.8 &&
+        !tapado(this.M, b.x, b.z, c.x, c.z)
+      );
+    });
+  }
+  paso_acecho(b, dt) {
+    const c = this.c[b.ace],
+      d = c ? hyp(c.x - b.x, c.z - b.z) : 99,
+      caza = () => {
+        Object.assign(b, { e: 1, va: b.ace, pierde: 5, tr: 0, ace: null, quieta: false });
+        this.emit(null, 'caza', { k: b.k, p: b.va, x: r1(b.x), z: r1(b.z) });
+      };
+    b.act += dt;
+    if (!c || c.fuera || c.efe === 'capa' || c.disf != null || c.y > 2 || d > 30 || b.act > 24) return ((b.ace = null), (b.quieta = false));
+    b.quieta = this.visto(b);
+    if (b.quieta) {
+      // si le aguantan la mirada se esfuma... o se lanza
+      if ((b.mir += dt) > 2.4) {
+        if (this.rng() < 0.4) return caza();
+        const [x, z] = this.lim ? this.hueco(this.lim[0], this.lim[1], this.lim[2] - 2) : this.hueco(c.x, c.z, 40, 26);
+        this.emit(null, 'esfuma', { k: b.k, x: r1(b.x), z: r1(b.z), p: b.ace });
+        Object.assign(b, { x, z, ace: null, quieta: false, ruta: null, tr: 0, des: 3 });
+      }
+      return;
+    }
+    if (d < 2.6) return caza();
+    if ((b.tr -= dt) <= 0) ((b.tr = 0.4), (b.ruta = camino(this.M, b.x, b.z, c.x, c.z)));
+    this.anda(b, Math.min(5.6, 2.8 + b.act * 0.3) * dt);
+  }
+  anda(b, v) {
+    while (v > 0 && b.ruta?.length) {
+      const [x, z] = b.ruta[0],
+        d = hyp(x - b.x, z - b.z);
+      if (d < 0.05) {
+        b.ruta.shift();
+        continue;
+      }
+      const s = Math.min(v, d),
+        a = Math.atan2(x - b.x, z - b.z);
+      b.x += ((x - b.x) / d) * s;
+      b.z += ((z - b.z) / d) * s;
+      b.r += dang(a, b.r) * Math.min(1, s * 1.4);
+      v -= s;
+      if (s >= d) b.ruta.shift();
+    }
   }
   vuelveLuz() {
     this.ap = 0;
@@ -1621,9 +1676,9 @@ export class Abierto extends Juego {
         b.t -= dt;
         if (!c || c.preso !== b.k) ((b.e = 0), (b.va = null));
         else {
-          c.x = b.x + Math.sin(b.r) * 0.95;
-          c.z = b.z + Math.cos(b.r) * 0.95;
-          c.y = 0.9;
+          c.x = b.x + Math.sin(b.r) * 1.1;
+          c.z = b.z + Math.cos(b.r) * 1.1;
+          c.y = 1.15;
           c.r = b.r + Math.PI;
           if (b.t <= 0) {
             const p = b.va;
@@ -1642,13 +1697,9 @@ export class Abierto extends Juego {
           break;
         }
       if (b.e === 4) continue;
-      if (b.ace && !b.des) {
-        const c = this.c[b.ace];
-        if (c && !c.fuera && hyp(c.x - b.x, c.z - b.z) < 22) {
-          Object.assign(b, { e: 1, va: b.ace, pierde: 5, tr: 0 });
-          this.emit(null, 'caza', { k: b.k, p: b.ace, x: r1(b.x), z: r1(b.z) });
-        }
-        b.ace = null;
+      if (b.ace) {
+        if (!b.des) this.paso_acecho(b, dt);
+        continue;
       }
       b.tr -= dt;
       let q = null,
@@ -1714,35 +1765,14 @@ export class Abierto extends Juego {
       let ma = 1;
       b.quieta = false;
       if (b.k === 'tima') {
-        b.quieta =
-          b.e > 0 &&
-          this.ids.some((p) => {
-            const c = this.c[p],
-              d = hyp(c.x - b.x, c.z - b.z);
-            return !c.fuera && d < 24 && Math.abs(dang(Math.atan2(b.x - c.x, b.z - c.z), c.r)) < 0.8 && !tapado(this.M, b.x, b.z, c.x, c.z);
-          });
+        b.quieta = b.e > 0 && this.visto(b);
         if (b.quieta) continue;
         if (b.e) ma = 1.22;
       } else if (b.k === 'tiko' && b.e) {
         b.em = (b.em || 0) + dt;
         ma = b.em % 4.2 < 1.1 ? 1.5 : 0.85;
       }
-      let v = ma * (b.e || cebo ? 7 : 2.9) * b.v * (0.9 + this.dif * 0.05) * dt;
-      while (v > 0 && b.ruta?.length) {
-        const [x, z] = b.ruta[0],
-          d = hyp(x - b.x, z - b.z);
-        if (d < 0.05) {
-          b.ruta.shift();
-          continue;
-        }
-        const s = Math.min(v, d),
-          a = Math.atan2(x - b.x, z - b.z);
-        b.x += ((x - b.x) / d) * s;
-        b.z += ((z - b.z) / d) * s;
-        b.r += dang(a, b.r) * Math.min(1, 7 * dt);
-        v -= s;
-        if (s >= d) b.ruta.shift();
-      }
+      this.anda(b, ma * (b.e || cebo ? 7 : 2.9) * b.v * (0.9 + this.dif * 0.05) * dt);
     }
   }
   desliza(b, d) {
@@ -2083,7 +2113,17 @@ export class Abierto extends Juego {
       };
     if (this.sucia.length) o.su = this.sucia.map((q) => [r1(q.x), r1(q.y), r1(q.z)]);
     if (this.bichos?.length)
-      o.bi = this.bichos.map((b) => [b.k, r2(b.x), r2(b.z), r2(b.r), b.e, b.hielo > 0 ? 1 : b.quieta ? 2 : 0, b.va, r2(b.dir), r1(b.t)]);
+      o.bi = this.bichos.map((b) => [
+        b.k,
+        r2(b.x),
+        r2(b.z),
+        r2(b.r),
+        b.e,
+        b.hielo > 0 ? 1 : b.quieta ? 2 : b.ace && !b.e ? 3 : 0,
+        b.va ?? b.ace,
+        r2(b.dir),
+        r1(b.t),
+      ]);
     if (this.ap > 0) o.ap = r1(this.ap);
     if (this.gran.length) o.gr = this.gran.map((g) => [g.i, r1(g.x), r1(g.y), r1(g.z)]);
     if (this.dobles.length) o.db = this.dobles.map((d) => [d.p, r1(d.x), r1(d.y), r1(d.z), r1(d.r), d.b]);

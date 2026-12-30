@@ -5,85 +5,86 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { seededRng } from '../engine.js';
 import { LADO, PASO, libre } from '../red/mapa.js';
 const { PI, sin, cos } = Math;
+// Siempre es noche cerrada: lo que se ve, se ve por las farolas y por la linterna de cada cual
 export const TEMA = {
   luna: {
-    cielo: ['#0a1436', '#27407a', '#4a5f96'],
-    niebla: '#1b2b57',
-    fd: 0.0115,
-    sol: '#a9c6ff',
-    si: 2.5,
+    cielo: ['#02040b', '#0a1428', '#1b2844'],
+    niebla: '#060a15',
+    fd: 0.024,
+    sol: '#8fb0ff',
+    si: 0.95,
     dir: [-0.5, 0.75, 0.42],
-    hemi: ['#6d8fe0', '#1c2430', 1.15],
+    hemi: ['#5f7fd0', '#0c1018', 0.4],
     est: 1,
-    exp: 1.5,
+    exp: 1.4,
     suelo: ['#2f4a34', '#3d4650'],
-    mojado: 0.25,
+    mojado: 0.3,
   },
   lluvia: {
-    cielo: ['#0b1017', '#1f2c3a', '#3a4b5a'],
-    niebla: '#1d2a36',
-    fd: 0.017,
-    sol: '#9fb8d6',
-    si: 1.5,
+    cielo: ['#030507', '#0b1118', '#18212a'],
+    niebla: '#070b10',
+    fd: 0.03,
+    sol: '#8fa8c6',
+    si: 0.55,
     dir: [0.4, 0.8, 0.3],
-    hemi: ['#7f9bb8', '#191f26', 1.25],
+    hemi: ['#6d89a8', '#0b0e12', 0.42],
     est: 0,
-    exp: 1.65,
+    exp: 1.5,
     suelo: ['#26392c', '#30363c'],
     mojado: 1,
   },
   niebla: {
-    cielo: ['#0b1518', '#2b4744', '#7d9c74'],
-    niebla: '#3a5350',
-    fd: 0.0185,
-    sol: '#fff0cf',
-    si: 1.6,
+    cielo: ['#040807', '#101c18', '#26352a'],
+    niebla: '#101a16',
+    fd: 0.044,
+    sol: '#d8e8c0',
+    si: 0.5,
     dir: [0.2, 0.7, -0.6],
-    hemi: ['#a9bdb6', '#2a2722', 1.05],
+    hemi: ['#8aa896', '#12120e', 0.46],
     est: 0,
-    exp: 1.5,
+    exp: 1.4,
     suelo: ['#3d5230', '#4c4a44'],
-    mojado: 0.5,
+    mojado: 0.6,
   },
   nieve: {
-    cielo: ['#141c3a', '#46558a', '#8f9cc4'],
-    niebla: '#5a6a96',
-    fd: 0.013,
-    sol: '#dbe6ff',
-    si: 2.2,
+    cielo: ['#04060e', '#111a30', '#28344e'],
+    niebla: '#141b2c',
+    fd: 0.027,
+    sol: '#b8ccff',
+    si: 0.45,
     dir: [-0.35, 0.7, -0.5],
-    hemi: ['#a9bcf0', '#5a6480', 1.2],
-    est: 0.4,
+    hemi: ['#8fa6e0', '#2a3046', 0.4],
+    est: 0.3,
     exp: 1.15,
-    suelo: ['#c9d6ee', '#aab8d4'],
+    suelo: ['#8f9db8', '#74829c'],
     mojado: 0,
     nieve: 1,
   },
   atardecer: {
-    cielo: ['#1c0b30', '#9c2f2a', '#f0713a'],
-    niebla: '#8a3f3c',
-    fd: 0.0105,
-    sol: '#ffb06a',
-    si: 3.6,
-    dir: [0.82, 0.32, 0.45],
-    hemi: ['#e08a9a', '#3a2230', 1.0],
+    cielo: ['#030102', '#100406', '#2e0807'],
+    niebla: '#0b0304',
+    fd: 0.026,
+    sol: '#ff6a50',
+    si: 0.8,
+    dir: [0.55, 0.42, 0.6],
+    hemi: ['#8a5a62', '#0c0608', 0.4],
     est: 0.25,
-    exp: 1.2,
-    suelo: ['#58562c', '#5a4a44'],
-    mojado: 0.15,
+    exp: 1.4,
+    suelo: ['#46442c', '#4a4040'],
+    mojado: 0.45,
   },
   neon: {
-    cielo: ['#07061a', '#231050', '#651d6e'],
-    niebla: '#2c1450',
-    fd: 0.013,
-    sol: '#cfe4ff',
-    si: 2.1,
+    cielo: ['#020208', '#0e0820', '#26102e'],
+    niebla: '#0a0514',
+    fd: 0.026,
+    sol: '#b8a8ff',
+    si: 0.7,
     dir: [-0.6, 0.65, -0.35],
-    hemi: ['#a99ad0', '#22243a', 1.0],
-    est: 0.7,
-    exp: 1.5,
+    hemi: ['#7d6cc0', '#0e0e1a', 0.4],
+    est: 0.5,
+    exp: 1.45,
     suelo: ['#26324a', '#2d2d42'],
-    mojado: 0.7,
+    mojado: 0.85,
   },
 };
 const RUIDO = `
@@ -834,11 +835,11 @@ function pieza(P, o, R, L, N) {
     case 'fuente':
       P.cil(x, y, z, o.r, 0.55, T.piedra, '#a39f97', { n: 32, k: s });
       P.toro(x, y + 0.62, z, o.r - 0.2, 0.2, T.piedra, '#b8b4aa', { rx: PI / 2, n: 32 });
-      P.cil(x, y + 0.5, z, o.r - 0.35, 0.1, T.luz, '#3fd0ff', { ex: 0.7, n: 28 });
+      P.cil(x, y + 0.5, z, o.r - 0.35, 0.1, T.liso, '#2a0504', { n: 28 });
       P.cil(x, y + 0.5, z, 0.32, 1.1, T.piedra, '#a39f97', { r2: 0.22 });
       P.cil(x, y + 1.5, z, 0.3, 0.2, T.piedra, '#a39f97', { r2: 0.85, n: 24 });
       P.mete(new THREE.CylinderGeometry(0.7, 0.7, 0.2, 3), x, y + 2.1, z, T.liso, '#ffc637', { rx: PI / 2, ry: 0.4 });
-      L.push({ x, y: 1.8, z, c: '#5fd8ff', i: 12 });
+      L.push({ x, y: 1.8, z, c: '#ff3a2a', i: 9 });
       break;
     case 'estatua':
       P.cil(x, y, z, 0.7, 0.7, T.piedra, '#a39f97', { n: 8, k: s });
@@ -1136,7 +1137,7 @@ export class Escena {
     for (const f of A.fuegos) this.fuego(...f);
     // halos de las luces, en un solo dibujo
     const g = new THREE.BufferGeometry(),
-      F = L.filter((l) => l.farola);
+      F = L.filter((l) => l.farola).filter((l, i) => !(l.rota = i % 3 === 1)); // una de cada tres está rota
     g.setAttribute(
       'position',
       new THREE.Float32BufferAttribute(
@@ -1164,11 +1165,105 @@ export class Escena {
       s.add(p);
       return p;
     });
-    // la linterna solo alumbra cuando se va la luz
-    const li = (this.linterna = new THREE.SpotLight('#ffe9c4', 0, 34, 0.42, 0.55, 1.1));
+    this.manchas(M, R);
+    // la linterna de quien juega
+    const li = (this.linterna = new THREE.SpotLight('#ffe9c4', 0, 38, 0.44, 0.6, 1.05));
     s.add(li, li.target);
     this.ap = 0;
     this.clima(M.tema);
+  }
+  // Rastros de sangre por el suelo: charcos, salpicones y arrastres que salen de la pizzería
+  manchas(M, R) {
+    const t = canvas(1024, 512, (g, w) => {
+      g.clearRect(0, 0, w, 512);
+      const gota = (x, y, r) => {
+        g.beginPath();
+        for (let i = 0; i <= 26; i++) {
+          const a = (i / 26) * PI * 2,
+            q = r * (0.8 + 0.2 * sin(a * 3 + x) + 0.13 * sin(a * 7 + y));
+          g.lineTo(x + cos(a) * q, y + sin(a) * q);
+        }
+        g.fill();
+      };
+      g.fillStyle = '#fff';
+      gota(256, 256, 120);
+      for (let i = 0; i < 90; i++) {
+        const a = R() * 6.3,
+          d = 90 + R() * 145;
+        gota(256 + cos(a) * d, 256 + sin(a) * d, 2 + R() ** 3 * 22);
+      }
+      // arrastre: cuatro dedos y un cuerpo
+      for (let i = 0; i < 34; i++) {
+        const y = 256 + (R() - 0.5) * 150,
+          x0 = 540 + R() * 90,
+          l = 150 + R() * 250;
+        g.globalAlpha = 0.35 + R() * 0.5;
+        g.lineWidth = 3 + R() * 13;
+        g.strokeStyle = '#fff';
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(x0, y);
+        g.quadraticCurveTo(x0 + l / 2, y + (R() - 0.5) * 40, Math.min(1000, x0 + l), y + (R() - 0.5) * 24);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      gota(600, 256, 62);
+    });
+    const m = new THREE.MeshStandardMaterial({
+        color: '#3a0504',
+        alphaMap: null,
+        map: t,
+        transparent: true,
+        roughness: 0.16,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+      }),
+      P = [],
+      N = [],
+      U = [],
+      I = [];
+    const pon = (x, z, w, l, r, u) => {
+      const n = P.length / 3,
+        c = cos(r),
+        s = sin(r);
+      for (const [a, b] of [
+        [-0.5, -0.5],
+        [0.5, -0.5],
+        [0.5, 0.5],
+        [-0.5, 0.5],
+      ]) {
+        P.push(x + a * l * c + b * w * s, 0.034, z - a * l * s + b * w * c);
+        N.push(0, 1, 0);
+        U.push(u * 0.5 + (a + 0.5) * 0.5, b + 0.5);
+      }
+      I.push(n, n + 2, n + 1, n, n + 3, n + 2);
+    };
+    for (const [x, z, r] of [
+      [1, 11.6, -PI / 2],
+      [-3, 4, 0.4],
+      [6, -3, 1.2],
+      [0, -11.5, PI / 2],
+    ])
+      pon(x, z, 1.9, 4.2, r, 1);
+    for (const z of M.zonas)
+      for (let i = 0; i < 6; i++) {
+        const x = z.x + (R() - 0.5) * 32,
+          y = z.z + (R() - 0.5) * 32;
+        if (!libre(M, x, y) || M.agua.some((a) => Math.hypot(a.x - x, a.z - y) < a.r + 1.6)) continue;
+        const u = R() < 0.55 ? 0 : 1,
+          k = 1.3 + R() * 1.7;
+        pon(x, y, k, u ? k * 2.1 : k, R() * 6.3, u);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.setIndex(I);
+    this.sangre = new THREE.Mesh(g, m);
+    this.sangre.receiveShadow = true;
+    this.s.add(this.sangre);
   }
   cielo(r) {
     const te = this.te,
@@ -1207,7 +1302,7 @@ k+=vec3(.7,.8,1.)*ra*(.4+nu);gl_FragColor=vec4(k*os,1.);}`,
     this.env = p.fromScene(sc, 0.02, 0.1, 200);
     p.dispose();
     this.s.environment = this.env.texture;
-    this.s.environmentIntensity = 0.55;
+    this.s.environmentIntensity = 0.5;
     this.s.add(o);
   }
   suelo(M, te) {
@@ -1380,7 +1475,7 @@ k+=vec3(.7,.8,1.)*ra*(.4+nu);gl_FragColor=vec4(k*os,1.);}`,
           c: { value: new THREE.Vector3() },
           col: {
             value: new THREE.Color(
-              { luna: '#cfe85a', niebla: '#b8ff7a', atardecer: '#ffb040', neon: '#ff5ae0', lluvia: '#b8d4f0', nieve: '#ffffff' }[t],
+              { luna: '#cfe85a', niebla: '#b8ff7a', atardecer: '#ff5a30', neon: '#ff5ae0', lluvia: '#b8d4f0', nieve: '#ffffff' }[t],
             ),
           },
         },
@@ -1415,12 +1510,14 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
       this.skyM.uniforms.ra.value = f * 0.9;
       this.hemi.intensity = this.te.hemi[2] + f * 3.2;
     }
-    const luz = 1 - this.ap;
+    // un corte breve: todo se apaga un instante
+    this.corte = Math.max(0, (this.corte || 0) - dt);
+    const luz = (1 - this.ap) * (this.corte > 0 && sin(t * 60) < 0.4 ? 0.15 : 1);
     this.sol.intensity = this.te.si * (0.12 + 0.88 * luz);
     if (this.M.tema !== 'lluvia' || !(this.ra > 0.02)) this.hemi.intensity = this.te.hemi[2] * (0.22 + 0.78 * luz);
     this.skyM.uniforms.os.value = 1 - 0.75 * this.ap;
     this.halos.visible = luz > 0.5;
-    this.linterna.intensity = this.ap * 260 + (this.foco || 0) * 150;
+    this.linterna.intensity = 62 + this.ap * 110 + (this.foco || 0) * 120;
     // focos a las lámparas más cercanas
     if ((this.tl = (this.tl || 0) - dt) <= 0) {
       this.tl = 0.35;
@@ -1453,7 +1550,8 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
           ? 1
           : 0.08
         : 1;
-      const q = fallo * (1 - this.ap) * l.i * (l.f ? 0.85 + 0.2 * sin(t * 11 + l.x) + 0.12 * sin(t * 23) : 1);
+      const rota = l.rota ? (sin(t * 31 + l.x) * sin(t * 7.3 + l.z) * sin(t * 1.1 + l.x) > 0.22 ? 0.7 : 0.03) : 1;
+      const q = rota * fallo * luz * l.i * (l.f ? 0.85 + 0.2 * sin(t * 11 + l.x) + 0.12 * sin(t * 23) : 1);
       p.intensity += (q - p.intensity) * Math.min(1, dt * 6);
     }
     for (const n of this.nor || []) {
