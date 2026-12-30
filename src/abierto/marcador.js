@@ -523,6 +523,7 @@ export class Marcador {
     set(this.tit, ro ? MODOS[V.m].n : FASE[V.f] || '');
     set(this.obj, this.objetivo());
     this.el.classList.toggle('oscuro', V.ap > 0);
+    this.el.classList.toggle('visto', !!C.visto);
     this.el.classList.toggle('preso', !!V.bi?.some((b) => b[4] === 3 && b[6] === C.yo));
     this.el.classList.toggle('enpodio', V.f === 'podio');
     if (ro && s === 10 && this.us === 11) C.megafono('p_diez');

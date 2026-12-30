@@ -721,35 +721,55 @@ export class World {
           }
         }
     };
-    for (let s = 0; s < 46; s++) {
-      const an = R() * 6.283,
-        f = 0.55 + R() * 0.5,
-        x = W * (0.5 + Math.cos(an) * f * 0.5),
-        y = H * (0.5 + Math.sin(an) * f * 0.52),
-        r = 2.5 + R() ** 3.2 * 22,
-        t = R() * 0.07;
-      dab(x, y, r, t, 1, 1 + R() * 0.8, an);
-      for (let k = 0; k < 11; k++) {
-        const q = r * (1 + R() * 3.6),
-          b = an + (R() - 0.5) * 0.9,
-          z = 0.7 + R() * r * 0.2;
-        dab(x + Math.cos(b) * q, y + Math.sin(b) * q, z, t + 0.01, 0.9, 1 + (q / r) * 0.22, b);
-      } // cada salpicadura se estira en la dirección del golpe
-      if (r > 8)
-        for (let n = 1 + ((R() * 2.4) | 0); n--;) {
-          // chorretón: ancho al salir, se afina, se para y deja una gota; casi todos cortos
-          let px = x + (R() - 0.5) * r,
-            w = 1.8 + R() * 2.4,
-            L = 14 + R() ** 2.4 * 120,
-            dr = 0;
-          for (let d = 0; d < L; d += 1.2) {
-            dr = dr * 0.9 + (R() - 0.5) * 0.16;
-            px += dr;
-            dab(px, y - r * 0.5 - d, w * (0.38 + 0.62 * Math.exp(-d / 16)) * (0.85 + 0.3 * R()), 0.1 + 0.85 * Math.pow(d / 135, 0.7), 0.42);
-          }
-          dab(px, y - r * 0.5 - L, w * 0.85, 0.1 + 0.85 * Math.pow(L / 135, 0.7), 0.7, 1.5, 1.57);
-        }
-    }
+    // tres golpes, cada uno de su lado: un cuajarón roto en el borde, un abanico de gotas que huye de él y algún chorretón
+    const chorro = (x, y, w, L, t) => {
+      let px = x,
+        dr = 0;
+      for (let d = 0; d < L; d += 1.2) {
+        dr = dr * 0.9 + (R() - 0.5) * 0.16;
+        px += dr;
+        dab(px, y - d, w * (0.34 + 0.66 * Math.exp(-d / 20)) * (0.85 + 0.3 * R()), t + 0.6 * Math.pow(d / 200, 0.7), 0.42);
+      }
+      dab(px, y - L, w * 0.85, t + 0.6 * Math.pow(L / 200, 0.7), 0.7, 1.5, 1.57);
+    };
+    const giro = R() * 6.283,
+      GOLPES = [1, 0.62, 0.4];
+    GOLPES.forEach((F, s) => {
+      const an = giro + s * 2.1 + (R() - 0.5) * 0.9,
+        x = W * (0.5 + Math.cos(an) * 0.52),
+        y = H * (0.5 + Math.sin(an) * 0.54),
+        ha = Math.atan2(H / 2 - y, W / 2 - x) + (R() - 0.5) * 1.1, // hacia dónde salió disparada
+        t = s * 0.16;
+      for (let k = 0; k < 16 * F + 4; k++) {
+        const b = R() * 6.283,
+          q = R() ** 0.7 * 74 * F;
+        dab(x + Math.cos(b) * q, y + Math.sin(b) * q * 0.7, (10 + R() * 26) * F, t + q * 0.0004, 1, 1 + R() * 0.7, ha + (R() - 0.5) * 0.8);
+      }
+      for (let k = 0; k < 150 * F; k++) {
+        const lejos = R() ** 1.7,
+          b = ha + (R() - 0.5) * (0.35 + (1 - lejos) * 1.1),
+          q = (50 + lejos * 330) * (0.6 + F * 0.4),
+          z = (0.7 + R() ** 5 * 11) * (1.15 - lejos * 0.6);
+        dab(x + Math.cos(b) * q, y + Math.sin(b) * q, z, t + 0.02 + lejos * 0.05, 0.9, 1.1 + R() * (z < 3 ? 3.4 : 1), b);
+        if (z > 6 && R() < 0.5) chorro(x + Math.cos(b) * q, y + Math.sin(b) * q, 1.6 + R() * 1.4, 18 + R() ** 2 * 130, t + 0.12);
+      }
+      for (let k = 0; k < 4 * F; k++) chorro(x + (R() - 0.5) * 110 * F, y, 2 + R() * 3, 50 + R() * 170, t + 0.12);
+      // un restregón: alguien ha pasado los dedos
+      if (s === 1) {
+        const b = ha + 0.5;
+        for (let f = 0; f < 4; f++)
+          for (let d = 0; d < 120 + f * 14; d += 3)
+            dab(
+              x + Math.cos(b) * (40 + d) - Math.sin(b) * (f * 15 + d * 0.05),
+              y + Math.sin(b) * (40 + d) + Math.cos(b) * (f * 15 + d * 0.05),
+              6.5 * (1 - d / 190) * (0.6 + R() * 0.6),
+              t + 0.04 + d * 0.0004,
+              0.34 + R() * 0.2,
+              1.8,
+              b,
+            );
+      }
+    });
     const box = (o, d) => {
         const c = o.slice();
         for (let n = d; n < c.length - d; n++) o[n] = (c[n - d] + 2 * c[n] + c[n + d]) / 4;

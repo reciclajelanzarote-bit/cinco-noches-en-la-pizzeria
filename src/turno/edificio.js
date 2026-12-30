@@ -15,8 +15,8 @@ const PIEL = {
   oficina: [T.tablas, '#4a3222', T.papel, '#3c4a40', 0],
   pasI: [T.ajedrez, '#fff', T.papel, '#6a2620', 0],
   pasD: [T.ajedrez, '#fff', T.papel, '#28465a', 0],
-  trastero: [T.hormigon, '#4a4844', T.ladrillo, '#6a4034', 0],
-  banos: [T.azulejo, '#7c8a84', T.azulejo, '#9db0a4', 5],
+  trastero: [T.hormigon, '#4a4844', T.ladrillo, '#6a4034', -1],
+  banos: [T.azulejo, '#7c8a84', T.azulejo, '#9db0a4', 7],
   maquinas: [T.hormigon, '#3c3c40', T.hormigon, '#4c4e52', 0],
   cocina: [T.azulejo, '#6b6a66', T.azulejo, '#c2bfb2', 6],
   comedor: [T.moqueta, '#3a1030', T.papel, '#5c1e3c', 0],
@@ -24,8 +24,8 @@ const PIEL = {
   escenario: [T.tablas, '#6a3a22', T.tela, '#5a0d12', 0],
   camerinos: [T.moqueta, '#2c1420', T.papel, '#5a4a26', 0],
   taller: [T.hormigon, '#38362f', T.chapa, '#4a4e4c', 0],
-  almacen: [T.hormigon, '#46443f', T.ladrillo, '#6d5a4c', 0],
-  trasero: [T.hormigon, '#3c3a38', T.ladrillo, '#5a4a44', 0],
+  almacen: [T.hormigon, '#46443f', T.ladrillo, '#6d5a4c', -2],
+  trasero: [T.hormigon, '#3c3a38', T.ladrillo, '#5a4a44', -1],
 };
 // lámparas: x, z, color, fuerza y cómo falla (0 fija, 1 parpadea, 2 casi muerta)
 const LUCES = [

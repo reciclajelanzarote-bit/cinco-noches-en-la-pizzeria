@@ -507,30 +507,24 @@ export class Cliente {
       case 'caza':
         if (this.bi[e.k]) this.burla(this.bi[e.k], 'b_', 6);
         if (mia) {
-          H.aviso(
+          // el consejo llega cuando ya lo has visto
+          const consejo =
             {
               tima: 'No le quites los ojos de encima',
               otto: 'Te ha oído',
               tiko: this.M.agua.length ? 'Te ha olido. Las bolas borran tu rastro' : 'Te ha olido. Corre',
-            }[e.k] || 'Corre',
-            'mal',
-            2.4,
-          );
-          // se te echa encima: golpe de sonido, tirón de cámara y su risa desde donde está
+            }[e.k] || 'Corre';
+          setTimeout(() => this.E && H.aviso(consejo, 'mal', 2.4), 1150);
+          // primero nada: se corta la luz, se calla todo y la vista se te va hacia él. El grito llega después
+          this.visto = { t: 0, e };
           this.miedo = 1;
-          this.calla = 0;
-          this.stat = 0.13;
-          this.fovK = -20;
-          this.giba = max(this.giba, 0.7);
-          this.E.corte = 0.35;
-          this.snd.play('golpe_susto', { g: 0.8 });
-          this.snd.play('risa_bruno', {
-            at: this.rel(e.x, 1.6, e.z).map((v) => v * 0.5),
-            g: 1.3,
-            rate: { bruno: 0.8, tima: 1.35, otto: 0.65, tiko: 1.05 }[e.k],
-          });
-          this.snd.heart?.(1);
-        } else this.son('mira', e.x, 1.6, e.z, 0.6);
+          this.calla = 0.4;
+          this.snd.hush?.(0.05);
+          this.E.corte = 0.38;
+        } else {
+          this.son('mira', e.x, 1.6, e.z, 0.6);
+          if (e.p) H.pop(`Ha visto a ${this.name(e.p)}`, 'mal');
+        }
         break;
       case 'levanta':
         this.son('mira', e.x, 1, e.z, 0.7);
@@ -1418,7 +1412,17 @@ export class Cliente {
       c.position.y += sube;
       pit += sube * 0.42;
     }
-    c.rotation.set(-pit, yaw + PI, sin(t * 0.8) * g * 0.35, 'YXZ');
+    const W = this.visto;
+    let ladeo = 0;
+    if (W) {
+      const b = this.bi[W.e.k] || W.e,
+        m = b.x == null ? 0 : Math.atan2(b.x - c.position.x, b.z - c.position.z) - yaw,
+        a = Math.atan2(sin(m), cos(m)),
+        k = min(1, W.t / 0.28) * max(0, min(1, (1.25 - W.t) / 0.4)) * (this.world.reduced ? 0.2 : 1);
+      yaw += max(-0.85, min(0.85, a)) * k * k * (3 - 2 * k);
+      ladeo = 0.07 * k * (a < 0 ? -1 : 1);
+    }
+    c.rotation.set(-pit, yaw + PI, sin(t * 0.8) * g * 0.35 + ladeo, 'YXZ');
     this.giba = max(0, this.giba - dt * 1.9);
     this.fovK = am(this.fovK, 0, 6, dt);
     const v = q.id === this.yo && !V.yo.fuera ? max(0, q.v - 6.6) : 0;
@@ -1920,6 +1924,33 @@ export class Cliente {
     }
     for (const k in this.bi) if (!hay.has(k)) (this.bi[k].suelta(), delete this.bi[k]);
     this.doble.paso(dt, tension);
+    const W = this.visto;
+    if (W) {
+      W.t += dt;
+      const b = this.bi[W.e.k] || W.e,
+        k = W.e.k;
+      this.fovK = -26 * min(1, W.t / 0.25);
+      if (W.t > 0.36 && !W.ya) {
+        W.ya = 1;
+        this.stat = 0.24;
+        this.giba = max(this.giba, 1.15);
+        this.snd.play('golpe_susto', { g: 0.95, rate: 0.7 });
+        this.snd.play('grito_' + k, { at: this.rel(b.x, 1.8, b.z).map((v) => v * 0.45), g: 1.25 });
+        setTimeout(
+          () =>
+            this.E &&
+            this.snd.play('risa_bruno', {
+              at: this.rel(b.x, 1.6, b.z).map((v) => v * 0.5),
+              g: 1.2,
+              rate: { bruno: 0.8, tima: 1.35, otto: 0.65, tiko: 1.05 }[k],
+            }),
+          900,
+        );
+        this.snd.heart?.(1);
+        navigator.vibrate?.([60, 40, 200]);
+      }
+      if (W.t > 1.25 || this.V.yo.fuera) this.visto = null;
+    }
     this.miedo = am(this.miedo, tension, 3, dt);
     if (tension > 0.2 && (this.lat = (this.lat || 0) - dt) < 0) {
       this.lat = 1.05 - tension * 0.6;
@@ -1941,6 +1972,15 @@ export class Cliente {
         // en sus manos, la linterna cae y le alumbra la cara desde abajo
         li.position.set(de[1] + sin(de[3]) * 1.5 + cos(de[3]) * 0.8, 0.5, de[2] + cos(de[3]) * 1.5 - sin(de[3]) * 0.8);
         li.target.position.set(de[1], 2.45, de[2]);
+      }
+      if (this.visto?.ya) {
+        // el haz se te va solo a su cara
+        const b = this.bi[this.visto.e.k];
+        if (b) {
+          li.position.set(this.cam.position.x, this.cam.position.y + 0.1, this.cam.position.z);
+          li.target.position.set(b.x, 1.75, b.z);
+          this.E.adapta = max(this.E.adapta ?? 1, 0.75);
+        }
       }
       // foco de teatro sobre quien sale volando
       this.E.foco = !de ? this.koA || 0 : 0;
@@ -1964,7 +2004,7 @@ export class Cliente {
         l = hypot(x, z);
       if (l < dc && (sin(this.cy) * x + cos(this.cy) * z) / (l || 1) > 0.75) dc = l;
     }
-    this.E.adapta = am(this.E.adapta ?? 1, max(0.22, min(1, dc / 9)), 5, dt);
+    this.E.adapta = am(this.E.adapta ?? 1, this.visto?.ya ? 0.8 : max(0.22, min(1, dc / 9)), 5, dt);
     this.E.modo = this.V.f === 'ronda' || this.V.f === 'anuncio' ? this.V.m : null;
     this.E.alerta = am(this.E.alerta, this.world.reduced ? 0 : this.alarma(), 6, dt);
     this.E.paso(dt, this.cam, this.camS || this.me);
@@ -1975,7 +2015,7 @@ export class Cliente {
     this.hiela = max(0, (this.hiela || 0) - dt);
     this.world.pinta3d(this.s, this.cam, {
       exp: this.E.te.exp * (1 - 0.45 * this.E.ap) * (1 + 0.75 * (this.claro = am(this.claro || 0, this.pY ? 1 : 0, 6, dt))), // la caída propia, con luz
-      vig: 0.62 + this.miedo * 0.4 + this.E.ap * 0.2,
+      vig: 0.62 + this.miedo * 0.4 + this.E.ap * 0.2 + (this.visto ? 0.5 * max(0, 1.25 - this.visto.t) : 0),
       fina: { moj: 0.55, haz: li.visible && li.intensity > 1 ? li : null, polvo: 0.006 },
       stat: 0.018 + this.stat,
       sangre: this.lente,
