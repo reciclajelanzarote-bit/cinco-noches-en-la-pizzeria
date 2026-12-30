@@ -1,7 +1,7 @@
 // Arcos eléctricos: cintas quebradas que miran a la cámara y se rehacen veinte veces por segundo.
 import * as THREE from 'three';
-// apagado de momento: se enciende cuando le toque el turno a la electricidad
-export const CORRIENTE = false;
+// interruptor de las muertes y averías con electricidad
+export const CORRIENTE = true;
 const SEG = 18,
   { random, min, sin } = Math;
 const A = new THREE.Vector3(),

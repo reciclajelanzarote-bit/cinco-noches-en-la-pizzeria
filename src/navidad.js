@@ -173,15 +173,36 @@ export function calcetin(P, x, y, R, i) {
   }
 }
 // nieve amontonada, y el muñeco que alguien ha hecho con ella
-const monton = (P, x, z, r, R, n = 7) => {
-  for (let i = 0; i < n; i++) {
+const monton = (P, x, z, r, R) => {
+  const N = 40,
+    M = 16,
+    p = [],
+    ix = [],
+    f = [R() * 6, R() * 6, R() * 6],
+    bulto = (a, u) => 0.62 + 0.24 * sin(a * 2 + f[0] + u * 3) + 0.16 * sin(a * 5 + f[1] - u * 7) + 0.08 * sin(a * 11 + u * 19 + f[2]),
+    orilla = (a) => r * (0.86 + 0.13 * sin(a * 3 + f[1]) + 0.07 * sin(a * 7 + f[2]) + 0.05 * sin(a * 16 + f[0]));
+  for (let k = 0; k <= M; k++)
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2,
+        u = k / M,
+        q = u * orilla(a);
+      p.push(cos(a) * q, 0.24 * r ** 0.7 * (1 - u ** 1.7) ** 1.15 * bulto(k ? a : 0, u) + 0.004, sin(a) * q);
+      if (k) {
+        const c = (k - 1) * N + i,
+          d = (k - 1) * N + ((i + 1) % N);
+        ix.push(c, d, c + N, d, d + N, c + N);
+      }
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setIndex(ix);
+  g.computeVertexNormals();
+  P.mete(g, x, 0, z, T.liso, '#8e9cb0', { k: R() });
+  // terrones sueltos por la orilla
+  for (let i = 0; i < 14; i++) {
     const a = R() * 6.28,
-      q = R() * r * 0.8;
-    P.esf(x + cos(a) * q, -0.02, z + sin(a) * q, r * (0.35 + R() * 0.4), T.liso, '#c4d0e0', {
-      n: 26,
-      n2: 16,
-      s: [1, 0.18 + R() * 0.12, 1],
-    });
+      q = orilla(a) * (0.9 + R() * 0.35);
+    P.esf(x + cos(a) * q, 0.01, z + sin(a) * q, 0.02 + R() * 0.045, T.liso, '#8e9cb0', { n: 7, n2: 5, s: [1, 0.7, 1] });
   }
 };
 export function hombre(P, R) {
@@ -191,12 +212,12 @@ export function hombre(P, R) {
     [0.93, 0.31],
     [1.4, 0.22],
   ]) {
-    P.esf(0, y, 0, r, T.liso, '#bcc8d8', { n: 30, n2: 22, s: [1 + R() * 0.08, 0.95, 1] });
+    P.esf(0, y, 0, r, T.liso, '#94a2b4', { n: 30, n2: 22, s: [1 + R() * 0.08, 0.95, 1] });
     // terrones y huecos de unas manos
     for (let i = 0; i < 9; i++) {
       const a = R() * 6.28,
         e = R() * 1.6 - 0.7;
-      P.esf(cos(a) * cos(e) * r * 0.86, y + sin(e) * r * 0.84, sin(a) * cos(e) * r * 0.86, r * (0.2 + R() * 0.16), T.liso, '#c4d0e0', {
+      P.esf(cos(a) * cos(e) * r * 0.82, y + sin(e) * r * 0.8, sin(a) * cos(e) * r * 0.82, r * (0.16 + R() * 0.1), T.liso, '#9aa8ba', {
         n: 12,
         n2: 9,
       });
