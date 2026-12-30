@@ -2572,7 +2572,19 @@ export class World {
   pinta3d(
     scene,
     cam,
-    { exp = 1.5, vig = 0.4, ab = 0.35, stat = 0, flash = 0, fade = 1, bloom = 0.22, sangre = 0, cam: vigila = 0, fina = null } = {},
+    {
+      exp = 1.5,
+      vig = 0.4,
+      ab = 0.35,
+      stat = 0,
+      flash = 0,
+      fade = 1,
+      bloom = 0.22,
+      sangre = 0,
+      bt = 1.1,
+      cam: vigila = 0,
+      fina = null,
+    } = {},
   ) {
     const pu = this.post.uniforms;
     pu.uT.value = (performance.now() / 1000) % 1000;
@@ -2580,7 +2592,7 @@ export class World {
     pu.uCam.value = vigila;
     if (sangre > 0 && this.gore) {
       pu.uBl.value = Math.min(1, sangre);
-      pu.uBt.value = 1.1;
+      pu.uBt.value = bt;
     }
     pu.uStat.value = this.reduced ? Math.min(0.15, stat) : stat;
     pu.uFlash.value = flash;

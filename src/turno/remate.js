@@ -1,50 +1,86 @@
-// El segundo acto de cada muerte: después del grito, cada cual te hace una cosa distinta.
-// Bruno te levanta por el cuello y te estampa; Tima te cuelga cabeza abajo; Otto te gira el cuello a tirones;
-// Tiko te tira al suelo y te arrastra antes de tragarte.
-const { min, max, sin, exp } = Math;
+// Cada muerte es una escena distinta, con su cámara y su coreografía. m: segundos desde el grito; el segundo acto empieza en ACTO.
+// Bruno te levanta por el cuello, te lanza contra el suelo y vuelve a por ti a la carga; Tima te cuelga cabeza abajo como a una presa,
+// muerde y te suelta; Otto te gira el cuello a tirones hasta dar la vuelta entera; Tiko te tumba, te arrastra y te traga.
+const { min, max, sin, exp, PI } = Math;
 export const ACTO = 0.85, // segundos desde el grito
   LARGO = 3.7;
 const sua = (a) => ((a = max(0, min(1, a))), a * a * (3 - 2 * a));
-// m: segundos desde el grito. Devuelve altura de los ojos, giro de la cabeza, desplazamiento y golpes en ese instante
+const mez = (a, b, k) => a + (b - a) * k;
+// Devuelve, para ese instante:
+//   y: altura de los ojos · d: distancia al muñeco · orb: vuelta alrededor de él (libre: hacia el lado con más sitio)
+//   ax, ay: a qué parte mira, desde la cabeza · gy: giro de cuello · rol · baja: lo que se agacha · av: lo que avanza hacia ti
+//   cu: giro de su cuerpo respecto a ti · va: arrastre · negro: corte a negro · contra: luz a su espalda
 export function remate(who, m, y) {
   const t = m - ACTO,
-    r = { y, rol: 0, va: 0, traga: 0, cara: 0, baja: 0 };
-  if (t < 0) return r;
+    r = { y, d: 1.1, orb: 0, libre: 0, ax: 0, ay: 0.12, gy: 0, rol: 0, baja: 0, av: 0, cu: 0, va: 0, negro: 0, contra: 0 };
+  r.contra = sua(m / 0.5);
   if (who === 'bruno') {
-    const g = sua((t - 1.25) / 0.17);
-    r.y =
-      y +
-      0.62 * sua(t / 0.45) * (1 - g) +
-      sin(t * 23) * 0.012 * (1 - g) +
-      (0.24 - y) * g +
-      0.1 * g * exp(-(t - 1.42) * 9) * sin((t - 1.42) * 26);
-    r.rol = 0.06 * sin(t * 9) * (1 - g) + 0.55 * g;
-    // se agacha hasta ponerte la cara encima y te remata de un cabezazo
-    r.baja = 1.05 * sua((t - 1.75) / 0.35) - 0.35 * sua((t - 2.2) / 0.12) + 0.55 * sua((t - 2.36) / 0.08);
-    r.rol += 0.5 * sua((t - 2.4) / 0.1);
+    // cara a cara, los pies ya no tocan el suelo; dos sacudidas de lado a lado y al suelo, lejos; y entonces vuelve corriendo
+    const al = sua((m - 0.1) / 0.75),
+      g = sua((t - 1.0) / 0.3), // te lanza
+      ca = sua((t - 1.72) / 0.5), // carga
+      sac = al * (1 - g);
+    r.y = mez(y, 2.62, al) + sin(m * 23) * 0.015 * sac;
+    r.y = mez(r.y, 0.36, g ** 1.6) + 0.12 * g * exp(-max(0, t - 1.3) * 8) * Math.abs(sin((t - 1.3) * 16));
+    r.d = mez(mez(1.05, 1.28, al), 3.7, g);
+    r.orb = 0.42 * sin(m * 5.4) * sac;
+    r.libre = sua((t - 0.2) / 1.0);
+    r.ax = 0.16 * sin(m * 5.4 + 0.8) * sac;
+    r.ay = mez(0.05, -0.5, g) + 0.5 * ca;
+    r.rol = 0.14 * sin(m * 5.4) * sac + mez(0, 0.42, g) + 0.16 * exp(-max(0, t - 1.3) * 5) * g * sin(t * 21);
+    r.av = 2.55 * ca;
+    r.negro = sua((t - 2.24) / 0.05);
   } else if (who === 'tima') {
-    const k = sua(t / 0.38);
-    r.y = y + (1.35 - y) * k + sin(t * 3.1) * 0.05 * k;
-    r.rol = 2.95 * k + sin(t * 3.1 + 0.6) * 0.16 * k * exp(-t * 0.4);
-    // te sube de un tirón hasta su boca, muerde tres veces y te suelta de cabeza
-    r.cara = sua((t - 1.05) / 0.16) * (1 - sua((t - 2.1) / 0.1));
-    r.y += 0.34 * r.cara + (t > 1.2 && t < 2.1 ? 0.07 * sin(t * 21) : 0);
-    const s = sua((t - 2.12) / 0.26);
-    r.y += (0.2 - r.y) * s * s;
-    r.rol += 1.25 * s;
+    // el primer tirón ya te pone de lado; luego cabeza abajo, balanceándote delante de su cara
+    const k0 = sua(m / 0.22),
+      k = sua((t + 0.1) / 0.42),
+      col = k * (1 - sua((t - 2.05) / 0.12)),
+      mu = [1.2, 1.5, 1.8].reduce((s, c) => s + exp(-(((t - c) / 0.085) ** 2)), 0),
+      s = sua((t - 2.06) / 0.24);
+    r.y = mez(mez(y, 1.72, k0), 1.78, k) + 0.05 * sin(m * 17) * k0 * (1 - k) + sin(t * 3.4) * 0.07 * col;
+    r.d = mez(mez(1.08, 1.0 + 0.1 * sin(m * 14) * k0, k0), 1.62, k) - 0.6 * mu;
+    r.orb = 0.5 * sin(t * 3.4) * col * sua(t / 0.5);
+    r.rol = -0.75 * k0 * (1 - k) + 0.22 * sin(m * 19) * k0 * (1 - k) + 2.95 * k + 0.14 * sin(t * 3.4 + 0.6) * col;
+    r.ay = mez(0.12, -0.12, k) + 0.22 * mu;
+    r.libre = k;
+    r.y = mez(r.y, 0.24, s * s);
+    r.d = mez(r.d, 1.75, s);
+    r.rol = mez(r.rol, 1.42, s);
+    r.ay = mez(r.ay, 0.05, s);
+    r.baja = 0.85 * sua((t - 2.32) / 0.3); // se agacha a mirarte
+    r.negro = sua((t - 2.72) / 0.05);
   } else if (who === 'otto') {
-    // tres tirones, cada uno más allá de lo que da un cuello
-    r.rol = -0.55 * sua(t / 0.07) - 0.65 * sua((t - 0.55) / 0.07) - 0.95 * sua((t - 1.15) / 0.06);
-    const c = sua((t - 1.6) / 0.5);
-    r.y = y + (0.42 - y) * c * c;
-    r.baja = 0.95 * sua((t - 1.8) / 0.5); // te sigue hasta el suelo
+    // te rodea la cara despacio y te gira la cabeza: un poco, más, y la vuelta entera
+    const c = sua((t - 1.5) / 0.45),
+      v = sua((t - 1.1) / 0.24);
+    r.d = mez(1.12, 1.24, sua(m / 0.6)) + 0.7 * c;
+    r.orb = 0.5 * sua(m / 0.85) - 0.9 * sua((t - 0.55) / 0.09) * (1 - c);
+    r.gy = 0.36 * sua(t / 0.06) + 0.1 * sua((t - 0.5) / 0.05) - 0.92 * sua((t - 0.55) / 0.06) + (0.46 + 2 * PI) * v;
+    r.rol = -0.38 * sua(t / 0.07) + 0.85 * sua((t - 0.55) / 0.07) - 1.35 * v + 0.55 * c;
+    r.ax = 0.16 * c;
+    r.libre = c;
+    r.y = mez(y, 0.46, c * c);
+    r.ay = mez(0.12, 0.02, c);
+    r.baja = 0.72 * sua((t - 1.75) / 0.4); // se posa encima, de espaldas, con la cara vuelta hacia ti
+    r.cu = 2.5 * sua((t - 1.35) / 0.4);
+    r.negro = sua((t - 2.74) / 0.05);
   } else if (who === 'tiko') {
-    const c = sua(t / 0.2);
-    r.y = y + (0.3 - y) * c + 0.05 * exp(-max(0, t - 0.2) * 7) * sin(t * 30) + (t > 0.35 ? Math.abs(sin(t * 8)) * 0.035 : 0);
-    r.rol = 0.24 * c + sin(t * 8) * 0.07 * c;
-    r.va = t > 0.35 && t < 1.75 ? 1.5 * (0.45 + 0.55 * max(0, sin(t * 8))) : 0; // a tirones
-    r.traga = sua((t - 1.75) / 0.4);
-    r.baja = 1.08 * r.traga; // la boca baja hasta taparlo todo
+    // del golpe ya estás en el suelo; te lleva a rastras por los pies, se vuelve y la boca lo ocupa todo
+    const c = sua((m - 0.42) / 0.2),
+      p = max(0, sin(t * 8)),
+      ar = sua((t - 0.1) / 0.2) * (1 - sua((t - 1.5) / 0.15)),
+      l = sua((t - 1.55) / 0.35),
+      b = sua((t - 1.98) / 0.1);
+    r.y = mez(y, 0.34, c) + 0.06 * exp(-max(0, m - 0.62) * 7) * sin(m * 30) * c + 0.04 * p * ar;
+    r.libre = c;
+    r.d = mez(1.1, 2.15, c) + 0.22 * p * ar;
+    r.d = mez(r.d, 1.18, l) - 0.3 * b;
+    r.orb = 0.2 * sin(t * 4) * ar;
+    r.rol = 0.2 * c * (1 - l) + 0.1 * sin(t * 8) * ar;
+    r.ay = mez(0.1, -0.3, c * (1 - l)) - 0.1 * l;
+    r.va = 1.7 * ar * (0.35 + 0.65 * p);
+    r.baja = 0.92 * l;
+    r.negro = sua((t - 2.1) / 0.06);
   }
   return r;
 }
@@ -52,10 +88,15 @@ export function remate(who, m, y) {
 export const GOLPES = {
   bruno: [
     [0.02, 'crujido1', 0.7, 0.4],
-    [1.4, 'puerta_cierra', 0.55, 1.5],
-    [1.42, 'carne', 0.7, 0],
-    [1.8, 'respira', 0.5, 0.2],
-    [2.38, 'crujido4', 0.6, 1.6],
+    [0.5, 'crujido2', 0.6, 0.5],
+    [1.02, 'respira', 0.5, 0.6],
+    [1.3, 'puerta_cierra', 0.5, 1.6],
+    [1.32, 'carne', 0.7, 0],
+    [1.76, 'puerta_cierra', 0.8, 0.5],
+    [1.92, 'puerta_cierra', 0.72, 0.7],
+    [2.08, 'puerta_cierra', 0.65, 0.9],
+    [2.24, 'crujido4', 0.5, 1.6],
+    [2.26, 'carne', 0.55, 0],
   ],
   tima: [
     [0.02, 'crujido5', 1.3, 0.8],
@@ -63,18 +104,21 @@ export const GOLPES = {
     [1.2, 'carne', 1.2, 0.8],
     [1.5, 'carne', 1.05, 0.8],
     [1.8, 'carne', 0.9, 1],
-    [2.36, 'puerta_cierra', 0.55, 1.5],
+    [2.3, 'puerta_cierra', 0.55, 1.5],
+    [2.72, 'carne', 0.7, 1],
   ],
   otto: [
     [0.02, 'crujido4', 0.8, 0.7],
     [0.56, 'crujido2', 0.7, 0.8],
     [1.16, 'crujido4', 0.5, 1.3],
-    [2, 'puerta_cierra', 0.7, 0.5],
+    [1.95, 'puerta_cierra', 0.7, 0.7],
+    [2.74, 'crujido4', 0.45, 1],
   ],
   tiko: [
-    [0.18, 'puerta_cierra', 0.7, 1.2],
+    [-0.25, 'puerta_cierra', 0.7, 1.3],
     [0.75, 'crujido1', 0.9, 0.3],
     [1.5, 'crujido5', 0.9, 0.3],
-    [1.95, 'carne', 0.6, 1],
+    [2.02, 'crujido4', 0.5, 1.4],
+    [2.04, 'carne', 0.6, 0],
   ],
 };

@@ -9,7 +9,7 @@ import { cargaCuerpo, Avatar, mezcla } from './avatar.js';
 import { BRILLO } from './aspectos.js';
 import { Flojo } from './flojo.js';
 import { Repeticion } from './repeticion.js';
-import { quieto, corre, aire, lanza, cae, preso, palazo, dirBate, PALO, empujon, tiro, lleva } from './poses.js';
+import { quieto, teme, corre, aire, lanza, cae, preso, palazo, dirBate, PALO, empujon, tiro, lleva } from './poses.js';
 import { BAILES } from './bailes.js';
 import { Bicho, TAM } from './bichos.js';
 import { Efectos } from './efectos.js';
@@ -1078,6 +1078,18 @@ export class Cliente {
     else if (q.s === 3) ((p = lanza(q.ts)), (w = 40));
     else if (q.s === 1) p = aire(q.vy, q.ts);
     else p = q.v < 0.5 ? quieto(this.T + q.av.t * 0.1, { bate: 1 }) : corre(q.f, q.v, { bate: 1 });
+    // el miedo se nota en el cuerpo: cuanto más cerca está uno de ellos, peor
+    if (!q.s && !tum && !bic && !n && V.f !== 'podio') {
+      let ce = 9,
+        ha = 0;
+      for (const b of V.bi || []) {
+        const l = b[4] === 4 ? 99 : hypot(b[1] - q.x, b[2] - q.z);
+        if (l < ce) ((ce = l), (ha = dang(Math.atan2(b[1] - q.x, b[2] - q.z), q.r)));
+      }
+      q.mie = am(q.mie || 0, max(0.12 * (1 - this.E.ap), min(1, (9 - ce) / 5.5)), 3, dt);
+      q.hac = am(q.hac || 0, ha, 6, dt);
+      p = teme(p, this.T + q.av.t * 0.1, q.mie, q.hac, q.v);
+    }
     if (d[7] && !n && q.s < 3) p = lleva(p, d[7]);
     const pega = q.pa < PALO && !n && q.s !== 4 && !bic;
     if (pega) ((p = palazo(q.pa, p)), (w = 45));

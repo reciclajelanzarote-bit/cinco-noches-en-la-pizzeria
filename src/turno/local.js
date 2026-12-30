@@ -4,7 +4,7 @@ import { MANIAS } from './memoria.js';
 import { destrozo } from './destrozo.js';
 import * as THREE from 'three';
 import { Turno } from './reglas.js';
-import { SALAS, TRAMOS, MUEBLES, ESCONDITES, CAMARAS, sala, vista, camino } from './plano.js';
+import { SALAS, TRAMOS, MUEBLES, ESCONDITES, CAMARAS, sala, vista, camino, choca } from './plano.js';
 import { peluche } from './restos.js';
 import { muda, PELUCHE } from './peluche.js';
 import { Edificio } from './edificio.js';
@@ -1181,6 +1181,27 @@ export class Local {
       this.di('[pasos detrás de ti, que se paran]');
     }
   }
+  // hacia dónde hay más sitio alrededor de un punto, empezando por el lado r (vuelta que hay que dar)
+  hueco(x, z, r) {
+    let mejor = 0,
+      v = -1;
+    for (let i = 0; i < 15; i++) {
+      const g = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.32,
+        l = this.libre(x, z, r + g, 4) - abs(g) * 0.12;
+      if (l > v + 0.01) [mejor, v] = [g, l];
+    }
+    return mejor;
+  }
+  libre(x, z, a, m) {
+    let l = 0.4;
+    while (
+      l < m &&
+      vista(x, z, x + sin(a) * (l + 0.25), z + cos(a) * (l + 0.25), this.T.door) &&
+      (l < 0.9 || !choca({ x: x + sin(a) * l, z: z + cos(a) * l }, 0.2, this.T.door))
+    )
+      l += 0.1;
+    return l;
+  }
   // deja el escondite como lo han dejado ellos
   rompe(i, n) {
     this.rotos ||= {};
@@ -1205,16 +1226,21 @@ export class Local {
       let e = b.e === 'caza' ? 1 : b.e === 'puerta' ? 3 : b.e === 'aturdido' ? 2 : 0;
       const u = b.fijo || b.hu > 0 ? 2 : b.e === 'busca' || b.e === 'oye' || (b.k === 'bruno' && b.e === 'ronda') ? 3 : 0;
       if (G) {
-        const m = G.t - G.pre,
-          // el conejo se planta a dos palmos y el tiburón acaba metiéndote dentro de la boca
-          d =
-            b.k === 'tima' && !G.vive
-              ? 1.02 - 0.2 * min(1, max(0, m) * 12)
-              : 0.86 + 0.6 * exp(-G.t * 9) - (b.k === 'tiko' && !G.vive ? 0.3 * (G.rem?.traga || 0) : 0);
+        const M = G.rem,
+          d = M ? 0.95 : 0.86 + 0.6 * exp(-G.t * 9);
         B.morder = G;
         x = T.p.x + sin(G.a) * d;
         z = T.p.z + cos(G.a) * d;
         r = G.a + PI;
+        if (M) {
+          // la cámara gira a su alrededor y él te sigue; al cargar avanza hacia ti
+          G.x = x;
+          G.z = z;
+          const q = r + M.orb + M.libre * (G.lib ??= this.hueco(x, z, r));
+          x += sin(q) * M.av;
+          z += cos(q) * M.av;
+          r = q + M.cu;
+        }
         e = 3;
         B.nuevo = B.nuevo || G.t < 0.05;
       }
@@ -1468,10 +1494,12 @@ export class Local {
       exp: cc ? 3 : this.exp,
       vig: cc ? 0.4 : 0.78 + this.miedo * 0.35,
       stat: (cc ? 0.05 : 0.012) + this.stat + (G ? 0.04 : 0),
-      sangre: this.save.gore ? this.sg * (G ? max(0, min(1, (G.t - G.pre - (G.vive ? 0 : 0.7)) * 3)) : 1) : 0,
+      // la sangre salta con cada golpe, no antes
+      sangre: this.save.gore ? this.sg * (G ? (G.vive ? min(1, G.t * 3) : G.t - G.pre > 0.85 ? 1 : 0) : 1) : 0,
+      bt: G && !G.vive ? 0.1 + 0.4 * (G.t - G.pre - 0.85) : 1.1,
       ab: 0.35 + this.miedo * 1.1 + this.giba,
       flash: this.save.reduced ? 0 : this.flash,
-      fade: G && !G.vive ? min(1, max(0, (G.dur - G.t) * 3)) : this.fade,
+      fade: G && !G.vive ? min(1, max(0, (G.dur - G.t) * 3)) * (1 - (G.rem?.negro || 0)) : this.fade,
       cam: cc ? 1 : 0,
       fina: { moj: cc ? 0.4 : 1, haz: cc ? null : this.E.li, polvo: 0.011 },
     });
@@ -1562,7 +1590,6 @@ export class Local {
       const M = !G.vive && GOLPES[G.who] ? (G.rem = remate(G.who, G.t - G.pre, c.position.y)) : null;
       if (M) {
         if (rd < 1) M.rol *= 0.3;
-        c.position.y = M.y;
         // arrastra: los dos se mueven mientras haya suelo libre
         const nx = p.x + sin(G.a) * M.va * dt,
           nz = p.z + cos(G.a) * M.va * dt;
@@ -1580,12 +1607,13 @@ export class Local {
         f = q * q * (3 - 2 * q);
       const h = B ? B.c.bones.head.getWorldPosition((this.hv ||= new THREE.Vector3())) : c.position;
       // la cámara no se mete dentro: guarda la distancia justa para que se vean los ojos y la boca
+      if (M && G.x != null) {
+        const q = G.a + PI + M.orb + M.libre * (G.lib || 0),
+          l = min(M.d, this.libre(G.x, G.z, q, M.d));
+        c.position.set(G.x + sin(q) * l + (random() - 0.5) * j, M.y + (random() - 0.5) * j, G.z + cos(q) * l + (random() - 0.5) * j);
+      }
       const lej = hypot(h.x - c.position.x, h.z - c.position.z) || 1,
-        m = G.t - (G.pre || 0),
-        quiere =
-          (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1) -
-          (G.who === 'tiko' && !G.vive ? 0.28 * (G.rem?.traga || 0) : 0) -
-          0.3 * (G.rem?.cara || 0);
+        quiere = M ? 0.78 : (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1);
       if (B && lej < quiere) {
         const k = quiere / lej;
         c.position.x = h.x - (h.x - c.position.x) * k;
@@ -1593,11 +1621,11 @@ export class Local {
       }
       const dx = h.x - c.position.x,
         dz = h.z - c.position.z,
-        dy = h.y + 0.12 - c.position.y;
-      yaw = G.r + giro(atan2(dx, dz), G.r) * f;
+        dy = h.y + (M ? M.ay : 0.12) - c.position.y;
+      yaw = G.r + giro(atan2(dx, dz) + (M ? M.ax : 0), G.r) * f + (M ? M.gy : 0);
       pit = this.cp + (atan2(dy, hypot(dx, dz)) - this.cp) * f;
       rol = sin(G.t * 19) * 0.05 * rd * f * (G.ya ? 1 : 0.1) + (M?.rol || 0);
-      fov = 72 - 14 * f - 8 * min(1, G.t / 2.5);
+      fov = 72 - 14 * f - (M ? 0 : 8 * min(1, G.t / 2.5));
       this.giba = max(this.giba, G.ya ? 0.55 : 0.1);
       this.cy = yaw;
       this.cp = max(-1, min(1, pit));
@@ -1625,7 +1653,7 @@ export class Local {
     };
     const lejos = min(libre(yaw, 5), libre(yaw - 0.36, 3) * 1.7, libre(yaw + 0.36, 3) * 1.7);
     this.ojo = am(this.ojo ?? 1, max(0.16, min(1, lejos / 4.5)), 7, dt);
-    li.intensity = G ? 13 : am(li.intensity, on * 74 * fl * tem * this.ojo, 30, dt);
+    li.intensity = G ? 15 + (G.rem ? 20 * max(0, G.rem.d - 1.2) : 0) : am(li.intensity, on * 74 * fl * tem * this.ojo, 30, dt);
     if (G) {
       // cae al suelo y le da desde abajo
       li.position.set(c.position.x + cos(yaw) * 0.45, 0.75, c.position.z - sin(yaw) * 0.45);
@@ -1666,6 +1694,16 @@ export class Local {
       re.position.set(li.position.x + sin(this.ly) * cp * d, max(0.2, y + sp * d), li.position.z + cos(this.ly) * cp * d);
       re.color.set(REBOTE[sala(p.x, p.z)] || '#e0c8a8');
       re.intensity = G ? 0 : (li.intensity * 0.06) / (0.6 + l * 0.16);
+      if (G?.rem && this.hv) {
+        // contraluz frío a su espalda: la silueta se recorta siempre
+        const h = this.hv,
+          ux = h.x - c.position.x,
+          uz = h.z - c.position.z,
+          n = hypot(ux, uz) || 1;
+        re.position.set(h.x + (ux / n) * 0.8 - (uz / n) * 0.7, min(2.9, h.y + 0.75), h.z + (uz / n) * 0.8 + (ux / n) * 0.7);
+        re.color.set('#a9c4ff');
+        re.intensity = 11 * G.rem.contra;
+      }
     }
   }
   pon(quieto) {

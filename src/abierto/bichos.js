@@ -14,7 +14,7 @@ const ANDAR = {
   bruno: { ritmo: 0.42, coj: 0.1, vai: 0.075, peso: 0.085, inc: 0.04, zan: 0.62 },
   tima: { ritmo: 0.12, coj: 0.62, vai: 0.05, peso: 0.05, inc: 0.12, zan: 0.7 },
   otto: { ritmo: 0.3, coj: 0.18, vai: 0.03, peso: 0.035, inc: 0.16, zan: 0.5 },
-  tiko: { ritmo: 0.2, coj: 0.34, vai: 0.095, peso: 0.06, inc: 0.18, zan: 0.58 },
+  tiko: { ritmo: 0.2, coj: 0.34, vai: 0.095, peso: 0.09, inc: 0.05, zan: 0.62 },
 };
 // ojo de ciego: velo lechoso con venas, una pupila que apenas se adivina y el borde podrido
 let RESP = null;
@@ -178,10 +178,10 @@ export class Bicho {
         } else {
           // husmea el suelo, barriendo con el morro; corriendo, la boca abierta, un brazo que ya engancha y el otro a rastras
           const hu = d[5] === 3 ? 1 : 0.55;
-          p.b = [0.34 + 0.3 * hu * q + 0.3 * co, 0.35 * sin(t * 1.3) * hu * q, 0];
-          p.h = [0.3 * hu * q - 0.5 * co + ta * 0.4, 0.55 * sin(t * 1.3 + 0.6) * hu * q, tc * 0.3];
-          p.L = [0.05 - co * (1.05 + 0.45 * s) - 0.55 * s * an * q, 0, 0.08];
-          p.R = [0.12 + 0.55 * co + 0.5 * s * an, 0, -0.12];
+          p.b = [0.34 + 0.3 * hu * q - 0.1 * co, 0.35 * sin(t * 1.3) * hu * q + 0.3 * s * co, 0];
+          p.h = [0.3 * hu * q - 0.16 * co + ta * 0.4, 0.55 * sin(t * 1.3 + 0.6) * hu * q, tc * 0.3];
+          p.L = [0.05 - co * (0.75 + 0.75 * s) - 0.55 * s * an * q, 0, 0.08 + 0.1 * co];
+          p.R = [0.12 - co * (0.2 - 0.75 * s) + 0.5 * s * an * q, 0, -0.12 - 0.14 * co];
           p.l = -0.35 - 0.7 * co;
           p.r = -0.25;
           p.j = max(p.j, 0.3 + 0.6 * co);
@@ -224,6 +224,29 @@ export class Bicho {
         p.R = [p.R[0] - 0.5 * q, 0, p.R[2] - 0.85 * q];
         y += 0.06 * q;
         rot = 34;
+      }
+      // acecho: si te tiene a unos metros deja de pasearse; se encoge, te sigue con la cabeza a golpes y abre las manos poco a poco
+      const lx = cam ? cam.position.x - this.x : 99,
+        lz = cam ? cam.position.z - this.z : 99,
+        ang = Math.atan2(lx, lz) - this.r,
+        fr = Math.atan2(sin(ang), cos(ang)),
+        ve = this.carne && !g && !fijo && abs(fr) < 1.9 ? sv(12, 7, Math.hypot(lx, lz)) * (1 - 0.6 * an) : 0;
+      this.ace = am(this.ace || 0, ve, 2.2, dt);
+      if (this.ace > 0.02) {
+        const q = this.ace,
+          ti = Math.floor(t * 0.55 + c.seed),
+          gol = ((ti * 7919) % 5) / 2 - 1, // cada par de segundos, otro ángulo, de golpe
+          res = sin(t * 2.3),
+          mz = (a, b) => a + (b - a) * q;
+        p.b = [mz(p.b[0], 0.46 + 0.04 * res), mz(p.b[1], 0.3 * fr), mz(p.b[2], -0.1 * gol)];
+        p.h = [mz(p.h[0], -0.4 + 0.03 * res), mz(p.h[1], max(-1.1, min(1.1, fr * 0.7))), mz(p.h[2], 0.62 * gol)];
+        p.L = [mz(p.L[0], -0.5 - 0.1 * res), 0, mz(p.L[2], 0.42)];
+        p.R = [mz(p.R[0], -0.5 + 0.1 * res), 0, mz(p.R[2], -0.42)];
+        p.l = mz(p.l, -0.95);
+        p.r = mz(p.r, -0.95);
+        p.j = mz(p.j, 0.35 + 0.2 * abs(sin(t * 1.1)));
+        y -= 0.1 * q;
+        rot = 26;
       }
     } else if (e === 3) {
       // zarandea a la presa
@@ -297,19 +320,21 @@ export class Bicho {
           te = sin(n * 43) * 0.04;
         rot = 44;
         if (this.k === 'bruno') {
-          const al = sv(0, 0.45, n) * (1 - sv(1.2, 1.36, n)),
-            ti = sv(1.2, 1.36, n),
-            ol = sv(1.55, 1.9, n) * (1 - sv(2.2, 2.3, n)),
-            at = pul(2.24, 0.09),
-            go = sv(2.3, 2.39, n);
+          // en vilo, tomar impulso, lanzar; bramar con los brazos abiertos; y cargar con los cuernos por delante
+          const al = 1 - sv(0.95, 1.1, n),
+            im = pul(0.92, 0.12),
+            ti = sv(1.0, 1.16, n) * (1 - sv(1.32, 1.5, n)),
+            br = sv(1.32, 1.5, n) * (1 - sv(1.68, 1.8, n)),
+            co = sv(1.68, 1.8, n),
+            zu = sin(n * 5.4);
           pon(
-            [-0.12 * al + 0.24 * ti - 0.42 * at + 0.16 * go, 0.16 * sin(n * 9) * al, 0.12 * sin(n * 6)],
-            [-0.16 * al + 0.3 * ti - 0.3 * at + 0.2 * go, 0.4 * ol * sin(n * 5), 0.5 * ol - 0.2 * al + te],
-            0.35 + 0.35 * al + 0.75 * ol + 0.5 * at - 0.3 * go,
-            [-2.3 * al - 1.1 * ti + 0.5 * at, 0, -0.32 * al - 0.1],
-            [-2.3 * al - 0.7 * ti + 0.9 * at, 0, 0.32 * al + 0.5 * ol],
-            -0.9 * al - 0.2,
-            -0.9 * al - 0.8 * ol,
+            [-0.14 * al - 0.3 * im + 0.5 * ti - 0.3 * br + 0.62 * co, 0.3 * zu * al, 0.14 * zu * al],
+            [0.1 * al + 0.25 * ti - 0.45 * br + 0.12 * co, 0.25 * sin(n * 19) * br, -0.2 * zu * al + te],
+            0.3 + 0.35 * al + 0.95 * br + 0.45 * co,
+            [-2.1 * al - 0.5 * im - 1.2 * ti - 0.75 * br - (0.9 + 0.5 * sin(n * 20)) * co, 0, -0.3 * al + 0.95 * br],
+            [-2.1 * al - 0.5 * im - 1.2 * ti - 0.75 * br - (0.9 - 0.5 * sin(n * 20)) * co, 0, 0.3 * al - 0.95 * br],
+            -0.75 * al - 0.9 * br - 0.6 * co,
+            -0.75 * al - 0.9 * br - 0.6 * co,
           );
         } else if (this.k === 'tima') {
           const mi = sv(0.35, 0.5, n) * (1 - sv(1.0, 1.1, n)),
@@ -333,7 +358,7 @@ export class Bicho {
             ti = pul(-0.02, 0.06) + pul(0.5, 0.08) + pul(1.09, 0.09); // toma impulso antes de cada tirón
           pon(
             [0.1 + 0.3 * ca, 0.3 * (t1 - t2 + t3) - 0.25 * ti, 0.18 * (t2 - t1 - t3)],
-            [0.12 - 0.35 * ti + 0.4 * ca, 0.3 * sin(n * 3), 0.75 * t1 - 1.55 * t2 + 1.9 * t3 - 0.7 * ca + te],
+            [0.12 - 0.35 * ti + 0.1 * ca, 0.3 * sin(n * 3) - (M.rem?.cu || 0), 0.75 * t1 - 1.55 * t2 + 1.9 * t3 - 0.7 * ca + te],
             0.15 + 0.8 * ti + 0.25 * abs(sin(n * 31)) * (1 - ca) + 0.8 * ca,
             [-1.75 - 0.7 * (t1 - t2 + t3), 0, 0.16 + 0.3 * ti],
             [-1.75 + 0.7 * (t1 - t2 + t3), 0, -0.16 - 0.3 * ti],

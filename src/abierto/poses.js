@@ -26,20 +26,48 @@ export function quieto(t, o = {}) {
   const p = NEUTRA(),
     r = sin(t * 1.9),
     b = sin(t * 0.55);
-  p.hip = [0.018 * b, 0.842 + 0.006 * r, 0];
+  p.hip = [0.03 * b, 0.828 + 0.006 * r, 0];
   p.hr = [0, -0.18, 0.02 * b];
-  p.sp = [0.03, 0.08, -0.02 * b];
-  p.ch = [0.02 + 0.018 * r, 0.12, 0];
-  p.hd = [-0.03 + 0.02 * sin(t * 0.8), 0.18 * sin(t * 0.42) + 0.06, 0.03 * sin(t * 0.6)];
+  p.sp = [0.09, 0.08, -0.03 * b];
+  p.ch = [0.1 + 0.018 * r, 0.12, 0];
+  p.hd = [-0.1 + 0.02 * sin(t * 0.8), 0.6 * suave(-0.3, 0.3, sin(t * 0.42)) - 0.24, 0.03 * sin(t * 0.6)];
   p.fL = [0.16, 0.1, 0.05, 0, 0.3];
   p.fR = [-0.15, 0.1, -0.08, 0, -0.45];
-  p.hL = [0.33, 0.9 + 0.008 * r, 0.12];
-  p.eL = [0.9, -0.2, -0.8];
+  p.hL = [0.25, 0.86 + 0.008 * r, 0.1];
+  p.eL = [0.5, -0.3, -1];
   if (o.bate) {
     p.hR = [-0.29, 1.2 + 0.01 * r, 0.2];
     p.eR = [-0.8, -1, -0.1];
     p.wR = [0, 0, 0];
   } else p.hR = [-0.33, 0.9 + 0.008 * r, 0.08];
+  return p;
+}
+// Miedo: k de 0 a 1; hacia: de qué lado está lo que da miedo (0 delante, ±PI detrás); v: velocidad
+export function teme(p, t, k, hacia, v) {
+  if (k < 0.02) return p;
+  const an = min(1, v / 3),
+    q = k * (1 - an),
+    te = (sin(t * 41) + sin(t * 57 + 1)) * 0.5 * k,
+    mira = max(-1.25, min(1.25, hacia)),
+    // la cabeza vuelve una y otra vez hacia ahí, a golpes: no se atreve a dejar de mirar ni a mirar
+    va = suave(-0.2, 0.05, sin(t * 1.7) + 0.5 * sin(t * 2.9)),
+    res = sin(t * 7.5) * k;
+  p = { ...p, hip: [...p.hip], hr: [...p.hr], sp: [...p.sp], ch: [...p.ch], hd: [...p.hd], fL: [...p.fL], fR: [...p.fR] };
+  p.hip[1] -= 0.075 * q + 0.02 * k;
+  p.hip[2] -= 0.05 * q;
+  p.sp[0] += 0.2 * q + 0.05 * k;
+  p.ch[0] += 0.16 * q + 0.016 * res;
+  p.ch[1] += mira * 0.22 * va * k;
+  p.hd = [p.hd[0] * (1 - q) - 0.24 * q + te * 0.02, L(p.hd[1], mira * 0.85, k * va), te * 0.03 + 0.1 * q * Math.sign(mira)];
+  // rodillas juntas y un pie atrás, listo para salir corriendo
+  p.fL = [L(p.fL[0], 0.13, q), p.fL[1], L(p.fL[2], 0.17, q), p.fL[3], L(p.fL[4], 0.1, q)];
+  p.fR = [L(p.fR[0], -0.17, q), p.fR[1] + 0.03 * q, L(p.fR[2], -0.24, q), L(p.fR[3], 0.35, q), L(p.fR[4], -0.5, q)];
+  // el brazo libre se pega al pecho
+  p.hL = [L(p.hL[0], 0.1, q * 0.9) + te * 0.008, L(p.hL[1], 1.24, q * 0.9) + te * 0.008, L(p.hL[2], 0.24, q * 0.9)];
+  p.eL = [0.9, -0.9, -0.2];
+  p.hR = [p.hR[0] + te * 0.006, p.hR[1] + 0.1 * q + te * 0.01, p.hR[2] + 0.06 * q];
+  p.bo = [L(p.bo?.[0] || 0, 0.45 + 0.2 * abs(res), k), -0.5];
+  p.oj = [0.5 * Math.sign(mira) * (1 - va) * k, 0, 0, 0.35 * k];
   return p;
 }
 // f: fase del paso en vueltas; v: velocidad en m/s
