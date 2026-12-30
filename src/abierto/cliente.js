@@ -6,6 +6,7 @@ import { HAB, HABS, DISFRAZ, MODOS, POD_Z } from '../red/abierto.js';
 import { Escena } from './escena.js';
 import { cargaCuerpo, Avatar, mezcla } from './avatar.js';
 import { BRILLO } from './aspectos.js';
+import { Flojo } from './flojo.js';
 import { Repeticion } from './repeticion.js';
 import { quieto, corre, aire, lanza, cae, preso, palazo, dirBate, PALO, empujon, tiro, lleva } from './poses.js';
 import { BAILES } from './bailes.js';
@@ -1046,7 +1047,9 @@ export class Cliente {
     q.aro.position.set(q.x, su + 0.04, q.z);
     q.aro.material.opacity = (V.f === 'ronda' ? 0.26 : 0.5) * max(0, 1 - (q.y - su) * 0.16);
     if (a.root.visible) {
-      a.aplica(q.pose);
+      // en el suelo, por los aires o en brazos de un animatrónico, el cuerpo es un trapo
+      const fl = tum ? 1 : q.s === 4 ? max(0.15, 1.25 - q.ts * 0.9) : bic ? 0.85 : q.s === 3 ? 0.4 : q.s === 1 ? 0.22 : 0;
+      a.aplica((q.flojo ||= new Flojo()).paso(q.pose, q.x, q.y, q.z, q.r, min(1, fl), n ? 0 : dt));
       a.vive(dt, { late: n ? exp(-(q.golpe % 1) * 5) : 0, aleteo: q.s === 1 || q.s === 3, vel: q.v });
       // el bate, siempre hacia donde toca
       q.b.visible = !n && !d[7] && !bic;

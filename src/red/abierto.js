@@ -1986,6 +1986,7 @@ export class Abierto extends Juego {
         if (!b.e) {
           this.emit(null, 'caza', { k: b.k, p: q, x: r1(b.x), z: r1(b.z) });
           b.tr = 0;
+          b.des = 0.5; // se planta un instante antes de arrancar: da miedo y da tiempo
         }
         b.e = 1;
         b.va = q;

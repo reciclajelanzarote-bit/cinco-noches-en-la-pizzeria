@@ -698,16 +698,17 @@ export class World {
       } // cada salpicadura se estira en la dirección del golpe
       if (r > 8)
         for (let n = 1 + ((R() * 2.4) | 0); n--;) {
+          // chorretón: ancho al salir, se afina, se para y deja una gota; casi todos cortos
           let px = x + (R() - 0.5) * r,
-            w = 1.6 + R() * 2.2,
-            L = 30 + R() * 210,
+            w = 1.8 + R() * 2.4,
+            L = 14 + R() ** 2.4 * 120,
             dr = 0;
           for (let d = 0; d < L; d += 1.2) {
-            dr = dr * 0.96 + (R() - 0.5) * 0.09;
+            dr = dr * 0.9 + (R() - 0.5) * 0.16;
             px += dr;
-            dab(px, y - r * 0.5 - d, w * (0.8 + 0.2 * Math.sin(d * 0.09)), 0.1 + 0.85 * Math.pow(d / 240, 0.7), 0.7);
+            dab(px, y - r * 0.5 - d, w * (0.38 + 0.62 * Math.exp(-d / 16)) * (0.85 + 0.3 * R()), 0.1 + 0.85 * Math.pow(d / 135, 0.7), 0.42);
           }
-          dab(px, y - r * 0.5 - L, w * 1.6, 0.1 + 0.85 * Math.pow(L / 240, 0.7), 1, 1.4, 1.57);
+          dab(px, y - r * 0.5 - L, w * 0.85, 0.1 + 0.85 * Math.pow(L / 135, 0.7), 0.7, 1.5, 1.57);
         }
     }
     const box = (o, d) => {

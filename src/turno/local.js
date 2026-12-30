@@ -86,6 +86,7 @@ export class Local {
     this.miedo = 0;
     this.paso = 0;
     this.susto = 24 + random() * 16;
+    this.usados = [];
     this.lat = 0;
     if (this.T.su.k === 'voz') this.snd.voices({ falsa: FALSA }, 'falsa');
     this.voces = {};
@@ -768,7 +769,9 @@ export class Local {
   muerde(who, vive, esc) {
     const p = this.T.p;
     this.fase = 'agarra';
-    this.ag = { who, vive, t: 0, dur: vive ? 1.25 : 2.7, r: this.cy, esc };
+    // a veces el grito no llega al momento: primero la cara, en silencio
+    const pre = vive ? 0 : { tima: 0.7, otto: 0.6, tiko: 0.2 }[who] || 0;
+    this.ag = { who, vive, t: 0, pre, dur: (vive ? 1.25 : 2.6) + pre, r: this.cy, esc };
     const b = this.T.bi.find((q) => q.k === who);
     this.ag.a = esc ? (this.T.p.esc?.r ?? this.cy) : atan2(b.x - p.x, b.z - p.z);
     if (esc && p.esc) {
@@ -779,15 +782,25 @@ export class Local {
     this.q('.t-cam').hidden = true;
     this.q('.t-mapa').hidden = true;
     if (who === 'quinto') this.gritoQuinto();
-    else this.snd.scream(who);
+    else if (pre > 0.3) {
+      this.snd.hush(0.02);
+      if (who === 'otto') this.snd.play('crujido4', { g: 1.1, rate: 0.6, at: [0, 0, -0.6], t: 0.12 });
+      else this.snd.play('respira', { g: 1.3, rate: 1.5, at: [0, 0, -0.4] });
+    } else this.snd.scream(who);
     this.world.newBlood();
     this.world.uCo.value = 0;
     this.el.classList.add('agarra');
+    if (pre <= 0.3) this.zarpazo(this.ag);
+  }
+  zarpazo(G) {
+    if (G.ya) return;
+    G.ya = true;
+    if (G.pre > 0.3) this.snd.scream(G.who);
     this.giba = 1.4;
     this.flash = 0.18;
     this.stat = 0.35;
     this.vib([250, 40, 400]);
-    if (!vive) setTimeout(() => this.fase === 'agarra' && this.snd.play('carne', { g: 1.2, at: [0, -0.1, -0.5] }), 900);
+    G.car = G.vive ? null : G.t + 0.85;
   }
   // no es un muñeco: es una persona gritando dentro de un saco de felpa
   gritoQuinto() {
@@ -990,19 +1003,40 @@ export class Local {
     if (T.bi.some((b) => b.e === 'caza') || p.visto > 0.3 || this.fase !== 'juega') return;
     if (T.calma > 0 && T.calma0 - T.calma < 9) return; // justo después de un pico, nada: que se pueda respirar
     if ((this.susto -= dt) > 0) return;
-    this.susto = (30 - T.hour * 2 - min(6, this.night) * 1.5) * (0.5 + random());
+    // antes de cada susto, unos segundos en los que se apaga todo: es el silencio lo que asusta
+    if (!this.calla0) {
+      this.calla0 = 1;
+      this.susto = 2.6 + random() * 3.4;
+      return;
+    }
+    this.calla0 = 0;
+    // a veces no pasa nada después del silencio, y a veces vienen dos seguidos
+    const v0 = random(),
+      falso = v0 < 0.2;
+    this.susto = v0 > 0.86 ? 2 + random() * 2 : (27 - T.hour * 2 - min(6, this.night) * 1.5) * (0.5 + random());
+    if (falso) return;
     const S = this.snd,
       a = this.cy + PI + (random() - 0.5),
       det = [sin(a) * 1.6, 0, cos(a) * 1.6],
-      k = az(['susurro', 'risa', 'crujido', 'toc', 'luz', 'techo', 'nuca', 'pasos']);
+      k = az(
+        ['susurro', 'risa', 'crujido', 'toc', 'luz', 'techo', 'nuca', 'pasos', 'puerta', 'golpes', 'cinta'].filter(
+          (q) => !this.usados.includes(q),
+        ),
+      );
+    // ninguno se repite hasta que han pasado otros cinco
+    this.usados = [k, ...this.usados].slice(0, 5);
     if (k === 'susurro') {
       S.play('susurro' + Math.floor(random() * 3), { g: 0.9, at: det });
       this.di('[alguien susurra detrás]');
     } else if (k === 'risa') {
       S.play('risa_nina', { g: 0.6, at: det.map((v) => v * 3) });
       this.di('[una risa de niña]');
-    } else if (k === 'crujido') S.play('crujido1', { g: 0.8, at: det });
-    else if (k === 'toc') {
+    } else if (k === 'crujido') {
+      const n = Math.floor(random() * 7);
+      S.play('crujido' + n, { g: 0.8, rate: 0.7 + random() * 0.5, at: det });
+      if (random() < 0.5) S.play('crujido' + ((n + 2) % 7), { g: 0.9, rate: 0.65, t: 0.9 + random(), at: det.map((v) => v * 0.6) });
+      this.di('[algo cruje muy cerca]');
+    } else if (k === 'toc') {
       S.play('toctoc', { g: 0.8, at: det.map((v) => v * 2) });
       this.di('[tres golpes en la pared]');
     } else if (k === 'luz') {
@@ -1015,6 +1049,15 @@ export class Local {
     } else if (k === 'nuca') {
       S.play('respira', { g: 0.85, at: det.map((v) => v * 0.25) });
       this.di('[alguien respira en tu nuca]');
+    } else if (k === 'puerta') {
+      S.play('puerta_abre', { g: 0.7, rate: 0.6, lpf: 1800, at: det.map((v) => v * 4) });
+      this.di('[una puerta se abre sola]');
+    } else if (k === 'golpes') {
+      S.play('golpes', { g: 0.8, rate: 0.8, lpf: 900, at: det.map((v) => v * 4) });
+      this.di('[aporrean algo en otra sala]');
+    } else if (k === 'cinta') {
+      S.play('risa_bruno', { g: 0.45, rate: 0.5, lpf: 1100, at: det.map((v) => v * 5) });
+      this.di('[una risa grabada, a media velocidad]');
     } else {
       for (let i = 0; i < 5; i++)
         S.play('paso' + (i % 8), { g: 0.9, t: i * 0.5, rate: 0.85, lpf: 800, at: [det[0] * (4 - i * 0.5), 0, det[2] * (4 - i * 0.5)] });
@@ -1038,13 +1081,20 @@ export class Local {
       let e = b.e === 'caza' ? 1 : b.e === 'puerta' ? 3 : b.e === 'aturdido' ? 2 : 0;
       const u = b.fijo || b.hu > 0 ? 2 : b.e === 'busca' || b.e === 'oye' || (b.k === 'bruno' && b.e === 'ronda') ? 3 : 0;
       if (G) {
-        const d = 0.86 + 0.6 * exp(-G.t * 9);
+        const m = G.t - G.pre,
+          // el conejo se planta a dos palmos y el tiburón acaba metiéndote dentro de la boca
+          d =
+            b.k === 'tima' && !G.vive
+              ? 1.02 - 0.2 * min(1, max(0, m) * 12)
+              : 0.86 + 0.6 * exp(-G.t * 9) - (b.k === 'tiko' && !G.vive ? 0.3 * max(0, min(1, (m - 1.45) / 0.3)) : 0);
+        B.morder = G;
         x = T.p.x + sin(G.a) * d;
         z = T.p.z + cos(G.a) * d;
         r = G.a + PI;
         e = 3;
         B.nuevo = B.nuevo || G.t < 0.05;
       }
+      if (!G) B.morder = null;
       const d = hypot(x - c.x, z - c.z);
       B.frame(dt, [b.k, x, z, r, e, u, null, b.dir || 0, 0], this.t, this.cam, d < 9);
       B.c.root.scale.setScalar(ESCALA[b.k]);
@@ -1086,7 +1136,8 @@ export class Local {
       }
     }
     // el silencio avisa: si uno anda cerca y no lo ves, el local se calla antes de que oigas sus pasos
-    const mudo = cerca && !caza && cd < 10 && this.fase === 'juega' && !T.miran(cerca) ? 0.05 : T.calma > 0 ? 0.3 : 0.42;
+    const mudo =
+      cerca && !caza && cd < 10 && this.fase === 'juega' && !T.miran(cerca) ? 0.05 : this.calla0 && !caza ? 0.02 : T.calma > 0 ? 0.3 : 0.42;
     if (this.C?.peligro !== false && this.fase === 'juega') {
       this.amb = am(this.amb ?? 0.42, mudo, mudo < 0.1 ? 0.9 : 0.35, dt);
       this.snd.level('ambient', this.amb, 0.3);
@@ -1258,7 +1309,7 @@ export class Local {
       exp: cc ? 3 : this.exp,
       vig: cc ? 0.4 : 0.78 + this.miedo * 0.35,
       stat: (cc ? 0.05 : 0.012) + this.stat + (G ? 0.04 : 0),
-      sangre: this.save.gore ? this.sg * (G ? min(1, G.t * 3) : 1) : 0,
+      sangre: this.save.gore ? this.sg * (G ? max(0, min(1, (G.t - G.pre - (G.vive ? 0 : 0.7)) * 3)) : 1) : 0,
       ab: 0.35 + this.miedo * 1.1 + this.giba,
       flash: this.save.reduced ? 0 : this.flash,
       fade: G && !G.vive ? min(1, max(0, (G.dur - G.t) * 3)) : this.fade,
@@ -1320,6 +1371,11 @@ export class Local {
       fov = (this.save.fov || 72) + (p.corre ? 6 : 0) - (p.calla ? 5 : 0);
     if (G) {
       G.t += dt;
+      if (G.t >= G.pre) this.zarpazo(G);
+      if (G.car && G.t > G.car) {
+        G.car = null;
+        this.snd.play('carne', { g: 1.2, at: [0, -0.1, -0.5] });
+      }
       const B = this.bi[G.who],
         q = min(1, G.t * 7),
         f = q * q * (3 - 2 * q);
@@ -1329,9 +1385,9 @@ export class Local {
         dy = h.y + 0.12 - c.position.y;
       yaw = G.r + giro(atan2(dx, dz), G.r) * f;
       pit = this.cp + (atan2(dy, hypot(dx, dz)) - this.cp) * f;
-      rol = sin(G.t * 19) * 0.05 * rd * f;
+      rol = sin(G.t * 19) * 0.05 * rd * f * (G.ya ? 1 : 0.1);
       fov = 72 - 14 * f - 8 * min(1, G.t / 2.5);
-      this.giba = max(this.giba, 0.55);
+      this.giba = max(this.giba, G.ya ? 0.55 : 0.1);
       this.cy = yaw;
       this.cp = max(-1, min(1, pit));
     }

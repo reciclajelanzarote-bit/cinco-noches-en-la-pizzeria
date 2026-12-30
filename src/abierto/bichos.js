@@ -241,6 +241,18 @@ export class Bicho {
           p.h[2] -= sl * 0.08 * an;
         }
       }
+      if (g && u < 0.75 && this.e0 === 0) {
+        // te ha visto: se para, se echa atrás con los brazos abiertos y la boca desencajada, y entonces arranca
+        const q = sin(min(1, u / 0.75) ** 0.7 * PI);
+        p.b[0] -= 0.42 * q;
+        p.h[0] -= 0.3 * q;
+        p.h[1] += 0.2 * q * sin(u * 70);
+        p.j = max(p.j, 1.05 * q);
+        p.L = [p.L[0] - 0.5 * q, 0, p.L[2] + 0.85 * q];
+        p.R = [p.R[0] - 0.5 * q, 0, p.R[2] - 0.85 * q];
+        y += 0.06 * q;
+        rot = 34;
+      }
     } else if (e === 3) {
       // zarandea a la presa
       const z = sin(u * 15);
@@ -252,6 +264,45 @@ export class Bicho {
       p.l = p.r = -0.5;
       rz = 0.05 * z;
       rot = 18;
+      if (this.morder) {
+        // cada uno mata a su manera. m: segundos desde el grito (antes, el silencio)
+        const m = this.morder.t - this.morder.pre,
+          a = sv(0, 0.1, m),
+          tie = this.morder.t;
+        rot = 40;
+        if (this.k === 'bruno') {
+          // te levanta y te da dos cabezazos antes de cerrar la boca
+          const g = exp(-(((m - 0.75) / 0.11) ** 2)) + exp(-(((m - 1.35) / 0.11) ** 2)),
+            c0 = exp(-(((m - 0.52) / 0.12) ** 2)) + exp(-(((m - 1.12) / 0.12) ** 2));
+          p.b[0] += 0.34 * g - 0.34 * c0;
+          p.h[0] += 0.3 * g - 0.4 * c0;
+          p.j = 0.5 + 0.55 * c0 - 0.4 * g + 0.5 * sv(1.6, 1.8, m);
+        } else if (this.k === 'tima') {
+          // primero solo te mira con la cabeza tumbada, temblando; luego se le endereza de golpe y muerde muy rápido
+          const q = 1 - a;
+          p.b = [0.1 * a + 0.06 * sin(m * 31) * a, 0.1 * sin(m * 23) * a, 0];
+          p.h = [0.1 * a, 0.04 * sin(tie * 47) * q + 0.16 * sin(m * 27) * a, 1.15 * q + 0.22 * sin(m * 19) * a];
+          p.j = 0.12 * q + a * (0.45 + 0.5 * sin(m * 34));
+          p.l = p.r = -1 * q + 0.5 * a * sin(m * 40);
+          p.L = [-0.5 * q - 1.6 * a, 0, 0.1];
+          p.R = [-0.5 * q - 1.6 * a, 0, -0.1];
+        } else if (this.k === 'otto') {
+          // está de espaldas y la cabeza da la vuelta entera, como un búho
+          const g = 1 - sv(-0.42, 0, m) ** 2,
+            pi = max(0, sin(m * 11)) ** 6 * a;
+          p.b = [0.12 * a + 0.3 * pi, 0, 0];
+          p.h = [-0.1 * a + 0.35 * pi, 3.05 * g, 0.5 * sin(min(1, max(0, m / 0.5)) * PI) + 0.3 * a * sin(m * 2.4)];
+          p.j = 0.08 + a * (0.85 - 0.7 * pi);
+          p.L = [-1.2 * a, 0, 1.2 * a];
+          p.R = [-1.2 * a, 0, -1.2 * a];
+        } else if (this.k === 'tiko') {
+          // sube del suelo con la boca abierta y se te cierra encima
+          y -= 1.5 * (1 - sv(-0.12, 0.16, m));
+          p.b = [0.1 * z * a, 0.22 * sin(m * 13) * a, 0.05 * z];
+          p.h = [-0.42 * (1 - sv(0.1, 0.5, m)) + 0.12 * z * a, 0.14 * sin(m * 13 - 0.6) * a, 0.1 * sin(m * 8)];
+          p.j = 1.15 - 0.75 * exp(-(((m - 0.95) / 0.1) ** 2)) - 0.75 * exp(-(((m - 1.6) / 0.1) ** 2));
+        }
+      }
     } else if (e === 2) {
       // tambaleo: sale hacia donde le dieron, bracea y recupera
       const q = exp(-u * 3.6),

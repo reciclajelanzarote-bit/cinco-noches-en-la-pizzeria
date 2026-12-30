@@ -843,3 +843,23 @@ test('quien creó la sala recupera el mando al volver de un corte', () => {
   s.join(q.name, q.token, q.send);
   assert.equal(s.host, a);
 });
+test('las extremidades sueltas se pasan de largo con un golpe, tienen tope y vuelven a su sitio', async () => {
+  const { Flojo } = await import('../src/abierto/flojo.js');
+  const p = { hL: [0.3, 1, 0], hR: [-0.3, 1, 0], fL: [0.1, 0.1, 0, 0, 0], fR: [-0.1, 0.1, 0, 0, 0], hd: [0, 0, 0], g: [0, 0, 0, 0, 0, 0] };
+  const F = new Flojo();
+  let x = 0,
+    m = 0;
+  for (let i = 0; i < 90; i++) {
+    if (i > 10 && i < 40) x += 9 / 60; // un empujón y parada en seco
+    const o = F.paso(p, x, 0, 0, 0, i > 10 && i < 70 ? 1 : 0, 1 / 60);
+    assert(o.hL.every(Number.isFinite));
+    m = Math.max(m, Math.abs(o.hL[0] - 0.3));
+    assert(Math.abs(o.hL[0] - 0.3) < 0.43);
+  }
+  assert(m > 0.15, `se mueve ${m}`);
+  let o;
+  for (let i = 0; i < 180; i++) o = F.paso(p, x, 0, 0, 0, 0, 1 / 60);
+  assert(Math.abs(o.hL[0] - 0.3) < 0.01 && Math.abs(o.hL[1] - 1) < 0.01);
+  o = F.paso(p, x + 40, 0, 0, 0, 0, 1 / 60); // reaparecer lejos no lo sacude
+  assert(Math.abs(o.hL[0] - 0.3) < 0.02);
+});
