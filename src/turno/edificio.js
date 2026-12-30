@@ -301,33 +301,108 @@ const HACE = {
     }
   },
   barco(P, w, d, h) {
-    const s = new THREE.Shape(
-      [
-        [-w / 2, -d / 2],
-        [w / 2, -d / 2],
-        [w / 2, d * 0.18],
-        [w * 0.28, d * 0.42],
-        [0, d / 2],
-        [-w * 0.28, d * 0.42],
-        [-w / 2, d * 0.18],
-      ].map(([a, b]) => new THREE.Vector2(a, b)),
-    );
-    P.mete(new THREE.ExtrudeGeometry(s, { depth: 1.1, bevelEnabled: false }), 0, 1.1, 0, T.tablas, '#4a2c1c', { rx: PI / 2 });
-    for (const [x, z, a, b, r] of [
-      [-w / 2, -0.8, 0.12, 3.8, 0],
-      [w / 2, -0.8, 0.12, 3.8, 0],
-      [0, -d / 2, w, 0.12, 0],
-    ])
-      P.caja(x, 1.05, z, a, 0.55, b, T.tablas, '#6a3a20', { ry: r });
-    P.cil(0, 1, -0.6, 0.1, 2.3, T.corteza, '#4a3222');
-    P.caja(0, 2.6, -0.6, 2.4, 0.08, 0.08, T.tablas, '#4a3222');
-    P.caja(0, 1.5, -0.55, 2.1, 1.1, 0.05, T.tela, '#7a7464', { r: 0 });
-    // mascarón: una calavera
-    P.esf(0, 1.35, d / 2 - 0.1, 0.26, T.liso, '#cfc6ae', { s: [1, 1.1, 0.9] });
-    for (const a of [-1, 1]) P.esf(a * 0.1, 1.4, d / 2 + 0.1, 0.07, T.luz, '#ff3018', { ex: 1.4, n: 10, n2: 8 });
-    P.caja(0, 1.1, d / 2 + 0.02, 0.24, 0.1, 0.2, T.liso, '#c0b69c');
-    P.cil(w / 2 + 0.1, 0.55, -1.2, 0.17, 0.5, T.metal, '#2a2a2c', { rz: -PI / 2 });
-    P.cil(w / 2 + 0.1, 0.55, 0.4, 0.17, 0.5, T.metal, '#2a2a2c', { rz: -PI / 2 });
+    // casco de tablas solapadas: manga y borda cambian de popa a proa
+    const N = 18,
+      F = 7,
+      manga = (u) =>
+        (w / 2) * (u < 0.45 ? 0.76 + 0.24 * sin((u / 0.45) * (PI / 2)) : Math.sqrt(max(0.0004, 1 - ((u - 0.45) / 0.55) ** 2.3))),
+      borda = (u) => 1.3 + 0.5 * u ** 3 + 0.4 * (1 - u) ** 4,
+      pto = (u, t, a, f) => [a * (manga(u) * (0.3 + 0.7 * t ** 0.55) + f), 0.02 + t * borda(u), -d / 2 + u * d - (1 - t) * 0.5 * u ** 4];
+    for (const a of [-1, 1])
+      for (let j = 0; j < F; j++) {
+        const v = [];
+        for (let i = 0; i < N; i++) {
+          const q = [
+            pto(i / N, j / F, a, 0.035),
+            pto((i + 1) / N, j / F, a, 0.035),
+            pto((i + 1) / N, (j + 1) / F, a, 0),
+            pto(i / N, (j + 1) / F, a, 0),
+          ];
+          const [A, B, C, D] = a > 0 ? [q[0], q[3], q[2], q[1]] : q;
+          v.push(...A, ...B, ...C, ...A, ...C, ...D);
+          // por dentro y el canto de abajo de cada tabla
+          v.push(...A, ...C, ...B, ...A, ...D, ...C);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+        g.computeVertexNormals();
+        P.mete(g, 0, 0, 0, T.tablas, j === F - 1 ? '#7a2018' : ['#5a3824', '#4a2c1c', '#523222'][j % 3], { k: j / F });
+      }
+    // regala, cuadernas, cubierta y espejo de popa
+    for (const a of [-1, 1])
+      for (let i = 0; i < N; i++) {
+        const [x, y, z] = pto(i / N, 1, a, 0),
+          [x2, y2, z2] = pto((i + 1) / N, 1, a, 0),
+          L = hypot(x2 - x, z2 - z, y2 - y);
+        P.caja((x + x2) / 2, (y + y2) / 2 - 0.02, (z + z2) / 2, 0.14, 0.08, L + 0.05, T.tablas, '#8a5a34', {
+          ry: Math.atan2(x2 - x, z2 - z),
+          rx: -Math.asin((y2 - y) / L),
+          r: 0,
+        });
+        if (i % 3 === 1 && i < 15) P.caja(x * 0.95, 0.9, z, 0.08, y - 0.92, 0.1, T.tablas, '#3a2216', { r: 0 });
+      }
+    const s = new THREE.Shape([
+      ...Array.from({ length: N }, (_, i) => new THREE.Vector2(manga(i / N) * 0.93, -d / 2 + (i / N) * d)),
+      ...Array.from({ length: N }, (_, i) => new THREE.Vector2(-manga(1 - (i + 1) / N) * 0.93, d / 2 - ((i + 1) / N) * d)),
+    ]);
+    P.mete(new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false }), 0, 0.95, 0, T.tablas, '#6a4830', { rx: PI / 2 });
+    P.caja(0, 0.1, -d / 2 + 0.05, w * 0.72, 1.55, 0.1, T.tablas, '#5a3020', { r: 0 });
+    for (const a of [-1, 0, 1]) P.caja(a * 0.7, 1.05, -d / 2 - 0.01, 0.4, 0.35, 0.05, T.luz, '#ffb050', { ex: a ? 0.7 : 0.05, r: 0 });
+    // palo, verga, vela rota a tiras y jarcia
+    P.cil(0, 0.95, -0.6, 0.11, 2.35, T.corteza, '#4a3222', { r2: 0.08 });
+    P.cil(0, 2.75, -0.6, 0.05, 2.5, T.corteza, '#4a3222', { rz: PI / 2, n: 10, ry: 0 });
+    for (let i = 0; i < 7; i++) {
+      const l = [1.25, 1.5, 0.7, 1.55, 1.35, 0.5, 1.1][i];
+      P.caja(
+        -1.02 + i * 0.34,
+        2.85 - 1.0 - l + 1.0,
+        -0.52 + sin(i * 1.7) * 0.05,
+        0.33,
+        l,
+        0.02,
+        T.tela,
+        i % 3 === 1 ? '#6a2a22' : '#7a7464',
+        {
+          ry: sin(i * 2.1) * 0.25,
+          k: i / 7,
+          r: 0,
+        },
+      );
+    }
+    for (const a of [-1, 1])
+      for (const b of [-0.5, 0, 0.5]) {
+        const X = a * manga(0.4) * 0.97,
+          dy = 1.75,
+          L = hypot(X, dy, b);
+        P.mete(new THREE.CylinderGeometry(0.014, 0.014, L, 5), X / 2, 1.3 + dy / 2, -0.6 + b / 2, T.tela, '#8a7a58', {
+          rz: Math.atan2(X, dy),
+          rx: Math.atan2(b, dy),
+        });
+      }
+    // mascarón: calavera con mandíbula y dientes
+    const z = d / 2 - 0.02,
+      y = 1.72;
+    P.esf(0, y, z, 0.27, T.liso, '#cfc6ae', { s: [0.95, 1.05, 1] });
+    for (const a of [-1, 1]) {
+      P.esf(a * 0.105, y + 0.03, z + 0.2, 0.082, T.liso, '#060404', { n: 12, n2: 10 });
+      P.esf(a * 0.105, y + 0.03, z + 0.27, 0.03, T.luz, '#ff3018', { ex: 2.4, n: 8, n2: 6 });
+      P.esf(a * 0.17, y - 0.1, z + 0.14, 0.075, T.liso, '#c0b69c', { n: 10, n2: 8 });
+    }
+    P.mete(new THREE.ConeGeometry(0.035, 0.09, 6), 0, y - 0.09, z + 0.26, T.liso, '#0a0605');
+    P.caja(0, y - 0.38, z + 0.06, 0.24, 0.09, 0.26, T.liso, '#b8ae94', { rx: 0.25, r: 0.03 });
+    for (let i = 0; i < 6; i++) {
+      P.caja(-0.09 + i * 0.036, y - 0.22, z + 0.2, 0.03, 0.055, 0.03, T.liso, '#ddd2b4', { r: 0 });
+      if (i !== 2) P.caja(-0.09 + i * 0.036, y - 0.31, z + 0.18, 0.028, 0.05, 0.03, T.liso, '#c8b890', { r: 0 });
+    }
+    // cañones con aro y portas
+    for (const a of [-1, 1])
+      for (const c of [-1.3, 0.1]) {
+        const X = a * manga((c + d / 2) / d) * 0.88;
+        P.caja(X, 0.42, c, 0.1, 0.42, 0.44, T.liso, '#140c08', { r: 0 });
+        P.cil(X + a * 0.18, 0.4, c, 0.12, 0.46, T.metal, '#2a2a2c', { rz: (-a * PI) / 2, r2: 0.09 });
+        P.toro(X + a * 0.4, 0.63, c, 0.1, 0.03, T.metal, '#3a3a3e', { ry: PI / 2 });
+      }
+    void h;
   },
   cofre(P, w, d) {
     P.caja(0, 0, 0, w, 0.45, d, T.tablas, '#5a3820');
@@ -347,19 +422,62 @@ const HACE = {
     void (w + d + h);
   },
   bateria(P) {
-    P.cil(0, 0.5, 0.2, 0.42, 0.42, T.pintura, '#8a1a16', { rx: PI / 2, n: 30 });
-    P.cil(0, 0.5, 0.42, 0.39, 0.02, T.liso, '#d8d0b8', { rx: PI / 2, n: 30 });
-    for (const [x, z] of [
-      [-0.55, -0.1],
-      [0.55, -0.1],
+    const tambor = (x, y, z, r, l, o = {}) =>
+      // casco, dos aros, parche y tensores
+      {
+        const e = o.rx ? [0, 0, 1] : [0, 1, 0],
+          pon = (t, f) => f(x, y + e[1] * t, z + e[2] * t);
+        pon(0, (a, b, c) => P.mete(new THREE.CylinderGeometry(r, r, l, 30), a, b, c, T.pintura, '#7a1612', { rx: o.rx || 0, k: 0.3 }));
+        for (const s of [-1, 1]) {
+          pon((s * l) / 2, (a, b, c) => P.toro(a, b, c, r + 0.008, 0.018, T.metal, '#b8b4a8', { rx: o.rx ? 0 : PI / 2 }));
+          pon(s * (l / 2 + 0.004), (a, b, c) =>
+            P.mete(new THREE.CylinderGeometry(r - 0.01, r - 0.01, 0.01, 30), a, b, c, T.liso, '#cfc4a4', { rx: o.rx || 0 }),
+          );
+        }
+        for (let i = 0; i < 8; i++) {
+          const q = (i / 8) * PI * 2,
+            X = cos(q) * (r + 0.015),
+            Z = sin(q) * (r + 0.015);
+          P.mete(new THREE.CylinderGeometry(0.009, 0.009, l, 5), x + X, y + (o.rx ? Z : 0), z + (o.rx ? 0 : Z), T.metal, '#c8c4b8', {
+            rx: o.rx || 0,
+          });
+        }
+      };
+    const pata = (x, z, y) => {
+      P.cil(x, 0.12, z, 0.014, y - 0.12, T.metal, '#aaa', { n: 6 });
+      for (let i = 0; i < 3; i++)
+        P.mete(new THREE.CylinderGeometry(0.01, 0.01, 0.34, 5), x + sin(i * 2.1) * 0.12, 0.12, z + cos(i * 2.1) * 0.12, T.metal, '#999', {
+          ry: i * 2.1,
+          rx: PI / 2 - 0.75 + PI / 2,
+        });
+    };
+    tambor(0, 0.46, 0.2, 0.43, 0.42, { rx: PI / 2 });
+    // la cara de la banda, rajada
+    P.toro(0, 0.46, 0.425, 0.3, 0.012, T.liso, '#7a1612');
+    for (const a of [-1, 1]) P.esf(a * 0.11, 0.55, 0.42, 0.05, T.liso, '#120606', { s: [1, 1.3, 0.3] });
+    P.caja(0.03, 0.28, 0.422, 0.3, 0.035, 0.012, T.liso, '#120606', { rz: 0.25, r: 0 });
+    P.caja(-0.16, 0.5, 0.424, 0.014, 0.42, 0.008, T.liso, '#1a0a08', { rz: 0.5, r: 0 });
+    tambor(-0.24, 1.0, 0.16, 0.17, 0.22);
+    tambor(0.24, 1.0, 0.16, 0.18, 0.24);
+    tambor(-0.68, 0.62, -0.15, 0.21, 0.15);
+    pata(-0.68, -0.15, 0.55);
+    tambor(0.68, 0.42, -0.15, 0.25, 0.42);
+    for (const [x, z, y, r, i] of [
+      [-0.88, 0.25, 1.28, 0.27, 0.22],
+      [0.86, 0.28, 1.38, 0.31, -0.28],
+      [-0.95, -0.4, 0.92, 0.19, 0.03],
     ]) {
-      P.cil(x, 0.45, z, 0.24, 0.3, T.pintura, '#8a1a16');
-      P.cil(x, 0.75, z, 0.23, 0.012, T.liso, '#d8d0b8');
+      pata(x, z, y);
+      P.mete(new THREE.CylinderGeometry(0.06, r, 0.035, 30), x, y, z, T.metal, '#b8902c', { rz: i });
+      P.esf(x, y + 0.02, z, 0.045, T.metal, '#d0a840', { n: 10, n2: 8 });
     }
-    for (const a of [-0.85, 0.85]) {
-      P.cil(a, 0, -0.35, 0.015, 1.15, T.metal, '#999', { n: 6 });
-      P.cil(a, 1.15, -0.35, 0.28, 0.012, T.metal, '#c8a030', { rz: a * 0.2, n: 26 });
-    }
+    P.cil(0, 0, -0.55, 0.03, 0.48, T.metal, '#888', { n: 8 });
+    P.cil(0, 0.48, -0.55, 0.19, 0.09, T.goma, '#2a1210', { n: 22 });
+    for (const a of [-1, 1])
+      P.mete(new THREE.CylinderGeometry(0.008, 0.012, 0.4, 6), -0.66 + a * 0.05, 0.72, -0.12, T.tablas, '#c8a878', {
+        rx: PI / 2,
+        ry: a * 0.4,
+      });
   },
   altavoz(P, w, d, h) {
     P.caja(0, 0, 0, w, h, d, T.liso, '#141416', { r: 0.03 });
@@ -371,11 +489,46 @@ const HACE = {
       P.cil(0, y, d / 2 - 0.02, r, 0.05, T.goma, '#2a2a2e', { rx: PI / 2, r2: r * 0.6, n: 26 });
   },
   organo(P, w, d, h) {
-    P.caja(0, 0, -0.1, w, h, d * 0.6, T.tablas, '#4a2618');
-    P.caja(0, 0.72, 0.22, w - 0.1, 0.08, 0.34, T.liso, '#e0dccc', { r: 0 });
-    for (let i = 0; i < 16; i++)
-      if (i % 7 !== 2 && i % 7 !== 6) P.caja(-w / 2 + 0.16 + i * 0.112, 0.8, 0.14, 0.05, 0.03, 0.18, T.liso, '#0a0a0a', { r: 0 });
-    for (let i = 0; i < 9; i++) P.cil(-w / 2 + 0.2 + i * 0.2, h, -0.2, 0.06, 0.7 + abs(4 - i) * 0.14, T.metal, '#a8842a', { n: 12 });
+    // mueble con paneles, dos teclados, pedales y tubos con su boca
+    P.caja(0, 0, -0.12, w, h, d * 0.55, T.tablas, '#42200f');
+    for (const a of [-1, 1]) {
+      P.caja(a * (w / 2 - 0.05), 0, 0.12, 0.1, h + 0.1, d * 0.85, T.tablas, '#5a2e18', { r: 0.02 });
+      P.cil(a * (w / 2 - 0.05), h + 0.1, 0.12, 0.07, 0.12, T.metal, '#a8842a', { r2: 0.02, n: 12 });
+    }
+    for (let i = 0; i < 4; i++) P.caja(-w / 2 + 0.32 + i * 0.455, 0.14, 0.11, 0.36, 0.42, 0.03, T.tablas, '#5a3018', { r: 0.012 });
+    for (let t = 0; t < 2; t++) {
+      const y = 0.68 + t * 0.12,
+        z = 0.27 - t * 0.16;
+      P.caja(0, y - 0.05, z, w - 0.2, 0.05, 0.24, T.tablas, '#30160a', { r: 0 });
+      const n = 26,
+        q = (w - 0.26) / n;
+      for (let i = 0; i < n; i++) {
+        if ((i * 7 + t * 5) % 19 === 4) continue; // teclas que faltan
+        const u = (i * 5 + t) % 13 === 3 ? 0.018 : 0;
+        P.caja(-w / 2 + 0.13 + q * (i + 0.5), y - u, z, q * 0.9, 0.022, 0.2, T.liso, i % 9 === 5 ? '#8a3a28' : '#d2c8a8', { r: 0 });
+        if (i % 7 !== 2 && i % 7 !== 6)
+          P.caja(-w / 2 + 0.13 + q * (i + 1), y + 0.022, z - 0.035, q * 0.5, 0.018, 0.12, T.liso, '#0c0808', { r: 0 });
+      }
+    }
+    for (const a of [-1, 1])
+      for (let i = 0; i < 4; i++)
+        P.cil(a * (0.62 + (i % 2) * 0.13), 0.97 + (i > 1) * 0.09, 0.12, 0.024, 0.05, T.liso, '#d8ccaa', { rx: PI / 2, n: 10 });
+    P.caja(0, h - 0.02, 0.1, 0.62, 0.34, 0.02, T.liso, '#b8a880', { rx: -0.3, r: 0 });
+    for (let i = 0; i < 4; i++) P.caja(0, h + 0.05 + i * 0.065, 0.105 - i * 0.02, 0.5, 0.012, 0.012, T.liso, '#3a1410', { rx: -0.3, r: 0 });
+    for (let i = 0; i < 7; i++)
+      P.caja(-0.45 + i * 0.15, 0.06, 0.32, 0.06, 0.04, 0.4, T.tablas, i % 3 ? '#7a5030' : '#2a1408', { rx: 0.1, r: 0 });
+    for (let i = 0; i < 13; i++) {
+      const x = -w / 2 + 0.16 + (i * (w - 0.32)) / 12,
+        a = abs(6 - i),
+        r = 0.045 + a * 0.004,
+        L = 0.75 + a * 0.13 - (i === 8) * 0.35;
+      P.cil(x, h, -0.24, r * 0.35, 0.16, T.metal, '#8a6a22', { r2: r, n: 14 });
+      P.cil(x, h + 0.16, -0.24, r, L, T.metal, i === 8 ? '#6a5a30' : '#a8842a', { n: 14, rz: i === 8 ? 0.12 : 0 });
+      P.caja(x, h + 0.22, -0.24 + r * 0.93, r * 1.1, 0.06, 0.02, T.liso, '#0c0805', { r: 0 });
+      P.toro(x - (i === 8) * 0.04, h + 0.16 + L, -0.24, r, 0.01, T.metal, '#d0aa48', { rx: PI / 2, n: 14 });
+    }
+    P.caja(0, h + 0.5, -0.17, w - 0.2, 0.05, 0.04, T.tablas, '#5a2e18', { r: 0 });
+    void d;
   },
   tocador(P, w, d, h) {
     P.caja(0, h - 0.22, 0, w, 0.08, d, T.tablas, '#5a4030');
@@ -393,14 +546,44 @@ const HACE = {
     P.cil(0.6, h - 0.14, 0.1, 0.03, 0.16, T.liso, '#b02a3a');
   },
   perchero(P, w, d, h, R) {
-    P.cil(0, h - 0.05, 0, 0.02, w, T.metal, '#888', { rz: PI / 2, n: 6 });
-    for (const a of [-1, 1]) P.cil(a * (w / 2 - 0.05), 0, 0, 0.025, h, T.metal, '#888', { n: 8 });
-    // trajes vacíos colgados, con manos
+    P.cil(0, h - 0.05 - w / 2, 0, 0.02, w, T.metal, '#888', { rz: PI / 2, n: 8 });
+    for (const a of [-1, 1]) {
+      P.cil(a * (w / 2 - 0.05), 0.08, 0, 0.022, h - 0.12, T.metal, '#888', { n: 8 });
+      P.caja(a * (w / 2 - 0.05), 0.07, 0, 0.05, 0.04, d, T.metal, '#777', { r: 0 });
+      for (const b of [-1, 1]) P.esf(a * (w / 2 - 0.05), 0.045, b * (d / 2 - 0.04), 0.045, T.goma, '#111', { n: 8, n2: 6 });
+    }
+    // pieles vacías colgadas: hombros caídos, barriga clara, mangas con mano, perneras y la cabeza volcada
     for (let i = 0; i < 6; i++) {
-      const x = -w / 2 + 0.35 + i * 0.45,
-        c = ['#5a3a1c', '#7a5a20', '#5a1a16', '#3a3a44', '#6a4a2a', '#2a3a2a'][i];
-      P.caja(x, 0.55, 0, 0.32, 1.15, 0.42, T.tela, c, { k: R(), r: 0.12, ry: (R() - 0.5) * 0.5 });
-      for (const b of [-1, 1]) P.caja(x, 0.75, b * 0.27, 0.13, 0.85, 0.13, T.tela, c, { k: R(), r: 0.05, rx: b * 0.08 });
+      const X = -w / 2 + 0.35 + i * 0.46,
+        c = ['#5a3a1c', '#7a5a20', '#4a2420', '#3a3a44', '#6a4a2a', '#2a3a2a'][i],
+        cl = ['#8a6a44', '#a89058', '#7a5a4a', '#6a6a70', '#9a7a50', '#5a6a50'][i],
+        g = (R() - 0.5) * 0.7 + 0.35,
+        S = sin(g),
+        C = cos(g),
+        en = (x, z) => [X + z * C + x * S, z * -S + x * C],
+        pon = (x, y, z, rx, ry, rz, t, col, k = 0) => {
+          const [a, b] = en(x, z);
+          P.mete(new THREE.SphereGeometry(1, 14, 10), a, y, b, t, col, { s: [rx, ry, rz], ry: g + PI / 2, k });
+        };
+      P.toro(X, h - 0.1, 0, 0.035, 0.006, T.metal, '#aaa', { ry: g, n: 12 });
+      pon(0, h - 0.3, 0, 0.24, 0.1, 0.09, T.tela, c, R());
+      pon(0, h - 0.68, 0, 0.2, 0.42, 0.1, T.tela, c, R());
+      pon(0, h - 0.72, 0.045, 0.13, 0.28, 0.075, T.tela, cl);
+      for (let j = 0; j < 4; j++) {
+        const [a, b] = en(0, 0.122);
+        P.caja(a, h - 0.86 + j * 0.09, b, 0.09, 0.012, 0.012, T.liso, '#1a0a08', { ry: g + PI / 2, rz: 0.3, r: 0 });
+      }
+      for (const b of [-1, 1]) {
+        pon(b * 0.25, h - 0.68, 0.01, 0.065, 0.4, 0.06, T.tela, c, R());
+        pon(b * 0.26, h - 1.1, 0.02, 0.06, 0.09, 0.045, T.tela, cl);
+        pon(b * 0.1, h - 1.3, 0, 0.085, 0.38, 0.075, T.tela, c, R());
+        if (i % 2 === 0) pon(b * 0.075, h - 0.33, 0.27, 0.03, 0.035, 0.02, T.liso, '#070404');
+        if (i % 2 === 0) pon(b * 0.13, h - 0.18, 0.1, 0.055, 0.07, 0.03, T.tela, c);
+      }
+      if (i % 2 === 0) {
+        pon(0, h - 0.3, 0.14, 0.15, 0.13, 0.14, T.tela, c, R());
+        pon(0, h - 0.41, 0.24, 0.08, 0.055, 0.07, T.tela, cl);
+      }
     }
   },
   maniqui(P, w, d, h) {
@@ -685,7 +868,39 @@ export class Edificio {
     const E = zona('escenario');
     for (let i = 0; i < 11; i++)
       E.esf(-4.6 + i * 1.12, 0.08, -10.2, 0.07, T.luz, ['#ff5a3a', '#ffd06a'][i % 2], { ex: i % 3 ? 1.6 : 0.05, n: 10, n2: 8 });
-    E.cil(1, 0, -15.6, 1.2, 0.06, T.liso, '#c8a83a', { rx: PI / 2, n: 40 });
+    // la luna de queso: cartón con bombillas en el canto, cráteres, cara y puntal por detrás
+    const luna = new THREE.Shape();
+    luna.absarc(0, 0, 1.3, -0.55, PI + 0.55, false);
+    E.mete(new THREE.ExtrudeGeometry(luna, { depth: 0.09, bevelEnabled: false, curveSegments: 40 }), 1, 0.7, -15.65, T.pintura, '#a8862c', {
+      k: 0.4,
+    });
+    for (const [x, y, r] of [
+      [-0.8, 0.45, 0.19],
+      [0.85, 0.2, 0.15],
+      [0.1, 1.0, 0.13],
+      [-0.35, 0.95, 0.07],
+      [0.75, 0.75, 0.09],
+      [-0.95, -0.05, 0.1],
+    ]) {
+      E.cil(1 + x, 0.7 + y, -15.55, r, 0.012, T.liso, '#5e4612', { rx: PI / 2, n: 22 });
+      E.toro(1 + x, 0.7 + y, -15.55, r, 0.018, T.liso, '#c8a448', { n: 22 });
+    }
+    for (const a of [-1, 1]) {
+      E.esf(1 + a * 0.34, 1.15, -15.54, 0.15, T.liso, '#0a0605', { s: [0.8, 1.25, 0.25] });
+      E.esf(1 + a * 0.34, 1.13, -15.5, 0.028, T.luz, '#ff2a14', { ex: a > 0 ? 2.6 : 0.05, n: 8, n2: 6 });
+      E.caja(1 + a * 0.34, 0.45, -15.54, 0.05, 0.55, 0.012, T.liso, '#3a0806', { r: 0 });
+    }
+    for (let i = 0; i < 11; i++) {
+      const q = (i - 5) / 5;
+      E.caja(1 + q * 0.62, 0.5 + q * q * 0.2, -15.545, 0.1, 0.17 - 0.06 * q * q, 0.03, T.liso, i % 4 === 2 ? '#0a0605' : '#d2c49a', {
+        rz: q * 0.5,
+        r: 0,
+      });
+    }
+    for (let i = 0; i < 15; i++) {
+      const a = -0.35 + (i / 14) * (PI + 0.7);
+      E.esf(1 + cos(a) * 1.3, 0.7 + sin(a) * 1.3, -15.58, 0.05, T.luz, '#ffc860', { ex: [2, 2, 0.03, 1.6, 0.4][i % 5], n: 8, n2: 6 });
+    }
     E.caja(1, 3.1, -11.2, 11, 0.09, 0.09, T.metal, '#2a2a2c');
     for (let i = 0; i < 5; i++) E.cil(-3 + i * 2, 2.72, -11.2, 0.12, 0.34, T.liso, '#161618', { rx: 0.5, r2: 0.09 });
     // comedor: sillas, globos y banderines
