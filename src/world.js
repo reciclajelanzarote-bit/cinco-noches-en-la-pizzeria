@@ -337,7 +337,7 @@ const BLUR_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D tS
 void main(){ vec3 c=vec3(0.); float w=0.; for(int i=-4;i<=4;i++){ float k=exp(-float(i*i)/9.); vec3 s=min(texture2D(tS,vUv+uD*float(i)).rgb,vec3(6.)); if(uTh>0.){ float l=max(s.r,max(s.g,s.b)); s*=smoothstep(uTh*.6,uTh*1.7,l);} c+=s*k; w+=k;} gl_FragColor=vec4(c/w,1.); }`;
 const FS_VERT = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 
-function eyeTexture(col, size) {
+function eyeTexture(col, size, ciego) {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d', { willReadFrequently: true });
@@ -384,6 +384,33 @@ function eyeTexture(col, size) {
     g.beginPath();
     g.arc(128, 128, R * 0.4, 0, 7);
     g.fill();
+    if (ciego) {
+      // ojo muerto: cristal picado y lechoso, casi sin pupila, rayado y con la sangre seca en el borde
+      const n = g.createRadialGradient(112, 118, 4, 128, 128, 126);
+      n.addColorStop(0, em ? 'rgba(40,44,40,1)' : 'rgba(112,108,92,1)');
+      n.addColorStop(0.5, em ? 'rgba(14,16,14,1)' : 'rgba(76,68,54,1)');
+      n.addColorStop(0.8, em ? '#000' : 'rgba(44,18,12,1)');
+      n.addColorStop(1, em ? '#000' : '#2a0a07');
+      g.fillStyle = n;
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 90; i++) {
+        const a = Math.random() * 6.28,
+          q = 14 + Math.random() * 96,
+          x = 128 + q * Math.cos(a),
+          y = 128 + q * Math.sin(a),
+          l = 8 + Math.random() * 34;
+        g.strokeStyle = i % 3 ? 'rgba(20,12,8,.55)' : em ? 'rgba(0,0,0,.6)' : 'rgba(110,14,8,.7)';
+        g.lineWidth = 0.7 + Math.random() * 2.2;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + l * Math.cos(a + 1.1), y + l * Math.sin(a + 1.1));
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(10,6,5,.72)';
+      g.beginPath();
+      g.ellipse(134, 131, 21, 17, 0.5, 0, 7);
+      g.fill();
+    }
     const t = new THREE.Texture(g.getImageData(0, 0, 256, 256));
     t.colorSpace = THREE.SRGBColorSpace;
     t.needsUpdate = true;
@@ -1307,7 +1334,7 @@ export class World {
         if (n === 'head') c.headPos = o.position.clone();
       }
     });
-    const [map, em] = eyeTexture(...EYE[k]);
+    const [map, em] = eyeTexture(...EYE[k], k === 'otto');
     c.eyeMat = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: '#fff', emissiveIntensity: 1.2, roughness: 0.08 });
     const geo = new THREE.SphereGeometry(1, 28, 20);
     const uv = geo.attributes.uv,
