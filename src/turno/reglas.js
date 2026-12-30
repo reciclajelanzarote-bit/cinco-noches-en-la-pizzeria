@@ -208,6 +208,11 @@ export class Turno {
       p.x = c.e.x;
       p.z = c.e.z;
       p.r = c.e.r;
+      // se acuerdan: cada vez que repites sitio tardan menos en venir a mirarlo
+      this.usos ||= new Map();
+      p.usos = (this.usos.get(c.e) || 0) + 1;
+      this.usos.set(c.e, p.usos);
+      if (p.usos === 3) this.emit('aprende', {});
       this.emit('esconde', { e: c.e });
     } else if (c.k === 'sal') {
       p.x = p.esc.sx;
@@ -379,6 +384,7 @@ export class Turno {
     this.energia(dt);
     suceso(this, this.t / HORA);
     this.refugio(dt);
+    this.director(dt);
     this.muevo(dt, I);
     this.uso(dt, I);
     for (const v of this.vuelo) {
@@ -413,7 +419,7 @@ export class Turno {
     }
     // con uno rondando al lado no corre el tiempo: esperar ahí es lo que toca
     if (!this.bi.some((b) => b.e !== 'casa' && hypot(b.x - p.x, b.z - p.z) < 6)) p.harta = (p.harta || 0) + dt;
-    if (p.harta < 24 - min(6, this.night) || this.t < (p.viene || 0)) return;
+    if (p.harta < max(10, 24 - min(6, this.night) - 4 * ((p.usos || 1) - 1)) || this.t < (p.viene || 0)) return;
     const b = this.bi
       .filter((b) => ['ronda', 'oye', 'busca'].includes(b.e) && !(b.hu > 0))
       .sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0];
@@ -422,6 +428,40 @@ export class Turno {
     Object.assign(b, { e: 'oye', t: 0, ruta: null, fin: [p.esc.sx, p.esc.sz], saca: p.esc });
     if (!p.avisa) this.emit('acorrala', { who: b.k, x: b.x, z: b.z });
     p.avisa = true;
+  }
+  // Director de tensión. Sube con lo cerca que andan, se les vea o no; al llegar arriba, los manda lejos un rato para que se pueda respirar.
+  // Si la cosa lleva demasiado tiempo muerta, acerca a uno a la zona, nunca al sitio exacto.
+  director(dt) {
+    if (this.guion && !this.C.peligro) return;
+    const p = this.p,
+      n = min(6, this.night);
+    let g = -0.012;
+    for (const b of this.bi) {
+      if (b.e === 'casa') continue;
+      const d = hypot(b.x - p.x, b.z - p.z);
+      if (b.e === 'caza') g = max(g, 0.075);
+      else if (d < 9) g = max(g, 0.07 * (1 - d / 9) * (vista(b.x, b.z, p.x, p.z, this.door) ? 1.5 : 1));
+    }
+    this.tension = max(0, min(1, (this.tension || 0) + g * dt));
+    this.calma = max(0, (this.calma || 0) - dt);
+    const libres = this.bi.filter((b) => ['ronda', 'oye', 'busca'].includes(b.e) && !(b.hu > 0) && !b.saca);
+    if (this.tension >= 1 && !this.bi.some((b) => b.e === 'caza' || b.hu > 0)) {
+      this.tension = 0.15;
+      this.calma = this.calma0 = 32 - n * 1.5;
+      const L = [...RONDA].sort((a, b) => hypot(b[0] - p.x, b[1] - p.z) - hypot(a[0] - p.x, a[1] - p.z));
+      libres.forEach((b, i) => Object.assign(b, { e: 'ronda', t: 0, ruta: null, fin: L[(i * 2) % 7] }));
+      this.muerto = 0;
+      return this.emit('afloja', {});
+    }
+    this.muerto = this.calma > 0 || this.tension > 0.12 ? 0 : (this.muerto || 0) + dt;
+    if (this.muerto < 62 - n * 4 || !libres.length || this.t < this.paz) return;
+    this.muerto = 0;
+    const b = libres.sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0],
+      Z = RONDA.filter(([x, z]) => {
+        const d = hypot(x - p.x, z - p.z);
+        return d > 4.5 && d < 11;
+      });
+    if (Z.length) Object.assign(b, { e: 'ronda', t: 0, ruta: null, fin: Z[Math.floor(this.R() * Z.length)] });
   }
   energia(dt) {
     const n = (this.door.L ? 1 : 0) + (this.door.R ? 1 : 0);
@@ -620,7 +660,7 @@ export class Turno {
     // casi siempre a una sala cualquiera; a ratos, cerca de la persona: la noche no se queda parada
     const p = this.p,
       olfato = min(0.72, (this.t < this.paz ? -1 : 0.12) + this.night * 0.045 + this.hour * 0.03 + this.enojo * 0.07),
-      cer = this.R() < olfato,
+      cer = !(this.calma > 0) && this.R() < olfato,
       L = RONDA.filter(([x, z]) => {
         const d = hypot(x - p.x, z - p.z),
           m = hypot(x - b.x, z - b.z);

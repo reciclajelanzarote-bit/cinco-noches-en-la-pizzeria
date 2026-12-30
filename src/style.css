@@ -5064,3 +5064,41 @@ body:has(.w.bailando) #toast {
     font-size: 54px;
   }
 }
+
+/* repetición de la mejor caída */
+.w.repite > :not(.w-rep, .w-velo, .w-menu) {
+  visibility: hidden;
+}
+.w-rep {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  text-align: center;
+}
+.w-rep[hidden] {
+  display: none;
+}
+.w-rep b,
+.w-rep span {
+  width: 100%;
+  background: #0b0706;
+  color: #fff3da;
+  padding: 16px 20px;
+}
+.w-rep b {
+  font-size: 22px;
+  color: #ffc23a;
+}
+.w-rep span {
+  font-size: clamp(20px, 2.6vw, 34px);
+  padding-bottom: calc(18px + var(--sb));
+}
+/* durante la repetición, el micro se aparta del rótulo */
+body:has(.w.repite) #mp-voz {
+  left: calc(12px + env(safe-area-inset-left));
+  right: auto;
+  transform: none;
+}

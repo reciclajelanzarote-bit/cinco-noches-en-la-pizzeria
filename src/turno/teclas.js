@@ -1,5 +1,5 @@
 // Las teclas del modo libre: se guardan las que elige cada cual y el juego solo conoce las suyas.
-export const PIE_T = { w: 'w', s: 's', a: 'a', d: 'd', e: 'e', f: 'f', g: 'g', c: 'c', m: 'm' };
+export const PIE_T = { w: 'w', s: 's', a: 'a', d: 'd', e: 'e', f: 'f', g: 'g', c: 'c', m: 'm', z: 'z', x: 'x' };
 export const PIE_N = {
   w: 'Avanzar',
   s: 'Retroceder',
@@ -10,6 +10,8 @@ export const PIE_N = {
   g: 'Lanzar botella',
   c: 'Agacharse',
   m: 'Plano',
+  z: 'Asomarte a la izquierda',
+  x: 'Asomarte a la derecha',
 };
 export const pieOk = (t) => {
   const v = Object.keys(PIE_T).map((k) => t?.[k]);

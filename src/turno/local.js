@@ -5,6 +5,7 @@ import { SALAS, TRAMOS, MUEBLES, ESCONDITES, CAMARAS, sala, vista, camino } from
 import { Edificio } from './edificio.js';
 import { Bicho } from '../abierto/bichos.js';
 import { Quinto } from './quinto.js';
+import { Mano } from './mano.js';
 import { FALSA } from '../story.js';
 import { HOURS } from '../engine.js';
 const { sin, cos, PI, exp, max, min, hypot, abs, atan2, random } = Math;
@@ -25,6 +26,18 @@ const ECO = {
   almacen: 'nave',
   trasero: 'nave',
   comedor: 'nave',
+};
+// de qué color vuelve la luz en cada sala
+const REBOTE = {
+  cocina: '#dfe6da',
+  banos: '#d8e4dc',
+  rincon: '#a8c8d0',
+  comedor: '#e8b090',
+  escenario: '#ff9a80',
+  camerinos: '#e8c090',
+  pasI: '#f0a890',
+  pasD: '#f0a890',
+  trasero: '#e0b8a0',
 };
 const PESO = { bruno: 0.74, otto: 0.88, tima: 1.16, tiko: 0.97, quinto: 0.68 };
 const HTML = `
@@ -97,6 +110,14 @@ export class Local {
                 : `Con Mayúsculas corres y haces ruido. Con ${A.save.pieT.c.toUpperCase()} te agachas y casi no te oyen.`,
               () => this.tg > 9,
             ],
+            ...(this.tactil
+              ? []
+              : [
+                  [
+                    `Con ${A.save.pieT.z.toUpperCase()} y ${A.save.pieT.x.toUpperCase()} asomas la cabeza por las esquinas sin que te vean.`,
+                    () => abs(this.asoma || 0) > 0.2 || this.tg > 12,
+                  ],
+                ]),
             ['Si alguno te ve, corre hasta perderlo de vista y métete en una taquilla o bajo una mesa.', () => this.tg > 10],
           ]
         : [];
@@ -244,7 +265,7 @@ export class Local {
     }
   }
   tecla(e, k) {
-    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', 'e', 'c', 'control'].includes(k)) {
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', 'e', 'c', 'control', 'z', 'x'].includes(k)) {
       this.teclas.add(k);
       if (k.startsWith('arrow')) e.preventDefault();
     }
@@ -292,12 +313,14 @@ export class Local {
     if (P[0] || P[2]) this.T.pulsa();
     if (P[3]) this.T.linterna();
     if (P[5] || P[7]) this.lanza();
+    // con el gatillo izquierdo de arriba, la palanca asoma en vez de andar de lado
+    this.asM = b(4) ? Math.sign(e(0)) : 0;
     if (P[8]) this.plano();
     if (P[1]) this.gag = !this.gag;
     if (P[14]) this.gira(-1);
     if (P[15]) this.gira(1);
     this.mira(e(2) * 1000 * dt, e(3) * 720 * dt, 0.0028);
-    return { mx: e(0), my: -e(1), corre: b(10) || b(6), agacha: this.gag, usa: b(0) || b(2) };
+    return { mx: b(4) ? 0 : e(0), my: -e(1), corre: b(10) || b(6), agacha: this.gag, usa: b(0) || b(2) };
   }
   entrada(dt) {
     const k = this.teclas,
@@ -664,6 +687,13 @@ export class Local {
           this.pg = 0.5;
           break;
         }
+        case 'afloja':
+          this.snd.tone({ f: 98, to: 92, type: 'sine', d: 3.2, a: 0.8, g: 0.09, wet: 0.8 });
+          this.di('[se alejan]');
+          break;
+        case 'aprende':
+          this.aviso('Ya te han visto usar ese escondite. No aguantará mucho', 'mal');
+          break;
         case 'semarcha':
           this.di('[deja de golpear y se va]');
           break;
@@ -907,6 +937,7 @@ export class Local {
     const T = this.T,
       p = T.p;
     if (T.bi.some((b) => b.e === 'caza') || p.visto > 0.3 || this.fase !== 'juega') return;
+    if (T.calma > 0 && T.calma0 - T.calma < 9) return; // justo después de un pico, nada: que se pueda respirar
     if ((this.susto -= dt) > 0) return;
     this.susto = (30 - T.hour * 2 - min(6, this.night) * 1.5) * (0.5 + random());
     const S = this.snd,
@@ -1002,6 +1033,12 @@ export class Local {
         }
         this.visto[b.k] = this.t + 25;
       }
+    }
+    // el silencio avisa: si uno anda cerca y no lo ves, el local se calla antes de que oigas sus pasos
+    const mudo = cerca && !caza && cd < 10 && this.fase === 'juega' && !T.miran(cerca) ? 0.05 : T.calma > 0 ? 0.3 : 0.42;
+    if (this.C?.peligro !== false && this.fase === 'juega') {
+      this.amb = am(this.amb ?? 0.42, mudo, mudo < 0.1 ? 0.9 : 0.35, dt);
+      this.snd.level('ambient', this.amb, 0.3);
     }
     // el que está más cerca trae su música
     for (const k of ['bruno', 'tima', 'otto', 'tiko']) {
@@ -1175,6 +1212,7 @@ export class Local {
       flash: this.save.reduced ? 0 : this.flash,
       fade: G && !G.vive ? min(1, max(0, (G.dur - G.t) * 3)) : this.fade,
       cam: cc ? 1 : 0,
+      fina: { moj: cc ? 0.4 : 1, haz: cc ? null : this.E.li, polvo: 0.011 },
     });
     if (G && G.t >= G.dur) this.finAgarra();
   }
@@ -1207,6 +1245,18 @@ export class Local {
       x += sin(p.esc.r) * d;
       z += cos(p.esc.r) * d;
     }
+    // asomarse: la cabeza sale por la esquina y el cuerpo se queda detrás
+    const asX =
+      !p.esc && !G && !p.corre && this.fase === 'juega'
+        ? (this.teclas.has('x') ? 1 : 0) - (this.teclas.has('z') ? 1 : 0) || this.asM || 0
+        : 0;
+    let as = 0.52;
+    while (as > 0.05 && !vista(p.x, p.z, p.x - cos(this.cy) * asX * (as + 0.18), p.z + sin(this.cy) * asX * (as + 0.18), T.door))
+      as -= 0.12;
+    this.asoma = am(this.asoma || 0, asX * max(0, as), 9, dt);
+    x += -cos(this.cy) * this.asoma;
+    z += sin(this.cy) * this.asoma;
+    y -= abs(this.asoma) * 0.16;
     x += -cos(this.cy) * cos(this.paso) * bo * 0.7;
     z += sin(this.cy) * cos(this.paso) * bo * 0.7;
     this.lad = am(this.lad || 0, (I?.lado || 0) * (v ? 1 : 0), 6, dt);
@@ -1215,7 +1265,7 @@ export class Local {
     c.rotation.order = 'YXZ';
     let yaw = this.cy,
       pit = this.cp,
-      rol = -this.lad * 0.016 - cos(this.paso) * bo * 0.12,
+      rol = -this.lad * 0.016 - cos(this.paso) * bo * 0.12 - this.asoma * 0.24,
       fov = 72 + (p.corre ? 6 : 0) - (p.calla ? 5 : 0);
     if (G) {
       G.t += dt;
@@ -1257,15 +1307,15 @@ export class Local {
     };
     const lejos = min(libre(yaw, 5), libre(yaw - 0.36, 3) * 1.7, libre(yaw + 0.36, 3) * 1.7);
     this.ojo = am(this.ojo ?? 1, max(0.16, min(1, lejos / 4.5)), 7, dt);
-    li.intensity = G ? 13 : am(li.intensity, on * 42 * fl * tem * this.ojo, 30, dt);
+    li.intensity = G ? 13 : am(li.intensity, on * 74 * fl * tem * this.ojo, 30, dt);
     if (G) {
       // cae al suelo y le da desde abajo
       li.position.set(c.position.x + cos(yaw) * 0.45, 0.75, c.position.z - sin(yaw) * 0.45);
       const h = this.hv;
       if (h) li.target.position.set(h.x, h.y, h.z);
-      li.angle = 0.7;
+      li.angle = 0.8;
     } else {
-      li.angle = 0.5;
+      li.angle = 0.62;
       const b = this.vm * 0.02;
       li.position.set(x - cos(yaw) * 0.16, y - 0.16 + sin(this.paso * 2 + 1) * b, z + sin(yaw) * 0.16);
       const q = this.lp + sin(this.paso + 0.5) * b;
@@ -1276,6 +1326,29 @@ export class Local {
       );
     }
     li.target.updateMatrixWorld();
+    if (dt)
+      (this.mano ||= new Mano(this.E.mat, this.s)).frame(dt, c, {
+        on: T.luz && li.intensity > 2,
+        paso: this.paso,
+        vm: this.vm,
+        corre: p.corre,
+        ver: !G && !p.esc && T.cam == null && this.C?.luz !== false && !this.careta,
+        gx: giro(this.cy, this.cyA ?? this.cy),
+        gy: this.cp - (this.cpA ?? this.cp),
+      });
+    this.cyA = this.cy;
+    this.cpA = this.cp;
+    // la luz rebota donde da: un foco sin sombra, del color de esa sala, a un palmo de la pared, el suelo o el techo
+    const re = this.E.re;
+    if (re) {
+      const sp = sin(this.lp),
+        cp = max(0.05, cos(this.lp)),
+        l = min(lejos / cp, sp < -0.02 ? y / -sp : 99, sp > 0.02 ? (3.1 - y) / sp : 99, 8),
+        d = max(0.25, l - 0.55);
+      re.position.set(li.position.x + sin(this.ly) * cp * d, max(0.2, y + sp * d), li.position.z + cos(this.ly) * cp * d);
+      re.color.set(REBOTE[sala(p.x, p.z)] || '#e0c8a8');
+      re.intensity = G ? 0 : (li.intensity * 0.06) / (0.6 + l * 0.16);
+    }
   }
   pon(quieto) {
     this.quieto = quieto;

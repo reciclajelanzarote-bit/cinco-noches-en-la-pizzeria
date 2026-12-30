@@ -629,6 +629,11 @@ export class Musica {
       case 'boing':
         for (let i = 0; i < 5; i++) tono(170 + i * 85, 340 + i * 90, 0.1, 'triangle', 0.34 - i * 0.05, i * 0.045);
         break;
+      case 'redoble': // la caja antes de la repetición
+        for (let i = 0; i < 26; i++) ru(0.05, 0.1 + i * 0.014, 1900 + Math.random() * 500, 'bandpass', 0.8, i * 0.034);
+        ru(0.9, 0.5, 5200, 'highpass', 0.5, 0.9);
+        tono(95, 40, 0.4, 'sine', 0.9, 0.9);
+        break;
       case 'salto':
         tono(220, 430, 0.12, 'triangle', 0.13);
         break;

@@ -97,6 +97,13 @@ export class Marcador {
     this.raton();
     this.mk = {};
   }
+  // rótulo de la repetición; el resto del marcador se aparta
+  repite(t) {
+    this.el.classList.toggle('repite', !!t);
+    this.rp ||= this.el.appendChild(el('div', 'w-rep', el('b', '', 'Repetición'), el('span')));
+    this.rp.hidden = !t;
+    this.rp.lastChild.textContent = t;
+  }
   quita() {
     this.fin = true;
     this.ab?.abort();

@@ -161,6 +161,7 @@ export class Abierto extends Juego {
   emit(a, tipo, d = {}) {
     super.emit(a, tipo, d);
     if (a !== null) return;
+    if (this.fase === 'ronda' && ['cae', 'golpe', 'tumba'].includes(tipo)) this.gordo = true;
     if (tipo === 'pilla') this.cuenta(d.p, 'preso');
     else if (tipo === 'cae') this.cuenta(d.p, 'cae');
     else if (tipo === 'golpe') {
@@ -419,7 +420,9 @@ export class Abierto extends Juego {
     this.losas = PODIO.map(([x, h], i) => ({ x, h: alt[i] ?? h, z: 19.3, w: 1.5, d: 1.4, y: 0, c: 0, e: 0, t: 0, R: 0 }));
     this.din();
     o.forEach((p, i) => this.lleva(p, PODIO[i][0], alt[i], 19.3, 0));
-    this.pon('podio', 9);
+    // si ha pasado algo gordo, sitio para verlo repetido antes del podio
+    this.pon('podio', this.gordo ? 13.6 : 9);
+    this.gordo = false;
     this.emit(null, 'podio', {});
   }
   tick(dt) {

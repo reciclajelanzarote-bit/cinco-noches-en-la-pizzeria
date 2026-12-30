@@ -93,7 +93,10 @@ function clean(s) {
     voz: num(s.voz, 0, 1, 1),
     micro: typeof s.micro === 'string' ? s.micro.slice(0, 200) : '',
   };
-  o.pieT = pieOk(s.pieT) ? Object.fromEntries(Object.keys(PIE_T).map((k) => [k, s.pieT[k]])) : { ...PIE_T };
+  // a quien guardó sus teclas antes de poder asomarse no se le pierden: a lo nuevo le toca una letra libre
+  const pt = { ...(s.pieT || {}) };
+  for (const k in PIE_T) pt[k] ??= [...(PIE_T[k] + 'zxqrtyvbn')].find((l) => !Object.values(pt).includes(l));
+  o.pieT = pieOk(pt) ? Object.fromEntries(Object.keys(PIE_T).map((k) => [k, pt[k]])) : { ...PIE_T };
   o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
   for (const k of ['muted', 'captions', 'gore', 'oye', 'reduced', 'fps', 'guia', 'grande']) o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
   for (const k of KINDS) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));

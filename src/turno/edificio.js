@@ -664,6 +664,42 @@ const LETRERO = {
   escenario: 'ESCENARIO',
   trasero: 'SOLO PERSONAL',
 };
+const cristal = () => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d'),
+    R = seededRng(12),
+    r = g.createRadialGradient(256, 256, 0, 256, 256, 256);
+  for (const [p, v] of [
+    [0, 1],
+    [0.13, 0.98],
+    [0.24, 0.7],
+    [0.36, 0.5],
+    [0.44, 0.52],
+    [0.52, 0.34],
+    [0.68, 0.17],
+    [0.86, 0.05],
+    [1, 0],
+  ])
+    r.addColorStop(p, `rgb(${[255, 248, 232].map((k) => Math.round(k * v)).join()})`);
+  g.fillStyle = r;
+  g.fillRect(0, 0, 512, 512);
+  g.globalCompositeOperation = 'multiply';
+  for (let i = 0; i < 26; i++) {
+    const a = R() * 6.28,
+      d = R() * 190,
+      x = 256 + cos(a) * d,
+      y = 256 + sin(a) * d,
+      q = g.createRadialGradient(x, y, 0, x, y, 14 + R() * 50);
+    q.addColorStop(0, `rgba(120,110,95,${0.1 + R() * 0.2})`);
+    q.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = q;
+    g.fillRect(0, 0, 512, 512);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+};
 export class Edificio {
   constructor(calidad, noche, gore, tono = null) {
     this.tono = tono; // el modo historia pone otra luz
@@ -794,7 +830,12 @@ export class Edificio {
     li.shadow.camera.near = 0.15;
     li.shadow.bias = -0.0008;
     li.shadow.normalBias = 0.02;
+    // cristal rayado: centro fuerte, un anillo y el borde que se deshace; nada de disco recortado
+    li.map = cristal();
+    li.angle = 0.6;
+    li.penumbra = 1;
     s.add(li, li.target);
+    if (calidad > 0) s.add((this.re = new THREE.PointLight('#fff', 0, 7, 1.6)));
     // lo que cambia: botellas y luces de encargo
     this.bot = BOTELLAS.map((b) => {
       const m = this.botella();
@@ -1430,6 +1471,7 @@ export class Edificio {
       }
     });
     this.li.shadow.map?.dispose();
+    this.li.map?.dispose();
     HALO = null;
   }
 }

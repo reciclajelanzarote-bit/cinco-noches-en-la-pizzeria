@@ -350,10 +350,10 @@ test('teclas del modo libre: se cambian, no se repiten y la vieja deja de mandar
   assert.ok(pieOk(PIE_T));
   assert.ok(!pieOk({ ...PIE_T, f: 'e' }));
   assert.ok(!pieOk({ ...PIE_T, f: 'p' }));
-  const t = { ...PIE_T, f: 'x', w: 'z' };
+  const t = { ...PIE_T, f: 'k', w: 'j' };
   assert.ok(pieOk(t));
   assert.deepEqual(
-    ['x', 'f', 'z', 'w', 'e', 'shift', 'arrowup', '3', 'q'].map((k) => traduce(t, k)),
+    ['k', 'f', 'j', 'w', 'e', 'shift', 'arrowup', '3', 'q'].map((k) => traduce(t, k)),
     ['f', '', 'w', '', 'e', 'shift', 'arrowup', '3', 'g'],
   );
 });
@@ -385,5 +385,38 @@ test('los grifos piden presión y la cerradura, oído: bien se cumplen y mal hac
     }
     assert.ok(B.enc.includes(b));
     assert.ok(B.drain().some((v) => v.type === 'falla'));
+  }
+});
+
+test('director: tras un pico de tensión los muñecos se alejan, y si no pasa nada alguno se acerca a la zona', () => {
+  const T = new Turno({ night: 3, dif: 'normal', seed: 4 });
+  T.bicho = () => {};
+  for (const b of T.bi) Object.assign(b, { sale: 0, e: 'ronda', x: T.p.x, z: T.p.z - 3 });
+  let i = 0;
+  while (!(T.calma > 0) && i++ < 2000) T.tick(0.05, {});
+  assert.ok(T.calma > 10 && T.drain().some((e) => e.type === 'afloja'));
+  for (const b of T.bi) if (b.sale != null) assert.ok(Math.hypot(b.fin[0] - T.p.x, b.fin[1] - T.p.z) > 9);
+  Object.assign(T, { calma: 0, tension: 0, muerto: 999, paz: 0 });
+  for (const b of T.bi) Object.assign(b, { x: T.p.x, z: -18, fin: null });
+  T.tick(0.05, {});
+  const c = T.bi.filter((b) => b.fin);
+  assert.equal(c.length, 1);
+  const d = Math.hypot(c[0].fin[0] - T.p.x, c[0].fin[1] - T.p.z);
+  assert.ok(d > 4 && d < 11.5, 'cerca, pero nunca encima');
+});
+
+test('repetir escondite se recuerda y avisa a la tercera', () => {
+  const T = new Turno({ night: 2, dif: 'normal', seed: 4 });
+  T.bicho = () => {};
+  const e = ESCONDITES[0];
+  for (let i = 1; i <= 3; i++) {
+    cerca(T, e.sx, e.sz);
+    T.pulsa();
+    assert.equal(T.p.usos, i);
+    assert.equal(
+      T.drain().some((q) => q.type === 'aprende'),
+      i === 3,
+    );
+    T.pulsa();
   }
 });

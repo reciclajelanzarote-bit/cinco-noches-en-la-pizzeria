@@ -5,6 +5,7 @@ import { cuerpo, mueve } from '../red/mov.js';
 import { HAB, HABS, DISFRAZ, MODOS } from '../red/abierto.js';
 import { Escena } from './escena.js';
 import { cargaCuerpo, Avatar, mezcla } from './avatar.js';
+import { Repeticion } from './repeticion.js';
 import { quieto, corre, aire, lanza, cae, preso, palazo, dirBate, PALO, empujon, tiro, lleva } from './poses.js';
 import { BAILES } from './bailes.js';
 import { Bicho, TAM } from './bichos.js';
@@ -191,8 +192,9 @@ export class Cliente {
       if (q.buf.length > 12) q.buf.shift();
     }
     for (const id in this.ps) if (!V.p[id]) (this.ps[id].av.quita(), delete this.ps[id]);
+    (this.rep ||= new Repeticion(this)).graba(V, ev);
     for (const e of ev) this.evento(e);
-    this.hud.vista(V);
+    if (!this.rep.va) this.hud.vista(V);
   }
   dinamico() {
     const V = this.V,
@@ -284,6 +286,12 @@ export class Cliente {
         H.pop('¡Ya!', 'ya');
         break;
       case 'podio':
+        // primero, la mejor caída de la ronda
+        if (this.rep?.empieza()) {
+          mu.fx('redoble');
+          this.trasRep = () => this.evento(e);
+          break;
+        }
         mu.fx('fanfarria');
         setTimeout(() => {
           if (!this.E || this.V.f !== 'podio') return;
@@ -839,7 +847,7 @@ export class Cliente {
   // Dónde está cada cual en este instante
   sigue(q, dt) {
     const V = this.V;
-    if (q.id === this.yo) {
+    if (q.id === this.yo && !this.rep?.va) {
       const m = this.me;
       q.x = m.x;
       q.y = m.y;
@@ -849,8 +857,9 @@ export class Cliente {
       q.vy = m.vy;
       q.s = V.yo.fuera ? 5 : m.caido > 0 ? 4 : m.lanza ? 3 : m.suelo ? 0 : 1;
     } else {
-      const t = performance.now() / 1000 + this.desf - 0.12,
-        B = q.buf;
+      const R = this.rep?.va,
+        t = R ? R.t : performance.now() / 1000 + this.desf - 0.12,
+        B = R?.buf[q.id] || q.buf;
       let i = B.length - 1;
       while (i > 0 && B[i][0] > t) i--;
       const a = B[i],
@@ -872,7 +881,7 @@ export class Cliente {
   tumbo(q, dt) {
     const u = q.tum;
     // el golpe propio se ve a cámara lenta
-    if (q.id === this.yo && u.pum) dt *= 0.45;
+    if (q.id === this.yo && u.pum && !this.rep?.va) dt *= 0.45;
     u.t += dt;
     if (u.t > 2.1 || (q.s !== 5 && u.t > 0.6)) return void (q.tum = null);
     if (!u.pum) {
@@ -1115,6 +1124,7 @@ export class Cliente {
   }
   // ---------- cámara ----------
   camara(dt) {
+    if (this.rep?.va) return this.rep.camara(dt);
     const q = this.mio(),
       V = this.V,
       c = this.cam;
@@ -1629,11 +1639,15 @@ export class Cliente {
     setTimeout(() => (v.disconnect(), p.disconnect()), 400);
   }
   frame(dt) {
+    if (!this.V || !this.E) return;
+    if (this.rep?.va && this.rep.frame(dt)) return;
+    this.cuadro(dt);
+  }
+  cuadro(dt) {
     const V = this.V;
-    if (!V || !this.E) return;
     this.dt = dt;
     this.T += dt;
-    this.muevo(dt);
+    if (!this.rep?.va) this.muevo(dt);
     // tras un buen golpe todo va un instante más despacio
     this.lento = max(0, this.lento - dt);
     // al dar, todo se para una décima; luego sigue a cámara lenta
@@ -1751,6 +1765,7 @@ export class Cliente {
     this.world.pinta3d(this.s, this.cam, {
       exp: this.E.te.exp * (1 - 0.45 * this.E.ap) * (1 + 0.75 * (this.claro = am(this.claro || 0, this.pY ? 1 : 0, 6, dt))), // la caída propia, con luz
       vig: 0.62 + this.miedo * 0.4 + this.E.ap * 0.2,
+      fina: { moj: 0.55, haz: li.visible && li.intensity > 1 ? li : null, polvo: 0.006 },
       stat: 0.018 + this.stat,
       sangre: this.lente,
       ab: 0.3 + this.giba * 1.6 + this.miedo + abs(this.fovK) * 0.12,

@@ -1,6 +1,7 @@
 // Gráficos. Los decorados son panoramas renderizados con Blender y proyectados sobre geometría real:
 // calidad de película con el coste de una sola textura. Los personajes son 3D en tiempo real.
 import * as THREE from 'three';
+import { LuzFina } from './luzfina.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CLIPS, GAIT, key } from './clips.js';
@@ -304,7 +305,7 @@ void main(){
   gl_FragColor = vec4(c,1.);
 }`;
 const POST_FRAG = `
-precision highp float; varying vec2 vUv; uniform sampler2D tS; uniform sampler2D tB; uniform float uT,uCam,uStat,uVig,uAb,uFlash,uFade,uExp,uGrain,uBloom; uniform vec2 uRes; uniform vec3 uTint; uniform sampler2D tBl; uniform float uBl,uBt,uLift; uniform vec4 uBf;
+precision highp float; varying vec2 vUv; uniform sampler2D tS; uniform sampler2D tB; uniform float uT,uCam,uStat,uVig,uAb,uFlash,uFade,uExp,uGrain,uBloom; uniform vec2 uRes; uniform vec3 uTint; uniform sampler2D tBl; uniform float uBl,uBt,uLift; uniform vec4 uBf; uniform sampler2D tF; uniform float uF;
 float h(vec2 p){ p=fract(p*vec2(443.897,441.423)); p+=dot(p,p.yx+19.19); return fract((p.x+p.y)*p.x); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 void main(){
@@ -315,9 +316,11 @@ void main(){
   uv.x += (h(vec2(floor(uv.y*90.),floor(uT*24.)))-.5)*tear*2. + uStat*.012*sin(uv.y*9.+uT*31.);
   float a = uAb*(.0007+.0045*r2);
   vec3 c = vec3(texture2D(tS,uv+vec2(a,0.)).r, texture2D(tS,uv).g, texture2D(tS,uv-vec2(a,0.)).b);
+  if(uF>.5){ vec4 f=texture2D(tF,uv); c=c*mix(1.,f.a,.92)+f.rgb; }
   c += texture2D(tB,uv).rgb*uBloom;
   c = aces(c*uExp);
   c = pow(c,vec3(1./2.2)); c = mix(c, pow(c,vec3(.74))*vec3(.94,.97,1.05), uLift*(1.-smoothstep(.0,.55,dot(c,vec3(.33))))); // abre solo las sombras, un punto frías
+  if(uF>.5){ float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,.9); c=mix(c*vec3(.90,1.0,1.08),c*vec3(1.05,1.,.93),smoothstep(.04,.5,l)); } // sombras frías, luces cálidas
   if(uCam>.01){
     float l=dot(c,vec3(.3,.59,.11)); c = mix(c, mix(vec3(l),c,.52)*uTint, uCam);
     c *= 1.-uCam*(.10+.06*sin(uv.y*uRes.y*1.6)); c += uCam*.028*smoothstep(.94,1.,sin(uv.y*3.2-uT*.9));
@@ -547,6 +550,8 @@ export class World {
         uExp: 1.15,
         uGrain: 0.03,
         uBloom: 0.5,
+        tF: null,
+        uF: 0,
         uLift: 0,
         uRes: new THREE.Vector2(),
         uTint: new THREE.Vector3(0.88, 1.04, 0.98),
@@ -1535,7 +1540,12 @@ export class World {
     this.rt?.dispose();
     this.b1?.dispose();
     this.b2?.dispose();
+    this.rt?.depthTexture?.dispose();
     this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.quality === 0 ? 0 : 4 });
+    if (this.quality > 0) {
+      this.rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType);
+      (this.fina ||= new LuzFina()).tam(W, H);
+    }
     const bo = { type: THREE.HalfFloatType, depthBuffer: false };
     this.b1 = new THREE.WebGLRenderTarget(W >> 2 || 1, H >> 2 || 1, bo);
     this.b2 = new THREE.WebGLRenderTarget(W >> 2 || 1, H >> 2 || 1, bo);
@@ -2491,7 +2501,11 @@ export class World {
     this.compone(this.scene, this.cam, cam ? 0.13 : 0.2);
   }
   // El recinto abierto usa el mismo acabado: resplandor, color y grano
-  pinta3d(scene, cam, { exp = 1.5, vig = 0.4, ab = 0.35, stat = 0, flash = 0, fade = 1, bloom = 0.22, sangre = 0, cam: vigila = 0 } = {}) {
+  pinta3d(
+    scene,
+    cam,
+    { exp = 1.5, vig = 0.4, ab = 0.35, stat = 0, flash = 0, fade = 1, bloom = 0.22, sangre = 0, cam: vigila = 0, fina = null } = {},
+  ) {
     const pu = this.post.uniforms;
     pu.uT.value = (performance.now() / 1000) % 1000;
     pu.uCam.value = pu.uBl.value = pu.uBt.value = pu.uLift.value = 0;
@@ -2506,9 +2520,9 @@ export class World {
     pu.uAb.value = ab;
     pu.uExp.value = exp * (this.tactil ? 1.15 : 1) * this.bright;
     pu.uVig.value = vig;
-    this.compone(scene, cam, bloom);
+    this.compone(scene, cam, bloom, fina);
   }
-  compone(scene, cam, bloom) {
+  compone(scene, cam, bloom, fina = null) {
     const r = this.r,
       pu = this.post.uniforms;
     r.info.reset();
@@ -2522,6 +2536,10 @@ export class World {
         r.render(this.fsScene, this.fsCam);
       },
       bu = this.blur.uniforms;
+    const f = fina && this.quality > 0;
+    pu.uF.value = f ? 1 : 0;
+    // con calidad media, sin reflejos: son lo más caro
+    if (f) pu.tF.value = this.fina.pinta(pass, this.rt, cam, pu.uT.value, this.quality > 1 ? fina : { ...fina, moj: 0 });
     if (this.quality > 0) {
       bu.tS.value = this.rt.texture;
       bu.uTh.value = 1.05;
