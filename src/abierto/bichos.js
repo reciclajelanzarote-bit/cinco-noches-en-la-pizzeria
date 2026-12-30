@@ -143,7 +143,9 @@ export class Bicho {
     const W = this.carne && e < 2 ? ANDAR[this.k] : null;
     // el paso no es un reloj: se demora en el pie que carga y sale rápido del malo
     const comp = W ? (1 + W.ritmo * cos(2 * this.f + 0.6)) * (1 + W.coj * 0.7 * sin(this.f)) : 1;
-    this.f += e === 4 ? (u < 1.5 ? dt * 21 : 0) : v * dt * (v > 4 ? 2.05 : 2.9) * comp;
+    // cuántas zancadas por metro: cortas al andar, largas al correr
+    const w = 4.3 - 1.9 * sv(1.6, 4.2, v);
+    this.f += e === 4 ? (u < 1.5 ? dt * 21 : 0) : v * dt * w * comp;
     const s = sin(this.f),
       cf = cos(this.f),
       an = sv(0.2, 1.4, v),
@@ -224,18 +226,19 @@ export class Bicho {
         if (W) {
           // el cuerpo va por encima del pie que apoya, se hunde al plantar y se tumba en las curvas
           const C = this.col,
-            pl = max(0, cos(2 * this.f + 0.6)) ** 2,
+            pl = max(0, cos(2 * this.f - PI - 0.8)) ** 2, // recién plantado
+            sl = cos(this.f - 3.37), // hacia el pie que carga
             gi = max(-3, min(3, Math.atan2(sin(this.r - C.r), cos(this.r - C.r)) / max(dt, 0.004)));
           C.gi = am(C.gi, gi, 7, dt);
           C.r = this.r;
-          const lat = -s * W.vai * an * (1 - 0.35 * co);
+          const lat = -sl * W.vai * an * (1 - 0.35 * co);
           ox1 = cos(this.r) * lat;
           oz1 = -sin(this.r) * lat;
-          y -= pl * W.peso * an + max(0, s) * W.coj * 0.07 * an;
+          y -= pl * W.peso * an + max(0, sl) * W.coj * 0.07 * an;
           rx = W.inc * co + 0.05 * an * q * pl;
-          rz = -s * 0.055 * an - max(0, s) * W.coj * 0.12 * an * (1 - 0.6 * co) - C.gi * 0.045 * v * 0.4;
-          p.b[2] += s * 0.1 * an;
-          p.h[2] -= s * 0.08 * an;
+          rz = -sl * 0.055 * an - max(0, sl) * W.coj * 0.12 * an * (1 - 0.6 * co) - C.gi * 0.045 * v * 0.4;
+          p.b[2] += sl * 0.1 * an;
+          p.h[2] -= sl * 0.08 * an;
         }
       }
     } else if (e === 3) {
@@ -329,6 +332,25 @@ export class Bicho {
       p.l += X * 0.6;
       p.r += X * 0.6;
     }
+    if (e === 1 && (this.k !== 'otto' || !this.carne) && cam) {
+      // te clava la mirada aunque el cuerpo vaya a otro lado
+      const m = Math.atan2(cam.position.x - this.x, cam.position.z - this.z) - this.r,
+        g = max(-1, min(1, Math.atan2(sin(m), cos(m))));
+      p.h[1] = p.h[1] * 0.3 + (g - p.b[1]) * 0.85;
+    }
+    if (e === 1 && this.e0 === 0 && u < 0.8) {
+      // te ha visto: se echa atrás, abre los brazos y se lanza
+      const q = exp(-(((u - 0.2) / 0.15) ** 2)),
+        q2 = exp(-(((u - 0.52) / 0.14) ** 2));
+      p.b[0] += -0.55 * q + 0.35 * q2;
+      p.h[0] += -0.5 * q + 0.25 * q2;
+      p.L[2] += 0.7 * q;
+      p.R[2] -= 0.7 * q;
+      p.L[0] -= 0.8 * q2;
+      p.R[0] -= 0.8 * q2;
+      p.j = max(p.j, 0.9 * q);
+      rot = 24;
+    }
     for (const n of ['b', 'h', 'L', 'R']) for (let i = 0; i < 3; i++) this.cur[n][i] = am(this.cur[n][i], p[n][i], rot, dt);
     this.cur.j = am(this.cur.j, p.j, 14, dt);
     this.cur.l = am(this.cur.l, p.l, rot, dt);
@@ -347,6 +369,64 @@ export class Bicho {
       c.cuello.position.set(c.headPos.x, y0, c.headPos.z);
       c.cuello.scale.set(1, c.bones.head.position.y + 0.07 - y0, 1);
     }
+    // pies que se clavan: cada uno se queda donde pisó hasta que le toca levantarse, y la rodilla y la cadera se resuelven solas
+    let pies = null;
+    if (e < 2) {
+      const esc = c.root.scale.z || 1,
+        fx = sin(this.r),
+        fz = cos(this.r),
+        X = this.x + ox1,
+        Z = this.z + oz1,
+        be = 0.64 - 0.24 * co, // qué parte del paso va apoyado
+        S = min(0.47, (((2 * PI) / w) * be) / 2 / esc) * an,
+        P = (this.pies ||= [{}, {}]);
+      this.pisa = 0;
+      pies = P.map((q, i) => {
+        const ph = (((this.f / (2 * PI) + (i ? 0.75 : 0.25)) % 1) + 1) % 1, // cada pie contra el brazo de su lado
+          mala = i ? 1 - (W?.coj || 0) * 0.5 * (1 - 0.6 * co) : 1,
+          loc = () => ((q.x - X) * fx + (q.z - Z) * fz) / esc,
+          en = (z) => ((q.x = X + fx * z * esc), (q.z = Z + fz * z * esc));
+        if (q.x == null || Math.hypot(q.x - X, q.z - Z) > 1.6) en(0);
+        let zl,
+          sube = 0;
+        if (ph < be) {
+          if (q.aire) {
+            en(S * mala);
+            q.aire = false;
+            if (an > 0.3) this.pisa = 1 + i;
+          }
+          zl = loc();
+          // parado, el pie vuelve bajo la cadera sin prisa
+          if (an < 0.6) en((zl = am(zl, 0, 5 * (1 - an), dt)));
+          if (abs(zl) > 0.52) en((zl = 0.52 * Math.sign(zl)));
+        } else {
+          if (!q.aire) {
+            q.aire = true;
+            q.z0 = loc();
+          }
+          const g = (ph - be) / (1 - be),
+            su = g * g * (3 - 2 * g);
+          zl = q.z0 + (S * mala - q.z0) * su;
+          sube = sin(PI * g ** 0.8) * (0.09 + 0.13 * co) * an * mala;
+          en(zl);
+        }
+        return [zl, sube];
+      });
+      // la cadera baja lo justo para que los dos pies lleguen
+      const cad = min(...pies.map(([zl, s]) => (s > 0.03 ? 1 : Math.sqrt(max(0.2, 0.735 ** 2 - zl * zl))))) - 0.74;
+      y = min(y, cad * esc);
+      pies = pies.map(([zl, sb]) => {
+        const h = 0.74 + y / esc - sb,
+          D = max(0.36, min(0.7395, Math.hypot(zl, h))),
+          fi = Math.atan2(zl, h),
+          al = Math.acos(max(-1, min(1, (0.33 ** 2 + D * D - 0.41 ** 2) / (0.66 * D)))),
+          ro = PI - Math.acos(max(-1, min(1, (0.33 ** 2 + 0.41 ** 2 - D * D) / (2 * 0.33 * 0.41))));
+        return [-(fi + al), ro];
+      });
+    } else {
+      this.pies = null;
+      this.pisa = 0;
+    }
     const A = e === 4 ? (u < 1.5 ? 0.9 : 0) : (W ? W.zan + 0.42 * co : 0.55 + 0.5 * co) * an,
       mala = W ? 1 - W.coj * 0.45 * (1 - 0.5 * co) : 1, // la pierna mala da medio paso y casi no se dobla
       ko = e === 4 ? sv(0.1, 0.6, u) * (1 - sv(5.5, 6.2, u)) : 0;
@@ -356,6 +436,7 @@ export class Bicho {
       max(0, cf) * A * 1.3 + 0.08 + ko * 0.9,
       max(0, -cf) * A * 1.3 * mala + 0.08 + ko * 0.2,
     );
+    if (pies) c.uL.value.set(pies[0][0] - rx, pies[1][0] - rx, pies[0][1], pies[1][1]);
     c.root.position.set(this.x + ox1, y, this.z + oz1);
     c.root.rotation.set(rx, this.r + ry, rz);
     if (c.shadow) c.shadow.visible = false;

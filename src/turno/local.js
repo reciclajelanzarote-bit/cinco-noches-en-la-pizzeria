@@ -1052,7 +1052,7 @@ export class Local {
       if (b.e !== 'casa') malos.push(b);
       // pasos con peso propio, más sordos tras la pared
       const n = Math.floor(B.f / PI);
-      if (n !== B.np && B.v > 0.4 && b.e !== 'casa' && !G && d < 22) {
+      if ((B.pisa ?? n !== B.np) && B.v > 0.4 && b.e !== 'casa' && !G && d < 22) {
         this.son('paso' + Math.floor(random() * 8), x, 0.1, z, {
           g: b.e === 'caza' ? 1.5 : 1.05,
           rate: PESO[b.k] * (0.92 + random() * 0.14),
