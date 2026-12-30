@@ -1,4 +1,5 @@
 // La noche a pie, vista por los ojos de quien juega: cámara, linterna, mandos, sonido alrededor y los cuatro muñecos.
+import { remate, GOLPES, ACTO, LARGO } from './remate.js';
 import { MANIAS } from './memoria.js';
 import { destrozo } from './destrozo.js';
 import * as THREE from 'three';
@@ -802,7 +803,7 @@ export class Local {
     this.fase = 'agarra';
     // a veces el grito no llega al momento: primero la cara, en silencio
     const pre = vive ? 0 : { tima: 0.7, otto: 0.6, tiko: 0.2 }[who] || 0;
-    this.ag = { who, vive, t: 0, pre, dur: (vive ? 1.25 : 2.6) + pre, r: this.cy, esc };
+    this.ag = { who, vive, t: 0, pre, dur: (vive ? 1.25 : GOLPES[who] ? LARGO : 2.6) + pre, r: this.cy, esc };
     const b = this.T.bi.find((q) => q.k === who);
     this.ag.a = esc ? (this.T.p.esc?.r ?? this.cy) : atan2(b.x - p.x, b.z - p.z);
     if (esc && p.esc) {
@@ -1165,7 +1166,7 @@ export class Local {
           d =
             b.k === 'tima' && !G.vive
               ? 1.02 - 0.2 * min(1, max(0, m) * 12)
-              : 0.86 + 0.6 * exp(-G.t * 9) - (b.k === 'tiko' && !G.vive ? 0.3 * max(0, min(1, (m - 1.45) / 0.3)) : 0);
+              : 0.86 + 0.6 * exp(-G.t * 9) - (b.k === 'tiko' && !G.vive ? 0.3 * (G.rem?.traga || 0) : 0);
         B.morder = G;
         x = T.p.x + sin(G.a) * d;
         z = T.p.z + cos(G.a) * d;
@@ -1177,6 +1178,7 @@ export class Local {
       const d = hypot(x - c.x, z - c.z);
       B.frame(dt, [b.k, x, z, r, e, u, null, b.dir || 0, 0], this.t, this.cam, d < 9);
       B.c.root.scale.setScalar(ESCALA[b.k]);
+      if (G?.rem) B.c.root.position.y -= G.rem.baja;
       B.c.root.visible = d < 26;
       if (b.e !== 'casa') malos.push(b);
       // pasos con peso propio, más sordos tras la pared
@@ -1456,6 +1458,22 @@ export class Local {
         G.car = null;
         this.snd.play('carne', { g: 1.2, at: [0, -0.1, -0.5] });
       }
+      const M = !G.vive && GOLPES[G.who] ? (G.rem = remate(G.who, G.t - G.pre, c.position.y)) : null;
+      if (M) {
+        if (rd < 1) M.rol *= 0.3;
+        c.position.y = M.y;
+        // arrastra: los dos se mueven mientras haya suelo libre
+        const nx = p.x + sin(G.a) * M.va * dt,
+          nz = p.z + cos(G.a) * M.va * dt;
+        if (M.va && vista(p.x, p.z, p.x + sin(G.a) * 1.7, p.z + cos(G.a) * 1.7, T.door)) ((p.x = nx), (p.z = nz));
+        for (const [i, [u, k, rate, g]] of GOLPES[G.who].entries())
+          if ((G.gp || 0) <= i && G.t - G.pre >= ACTO + u) {
+            G.gp = i + 1;
+            this.snd.play(k, { g: 1.3, rate, at: [0, -0.2, -0.4] });
+            this.giba = max(this.giba, g);
+            if (g > 0.9) this.vib([120, 30, 200]);
+          }
+      }
       const B = this.bi[G.who],
         q = min(1, G.t * 7),
         f = q * q * (3 - 2 * q);
@@ -1463,7 +1481,7 @@ export class Local {
       // la cámara no se mete dentro: guarda la distancia justa para que se vean los ojos y la boca
       const lej = hypot(h.x - c.position.x, h.z - c.position.z) || 1,
         m = G.t - (G.pre || 0),
-        quiere = (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1) - (G.who === 'tiko' && !G.vive ? 0.28 * max(0, min(1, (m - 1.7) / 0.5)) : 0);
+        quiere = (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1) - (G.who === 'tiko' && !G.vive ? 0.28 * (G.rem?.traga || 0) : 0);
       if (B && lej < quiere) {
         const k = quiere / lej;
         c.position.x = h.x - (h.x - c.position.x) * k;
@@ -1474,7 +1492,7 @@ export class Local {
         dy = h.y + 0.12 - c.position.y;
       yaw = G.r + giro(atan2(dx, dz), G.r) * f;
       pit = this.cp + (atan2(dy, hypot(dx, dz)) - this.cp) * f;
-      rol = sin(G.t * 19) * 0.05 * rd * f * (G.ya ? 1 : 0.1);
+      rol = sin(G.t * 19) * 0.05 * rd * f * (G.ya ? 1 : 0.1) + (M?.rol || 0);
       fov = 72 - 14 * f - 8 * min(1, G.t / 2.5);
       this.giba = max(this.giba, G.ya ? 0.55 : 0.1);
       this.cy = yaw;
