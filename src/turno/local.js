@@ -1,17 +1,18 @@
 // La noche a pie, vista por los ojos de quien juega: cámara, linterna, mandos, sonido alrededor y los cuatro muñecos.
 import * as THREE from 'three';
-import { Turno, GENIO, FUELLE, AIRE } from './reglas.js';
+import { Turno, FUELLE, AIRE } from './reglas.js';
 import { SALAS, TRAMOS, MUEBLES, ESCONDITES, CAMARAS, sala, vista, camino } from './plano.js';
 import { Edificio } from './edificio.js';
 import { Bicho } from '../abierto/bichos.js';
+import { Quinto } from './quinto.js';
 import { FALSA } from '../story.js';
 import { HOURS } from '../engine.js';
 const { sin, cos, PI, exp, max, min, hypot, abs, atan2, random } = Math;
 const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
   giro = (a, b) => atan2(sin(a - b), cos(a - b)),
   az = (L) => L[Math.floor(random() * L.length)];
-const NOMBRE = { bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko' },
-  ESCALA = { bruno: 1.27, tima: 1.2, otto: 1.24, tiko: 1.24 };
+const NOMBRE = { bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko', quinto: 'El quinto traje' },
+  ESCALA = { bruno: 1.27, tima: 1.2, otto: 1.24, tiko: 1.24, quinto: 1.06 };
 const JUEGO = { presion: 'dale toques y aguanta la presión en la marca', oido: 'mantén y suelta donde el clic suene más fuerte' };
 // cómo resuena cada sala: azulejo largo y claro, moqueta y ropa casi muertas, nave grande
 const ECO = {
@@ -25,7 +26,7 @@ const ECO = {
   trasero: 'nave',
   comedor: 'nave',
 };
-const PESO = { bruno: 0.74, otto: 0.88, tima: 1.16, tiko: 0.97 };
+const PESO = { bruno: 0.74, otto: 0.88, tima: 1.16, tiko: 0.97, quinto: 0.68 };
 const HTML = `
 <div class="t-ojo" aria-hidden="true"></div>
 <div class="t-rendija" hidden aria-hidden="true"></div>
@@ -45,8 +46,8 @@ export class Local {
   // A: { world, snd, save, caption, toast, vib, night, levels, tactil, pausa(), pierde(quien, hora, escondido), gana(turno), hora(h), el }
   constructor(A) {
     Object.assign(this, A);
-    this.T = new Turno({ night: A.night, dif: A.save.dif, levels: A.levels, seed: A.seed });
-    this.E = new Edificio(this.world.quality, min(6, A.night), !!A.save.gore);
+    this.exp = 1.6;
+    this.crea(A);
     this.s = this.E.s;
     this.cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.04, 60);
     this.camV = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 0.05, 60);
@@ -101,6 +102,11 @@ export class Local {
         : [];
     this.tg = 0;
     this.andado = 0;
+  }
+  // el modo historia pone aquí sus reglas y su decorado
+  crea(A) {
+    this.T = new Turno({ night: A.night, dif: A.save.dif, levels: A.levels, seed: A.seed });
+    this.E = new Edificio(this.world.quality, min(6, A.night), !!A.save.gore);
   }
   q(s) {
     return this.el.querySelector(s);
@@ -634,7 +640,8 @@ export class Local {
           break;
         case 'caza':
           S.sting();
-          this.son('grito_' + e.who, e.x, 1.9, e.z, { g: 0.75 });
+          if (e.who === 'quinto') this.son('grito_otto', e.x, 1.9, e.z, { g: 0.8, rate: 0.55 });
+          else this.son('grito_' + e.who, e.x, 1.9, e.z, { g: 0.75 });
           this.giba = 0.8;
           this.stat = max(this.stat, 0.14); // el susto se tiene que ver
           this.E.corte = 0.35;
@@ -711,7 +718,8 @@ export class Local {
     if (this.T.cam != null) this.T.cam = null;
     this.q('.t-cam').hidden = true;
     this.q('.t-mapa').hidden = true;
-    this.snd.scream(who);
+    if (who === 'quinto') this.snd.scream('otto');
+    else this.snd.scream(who);
     this.world.newBlood();
     this.el.classList.add('agarra');
     this.giba = 1.4;
@@ -801,6 +809,12 @@ export class Local {
     g.fillText('Flecha: tú.   Círculo rojo: encargo.   Punto verde: escondite.', 72, 40);
   }
   // ---------- cada fotograma ----------
+  plazo(e, d) {
+    return `${d} m, antes de las ${(this.T.hour % 12) + 1}`;
+  }
+  nada() {
+    return [Object.assign(document.createElement('li'), { className: 'ok', textContent: 'Nada pendiente. Aguanta y no hagas ruido.' })];
+  }
   marcador(I) {
     const T = this.T,
       p = T.p,
@@ -821,11 +835,11 @@ export class Local {
               const li = document.createElement('li');
               li.textContent = e.t;
               const s = document.createElement('small');
-              s.textContent = `${d} m, antes de las ${(T.hour % 12) + 1}`;
+              s.textContent = this.plazo(e, d);
               li.append(s);
               return li;
             })
-          : [Object.assign(document.createElement('li'), { className: 'ok', textContent: 'Nada pendiente. Aguanta y no hagas ruido.' })]),
+          : this.nada()),
       ),
     );
     const c = this.fase === 'juega' && T.cam == null ? T.cerca() : null;
@@ -920,7 +934,7 @@ export class Local {
       caza = false;
     const malos = [];
     for (const b of T.bi) {
-      if (b.sale == null || !this.world.chars[b.k]) continue;
+      if ((b.sale == null && !b.pose) || (b.k !== 'quinto' && !this.world.chars[b.k])) continue;
       const B = (this.bi[b.k] ||= this.nace(b)),
         G = this.ag?.who === b.k ? this.ag : null;
       let x = b.x,
@@ -968,7 +982,7 @@ export class Local {
         cerca = b;
       }
       // primera vez que aparece ante la linterna
-      if (T.miran(b) && d < 9) {
+      if (b.e !== 'casa' && T.miran(b) && d < 9) {
         if (!(this.visto[b.k] > this.t) && b.e !== 'caza' && !G) {
           this.snd.play('golpe_susto', { g: 0.4, rate: 0.75 });
           this.stat = max(this.stat, 0.04);
@@ -977,7 +991,7 @@ export class Local {
       }
     }
     // el que está más cerca trae su música
-    for (const k of Object.keys(GENIO)) {
+    for (const k of ['bruno', 'tima', 'otto', 'tiko']) {
       const v = cerca?.k === k && this.fase === 'juega' ? max(0, 1 - cd / 13) : 0;
       this.snd.level('tema_' + k, v * v * 0.34 * { bruno: 0.9, tima: 2, otto: 1.35, tiko: 1.05 }[k], 0.8);
     }
@@ -992,6 +1006,7 @@ export class Local {
     return malos;
   }
   nace(b) {
+    if (b.k === 'quinto') return new Quinto(this.E.mat, this.s);
     const B = new Bicho(this.world, b.k, this.s);
     B.c.root.scale.setScalar(ESCALA[b.k]);
     B.carne = true; // a pie cada uno tiene su postura y corre a su manera
@@ -1000,7 +1015,7 @@ export class Local {
   // motores viejos: un zumbido corto con el tono de cada uno
   servo(x, z, k) {
     const a = giro(atan2(x - this.T.p.x, z - this.T.p.z), this.cy),
-      f = { bruno: 90, tima: 210, otto: 150, tiko: 120 }[k] * (0.9 + random() * 0.2);
+      f = { quinto: 60, bruno: 90, tima: 210, otto: 150, tiko: 120 }[k] * (0.9 + random() * 0.2);
     this.snd.tone({
       f,
       to: f * (random() < 0.5 ? 1.5 : 0.7),
@@ -1139,7 +1154,7 @@ export class Local {
       cc = T.cam != null;
     this.sg = G ? 1 : max(0, (this.sg || 0) - dt * 0.12);
     this.world.pinta3d(this.s, cam, {
-      exp: cc ? 3 : 1.6,
+      exp: cc ? 3 : this.exp,
       vig: cc ? 0.4 : 0.78 + this.miedo * 0.35,
       stat: (cc ? 0.05 : 0.012) + this.stat + (G ? 0.04 : 0),
       sangre: this.save.gore ? this.sg * (G ? min(1, G.t * 3) : 1) : 0,

@@ -1,6 +1,7 @@
 // El restaurante en 3D: salas, muebles, dibujos, sangre y lámparas que fallan. Todo con piezas, sin archivos que descargar.
 import * as THREE from 'three';
 import { Piezas, T, materialEscena } from '../abierto/escena.js';
+import { quinto } from './quinto.js';
 import { ALTO, SALAS, TRAMOS, HUECOS, MUEBLES, ENCARGOS, BOTELLAS, CAMARAS, sala } from './plano.js';
 import { AGUA } from './sucesos.js';
 import { seededRng } from '../engine.js';
@@ -664,14 +665,16 @@ const LETRERO = {
   trasero: 'SOLO PERSONAL',
 };
 export class Edificio {
-  constructor(calidad, noche, gore) {
+  constructor(calidad, noche, gore, tono = null) {
+    this.tono = tono; // el modo historia pone otra luz
+    const tn = tono || {};
     const s = (this.s = new THREE.Scene());
     const R = seededRng(77 + noche);
-    s.background = new THREE.Color('#010102');
-    s.fog = new THREE.FogExp2('#020203', 0.052);
+    s.background = new THREE.Color(tn.fondo || '#010102');
+    s.fog = new THREE.FogExp2(tn.fondo || '#020203', tn.niebla ?? 0.052);
     this.U = { uT: { value: 0 }, uV: { value: 0 }, uNieve: { value: 0 }, uMojado: { value: 0.12 } };
-    this.mat = materialEscena(this.U);
-    s.add((this.hemi = new THREE.HemisphereLight('#7f8fb0', '#241a16', 0.2)));
+    this.mat = materialEscena(this.U, tn.nuevo);
+    s.add((this.hemi = new THREE.HemisphereLight('#7f8fb0', tn.suelo || '#241a16', 0.2)));
     const Z = {},
       zona = (k) => (Z[k] ||= new Piezas());
     for (const k in SALAS) {
@@ -750,6 +753,7 @@ export class Edificio {
     }
     // muebles
     for (const m of MUEBLES) {
+      if (tn.sin?.includes(m.t)) continue;
       const P = zona(sala(m.x, m.z)),
         q = m.g % 2;
       // los largos (estantes, encimeras) ya vienen medidos en el mundo; el resto se gira
@@ -799,7 +803,7 @@ export class Edificio {
       s.add(m);
       return m;
     });
-    this.av = ENCARGOS.flatMap((e) => (e.lleva ? [e, e.lleva] : [e])).map((e) => {
+    this.av = (tn.enc || ENCARGOS.flatMap((e) => (e.lleva ? [e, e.lleva] : [e]))).map((e) => {
       const g = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), new THREE.MeshBasicMaterial({ color: '#ff3a1a', fog: false }));
       g.position.set(e.x, 1.5, e.z);
       const h = new THREE.Sprite(
@@ -833,108 +837,7 @@ export class Edificio {
       this.s.add(m);
       return m;
     });
-    // el quinto traje, de pie: una piel vacía a medio coser sobre un armazón, con la mandíbula descolgada
-    const P = new Piezas(),
-      c = '#41382a',
-      osc = '#1e1812',
-      hueso = '#8a7c5a',
-      hierro = '#4c4a48',
-      palo = (x1, y1, z1, x2, y2, z2, r, t, col, o = {}) => {
-        const v = new THREE.Vector3(x2 - x1, y2 - y1, z2 - z1),
-          g = new THREE.CylinderGeometry(o.r2 ?? r, r, v.length(), o.n || 10);
-        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()));
-        P.mete(g, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, t, col, { k: o.k || 0 });
-      };
-    // tronco caído hacia delante, abierto por el pecho: dentro, costillas y nada más
-    P.esf(0, 1.38, 0.0, 0.3, T.tela, c, { s: [1.12, 0.85, 0.72], k: 0.2 });
-    P.esf(0, 1.02, -0.02, 0.27, T.tela, c, { s: [1, 1.15, 0.72], k: 0.6 });
-    P.esf(0, 1.2, 0.13, 0.17, T.tela, '#030101', { s: [0.75, 1.5, 0.6] });
-    for (let i = 0; i < 6; i++)
-      P.toro(0, 1.03 + i * 0.07, 0.12, 0.115 - abs(i - 3) * 0.008, 0.011, T.metal, i % 3 ? hierro : '#6a2418', { rx: PI / 2 + 0.2, n: 16 });
-    palo(0, 0.9, 0.08, 0, 1.55, 0.06, 0.022, T.metal, hierro);
-    for (const a of [-1, 1])
-      for (let i = 0; i < 6; i++)
-        // puntadas arrancadas a los dos lados del corte
-        palo(a * 0.12, 1.0 + i * 0.08, 0.205, a * (0.17 + (i % 2) * 0.03), 1.03 + i * 0.08, 0.195, 0.006, T.liso, '#1a0a08', { n: 5 });
-    // cabeza ladeada y grande, con cuencas vacías y un solo ojo encendido al fondo
-    const hx = 0.07,
-      hy = 1.84,
-      hz = 0.13;
-    palo(0, 1.52, 0.03, hx, 1.74, 0.09, 0.05, T.metal, hierro);
-    P.esf(hx, hy, hz, 0.25, T.tela, c, { s: [0.98, 0.95, 0.95], k: 0.4, rz: -0.25 });
-    P.esf(hx + 0.01, hy - 0.05, hz + 0.18, 0.13, T.tela, '#4e4431', { s: [1.15, 0.7, 0.8], k: 0.1 });
-    P.esf(hx + 0.01, hy + 0.0, hz + 0.29, 0.032, T.liso, '#0c0606', { s: [1.4, 0.9, 0.8] });
-    for (const a of [-1, 1]) {
-      P.esf(hx + a * 0.1, hy + 0.06 - a * 0.025, hz + 0.18, 0.066, T.tela, '#010101', { s: [1, 1.15, 0.7], n: 14, n2: 10 });
-      P.toro(hx + a * 0.1, hy + 0.06 - a * 0.025, hz + 0.212, 0.058, 0.011, T.tela, osc, { n: 16 });
-      // lágrimas secas
-      P.caja(hx + a * 0.1, hy - 0.13 - a * 0.025, hz + 0.232, 0.02, 0.13, 0.012, T.tela, '#2a0403', { r: 0 });
-    }
-    P.esf(hx + 0.1, hy + 0.035, hz + 0.215, 0.014, T.luz, '#fff2d0', { ex: 3, n: 8, n2: 6 });
-    // mandíbula colgando de un tornillo, con dientes de persona
-    P.esf(hx, hy - 0.17, hz + 0.13, 0.11, T.tela, '#030101', { s: [1.1, 0.75, 0.9] });
-    P.esf(hx + 0.02, hy - 0.27, hz + 0.12, 0.12, T.tela, c, { s: [1.15, 0.42, 1], rz: -0.28 });
-    for (let i = 0; i < 9; i++) {
-      const q = (i - 4) / 4,
-        z = hz + 0.235 - q * q * 0.06;
-      P.caja(hx + q * 0.105, hy - 0.15 - q * 0.02, z, 0.021, 0.04 + (i % 3) * 0.008, 0.018, T.liso, hueso, { r: 0 });
-      if (i !== 2 && i !== 6) P.caja(hx + 0.02 + q * 0.1, hy - 0.25 - q * 0.03, z - 0.01, 0.02, 0.045, 0.018, T.liso, '#6e6040', { r: 0 });
-    }
-    // una oreja entera y la otra arrancada
-    P.esf(hx - 0.21, hy + 0.2, hz - 0.02, 0.085, T.tela, c, { s: [1, 1.1, 0.45] });
-    P.esf(hx - 0.21, hy + 0.2, hz + 0.02, 0.05, T.tela, osc, { s: [1, 1.1, 0.4] });
-    for (let i = 0; i < 4; i++)
-      palo(
-        hx + 0.17 + i * 0.015,
-        hy + 0.17,
-        hz - 0.02,
-        hx + 0.2 + i * 0.03,
-        hy + 0.27 - i * 0.02,
-        hz + i * 0.015 - 0.03,
-        0.006,
-        T.paja,
-        '#a08a50',
-        { n: 5 },
-      );
-    // brazo forrado que casi toca el suelo y brazo en el hierro, los dos con garras
-    const mano = (x, y, z, a) => {
-      P.esf(x, y, z, 0.065, T.tela, '#4a1812', { s: [0.8, 1.1, 0.6] });
-      for (let i = 0; i < 4; i++) {
-        const u = (i - 1.5) * 0.034;
-        palo(x + u, y - 0.04, z + 0.01, x + u * 1.5, y - 0.15, z + 0.045, 0.013, T.metal, hierro, { n: 6 });
-        palo(x + u * 1.5, y - 0.15, z + 0.045, x + u * 1.4, y - 0.25, z + 0.02, 0.011, T.liso, hueso, { r2: 0.002, n: 6 });
-      }
-      void a;
-    };
-    palo(-0.3, 1.48, 0.02, -0.41, 1.06, 0.06, 0.075, T.tela, c, { r2: 0.095, n: 14, k: 0.3 });
-    palo(-0.41, 1.08, 0.06, -0.39, 0.66, 0.17, 0.062, T.tela, c, { r2: 0.075, n: 14, k: 0.7 });
-    P.esf(-0.41, 1.07, 0.06, 0.085, T.tela, osc);
-    mano(-0.385, 0.6, 0.18, -1);
-    P.esf(0.31, 1.47, 0.02, 0.1, T.tela, c, { s: [1, 0.9, 0.9] });
-    for (const d of [-0.022, 0.022]) {
-      palo(0.33 + d, 1.45, 0.02, 0.43 + d, 1.07, 0.03, 0.013, T.metal, hierro);
-      palo(0.43 + d, 1.07, 0.03, 0.41 + d, 0.7, 0.2, 0.012, T.metal, hierro);
-    }
-    P.esf(0.43, 1.07, 0.03, 0.045, T.metal, '#6a2418');
-    mano(0.41, 0.64, 0.21, 1);
-    // piernas: una entera, otra rota por la rodilla
-    for (const a of [-1, 1]) {
-      palo(a * 0.13, 0.9, 0, a * 0.17, 0.48, 0.04, 0.1, T.tela, c, { r2: 0.115, n: 14, k: a });
-      if (a < 0) palo(a * 0.17, 0.5, 0.04, a * 0.18, 0.08, -0.02, 0.085, T.tela, c, { r2: 0.095, n: 14 });
-      else for (const d of [-0.025, 0.025]) palo(0.17 + d, 0.5, 0.04, 0.2 + d, 0.08, 0.0, 0.015, T.metal, hierro);
-      P.esf(a * 0.17, 0.49, 0.05, 0.09, T.tela, osc);
-      P.esf(a * 0.19, 0.07, 0.07, 0.12, T.tela, osc, { s: [0.85, 0.6, 1.4] });
-    }
-    // jirones
-    for (let i = 0; i < 9; i++) {
-      const a = i * 0.7 + 0.2;
-      P.caja(sin(a) * 0.24, 0.62 + (i % 3) * 0.05, cos(a) * 0.16, 0.07, 0.26, 0.012, T.tela, i % 2 ? osc : c, {
-        ry: a,
-        rz: (i % 3) * 0.1 - 0.1,
-        r: 0,
-      });
-    }
-    this.muerto = P.malla(this.mat);
+    this.muerto = quinto(this.mat).g;
     this.muerto.visible = false;
     this.s.add(this.muerto);
   }
@@ -1269,7 +1172,19 @@ export class Edificio {
     };
     for (let i = 0; i < 30; i++) {
       const p = pared(1.75, 0.6);
-      if (p) pon('papel', i % 7 === 6 ? 6 + (i % 2) : i % 6, p[0], 1.6 + R() * 0.35, p[1], 0.62, 0.62, p[2], p[3], (R() - 0.5) * 0.3);
+      if (p)
+        pon(
+          'papel',
+          i % 7 === 6 ? 6 + (i % 2) : i % (this.tono?.sano ? 2 : 6),
+          p[0],
+          1.6 + R() * 0.35,
+          p[1],
+          0.62,
+          0.62,
+          p[2],
+          p[3],
+          (R() - 0.5) * 0.3,
+        );
     }
     for (let i = 0; i < 14 + noche * 5; i++) {
       const c = i < 4 + noche ? 12 + (i % 4) : 9 + (i % 2),
@@ -1374,7 +1289,7 @@ export class Edificio {
       h.position.y = -0.25;
       m.add(h);
       this.s.add(m);
-      return { x, z, c: new THREE.Color(c), i, f, m, h, q: 0, sl: sala(x, z) };
+      return { x, z, c: new THREE.Color(c).lerp(new THREE.Color('#ffd8a0'), this.tono?.calor || 0), i, f, m, h, q: 0, sl: sala(x, z) };
     });
     this.pl = Array.from({ length: [2, 4, 5][calidad] }, () => {
       const p = new THREE.PointLight('#fff', 0, 9.5, 1.5);
@@ -1415,10 +1330,12 @@ export class Edificio {
     this.corte = max(0, (this.corte || 0) - dt);
     this.ap += ((T.apagon ? 1 : 0) - this.ap) * min(1, dt * 6);
     const luz = 1 - this.ap;
-    this.hemi.intensity = 0.13 - 0.07 * this.ap;
+    const tn = this.tono || {};
+    this.hemi.intensity = (tn.hemi ?? 0.13) * (1 - 0.54 * this.ap);
     for (const l of this.L) {
-      const f =
-        l.f === 0
+      const f = tn.fijo
+        ? 0.95
+        : l.f === 0
           ? 0.92 + 0.08 * sin(t * 50)
           : l.f === 1
             ? sin(t * 9 + l.x * 3) * sin(t * 2.3 + l.z) * sin(t * 0.7 + l.x) > 0.42
@@ -1448,7 +1365,7 @@ export class Edificio {
       }
     for (const p of this.pl) {
       p.g = min(1, (p.g || 0) + dt * 2.5);
-      p.intensity = p.l.q * p.l.i * p.g * 1.05;
+      p.intensity = p.l.q * p.l.i * p.g * 1.05 * (tn.lamp ?? 1);
     }
     for (const s of ['L', 'R']) {
       const p = this.pu[s],
@@ -1461,8 +1378,18 @@ export class Edificio {
     }
     T.suelo.forEach((b, i) => (this.bot[i].visible = b.hay));
     for (const a of this.av) {
-      a.g.visible = T.enc.some((e) => e.k === a.k);
+      const en = T.enc.find((e) => e.k === a.k);
+      a.g.visible = !!en && !en.oculto;
+      if (en?.va) a.g.position.set(en.x, 2.35, en.z);
       const q = 0.55 + 0.45 * sin(t * 4);
+      if (tn.enc) {
+        // en la historia, una brasa pequeña que no tape la escena
+        a.g.material.color.setRGB(1.2 * q + 0.4, 0.8 * q + 0.2, 0.3 * q);
+        a.g.children[0].material.color.set('#ffb040');
+        a.g.children[0].material.opacity = 0.22 + 0.25 * q;
+        a.g.scale.setScalar(0.62);
+        continue;
+      }
       a.g.material.color.setRGB(1.6 * q + 0.3, 0.25 * q, 0.1 * q);
       a.g.children[0].material.opacity = 0.35 + 0.5 * q;
     }
@@ -1489,7 +1416,7 @@ export class Edificio {
       for (const l of this.L) l.m.material.color.lerp(ROJO, v);
     } else if (this.eraRoja) for (const p of this.pl) if (p.l) p.color.copy(p.l.c);
     this.eraRoja = this.roja > 0.02;
-    this.hemi.color.set(this.eraRoja ? '#ff3020' : '#7f8fb0');
+    this.hemi.color.set(this.eraRoja ? '#ff3020' : tn.cielo || '#7f8fb0');
     if (this.tel) this.tel.position.x = sin(t * 0.7) * 0.015;
   }
   quita() {

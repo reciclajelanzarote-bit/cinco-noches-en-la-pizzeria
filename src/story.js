@@ -131,6 +131,8 @@ export const MEDALS = {
   maximo: ['4 × 20', 'Supera la noche personalizada al máximo'],
   finales: ['Las dos salidas', 'Descubre los dos finales'],
   apie: ['Suelas gastadas', 'Supera las cinco noches en modo libre'],
+  historia: ['Quién los hizo', 'Termina los cinco capítulos del modo historia'],
+  recuerdos: ['Caja de zapatos', 'Lee los quince papeles del modo historia'],
   nervios: ['Nervios de acero', 'Mira los ocho sustos en Extras'],
 };
 export const END = {

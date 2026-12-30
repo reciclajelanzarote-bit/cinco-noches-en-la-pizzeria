@@ -4803,3 +4803,223 @@ body:has(.w.bailando) #toast {
 .w:has(.w-subt.on) .w-aviso {
   bottom: 36%;
 }
+/* modo historia */
+#cuentos {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: rgba(7, 6, 10, 0.9);
+  overflow: auto;
+  touch-action: pan-y;
+}
+#cuentos h2 {
+  font-size: clamp(30px, 5vw, 60px);
+  line-height: 1;
+}
+#cuentos header p {
+  margin: 10px 0 0;
+  max-width: 60ch;
+}
+#cu-l {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 860px;
+}
+#cu-l button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 4.2em 1fr auto;
+  align-items: baseline;
+  gap: 4px 22px;
+  padding: 15px 4px;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font: inherit;
+  cursor: pointer;
+}
+#cu-l b {
+  font:
+    30px/1 Bungee,
+    sans-serif;
+  color: var(--mut);
+}
+#cu-l .ok b {
+  color: var(--moon);
+}
+#cu-l strong {
+  font-size: 25px;
+}
+#cu-l span {
+  font-size: 17px;
+  color: var(--mut);
+}
+#cu-l button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+}
+#cu-l button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#cu-back {
+  align-self: flex-start;
+}
+#cuento {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  background: #050407;
+  overflow: auto;
+}
+#cuentos[hidden],
+#cuento[hidden] {
+  display: none;
+}
+#cc-ano {
+  margin: 0;
+  font:
+    clamp(64px, 13vw, 170px)/0.9 Bungee,
+    sans-serif;
+  color: #c8281c;
+}
+#cc-t {
+  font-size: clamp(28px, 4.4vw, 54px);
+}
+#cc-eres {
+  margin: 0;
+  font-size: 21px;
+  color: var(--moon);
+}
+#cc-eres:empty {
+  display: none;
+}
+.t-dice {
+  position: absolute;
+  left: 50%;
+  bottom: calc(150px + var(--sb));
+  transform: translateX(-50%);
+  width: min(760px, 86vw);
+  text-align: center;
+  font-size: 24px;
+  line-height: 1.32;
+  text-shadow:
+    0 0 4px #000,
+    0 0 4px #000,
+    0 2px 12px #000;
+}
+.t-dice[hidden],
+.t-nota[hidden],
+.t-careta[hidden] {
+  display: none;
+}
+.t-dice b {
+  display: block;
+  font-size: 17px;
+  color: #ffd27a;
+}
+.t-dice[data-q='nela'] b,
+.t-dice[data-q='nelac'] b {
+  color: #ff9a8a;
+}
+.t-dice[data-q='sis'] b,
+.t-dice[data-q='sis'] {
+  color: #9dffc0;
+}
+#turno.manso .corr,
+#turno.manso .bot,
+#turno.cuento .corr,
+#turno.sinluz .luz,
+#turno.manso [data-k='bote'],
+#turno.sinluz [data-k='luz'] {
+  display: none;
+}
+#turno.cuento .t-hora span {
+  font-size: 18px;
+}
+.t-nota {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.62);
+  pointer-events: auto;
+}
+.t-nota > div {
+  width: min(560px, 88vw);
+  max-height: 86vh;
+  overflow: auto;
+  padding: 34px 38px 28px;
+  background: #e6dcc0;
+  color: #241a12;
+  transform: rotate(-0.8deg);
+  box-shadow: 0 24px 70px #000;
+}
+.t-nota h3 {
+  margin: 0 0 12px;
+  font-size: 25px;
+  color: #8a1c12;
+}
+.t-nota p {
+  margin: 0 0 22px;
+  font-size: 22px;
+  line-height: 1.42;
+}
+.t-nota .btn {
+  background: #241a12;
+  color: #f2ead2;
+}
+/* desde dentro del quinto traje solo se ve por dos agujeros mal cosidos */
+.t-careta {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 21vw 34vh at 58% 47%, transparent 88%, #0b0705 100%),
+    radial-gradient(ellipse 21vw 34vh at 42% 47%, transparent 88%, #0b0705 100%);
+  background-size: 50% 100%;
+  background-position:
+    left top,
+    right top;
+  background-repeat: no-repeat;
+}
+@media (max-width: 760px), (max-height: 460px) {
+  .t-dice {
+    font-size: 18px;
+    bottom: calc(84px + var(--sb));
+    width: min(560px, 56vw);
+  }
+  .t-dice b {
+    font-size: 14px;
+  }
+  .t-nota > div {
+    padding: 18px 22px;
+  }
+  .t-nota p {
+    font-size: 17px;
+    margin-bottom: 12px;
+  }
+  #cu-l button {
+    padding: 9px 2px;
+    grid-template-columns: 3.6em 1fr;
+  }
+  #cu-l span {
+    grid-column: 2;
+    font-size: 15px;
+  }
+  #cu-l b {
+    font-size: 22px;
+  }
+  #cu-l strong {
+    font-size: 20px;
+  }
+  #cuento {
+    gap: 8px;
+    justify-content: flex-start;
+  }
+  #cc-ano {
+    font-size: 54px;
+  }
+}

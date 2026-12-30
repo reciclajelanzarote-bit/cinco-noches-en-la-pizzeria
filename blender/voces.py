@@ -31,4 +31,15 @@ for g, L in src.items():
         x = phone(say(t, .95 if BAD[g] < .4 else .84), min(1, BAD[g] + (.15 * i if g in ('5', 't5') else 0))); save(f'voz_{g}_{i}', x); dur[f'{g}_{i}'] = round(len(x) / SR, 2)
 for i, (a, b) in enumerate(() if SOLO else (('Estoy detrás de ti.', 'No te gires.'), ('No te vayas. Quédate.', 'Quédate con nosotros.'), ('Te estoy viendo.', 'Abre la puerta.'))):
     A, B = whisper(say(a, .72)), whisper(say(b, .68)); n = int(SR * .5) + max(len(A), len(B) + int(SR * .9)); s = np.zeros((2, n)); s[0, :len(A)] += A; s[1, :len(A)] += A * .25; o = int(SR * .9); s[1, o:o + len(B)] += B; s[0, o:o + len(B)] += B * .25; save(f'susurro{i}', s, 2, 72, .8)
+# Modo historia: cada personaje con su voz. Las cintas suenan a casete; el hospital y el Sistema, a teléfono; los demás, limpios.
+def cinta(x):
+    n = len(x); t = np.arange(n) / SR; w = np.interp(t + .0016 * np.sin(2 * np.pi * .9 * t) + .00025 * np.sin(2 * np.pi * 7 * t), t, x)  # el arrastre de la cinta
+    y = band(np.tanh(w / np.abs(w).max() * 1.6), 160, 4600); return y / np.abs(y).max() + band(rng.normal(size=n), 1500, 7000) * .02
+def limpia(x): y = band(x, 70, 9000, 2); return y / np.abs(y).max()
+PERS = {'anselmo': ('em_alex', .86, .94, limpia), 'ansc': ('em_alex', .78, .9, cinta), 'ramon': ('em_santa', 1, 1, limpia), 'nela': ('ef_dora', .98, 1.34, limpia), 'nelac': ('ef_dora', .9, 1.32, cinta),
+        'bruno': ('ef_dora', .74, .84, lambda x: phone(x, .35)), 'hosp': ('ef_dora', .98, .95, lambda x: phone(x, 0)), 'marga': ('ef_dora', .98, 1, limpia), 'sis': ('ef_dora', .84, .97, lambda x: phone(x, .3))}
+V = json.loads(subprocess.run(['node', '--input-type=module', '-e', "import {VOCES} from './src/turno/relato.js'; console.log(JSON.stringify(VOCES))"], capture_output=True, text=True, check=True).stdout)
+for n, (q, t, *_) in V.items():
+    if SOLO and n not in SOLO and 'historia' not in SOLO: continue
+    v, vel, tono, f = PERS[q]; x, _ = k.create(re.sub(r'[«»]', '', t), voice=v, speed=vel, lang='es'); x = np.asarray(x, float); x = x if tono == 1 else shift(x, tono); save(f'voz_{n}', f(x), kb=56)
 print(json.dumps(dur))

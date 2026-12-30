@@ -955,7 +955,9 @@ export class Sound {
   }
   // --- voz: se baja solo la de la noche en curso ---
   voices(calls, id) {
-    const names = id === 'fin' ? ['fin_ask_0', 'fin_off_0', 'fin_stay_0'] : calls[id].map((_, i) => `${id}_${i}`);
+    this.trae(id === 'fin' ? ['fin_ask_0', 'fin_off_0', 'fin_stay_0'] : calls[id].map((_, i) => `${id}_${i}`));
+  }
+  trae(names) {
     for (const n of names) {
       const f = 'voz_' + n;
       if (this.buf[f] || this.raw[f]) continue;

@@ -33,6 +33,7 @@ export const GENIO = {
   tima: { v: 1.35, c: 3.2, oye: 1.3, ve: 8, casa: [3, -13] },
   otto: { v: 1.5, c: 3.25, oye: 1.6, ve: 0, casa: [1, -14] },
   tiko: { v: 1.5, c: 4.5, oye: 0, ve: 8, casa: [-12.6, -4] },
+  quinto: { v: 1.3, c: 3.1, oye: 1.1, ve: 8.5, casa: [-15, -18] }, // solo en el modo historia
 };
 // a qué hora sale cada uno (0 = desde el principio); null, esa noche no sale
 export const PLANTILLA = {
@@ -172,7 +173,7 @@ export class Turno {
           ? { k: 'encargo', e, t: e.t, juego: e.juego }
           : e.punto
             ? { k: 'encargo', e, t: e.t, punto: true }
-            : { k: 'encargo', e, t: e.t, dur: 3 };
+            : { k: 'encargo', e, t: e.t, dur: e.dur || 3 };
     if (d(LAVABO) < 1.3 && this.limpio - this.t < 25 && this.bi[3].sale != null)
       return { k: 'lava', t: 'Lavarte para quitarte el olor', dur: 2.5 };
     if (this.apagon && d(GENERADOR) < 1.5) return { k: 'gen', t: 'Rearmar la luz', dur: 4 };
@@ -353,7 +354,7 @@ export class Turno {
   paso(dt, I) {
     this.t += dt;
     const p = this.p,
-      h = Math.floor(this.t / HORA);
+      h = this.guion ? 0 : Math.floor(this.t / HORA); // la historia no va por horas
     if (h !== this.hour) {
       if (h >= 6) {
         this.hour = 6;
@@ -424,7 +425,7 @@ export class Turno {
   }
   energia(dt) {
     const n = (this.door.L ? 1 : 0) + (this.door.R ? 1 : 0);
-    if (!this.apagon) {
+    if (!this.apagon && !this.guion) {
       this.power -= dt * this.gasto * (0.16 + n * 0.75 + (this.cam != null ? 0.4 : 0));
       if (this.power <= 0) {
         this.power = 0;

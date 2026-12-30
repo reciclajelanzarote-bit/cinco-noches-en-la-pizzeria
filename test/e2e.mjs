@@ -178,6 +178,59 @@ await test('extras', 'extras: sustos, trofeos, llamadas y finales, y guarda lo q
   assert.deepEqual(await ev(p, () => __noche.save.sustos), ['tiko1']);
   clean(p);
 });
+await test('historia', 'modo historia: se juega, se guarda por capítulos y al perder se sigue desde el mismo punto', async () => {
+  const p = await page();
+  await enter(p);
+  await ready(p);
+  await ev(p, () => __noche.world.setQuality(0));
+  await p.click('#m-historia');
+  assert.equal(await p.locator('#cu-l button:disabled').count(), 4);
+  await p.click('#cu-l button');
+  await p.click('#cc-a button');
+  await phase(p, 'turno');
+  await p.waitForFunction(() => !document.querySelector('.t-dice').hidden);
+  // un papel
+  await ev(p, () => Object.assign(__noche.pie.T.p, { x: 16.6, z: 13.9 }));
+  await p.waitForFunction(() => /Leer/.test(document.querySelector('.t-usa span').textContent));
+  await p.keyboard.press('e');
+  await p.waitForFunction(() => !document.querySelector('.t-nota').hidden);
+  await p.click('.t-nota button');
+  assert.deepEqual(await ev(p, () => __noche.save.historia.notas), ['1_0']);
+  // un dibujo, con la tecla; el resto, directo
+  await ev(p, () => Object.assign(__noche.pie.T.p, { x: 13.6, z: 7.7 }));
+  await p.keyboard.down('e');
+  await p.waitForFunction(() => !__noche.pie.T.enc.some((e) => e.k === 'd_bruno'), null, { timeout: 30000 });
+  await p.keyboard.up('e');
+  await ev(p, () => {
+    const T = __noche.pie.T;
+    while (T.enc.length) T.cumple(T.enc[0]);
+  });
+  await phase(p, 'cuento', 60000);
+  assert.deepEqual(await ev(p, () => __noche.save.historia.hechos), [1]);
+  await p.click('#cc-a button:last-child');
+  assert.equal(await p.locator('#cu-l button:disabled').count(), 3);
+  // 1993: lo cogen en el segundo paso y sigue en el segundo paso
+  await ev(p, () => __noche.save.historia.hechos.push(2, 3));
+  await p.click('#cu-back');
+  await p.click('#m-historia');
+  await p.click('#cu-l li:nth-child(4) button');
+  await p.click('#cc-a button');
+  await phase(p, 'turno');
+  await ev(p, () => {
+    const L = __noche.pie;
+    L.T.cumple(L.T.enc[0]);
+    L.muerde('quinto', false);
+  });
+  await phase(p, 'cuento', 60000);
+  assert.match(await p.textContent('#cc-t'), /encontrado/i);
+  await p.click('#cc-a button');
+  await phase(p, 'turno');
+  assert.equal(await ev(p, () => __noche.pie.T.i), 1);
+  await p.keyboard.press('p');
+  await p.click('#p-exit');
+  await phase(p, 'menu');
+  clean(p);
+});
 await test('guardado', 'volumen 0 y personajes a 0 se conservan al recargar', async () => {
   const p = await page();
   await enter(p);

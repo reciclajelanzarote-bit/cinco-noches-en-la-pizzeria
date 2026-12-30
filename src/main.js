@@ -8,6 +8,8 @@ import { mando } from './mando.js';
 import { Local } from './turno/local.js';
 import { oreja } from './turno/oreja.js';
 import { PIE_T, PIE_N, pieOk, traduce } from './turno/teclas.js';
+import { CAPITULOS, RECUERDOS } from './turno/relato.js';
+import { Cuento, voces } from './turno/historia.js';
 import { CALLS as LLAMADAS, CALLS_PIE, PIE, WHY_PIE, TIP_PIE, BIO, HOW, WHY, TIP, MEDALS, END, NOTES } from './story.js';
 const CALLS = { ...LLAMADAS, ...CALLS_PIE };
 
@@ -48,6 +50,7 @@ const fresh = () => ({
   endings: [],
   pie: [], // noches superadas en modo libre
   sustos: [], // sustos vistos en Extras
+  historia: { hechos: [], paso: {}, notas: [], finales: [] },
   deaths: 0,
   wins: 0,
   nombre: '',
@@ -75,6 +78,14 @@ function clean(s) {
     endings: arr(s.endings, (e) => e === 'off' || e === 'stay'),
     pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
     sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko)[01]$/.test(v)),
+    historia: {
+      hechos: arr(s.historia?.hechos, (n) => n >= 1 && n <= CAPITULOS.length && Number.isInteger(n)),
+      paso: Object.fromEntries(
+        CAPITULOS.map((c, i) => [i + 1, Math.round(num(s.historia?.paso?.[i + 1], 0, c.pasos.length - 1, 0))]).filter((q) => q[1]),
+      ),
+      notas: arr(s.historia?.notas, (n) => /^[1-5]_[0-2]$/.test(n)),
+      finales: arr(s.historia?.finales, (f) => f === 'quemar' || f === 'conectar'),
+    },
     nombre: typeof s.nombre === 'string' ? s.nombre.slice(0, 12) : '',
     voz: num(s.voz, 0, 1, 1),
     micro: typeof s.micro === 'string' ? s.micro.slice(0, 200) : '',
@@ -137,7 +148,7 @@ const later = (fn, ms) => {
   timer = setTimeout(fn, ms);
 };
 
-const SCREENS = ['boot', 'menu', 'intro', 'hud', 'turno', 'cams', 'lost', 'won', 'ending', 'extras', 'mp'];
+const SCREENS = ['boot', 'menu', 'intro', 'hud', 'turno', 'cams', 'lost', 'won', 'ending', 'extras', 'mp', 'cuentos', 'cuento'];
 function show(...ids) {
   for (const s of SCREENS) $(s).hidden = !ids.includes(s);
   $('cap').classList.remove('on');
@@ -238,6 +249,8 @@ function applySettings() {
 // ---------- menú ----------
 function toMenu() {
   quitaTurno();
+  if (cap) world.setDecay(0.8);
+  cap = 0;
   oido?.quita();
   oido = null;
   curso?.quita();
@@ -274,6 +287,7 @@ function toMenu() {
   $('hud').classList.remove('out');
   const n = save.unlocked,
     done = save.beaten.includes(5);
+  $('m-his-s').textContent = save.historia.hechos.length === CAPITULOS.length ? 'completado' : 'cómo se crearon y quién los hizo';
   $('m-play').textContent = n === 1 && !save.beaten.length ? 'Empezar la noche 1' : `Jugar la noche ${n}`;
   $('m-nights').replaceChildren(
     ...Array.from({ length: done ? 6 : 5 }, (_, i) => {
@@ -656,9 +670,13 @@ const RELLENA = {
           x = nodo('span', ok ? d + '. Conseguido.' : d);
         li.className = ok ? 'ok' : '';
         li.innerHTML = COPA;
-        const v = { apie: [save.pie.filter((q) => q < 6).length, 5], nervios: [save.sustos.length, 8], finales: [save.endings.length, 2] }[
-          id
-        ];
+        const v = {
+          apie: [save.pie.filter((q) => q < 6).length, 5],
+          nervios: [save.sustos.length, 8],
+          finales: [save.endings.length, 2],
+          historia: [save.historia.hechos.length, CAPITULOS.length],
+          recuerdos: [save.historia.notas.length, RECUERDOS],
+        }[id];
         if (v && !ok) x.textContent += ` (${v[0]} de ${v[1]})`;
         li.append(nodo('b', t), x);
         return li;
@@ -876,6 +894,174 @@ function beginTurno() {
   checkRotate();
   if (document.hidden && !paused) pause();
 }
+// ---------- modo historia ----------
+let cap = 0; // capítulo en marcha
+const abierto = (n) => n === 1 || save.historia.hechos.includes(n - 1) || save.historia.hechos.includes(n);
+function cuentos() {
+  phase = 'cuentos';
+  cap = 0;
+  const H = save.historia;
+  $('cu-s').textContent = `Cinco capítulos, treinta años y una pizzería. Papeles encontrados: ${H.notas.length} de ${RECUERDOS}.`;
+  $('cu-l').replaceChildren(
+    ...CAPITULOS.map((c, i) => {
+      const n = i + 1,
+        li = document.createElement('li'),
+        b = document.createElement('button'),
+        si = abierto(n),
+        hecho = H.hechos.includes(n),
+        no = H.notas.filter((q) => q.startsWith(n + '_')).length;
+      b.disabled = !si;
+      b.className = hecho ? 'ok' : '';
+      b.append(nodo('b', c.ano), nodo('strong', si ? c.t : 'Cerrado'));
+      b.append(
+        nodo(
+          'span',
+          !si
+            ? `Termina ${CAPITULOS[i - 1].ano} para abrirlo.`
+            : `${H.paso[n] ? 'A medias. ' : hecho ? 'Terminado. ' : ''}Papeles: ${no} de ${c.notas.length}.`,
+        ),
+      );
+      b.onclick = () => {
+        snd.click();
+        entradilla(n);
+      };
+      li.append(b);
+      return li;
+    }),
+  );
+  show('cuentos');
+  if (kb) $('cu-l').querySelector('button:not([disabled])').focus();
+}
+function carta(ano, t, eres, L, acts) {
+  $('cc-ano').textContent = ano;
+  $('cc-t').textContent = t;
+  $('cc-eres').textContent = eres;
+  story(L, 'cc-x');
+  $('cc-a').replaceChildren(...acts);
+  show('cuento');
+  $('cc-a').firstChild.focus({ preventScroll: true });
+}
+function entradilla(n) {
+  phase = 'cuento';
+  const c = CAPITULOS[n - 1],
+    p = save.historia.paso[n];
+  snd.hush(0.4);
+  snd.level('ambient', 0.25);
+  snd.trae(voces(n));
+  carta(c.ano, c.t, c.eres, c.intro, [
+    act(p ? 'Seguir donde lo dejaste' : 'Empezar', () => empieza(n, p || 0), true),
+    ...(p ? [act('Desde el principio', () => empieza(n, 0))] : []),
+    act('Volver', cuentos),
+  ]);
+}
+async function empieza(n, desde) {
+  phase = 'cuento';
+  if (coarse && document.documentElement.requestFullscreen && !document.fullscreenElement)
+    document.documentElement
+      .requestFullscreen({ navigationUI: 'hide' })
+      .then(() => screen.orientation?.lock?.('landscape'))
+      .catch(() => {});
+  if (!ready) {
+    $('cc-a').replaceChildren(nodo('p', 'Preparando las salas…'));
+    await loading;
+    if (phase !== 'cuento') return;
+  }
+  const C = CAPITULOS[n - 1],
+    H = save.historia;
+  quitaTurno();
+  game = null;
+  cap = n;
+  night = 1;
+  phase = 'turno';
+  world.jump && world.endJump();
+  world.isMenu = false;
+  world.power = world.powerT = 1;
+  world.clearBlood();
+  world.setDecay(C.decay);
+  for (const c of Object.values(world.chars)) c.singing = false;
+  show('turno');
+  snd.level('ambient', C.peligro ? 0.42 : n === 1 ? 0.06 : 0.3);
+  L3 = new Cuento({
+    world,
+    snd,
+    save,
+    night: 1,
+    cap: n,
+    desde,
+    notas: H.notas,
+    tactil: coarse,
+    el: $('turno'),
+    lienzo: $('view'),
+    caption,
+    toast,
+    vib: (p) => vib(p),
+    seed: window.__semilla,
+    pausa: () => pause(),
+    hora() {},
+    alPaso(i) {
+      if (i) H.paso[n] = i;
+      else delete H.paso[n];
+      persist();
+    },
+    alLeer(id) {
+      if (H.notas.includes(id)) return;
+      H.notas.push(id);
+      persist();
+      if (H.notas.length === RECUERDOS) medal('recuerdos');
+    },
+    pierde(k, hora, esc) {
+      const i = L3.T.i;
+      quitaTurno();
+      snd.hangUp();
+      save.deaths++;
+      persist();
+      phase = 'cuento';
+      snd.glitch();
+      carta(
+        C.ano,
+        'Te ha encontrado',
+        '',
+        [
+          esc ? 'Te sacó del escondite.' : (WHY_PIE[k] ?? 'Anselmo te vio antes que tú a él.'),
+          esc
+            ? TIP_PIE.esc
+            : (TIP_PIE[k] ?? 'Ve y oye bien, pero arrastra una pierna: escucha sus pasos, agáchate y apaga la linterna si pasa cerca.'),
+        ],
+        [act('Seguir desde aquí', () => empieza(n, i), true), act('Volver a los capítulos', cuentos)],
+      );
+    },
+    gana(T) {
+      quitaTurno();
+      snd.hangUp();
+      snd.hush(1);
+      phase = 'cuento';
+      delete H.paso[n];
+      if (!H.hechos.includes(n)) H.hechos.push(n);
+      if (T.elige && !H.finales.includes(T.elige)) H.finales.push(T.elige);
+      persist();
+      const ultimo = n === CAPITULOS.length;
+      carta(C.ano, C.t, '', ultimo ? C.fin[T.elige || 'quemar'] : C.fin, [
+        ultimo ? act('Empezar la noche 1', () => elige(1), true) : act(`Seguir: ${CAPITULOS[n].ano}`, () => entradilla(n + 1), true),
+        act('Volver a los capítulos', cuentos),
+      ]);
+      if (ultimo) medal('historia');
+    },
+  });
+  L3.captura();
+  checkRotate();
+  if (document.hidden && !paused) pause();
+}
+$('m-historia').onclick = () => {
+  snd.click();
+  cuentos();
+};
+$('cu-back').onclick = () => {
+  snd.click();
+  toMenu();
+};
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !anyDialog() && phase === 'cuentos') $('cu-back').click();
+});
 function beginNight() {
   if (!clasica) return beginTurno();
   const md = modo(night, save.dif);
@@ -1372,8 +1558,8 @@ $('l-menu').onclick = $('w-menu').onclick = () => {
 $('w-next').onclick = () => (night === 5 ? ending() : startNight(night < 5 ? night + 1 : night, clasica));
 
 // ---------- final ----------
-const story = (lines) =>
-  $('e-text').replaceChildren(
+const story = (lines, id = 'e-text') =>
+  $(id).replaceChildren(
     ...lines.map((t, i) => {
       const p = document.createElement('p');
       p.textContent = t;

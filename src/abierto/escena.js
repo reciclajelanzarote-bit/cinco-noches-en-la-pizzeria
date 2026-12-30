@@ -146,8 +146,21 @@ else if(ty<20.5){float y=vW.y,ti=floor(u.x*.8),tx=fract(u.x*.8),jr=(n2(u*vec2(9.
 else if(ty<21.5){vec2 b=u/1.2;vec2 f=abs(fract(b)-.5);float m=smoothstep(.47,.488,max(f.x,f.y)),r=h2(floor(b)+s);c*=(.7+.25*r)*(.85+.2*n2(u*40.));float ma=smoothstep(.6,.78,f2(u*.55+3.));c=mix(c,vec3(.2,.12,.05),ma*.75);c=mix(c,vec3(.02),step(.93,h2(floor(b)+9.)));c=mix(c,vec3(.3),m);al=-n2(u*40.)*.6+m*2.;ro=.95;}
 else {float f=sin((an_.x>an_.z?vW.z:vW.x)*21.+sin(vW.y*1.7+s*9.)*1.2);al=f*3.;c*=.55+.32*f+.18*d;c*=1.-.45*smoothstep(.55,.8,g);ro=.95;}
 `;
-export function materialEscena(U) {
+// el mismo local recién estrenado: sin óxido, sin papel arrancado y con todos los azulejos (k de 0 a 1)
+const estrena = (k) =>
+  [
+    ['smoothstep(.55,.75,g*.75+.35*d)', `smoothstep(${(0.55 + k).toFixed(2)},${(0.75 + k).toFixed(2)},g*.75+.35*d)`],
+    ['smoothstep(.6,.72,g*.7+.4*d)', `smoothstep(${(0.6 + k).toFixed(2)},${(0.72 + k).toFixed(2)},g*.7+.4*d)`],
+    ['smoothstep(.45,.8,g*.75+.3*d)', `smoothstep(${(0.45 + k * 0.6).toFixed(2)},${(0.8 + k).toFixed(2)},g*.75+.3*d)`],
+    ['step(.955,h2(floor(b)+31.))', `step(${(0.955 + k * 0.05).toFixed(3)},h2(floor(b)+31.))`],
+    ['float p=smoothstep(0.,.018,de)', `de-=${(k * 1.6).toFixed(2)};float p=smoothstep(0.,.018,de)`],
+    ['smoothstep(.6,.78,f2(u*.55+3.))', `smoothstep(${(0.6 + k).toFixed(2)},${(0.78 + k).toFixed(2)},f2(u*.55+3.))`],
+    ['step(.93,h2(floor(b)+9.))', `step(${(0.93 + k * 0.1).toFixed(3)},h2(floor(b)+9.))`],
+  ].reduce((s, [a, b]) => s.replace(a, b), PATRON);
+export function materialEscena(U, nuevo = 0) {
+  const PIEL = nuevo ? estrena(nuevo) : PATRON;
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+  m.customProgramCacheKey = () => 'escena' + nuevo;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
@@ -163,7 +176,7 @@ export function materialEscena(U) {
       )
       .replace(
         '#include <map_fragment>',
-        `{${PATRON}
+        `{${PIEL}
 float nv=uNieve*smoothstep(.55,.8,vN.y+.25*(d-.5))*step(.06,vW.y)*(ty>11.5&&ty<12.5||ty>17.5?0.:1.);c=mix(c,vec3(.78,.84,.95)*(.85+.2*d),nv);ro=mix(ro,.75,nv);al=mix(al,g*3.,nv);me*=1.-nv;ro=mix(ro,ro*.45,uMojado*(.4+.6*smoothstep(.3,.9,vN.y)));c*=1.-.22*uMojado;
 diffuseColor.rgb=c;gE=em;gR=clamp(ro,.05,1.);gM=me;gA=al;}`,
       )

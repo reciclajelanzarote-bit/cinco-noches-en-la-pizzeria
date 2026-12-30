@@ -14,7 +14,7 @@ export function noche(night, seed, dif = 'normal', levels = null, lista = true, 
   let c0 = 0;
   for (let q = 0; q < 9000 && !T.result; q++) {
     const p = T.p;
-    const caz = T.bi.filter((b) => b.e === 'caza' || (b.e !== 'casa' && H(b.x - p.x, b.z - p.z) < 8 && vista(b.x, b.z, p.x, p.z, T.door)));
+    const caz = T.bi.filter((b) => b.e === 'caza' || (b.e !== 'casa' && !b.pose && H(b.x - p.x, b.z - p.z) < 8 && vista(b.x, b.z, p.x, p.z, T.door)));
     const deV = caz.some((b) => b.e === 'caza');
     const I = { r: p.r };
     if (T.su.roja && !p.esc) {
