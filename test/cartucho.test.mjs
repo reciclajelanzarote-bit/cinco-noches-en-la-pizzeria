@@ -72,7 +72,8 @@ for (const k in CINTAS)
     console.log(k, 'objetivos', G.i, 'segundos', G.t.toFixed(0));
   });
 test('quedarse quieto también acaba, salvo que nadie venga, y se puede dibujar siempre', () => {
-  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => ((o[k] = v), true) });
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {} })), set: (o, k, v) => ((o[k] = v), true) });
+  globalThis.document ??= { createElement: () => ({ getContext: () => g }) };
   for (const k in CINTAS) {
     const G = new Cinta(k);
     for (let i = 0; i < 900; i++) {
