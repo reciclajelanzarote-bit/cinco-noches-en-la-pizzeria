@@ -31,6 +31,7 @@ const fresh = () => ({
   captions: true,
   gore: true,
   oye: true,
+  modo: 'libre',
   reduced: matchMedia('(prefers-reduced-motion:reduce)').matches,
   fps: false,
   guia: false,
@@ -61,6 +62,7 @@ function clean(s) {
     wins: Math.round(num(s.wins, 0, 1e6, 0)),
     dif: ['ayuda', 'normal', 'experto'].includes(s.dif) ? s.dif : 'normal',
     quality: ['auto', '0', '1', '2'].includes(s.quality) ? s.quality : 'auto',
+    modo: s.modo === 'normal' ? 'normal' : 'libre',
     custom: {},
     beaten: arr(s.beaten, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
     medals: arr(s.medals, (m) => m in MEDALS),
@@ -270,7 +272,7 @@ function toMenu() {
       b.disabled = i + 1 > save.unlocked;
       b.className = save.beaten.includes(i + 1) ? 'done' : '';
       b.setAttribute('aria-label', `Noche ${i + 1}${b.disabled ? ', bloqueada' : save.beaten.includes(i + 1) ? ', superada' : ''}`);
-      b.onclick = () => startNight(i + 1);
+      b.onclick = () => elige(i + 1);
       return b;
     }),
   );
@@ -367,8 +369,26 @@ $('r-yes').onclick = () => {
 $('m-options').onclick = options;
 $('p-options').onclick = options;
 $('m-how').onclick = $('p-how').onclick = () => open('d-how');
-$('m-play').onclick = () => startNight(save.unlocked);
-$('m-clasica').onclick = () => startNight(save.unlocked, true);
+$('m-play').onclick = () => elige(save.unlocked);
+// cada noche se puede jugar de dos maneras
+let elegida = 1;
+function elige(n) {
+  if (TEST && !window.__elige) return startNight(n, !window.__pie);
+  // cerró la página sin elegir final: eso va antes que otra noche 6
+  if (n === 6 && !save.endings.length && save.beaten.includes(5)) return startNight(n, true);
+  elegida = n;
+  $('mo-t').textContent = n === 7 ? 'Noche personalizada' : `Noche ${n}`;
+  open('d-modo');
+  $(save.modo === 'normal' ? 'mo-normal' : 'mo-libre').focus();
+}
+for (const m of ['libre', 'normal'])
+  $('mo-' + m).onclick = () => {
+    save.modo = m;
+    persist();
+    $('d-modo').close();
+    startNight(elegida, m === 'normal');
+  };
+$('mo-no').onclick = () => $('d-modo').close();
 for (const [id, D] of [
   ['how-cast', HOW],
   ['how-pie', PIE],
@@ -418,7 +438,7 @@ for (const b of document.querySelectorAll('#d-custom .chip'))
 $('cu-go').onclick = () => {
   readCustom();
   $('d-custom').close();
-  startNight(7);
+  elige(7);
 };
 
 let xk = 'bruno';
@@ -521,7 +541,7 @@ function quitaTurno() {
   L3.quita();
   L3 = null;
 }
-async function startNight(n, sentado = TEST && !window.__pie) {
+async function startNight(n, sentado) {
   clasica = sentado;
   if (n === 6 && !save.endings.length && save.beaten.includes(5)) {
     show();

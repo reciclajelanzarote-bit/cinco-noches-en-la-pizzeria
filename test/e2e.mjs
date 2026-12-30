@@ -561,6 +561,27 @@ for (const n of [1, 2, 3, 4, 5, 6])
     await p.waitForSelector('#won:not([hidden]), #ending:not([hidden])');
     clean(p);
   });
+await test('modos', 'cada noche deja elegir entre modo libre y modo normal, y lo recuerda', async () => {
+  const p = await page({}, { noche_sistema_v2: JSON.stringify({ v: 2, unlocked: 3, beaten: [1, 2], reduced: true }) });
+  await ev(p, () => (window.__elige = true));
+  await enter(p);
+  await ready(p);
+  await p.click('#m-play');
+  assert.match(await p.textContent('#mo-t'), /3/);
+  await p.click('#mo-no');
+  await p.locator('#m-nights button').nth(1).click();
+  assert.match(await p.textContent('#mo-t'), /2/);
+  await p.click('#mo-normal');
+  await phase(p, 'play');
+  assert.equal(await ev(p, () => __noche.game.night), 2);
+  assert.equal((await sv(p)).modo, 'normal');
+  await ev(p, () => document.getElementById('p-exit').click());
+  await p.locator('#m-nights button').nth(1).click();
+  await p.click('#mo-libre');
+  await p.waitForFunction(() => __noche.pie?.T.night === 2);
+  assert.equal((await sv(p)).modo, 'libre');
+  clean(p);
+});
 await test('pieM', 'a pie: te cogen, se cuenta quién y se puede reintentar; pausa y plano', async () => {
   const p = await pie(3);
   // con el ratón capturado se usa el teclado; los botones son para cuando está suelto
@@ -649,7 +670,8 @@ if (want.includes('real'))
     const p = await page({}, null);
     await enter(p);
     await ready(p);
-    await p.click('#m-clasica');
+    await p.click('#m-play');
+    await p.click('#mo-normal');
     await phase(p, 'play');
     const t = Date.now();
     await ev(

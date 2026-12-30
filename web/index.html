@@ -36,7 +36,6 @@
     <button id="m-play" class="btn main"></button>
     <div id="m-nights" class="nights" role="group" aria-label="Elegir noche"></div>
     <button id="m-multi" class="btn mm">Jugar en compañía <small>mundo abierto online, de 2 a 4</small></button>
-    <button id="m-clasica" class="link">Guardia clásica, sin salir de la oficina</button>
     <button id="m-custom" class="link">Noche personalizada</button>
     <button id="m-how" class="link">Cómo se juega</button>
     <button id="m-extras" class="link">Personajes y logros</button>
@@ -104,6 +103,13 @@
   <details class="teclas"><summary>Cambiar las teclas</summary><div class="tks"><label>Puerta izquierda<input id="k-dL" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Luz izquierda<input id="k-lL" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Puerta derecha<input id="k-dR" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Luz derecha<input id="k-lR" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Señuelo<input id="k-lure" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Reiniciar cámara<input id="k-fix" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Ocultar el plano<input id="k-plano" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div><p id="o-kerr" class="mal" role="alert" hidden>Hay teclas repetidas, vacías o que ya usa el juego. No se guardarán.</p><button id="k-reset" type="button" class="link">Volver a las de siempre</button></details>
   <div class="acts"><button id="o-reset" type="button" class="link bad">Borrar la partida</button><button class="btn main">Guardar y cerrar</button></div></form></dialog>
 
+<dialog id="d-modo" aria-labelledby="mo-t"><h2 id="mo-t">Noche 1</h2>
+  <div class="modos">
+    <button type="button" id="mo-libre"><img src="assets/juegos/modo_libre.webp" alt="" width="640" height="360"><b>Modo libre</b><span>Anda por todo el restaurante. Haz los encargos, escóndete y que no te cojan.</span></button>
+    <button type="button" id="mo-normal"><img src="assets/juegos/modo_normal.webp" alt="" width="640" height="360"><b>Modo normal</b><span>Quédate en la oficina. Vigila las cámaras y cierra las puertas a tiempo.</span></button>
+  </div>
+  <div class="acts"><button type="button" id="mo-no" class="link">Volver</button></div></dialog>
+
 <dialog id="d-custom"><form method="dialog"><h2>Noche personalizada</h2><p class="mut">0 lo apaga. 20 no perdona.</p><div id="cu-list"></div>
   <div class="chips"><button type="button" class="chip" data-p="3">Suave</button><button type="button" class="chip" data-p="10">Dura</button><button type="button" class="chip" data-p="20">4 × 20</button></div>
   <div class="acts"><button class="link">Volver</button><button id="cu-go" type="button" class="btn main">Empezar la noche</button></div></form></dialog>
@@ -112,7 +118,7 @@
   <ol><li><b>Aguanta de 12 a 6.</b> Cada hora dura 45 segundos y andas suelto por todo el restaurante.</li><li><b>Haz los encargos.</b> Cada hora te piden algo en una sala. Si no llegas, ellos se enfadan y se gasta la luz.</li><li><b>No te oigan ni te vean.</b> Correr suena, agacharse casi no. La linterna te delata, pero sin ella no ves.</li><li><b>Si te persiguen,</b> rompe la línea de vista y métete en una taquilla o bajo una mesa. Cuando uno se pare delante, aguanta la respiración.</li><li><b>Coge botellas.</b> Tirada, una botella los atrae a otro sitio. Si te agarran con una en la mano, te sueltas.</li></ol>
   <p class="mut keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> andar · ratón mirar · <kbd>Mayús</kbd> correr o no respirar · <kbd>C</kbd> agacharse · <kbd>E</kbd> usar · <kbd>F</kbd> linterna · clic o <kbd>G</kbd> botella · <kbd>M</kbd> plano · <kbd>Esc</kbd> pausa. Con mando: palancas, <kbd>A</kbd> usar, <kbd>B</kbd> agacharse, <kbd>Y</kbd> linterna, <kbd>RT</kbd> botella, <kbd>LT</kbd> correr.</p>
   <dl id="how-pie"></dl>
-  <details class="teclas"><summary>Guardia clásica: sin salir de la oficina</summary>
+  <details class="teclas"><summary>Modo normal: sin salir de la oficina</summary>
   <ol><li><b>Vigila sentado.</b> Cada hora dura 45 segundos.</li><li><b>Mira los pasillos con la luz.</b> Si hay alguien, cierra esa puerta y espera a oír cómo se va.</li><li><b>Todo gasta energía.</b> Puertas, luces y cámaras. Si llega a cero, te quedas a oscuras.</li><li><b>Usa el señuelo.</b> Suena en la sala que estás viendo y atrae a quien esté en una sala contigua. Cada uso funciona un poco peor.</li><li><b>El Sistema hace trampas.</b> Desde la noche 3 se caen cámaras: reinícialas. Desde la 4, una puerta cerrada demasiado rato se atasca abierta. En la 5 imita pasos y abre puertas.</li></ol>
   <dl id="how-cast"></dl>
   <p class="mut keys"><kbd>A</kbd> <kbd>D</kbd> puertas · <kbd>Q</kbd> <kbd>E</kbd> luces · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>7</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados. Con mando: <kbd>LB</kbd> <kbd>RB</kbd> puertas, <kbd>LT</kbd> <kbd>RT</kbd> luces, <kbd>A</kbd> cámaras, <kbd>X</kbd> señuelo.</p></details>

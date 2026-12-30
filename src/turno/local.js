@@ -936,7 +936,11 @@ export class Local {
     const on = T.luz && !G ? 1 : 0,
       fl = T.pila < 18 && sin(this.t * 31) * sin(this.t * 7) > 0.3 ? 0.25 : 1,
       tem = this.miedo > 0.6 && sin(this.t * 23) * sin(this.t * 5.1) > 0.75 ? 0.3 : 1;
-    li.intensity = G ? 13 : am(li.intensity, on * 42 * fl * tem, 30, dt);
+    // el ojo se adapta: con una pared delante la linterna no la quema
+    let lejos = 0.5;
+    while (lejos < 5 && vista(p.x, p.z, p.x + sin(yaw) * lejos, p.z + cos(yaw) * lejos, T.door)) lejos += 0.5;
+    this.ojo = am(this.ojo ?? 1, max(0.16, min(1, lejos / 4.5)), 7, dt);
+    li.intensity = G ? 13 : am(li.intensity, on * 42 * fl * tem * this.ojo, 30, dt);
     if (G) {
       // cae al suelo y le da desde abajo
       li.position.set(c.position.x + cos(yaw) * 0.45, 0.75, c.position.z - sin(yaw) * 0.45);

@@ -972,7 +972,7 @@ export class Edificio {
         new THREE.MeshStandardMaterial({
           map: t,
           transparent: true,
-          roughness: cl === 'sangre' ? 0.18 : 0.9,
+          roughness: cl === 'sangre' ? 0.5 : 0.9,
           depthWrite: false,
           polygonOffset: true,
           polygonOffsetFactor: -2,
@@ -981,7 +981,7 @@ export class Edificio {
       );
       m.receiveShadow = true;
       if (cl === 'sangre') {
-        m.material.color.set('#c0504a');
+        m.material.color.set('#a8342c');
         this.sangre = m;
         m.visible = gore;
       }

@@ -981,6 +981,55 @@ select {
 dialog .acts {
   justify-content: flex-end;
 }
+#d-modo {
+  width: min(820px, calc(100vw - 24px));
+}
+.modos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.modos button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f0a0e;
+  text-align: left;
+  overflow: hidden;
+}
+.modos button:hover,
+.modos button:focus-visible {
+  border-color: var(--moon);
+}
+.modos img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.modos b {
+  font:
+    24px/1.1 Bungee,
+    sans-serif;
+  padding: 6px 14px 0;
+}
+.modos span {
+  padding: 0 14px;
+  line-height: 1.35;
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .modos {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-height: 460px) {
+  .modos img {
+    aspect-ratio: 16 / 6;
+  }
+}
 .stack {
   display: grid;
   gap: 10px;
