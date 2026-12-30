@@ -434,7 +434,7 @@ export class Cliente {
           // se te echa encima: golpe de sonido, tirón de cámara y su risa desde donde está
           this.miedo = 1;
           this.calla = 0;
-          this.stat = 0.35;
+          this.stat = 0.13;
           this.fovK = -20;
           this.giba = max(this.giba, 0.7);
           this.E.corte = 0.35;
@@ -500,7 +500,7 @@ export class Cliente {
         this.ac = 22;
         this.snd.play('susurro' + Math.floor(Math.random() * 3), { at: [e.x - this.me.x, 0, e.z - this.me.z], g: 1.4, rate: 0.85 });
         this.snd.play('interferencia', { g: 0.35 });
-        this.stat = 0.2;
+        this.stat = 0.1;
         H.sub('[alguien respira detrás de ti]');
         if (!this.regla) {
           this.regla = true;
@@ -511,7 +511,7 @@ export class Cliente {
         F.echa(e.x, 1.4, e.z, 30, { col: ['#0c0a0c', '#241c20'], tipo: 1, v: 1.6, tam: 1.6, g: -0.5, vida: 1.3 });
         this.snd.play('susurro1', { at: this.rel(e.x, 1.5, e.z), g: 1.2, rate: 0.75 });
         if (mia || hypot(e.x - this.me.x, e.z - this.me.z) < 14) {
-          this.stat = 0.4;
+          this.stat = 0.16;
           this.E.corte = 0.5;
         }
         break;
@@ -1168,9 +1168,9 @@ export class Cliente {
     const cara = bic && this.tCara < 0.6 && !this.world.reduced;
     if (cara) {
       yaw = bic[3] + PI;
-      pit = 0.1;
-      dist = this.dd = 1.05 + this.tCara * 0.55;
-      alto = this.al = this.world.chars[bic[0]].uE.value[0].y * TAM + 0.02; // a la altura de sus ojos
+      pit = 0.02;
+      dist = this.dd = 1.15 + this.tCara * 0.55;
+      alto = this.al = this.world.chars[bic[0]].uE.value[0].y * TAM - 0.2; // a la altura de sus ojos
       this.la = lado = 0;
       [X, Y, Z] = [bic[1] + sin(bic[3]) * 0.32, 0, bic[2] + cos(bic[3]) * 0.32];
       this.camS?.set(X, Y, Z);

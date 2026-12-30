@@ -1167,7 +1167,7 @@ export class Escena {
     });
     this.manchas(M, R);
     // la linterna de quien juega
-    const li = (this.linterna = new THREE.SpotLight('#ffe9c4', 0, 38, 0.44, 0.6, 1.05));
+    const li = (this.linterna = new THREE.SpotLight('#ffe9c4', 0, 40, 0.46, 0.65, 0.6));
     s.add(li, li.target);
     this.ap = 0;
     this.clima(M.tema);
@@ -1517,7 +1517,7 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
     if (this.M.tema !== 'lluvia' || !(this.ra > 0.02)) this.hemi.intensity = this.te.hemi[2] * (0.22 + 0.78 * luz);
     this.skyM.uniforms.os.value = 1 - 0.75 * this.ap;
     this.halos.visible = luz > 0.5;
-    this.linterna.intensity = 62 + this.ap * 110 + (this.foco || 0) * 120;
+    this.linterna.intensity = 24 + this.ap * 34 + (this.foco || 0) * 40;
     // focos a las lámparas más cercanas
     if ((this.tl = (this.tl || 0) - dt) <= 0) {
       this.tl = 0.35;
