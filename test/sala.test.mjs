@@ -719,3 +719,24 @@ test('con cuatro personas de verdad no cabe nadie más, ni a media partida', () 
   assert.equal(M.s.p.length, 4);
   assert.ok(!M.s.p.some((x) => x.name === 'Tomas'));
 });
+
+test('los automáticos del recinto juegan de verdad: en una carrera no se quedan clavados', () => {
+  const M = mesa(1);
+  M.s.addBot();
+  M.s.addBot();
+  lanza(M, 'carrera3');
+  const andado = {},
+    ult = {};
+  for (let i = 0; i < 600; i++) {
+    M.pasa(0.05);
+    if (M.s.g?.fase !== 'ronda') continue;
+    for (const q of M.s.p.filter((q) => q.bot)) {
+      const c = M.s.g.c[q.id],
+        d = ult[q.id] ? Math.hypot(c.x - ult[q.id][0], c.z - ult[q.id][1]) : 0;
+      if (d < 3) andado[q.id] = (andado[q.id] || 0) + d;
+      ult[q.id] = [c.x, c.z];
+    }
+  }
+  assert.equal(Object.keys(andado).length, 2);
+  for (const m of Object.values(andado)) assert.ok(m > 50, `solo anduvo ${m.toFixed(1)} m`);
+});

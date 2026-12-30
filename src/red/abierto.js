@@ -635,6 +635,7 @@ export class Abierto extends Juego {
           m.y < 45 &&
           !this.muro(c, m, d);
       c.at = c.preT = this.time;
+      c.auto = false;
       c.pre = Math.max(0, pre - d);
       if (m.y - piso < 0.6) ((c.base = piso), (c.pisa = this.time));
       if (!(c.alto > this.time) && this.M.muelles.some((q) => hyp(q.x - m.x, q.z - m.z) < 2.2 && m.y - q.y < 2)) this.impulso(c, 3.5);
@@ -888,7 +889,8 @@ export class Abierto extends Juego {
     this.dobles = this.dobles.filter((d) => d.t > 0);
   }
   humano(p) {
-    return this.time - this.c[p].at < 3 && this.c[p].at > 0;
+    const c = this.c[p];
+    return !c.auto && c.at > 0 && this.time - c.at < 3;
   }
 
   // ==================== los juegos ====================
@@ -1901,6 +1903,7 @@ export class Abierto extends Juego {
       }
     }
     c.at = this.time;
+    c.auto = true; // lo lleva la máquina: su propia hora no cuenta como la de una persona
     mueve(this.M, c, e, dt);
     if (this.lim && this.fase === 'ronda') this.dentro(c);
     c.vh = hyp(c.vx, c.vz);

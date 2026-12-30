@@ -212,6 +212,7 @@ export class Local {
     }
   }
   mira(dx, dy, k) {
+    k *= this.save.sens || 1;
     this.cy -= dx * k;
     this.cp = max(-1.25, min(1.25, this.cp - dy * k));
     const e = this.T.p.esc;
@@ -403,7 +404,7 @@ export class Local {
         case 'traje_grita':
           this.son('grito_tima', e.x, 1.7, e.z, { g: 0.9, rate: 0.62 });
           this.giba = 1;
-          this.stat = 0.5;
+          this.stat = 0.18;
           this.E.corte = 0.8;
           this.vib([80, 40, 160]);
           this.aviso('El traje ha gritado. Lo han oído todos', 'mal');
@@ -561,7 +562,7 @@ export class Local {
           S.sting();
           this.son('grito_' + e.who, e.x, 1.9, e.z, { g: 0.75 });
           this.giba = 0.8;
-          this.stat = max(this.stat, 0.45);
+          this.stat = max(this.stat, 0.14); // el susto se tiene que ver
           this.E.corte = 0.35;
           this.vib([60, 40, 160]);
           this.di(e.who === 'otto' ? '[Otto te ha localizado]' : `[${NOMBRE[e.who]} te ha visto]`);
@@ -882,7 +883,7 @@ export class Local {
       if (T.miran(b) && d < 9) {
         if (!(this.visto[b.k] > this.t) && b.e !== 'caza' && !G) {
           this.snd.play('golpe_susto', { g: 0.4, rate: 0.75 });
-          this.stat = max(this.stat, 0.12);
+          this.stat = max(this.stat, 0.04);
         }
         this.visto[b.k] = this.t + 25;
       }
@@ -1050,7 +1051,7 @@ export class Local {
     this.world.pinta3d(this.s, cam, {
       exp: cc ? 3 : 1.6,
       vig: cc ? 0.4 : 0.78 + this.miedo * 0.35,
-      stat: (cc ? 0.1 : 0.012) + this.stat + (G ? 0.04 : 0),
+      stat: (cc ? 0.05 : 0.012) + this.stat + (G ? 0.04 : 0),
       sangre: this.save.gore ? this.sg * (G ? min(1, G.t * 3) : 1) : 0,
       ab: 0.35 + this.miedo * 1.1 + this.giba,
       flash: this.save.reduced ? 0 : this.flash,

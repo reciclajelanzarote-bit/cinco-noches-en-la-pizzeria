@@ -26,6 +26,7 @@ const teclasOk = (t) => {
 const fresh = () => ({
   volume: 0.7,
   bright: 1,
+  sens: 1,
   muted: false,
   quality: 'auto',
   captions: true,
@@ -59,6 +60,7 @@ function clean(s) {
   const o = {
     volume: num(s.volume, 0, 1, d.volume),
     bright: num(s.bright, 0.7, 1.8, 1),
+    sens: num(s.sens, 0.3, 2.5, 1),
     unlocked: Math.round(num(s.unlocked, 1, 6, 1)),
     deaths: Math.round(num(s.deaths, 0, 1e6, 0)),
     wins: Math.round(num(s.wins, 0, 1e6, 0)),
@@ -288,6 +290,7 @@ function options() {
   $('o-volv').textContent = $('o-vol').value;
   $('o-mute').checked = save.muted;
   $('o-bri').value = Math.round(save.bright * 100);
+  $('o-sens').value = Math.round(save.sens * 100);
   $('o-q').value = save.quality;
   $('o-cap').checked = save.captions;
   $('o-red').checked = save.reduced;
@@ -303,6 +306,7 @@ function options() {
     save.volume = Number($('o-vol').value) / 100;
     save.muted = $('o-mute').checked;
     save.bright = Number($('o-bri').value) / 100;
+    save.sens = Number($('o-sens').value) / 100;
     save.quality = $('o-q').value;
     save.captions = $('o-cap').checked;
     save.reduced = $('o-red').checked;
@@ -362,7 +366,7 @@ $('o-reset').onclick = () => open('d-reset');
 $('r-yes').onclick = () => {
   const k = save;
   save = fresh();
-  for (const p of ['volume', 'bright', 'muted', 'quality', 'captions', 'gore', 'oye', 'reduced', 'fps', 'grande', 'dif', 'teclas'])
+  for (const p of ['volume', 'bright', 'sens', 'muted', 'quality', 'captions', 'gore', 'oye', 'reduced', 'fps', 'grande', 'dif', 'teclas'])
     save[p] = k[p];
   persist();
   $('d-reset').close();
