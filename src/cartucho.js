@@ -1,0 +1,749 @@
+// El juego colgado de las recreativas. La primera vez que te coge cada muñeco se enciende solo y te enseña, en cuadraditos,
+// quién va dentro: los cuatro guardias de antes. No se puede ganar. Aquí las reglas; al final, la pantalla.
+export const LADO = 8,
+  AN = 160,
+  AL = 120;
+const { hypot, abs, min, max, floor, sign, random } = Math;
+// # pared, S guardia, M muñeco, 1-9 lo que hay que ir a buscar, n niño, t mesa, c cable, a agua
+// pared, suelo, suelo y canto de cada año
+const TONO = {
+  1: ['#8a5220', '#241a10', '#302316', '#52300f'],
+  2: ['#3c7a46', '#14221a', '#1e2f24', '#1e4626'],
+  3: ['#7a4c86', '#1e1426', '#2c1c34', '#48265a'],
+  4: ['#4a9aa0', '#1a2a2c', '#26393a', '#1e5a60'],
+};
+export const CINTAS = {
+  bruno: {
+    n: 1,
+    ano: '2018',
+    lema: 'COGE EL TELÉFONO',
+    haz: 'quieto',
+    orden: 'NO TE MUEVAS: CONTESTA',
+    pistas: ['NO LE DES LA ESPALDA', 'SIGUE SONANDO', 'HOLA, SOY MARGA'],
+    fin: 'GUARDIA 1. LE CONTESTÓ.',
+    m: `
+####################
+#S.......#.........#
+#........#..t...t..#
+#..t..t..#.........#
+#........#..t...t..#
+#........1.........#
+####..####.........#
+#........#######.###
+#........#.........#
+#..t..t..#..t..2...#
+#........#.........#
+#.................3#
+#M.......#.........#
+####################`,
+  },
+  tima: {
+    n: 2,
+    ano: '2019',
+    lema: 'ARREGLA LA LUZ',
+    haz: 'lados',
+    orden: 'IZQUIERDA Y DERECHA: TRENZA',
+    pistas: ['UN CABLE MORDIDO', 'OTRO. ESTÁ HÚMEDO', 'NO SON CABLES'],
+    fin: 'GUARDIA 2. ERA SU PELO.',
+    m: `
+####################
+#..c...#......#....#
+#..1...#......#.t..#
+#......#..t......c.#
+#......#.........2.#
+###.####......#....#
+#.............#....#
+#.....S.......######
+#.............#....#
+###.#####.........##
+#.......#.....#....#
+#..t.c..#..t..#..M.#
+#....3..#.....#....#
+####################`,
+  },
+  otto: {
+    n: 3,
+    ano: '2021',
+    lema: 'LLEGA A LA PUERTA',
+    haz: 'baila',
+    orden: 'BAILA. PARA CUANDO SUENE',
+    pistas: ['QUIETO CUANDO SUENE', 'NADIE SE RÍE YA', 'LA PUERTA ESTÁ PINTADA'],
+    fin: 'GUARDIA 3. NO HABÍA SALIDA.',
+    m: `
+####################
+#S.................#
+#..n.n....n.n......#
+#.ttttt..ttttt.....#
+#..n.n....n.n...1..#
+#..................#
+#......M...........#
+#..................#
+#..n.n....n.n......#
+#.ttttt..ttttt.....#
+#..n.n....n.n......#
+#....2.............#
+#.................3#
+####################`,
+  },
+  tiko: {
+    n: 4,
+    ano: '2024',
+    lema: 'LÁVATE LAS MANOS',
+    haz: 'frota',
+    orden: 'ARRIBA Y ABAJO: FROTA',
+    pistas: ['NO SALE', 'ESTA AGUA ESTÁ SUCIA', 'NO ES TUYA'],
+    fin: 'GUARDIA 4. NO SE LAVÓ A TIEMPO.',
+    m: `
+####################
+#M..........#......#
+#...........#..aa..#
+#...t...t...#..1...#
+#...........#......#
+#..................#
+#########...#......#
+#aa.........########
+#2.....t...........#
+#......t.......t...#
+#..............t...#
+#.....S....###.....#
+#..........#aa3....#
+####################`,
+  },
+};
+export class Cinta {
+  constructor(k) {
+    this.k = k;
+    const C = (this.c = CINTAS[k]);
+    this.f = C.m.trim().split('\n');
+    this.metas = [];
+    this.t = this.q = 0;
+    this.i = 0;
+    this.fase = 'juega'; // juega, coge, traje, fin
+    this.ev = [];
+    this.pasos = [];
+    this.f.forEach((l, y) =>
+      [...l].forEach((v, x) => {
+        const p = { x: x * LADO + 4, y: y * LADO + 4 };
+        if (v === 'S') this.p = { ...p, dx: 0, dy: 1, v: 0 };
+        else if (v === 'M') this.b = { ...p, v: 0 };
+        else if (v > '0' && v <= '9') this.metas[v - 1] = p;
+      }),
+    );
+  }
+  solido(x, y) {
+    return '#tn'.includes(this.f[floor(y / LADO)]?.[floor(x / LADO)] ?? '#');
+  }
+  mueve(o, dx, dy, r = 2.6) {
+    const ok = (x, y) => ![-r, r].some((a) => [-r, r].some((b) => this.solido(x + a, y + b)));
+    if (ok(o.x + dx, o.y)) o.x += dx;
+    if (ok(o.x, o.y + dy)) o.y += dy;
+  }
+  // I: { x, y } de -1 a 1
+  paso(dt, I) {
+    this.t += dt;
+    this.q += dt;
+    const { p, b } = this;
+    if (this.fase === 'coge' && this.q > 1.1) return this.pon('traje');
+    if (this.fase === 'traje' && this.q > 5.2) return this.pon('fin');
+    if (this.fase !== 'juega') return;
+    const m = this.metas[this.i],
+      obra = this.obra;
+    if (obra) {
+      // con las manos ocupadas no se anda: o acabas, o te alcanza
+      if (this.haz(I, dt)) {
+        this.obra = null;
+        this.ev.push('coge');
+        if (++this.i >= this.metas.length) {
+          this.detras();
+          return this.pon('coge');
+        }
+      }
+    }
+    const l = hypot(I.x, I.y);
+    p.v = 0;
+    if (l > 0.2 && !this.obra) {
+      const v = 34 * min(1, l);
+      if (abs(I.x) > abs(I.y)) ((p.dx = sign(I.x)), (p.dy = 0));
+      else ((p.dy = sign(I.y)), (p.dx = 0));
+      p.v = v;
+      this.mueve(p, (I.x / l) * v * dt, (I.y / l) * v * dt);
+      const u = this.pasos.at(-1);
+      if (!u || hypot(u.x - p.x, u.y - p.y) > 3) this.pasos.push({ x: p.x, y: p.y });
+    }
+    if (!obra && hypot(m.x - p.x, m.y - p.y) < 6) this.obra = { p: 0, u: 0, f: floor(this.t * 7) % 4 };
+    const d = hypot(p.x - b.x, p.y - b.y) || 1,
+      ux = (p.x - b.x) / d,
+      uy = (p.y - b.y) / d;
+    b.v = 0;
+    if (this.k === 'bruno') {
+      // quieto mientras el guardia mira hacia él
+      if (-ux * p.dx - uy * p.dy < 0.35) b.v = 15 + this.i * 5;
+    } else if (this.k === 'tima') b.v = d > 58 - this.i * 17 ? 24 : 0;
+    else if (this.k === 'otto') {
+      const c = this.t % 3.4;
+      this.oye = c > 2.5;
+      if (this.oye && (p.v > 0 || this.toca)) this.ira = 0.7;
+      this.ira = max(0, (this.ira || 0) - dt);
+      b.v = this.ira ? 46 : 0;
+    } else {
+      // el tiburón no va hacia ti: pisa donde has pisado
+      const u = this.pasos[(b.i ||= 0)];
+      if (u && this.pasos.length - b.i > 9 - this.i * 2) {
+        const e = hypot(u.x - b.x, u.y - b.y);
+        if (e < 1.5) b.i++;
+        else {
+          b.x += ((u.x - b.x) / e) * min(e, (31 + this.i * 2) * dt);
+          b.y += ((u.y - b.y) / e) * min(e, (31 + this.i * 2) * dt);
+        }
+      }
+    }
+    if (b.v) {
+      // los muñecos atraviesan las mesas; las paredes, no
+      const lib = (x, y) => this.f[floor(y / LADO)]?.[floor(x / LADO)] !== '#';
+      if (lib(b.x + ux * 4, b.y)) b.x += ux * b.v * dt;
+      if (lib(b.x, b.y + uy * 4)) b.y += uy * b.v * dt;
+    }
+    if (d < 7) this.pon('coge');
+  }
+  // Cada cinta pide otra cosa con las mismas cuatro flechas
+  haz(I, dt) {
+    const O = this.obra,
+      h = this.c.haz,
+      n0 = O.p,
+      pul = hypot(I.x, I.y) > 0.3;
+    this.toca = false;
+    if (h === 'quieto') {
+      // al teléfono hay que estarse quieto, aunque venga por detrás
+      O.p = pul ? max(0, O.p - dt) : O.p + dt / 1.7;
+    } else if (h === 'baila') {
+      // la flecha que sale, y solo cuando no suena
+      const d = pul ? (abs(I.x) > abs(I.y) ? (I.x < 0 ? 0 : 1) : I.y < 0 ? 2 : 3) : -1;
+      this.toca = d >= 0;
+      if (d === O.f && !O.u) {
+        O.p += 0.26;
+        O.f = (O.f + 1 + (floor(this.t * 9) % 3)) % 4;
+        O.u = 0.16;
+      }
+      O.u = max(0, O.u - dt);
+    } else {
+      const v = h === 'lados' ? I.x : I.y,
+        u = abs(v) > 0.3 ? sign(v) : 0;
+      if (u && u !== O.u) {
+        O.u = u;
+        O.p += 0.13;
+      }
+    }
+    if (floor(O.p * 8) > floor(n0 * 8)) this.ev.push('obra');
+    return O.p >= 1;
+  }
+  detras() {
+    const { p, b } = this;
+    b.x = p.x - p.dx * 9;
+    b.y = p.y - p.dy * 9;
+  }
+  pon(f) {
+    this.fase = f;
+    this.q = 0;
+    this.ev.push(f);
+  }
+}
+// ---------- dibujo ----------
+// letras de 3x5; cada número son los tres bits de una fila
+const F = {
+  A: '25755',
+  B: '65656',
+  C: '34443',
+  D: '65556',
+  E: '74647',
+  F: '74644',
+  G: '34553',
+  H: '55755',
+  I: '72227',
+  J: '11152',
+  K: '55655',
+  L: '44447',
+  M: '57755',
+  N: '65555',
+  O: '25552',
+  P: '65644',
+  Q: '25563',
+  R: '65655',
+  S: '34216',
+  T: '72222',
+  U: '55557',
+  V: '55552',
+  W: '55775',
+  X: '55255',
+  Y: '55222',
+  Z: '71247',
+  0: '75557',
+  1: '26227',
+  2: '61247',
+  3: '71317',
+  4: '55711',
+  5: '74617',
+  6: '34757',
+  7: '71222',
+  8: '75757',
+  9: '75716',
+  '.': '00002',
+  ',': '00024',
+  ':': '02020',
+  '/': '11244',
+};
+const LIMPIA = { Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U', Ñ: 'N' };
+function letras(g, t, x, y, c, s = 1) {
+  g.fillStyle = c;
+  if (x === null) x = floor((AN - t.length * 4 * s) / 2);
+  for (const q of t) {
+    const m = F[LIMPIA[q] || q];
+    if (m) for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) if ((m[j] >> (2 - i)) & 1) g.fillRect(x + i * s, y + j * s, s, s);
+    if (LIMPIA[q]) g.fillRect(x + s, y - 2 * s, q === 'Ñ' ? 2 * s : s, s);
+    x += 4 * s;
+  }
+}
+// cada letra, un color; los puntos no pintan
+const TINTA = {
+  bruno: { a: '#7a4a24', b: '#c08a50', r: '#c01810', o: '#ffffff', n: '#140a06' },
+  tima: { a: '#d8ccb4', b: '#f4d8d0', r: '#c01810', o: '#ff3030', n: '#140a06' },
+  otto: { a: '#4a5a8a', b: '#a8b8d0', r: '#c01810', o: '#e8f4ff', n: '#e0a020' },
+  tiko: { a: '#2a7a86', b: '#c8e0dc', r: '#c01810', o: '#ffe040', n: '#ffffff' },
+};
+const BICHO = {
+  bruno: [
+    '.aa....aa.',
+    '.aaaaaaaa.',
+    '.aoaaaaoa.',
+    '.aabbbbaa.',
+    '..bnnnnb..',
+    '.aarrrraa.',
+    'aabbrrbbaa',
+    'a.bbrbbb.a',
+    'r.bbbbrb.r',
+    '..aa..aa..',
+    '..aa..aa..',
+    '.aaa..aaa.',
+  ],
+  tima: [
+    '..a....a..',
+    '..a....a..',
+    '..ab..ba..',
+    '..aaaaaa..',
+    '..aoaaoa..',
+    '..aarraa..',
+    '.a.rnnr.a.',
+    'a..brrb..a',
+    'r..bbbb..r',
+    '...a..a...',
+    '..aa..aa..',
+    '..aa..aa..',
+  ],
+  otto: [
+    '.a......a.',
+    '.aaaaaaaa.',
+    '.aooaaooa.',
+    '.aooaaooa.',
+    '..aannaa..',
+    '.aabnnbaa.',
+    'aabbrrbbaa',
+    'aabrbbbbaa',
+    'aaabbrbaaa',
+    '..aaaaaa..',
+    '...n..n...',
+    '..nn..nn..',
+  ],
+  tiko: [
+    '....aa....',
+    '...aaaa...',
+    '..aaaaaa..',
+    '.aoaaaaoa.',
+    '.aaaaaaaa.',
+    '.bnrnrnrb.',
+    '.brnrnrnb.',
+    'aabbbbbbaa',
+    'a.bbrbbb.a',
+    '..aabbaa..',
+    '..aa..aa..',
+    '.aaa..aaa.',
+  ],
+};
+const GUARDIA = ['..zz..', '.zzzz.', '..pp..', '.uuuu.', 'puuuup', '.uuuu.', '..ll..', '.l..l.'],
+  GT = { z: '#28407a', p: '#e0a880', u: '#4a78c0', l: '#54648c' };
+const dibuja = (g, L, T, x, y, esp = false) => {
+  x = floor(x);
+  y = floor(y);
+  L.forEach((l, j) =>
+    [...l].forEach((v, i) => {
+      if (!T[v]) return;
+      g.fillStyle = T[v];
+      g.fillRect(x + (esp ? l.length - 1 - i : i), y + j, 1, 1);
+    }),
+  );
+};
+const figura = (g, L, T, x, y, esp, e = 1.5) => {
+  const w = L[0].length * e,
+    h = L.length * e;
+  g.fillStyle = 'rgba(0,0,0,.55)';
+  g.fillRect(x - w * 0.42, y - 1, w * 0.84, 2);
+  g.fillRect(x - w * 0.3, y + 1, w * 0.6, 0.5);
+  for (const [cx, cy, T2] of [
+    [-0.5, 0, 0],
+    [0.5, 0, 0],
+    [0, -0.5, 0],
+    [0, 0.5, 0],
+    [0, 0, T],
+  ])
+    L.forEach((l, j) =>
+      [...l].forEach((v, i) => {
+        if (!T[v]) return;
+        g.fillStyle = T2 ? T2[v] : '#050304';
+        g.fillRect(floor((x - w / 2 + (esp ? l.length - 1 - i : i) * e + cx) * 2) / 2, floor((y - h + j * e + cy) * 2) / 2, e, e);
+        // la luz le da de un lado y el otro se queda a oscuras
+        if (T2 && v !== 'o') {
+          g.fillStyle = (esp ? l.length - 1 - i : i) < l.length / 2 ? 'rgba(255,230,190,.13)' : 'rgba(0,0,0,.26)';
+          g.fillRect(floor((x - w / 2 + (esp ? l.length - 1 - i : i) * e) * 2) / 2, floor((y - h + j * e) * 2) / 2, e, e);
+        }
+      }),
+    );
+};
+// ruido fijo: la misma mancha siempre en el mismo sitio
+const az = (x, y, n = 0) => {
+  const v = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453;
+  return v - floor(v);
+};
+const mancha = (g, x, y, r, n, c) => {
+  g.fillStyle = c;
+  for (let j = -r; j <= r; j += 0.5)
+    for (let i = -r; i <= r; i += 0.5)
+      if (hypot(i, j * 1.3) < r * (0.55 + 0.45 * az(floor(i * 1.4), floor(j * 1.4), n))) g.fillRect(x + i, y + j, 0.5, 0.5);
+};
+// el local se pinta una vez: suelo gastado, sombra de los muros, sangre vieja, confeti y sillas caídas
+function fondo(G) {
+  const { c } = G,
+    H = 8,
+    q = document.createElement('canvas');
+  q.width = AN * 2;
+  q.height = AL * 2;
+  const g = q.getContext('2d'),
+    es = (x, y) => (G.f[y] || '')[x] || '#',
+    [muro, s1, s2, junta] = TONO[c.n];
+  g.scale(2, 2);
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, AN, AL);
+  G.f.forEach((l, y) =>
+    [...l].forEach((v, x) => {
+      const X = x * LADO,
+        Y = y * LADO + H;
+      if (v === '#') {
+        g.fillStyle = junta;
+        g.fillRect(X, Y, LADO, LADO);
+        for (let f = 0; f < 3; f++)
+          for (let i = -1; i < 3; i++) {
+            const bx = X + i * 4 + (f % 2) * 2,
+              a = max(X, bx),
+              b = min(X + LADO, bx + 3.5);
+            if (b <= a || az(x * 3 + i, y * 3 + f) > 0.94) continue;
+            g.fillStyle = muro;
+            g.fillRect(a, Y + f * 2.66, b - a, 2.1);
+            const n = az(x * 3 + i, y * 3 + f, 2);
+            g.fillStyle = n > 0.5 ? `rgba(255,240,210,${(n - 0.5) * 0.22})` : `rgba(0,0,0,${(0.5 - n) * 0.7})`;
+            g.fillRect(a, Y + f * 2.66, b - a, 2.1);
+            g.fillStyle = 'rgba(255,240,210,.14)';
+            g.fillRect(a, Y + f * 2.66, b - a, 0.5);
+          }
+        if (es(x, y + 1) !== '#') {
+          g.fillStyle = 'rgba(0,0,0,.5)';
+          g.fillRect(X, Y + 6, LADO, 2);
+          const n = az(x, y, 9);
+          // en la cara que mira a la sala: carteles torcidos, chorretones y dibujos
+          if (n > 0.86) {
+            g.fillStyle = '#b8a888';
+            g.fillRect(X + 2, Y + 1.5, 4, 5);
+            g.fillStyle = '#7a1812';
+            g.fillRect(X + 3, Y + 2.5, 2, 1.5);
+            g.fillStyle = '#2a201a';
+            g.fillRect(X + 2.5, Y + 5, 3, 0.5);
+          } else if (n < 0.16) {
+            g.fillStyle = '#5a0c0a';
+            for (let i = 0; i < 5; i++) g.fillRect(X + 1 + i * 1.3, Y + 2, 0.8, 2 + az(x, i, 4) * 5);
+          }
+        }
+        return;
+      }
+      g.fillStyle = (x + y) % 2 ? s1 : s2;
+      g.fillRect(X, Y, LADO, LADO);
+      for (let i = 0; i < 7; i++) {
+        g.fillStyle = i % 2 ? 'rgba(255,235,200,.07)' : 'rgba(0,0,0,.4)';
+        g.fillRect(X + floor(az(x, y, i) * 15) / 2, Y + floor(az(x, y, i + 20) * 15) / 2, i % 3 ? 0.5 : 1.5, 0.5);
+      }
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      g.fillRect(X, Y, LADO, 0.5);
+      g.fillRect(X, Y, 0.5, LADO);
+      if (es(x, y - 1) === '#') {
+        g.fillStyle = 'rgba(0,0,0,.5)';
+        g.fillRect(X, Y, LADO, 2.5);
+        g.fillStyle = 'rgba(0,0,0,.25)';
+        g.fillRect(X, Y + 2.5, LADO, 1.5);
+      }
+      if (es(x - 1, y) === '#') {
+        g.fillStyle = 'rgba(0,0,0,.35)';
+        g.fillRect(X, Y, 1.5, LADO);
+      }
+      if (v !== '.' && v !== ' ') return;
+      const n = az(x, y, 31);
+      if (n > 0.95) mancha(g, X + 4, Y + 4, 4 + az(x, y, 3) * 3, x + y, 'rgba(96,10,8,.85)');
+      else if (n > 0.9)
+        for (let i = 0; i < 6; i++) {
+          g.fillStyle = ['#c8a030', '#a03028', '#3a7a88'][i % 3];
+          g.fillRect(X + az(x, i, 5) * 7, Y + az(i, y, 6) * 7, 1, 0.5);
+        }
+      else if (n < 0.035) {
+        // silla volcada
+        g.fillStyle = '#54361e';
+        g.fillRect(X + 1.5, Y + 3, 5, 1);
+        g.fillRect(X + 1.5, Y + 3, 1, 4);
+        g.fillRect(X + 5, Y + 1, 1, 5);
+        g.fillStyle = '#2a190e';
+        g.fillRect(X + 1.5, Y + 6.5, 5, 0.5);
+      }
+    }),
+  );
+  return q;
+}
+const brillo = (g, x, y, r, c) => {
+  const q = g.createRadialGradient(x, y, 0, x, y, r);
+  q.addColorStop(0, c);
+  q.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = q;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+  g.globalCompositeOperation = 'source-over';
+};
+export function pinta(g, G) {
+  const { p, b, c, k } = G,
+    H = 8; // la franja de arriba es para el texto
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, AN, AL);
+  if (G.fase === 'traje' || G.fase === 'fin') {
+    const q = G.fase === 'fin' ? 9 : G.q;
+    // el traje, abierto y vacío; luego, no
+    const X = 72;
+    g.fillStyle = '#1a0a0a';
+    g.fillRect(40, 84, 80, 1);
+    if (q < 1.6) dibuja(g, GUARDIA, GT, X - 16 + min(1, q / 1.4) * 18, 76);
+    const T = TINTA[k];
+    g.save();
+    g.translate(X - 5, 60);
+    g.scale(2, 2);
+    dibuja(g, BICHO[k], q < 1.6 ? { ...T, o: '#000', r: '#000' } : { ...T, o: q > 2.4 ? T.o : '#000' }, 0, 0);
+    g.restore();
+    if (q > 1.6) {
+      g.fillStyle = '#b01010';
+      for (let i = 0; i < min(26, (q - 1.6) * 16); i++) g.fillRect(X + ((i * 7) % 22) - 6, 84 + ((i * 5) % 9), 2, 1);
+    }
+    if (q > 2.2) letras(g, c.fin, null, 30, '#e8e0d0');
+    if (q > 3.2) letras(g, c.n === 4 ? 'QUEDA UN TRAJE. ES DE TU TALLA.' : `TRAJES LLENOS ${c.n}/5`, null, 42, '#c02018');
+    return;
+  }
+  g.drawImage((G.fon ||= fondo(G)), 0, 0, AN, AL);
+  G.f.forEach((l, y) =>
+    [...l].forEach((v, x) => {
+      const X = x * LADO,
+        Y = y * LADO + H;
+      if (v === 't') {
+        // mantel sucio, con lo que cuelga, y un plato a medio comer
+        const iz = l[x - 1] !== 't',
+          de = l[x + 1] !== 't';
+        g.fillStyle = 'rgba(0,0,0,.5)';
+        g.fillRect(X, Y + 7, LADO, 1.5);
+        g.fillStyle = '#5a1214';
+        g.fillRect(X, Y + 0.5, LADO, 7);
+        g.fillStyle = '#93262a';
+        g.fillRect(X + (iz ? 0.5 : 0), Y + 0.5, LADO - (iz ? 0.5 : 0) - (de ? 0.5 : 0), 4.5);
+        g.fillStyle = '#b8483c';
+        g.fillRect(X, Y + 0.5, LADO, 0.5);
+        g.fillStyle = '#3a0a0c';
+        for (let i = 0; i < 4; i++) g.fillRect(X + i * 2 + 0.5, Y + 5, 0.5, 2.5);
+        g.fillStyle = '#d8d0bc';
+        g.fillRect(X + 2.5, Y + 1.5, 3, 2.5);
+        g.fillStyle = az(x, y) > 0.5 ? '#c07820' : '#7a100c';
+        g.fillRect(X + 3, Y + 2, az(x, y, 1) > 0.5 ? 2 : 1, 1);
+      } else if (v === 'a') {
+        g.fillStyle = (floor(G.t * 3) + x) % 2 ? '#5a1418' : '#701a1c';
+        g.fillRect(X, Y, LADO, LADO);
+      } else if (v === 'c') {
+        g.fillStyle = '#b8901c';
+        for (let i = 0; i < 8; i++) g.fillRect(X + i, Y + 3 + ((i >> 1) % 2) * 2, 1, 1);
+      } else if (v === 'n') {
+        // niños con gorro que no se mueven; a partir de cierto punto, miran
+        g.fillStyle = '#080506';
+        g.fillRect(X + 1.5, Y - 0.5, 5, 9);
+        g.fillStyle = '#c8a088';
+        g.fillRect(X + 2, Y + 2, 4, 3);
+        g.fillStyle = G.i ? '#1a1a1c' : '#e0c030';
+        g.fillRect(X + 3, Y, 2, 2);
+        g.fillRect(X + 2, Y + 5, 4, 3);
+        g.fillStyle = G.i > 1 ? '#ff2010' : '#000';
+        g.fillRect(X + 2, Y + 3, 1, 1);
+        g.fillRect(X + 5, Y + 3, 1, 1);
+      }
+    }),
+  );
+  if (k === 'tiko')
+    G.pasos.forEach((u, i) => {
+      g.fillStyle = i % 3 ? '#7a1010' : '#a01814';
+      g.fillRect(floor(u.x) - 1 + (i % 2) * 2, floor(u.y) + 2 + H, 2, 1);
+    });
+  const m = G.metas[G.i];
+  if (m && floor(G.t * 4) % 2) {
+    g.fillStyle = '#ffe060';
+    g.fillRect(m.x - 2, m.y - 2 + H, 4, 4);
+    g.fillStyle = '#a07010';
+    g.fillRect(m.x - 1, m.y - 1 + H, 2, 2);
+  }
+  if (G.obra) {
+    // la barra de lo que haces y la mano que lo hace
+    const x = floor(m.x) - 9,
+      y = floor(m.y) + H + (m.y > 90 ? -16 : 9);
+    if (c.haz === 'frota') {
+      g.fillStyle = '#a01814';
+      for (let i = 0; i < G.obra.p * 22; i++) g.fillRect(m.x - 8 + ((i * 7) % 17), m.y - 5 + H + ((i * 5) % 11), 2, 1);
+    } else if (c.haz === 'lados') {
+      g.fillStyle = '#d8ccb4';
+      for (let i = 0; i < G.obra.p * 18; i++) g.fillRect(m.x - 9 + i, m.y + H - 3 + floor(Math.sin(i * 1.3) * 2.4), 1, 2);
+    }
+    g.fillStyle = '#000';
+    g.fillRect(x - 1, y - 1, 20, 5);
+    g.fillStyle = '#e8e0d0';
+    g.fillRect(x, y, 18 * min(1, G.obra.p), 3);
+  }
+  if (k === 'otto' && G.oye) {
+    g.strokeStyle = '#8fe9ff';
+    g.beginPath();
+    g.arc(floor(b.x), floor(b.y) + H, 6 + ((G.t % 3.4) - 2.5) * 60, 0, 7);
+    g.stroke();
+  }
+  const al = b.v && floor(G.t * 6) % 2 ? -1 : 0,
+    yo = () => figura(g, GUARDIA, GT, p.x, p.y + 4 + H + (p.v && floor(G.t * 8) % 2 ? -1 : 0), p.dx < 0),
+    ella = () => figura(g, BICHO[k], TINTA[k], b.x, b.y + 5 + H + al, p.x < b.x, 1.5);
+  if (p.y < b.y) (yo(), ella());
+  else (ella(), yo());
+  // solo se ve lo que alumbra la linterna del guardia; en la de Tima, cada cable arreglado deja menos luz
+  const R = (k === 'tima' ? 46 - G.i * 10 : 108) * (1 + (az(floor(G.t * 11), 3) - 0.5) * 0.05),
+    q = g.createRadialGradient(p.x, p.y + H, R * 0.18, p.x, p.y + H, R),
+    os = k === 'tima' ? 1 : 0.74;
+  q.addColorStop(0, 'rgba(0,0,0,0)');
+  q.addColorStop(0.55, `rgba(0,0,0,${os * 0.3})`);
+  q.addColorStop(1, `rgba(0,0,0,${os})`);
+  g.fillStyle = q;
+  g.fillRect(0, H, AN, AL - H);
+  brillo(g, p.x, p.y + H, R * 0.5, 'rgba(120,92,52,.34)');
+  // sus ojos se ven siempre
+  BICHO[k].forEach((l, j) =>
+    [...l].forEach((v, i) => {
+      if (v !== 'o') return;
+      const ex = b.x - 7.5 + (p.x < b.x ? 9 - i : i) * 1.5,
+        ey = b.y + 5 + H + al - 18 + j * 1.5;
+      g.fillStyle = '#ffe8c8';
+      g.fillRect(floor(ex * 2) / 2, floor(ey * 2) / 2, 1.5, 1.5);
+      brillo(g, ex + 0.7, ey + 0.7, 7, 'rgba(200,30,12,.55)');
+    }),
+  );
+  if (m) brillo(g, m.x, m.y + H, 10 + 2 * Math.sin(G.t * 5), 'rgba(150,110,20,.5)');
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, AN, H);
+  const fl = G.obra && c.haz === 'baila' && !G.oye ? G.obra.f : -1;
+  if (G.obra)
+    letras(g, fl < 0 ? (c.haz === 'baila' ? 'QUIETO' : c.orden) : ['IZQUIERDA', 'DERECHA', 'ARRIBA', 'ABAJO'][fl], 3, 2, '#ffe060');
+  else letras(g, G.i ? c.pistas[G.i - 1] : c.lema, 3, 2, '#e8e0d0');
+  letras(g, c.ano, AN - 18, 2, '#8a8078');
+  if (G.fase === 'coge') {
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = floor(G.q * 14) % 2 ? '#c01010' : '#fff';
+    g.fillRect(0, 0, AN, AL);
+    g.globalCompositeOperation = 'source-over';
+  }
+}
+// ---------- la pantalla ----------
+export function cartucho({ k, snd, reduced, fin }) {
+  const G = new Cinta(k),
+    el = document.createElement('section');
+  el.id = 'cart';
+  el.className = 'cart';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', `Juego antiguo de ${G.c.ano}. ${G.c.lema}. Muévete con las flechas.`);
+  el.innerHTML = `<div><canvas width="${AN * 2}" height="${AL * 2}"></canvas><i aria-hidden="true"></i></div><p>Flechas, W A S D o arrastra el dedo</p><button type="button" class="link">Saltar</button>`;
+  document.body.append(el);
+  const g = el.querySelector('canvas').getContext('2d'),
+    ac = new AbortController(),
+    op = { signal: ac.signal },
+    T = {},
+    I = { x: 0, y: 0 };
+  g.scale(2, 2);
+  let raf = 0,
+    ant = 0,
+    dedo = null,
+    ya = false,
+    np = 0;
+  const cierra = () => {
+    if (ya) return;
+    ya = true;
+    ac.abort();
+    cancelAnimationFrame(raf);
+    el.remove();
+    fin();
+  };
+  const D = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
+  addEventListener(
+    'keydown',
+    (e) => {
+      const q = e.key.toLowerCase();
+      if (q === 'escape') cierra();
+      else if (D[q]) T[q] = 1;
+      else return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    { ...op, capture: true },
+  );
+  addEventListener('keyup', (e) => delete T[e.key.toLowerCase()], op);
+  addEventListener('blur', () => Object.keys(T).forEach((q) => delete T[q]), op);
+  el.addEventListener('pointerdown', (e) => e.target.tagName !== 'BUTTON' && (dedo = { x: e.clientX, y: e.clientY, i: e.pointerId }), op);
+  el.addEventListener(
+    'pointermove',
+    (e) => {
+      if (dedo?.i !== e.pointerId) return;
+      const x = e.clientX - dedo.x,
+        y = e.clientY - dedo.y,
+        l = hypot(x, y);
+      I.x = l > 10 ? x / max(l, 40) : 0;
+      I.y = l > 10 ? y / max(l, 40) : 0;
+    },
+    op,
+  );
+  for (const q of ['pointerup', 'pointercancel']) el.addEventListener(q, () => ((dedo = null), (I.x = I.y = 0)), op);
+  el.querySelector('button').onclick = cierra;
+  const pi = (f, d, v = 0.05, to = f) => snd.tone({ f, to, type: 'square', d, g: v });
+  const cuadro = (ms) => {
+    raf = requestAnimationFrame(cuadro);
+    const dt = min(0.05, (ms - (ant || ms)) / 1000);
+    ant = ms;
+    const v = Object.keys(T).reduce((a, q) => [a[0] + D[q][0], a[1] + D[q][1]], [0, 0]);
+    G.paso(dt, v[0] || v[1] ? { x: v[0], y: v[1] } : I);
+    if (G.fase === 'juega' && G.p.v && (np -= dt) < 0) {
+      np = 0.22;
+      pi(90 + random() * 14, 0.03, 0.035);
+    }
+    for (const e of G.ev.splice(0)) {
+      if (e === 'coge' && G.fase === 'juega') [220, 208, 156].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.1), i * 110));
+      else if (e === 'obra') pi(330 + G.obra?.p * 200 || 330, 0.05, 0.05);
+      else if (e === 'coge') pi(1400, 1, 0.09, 60);
+      else if (e === 'traje') [130, 123, 116, 98, 65].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.5, 0.05), 500 + i * 620));
+      else if (e === 'fin') return cierra();
+    }
+    pinta(g, G);
+  };
+  if (reduced) el.classList.add('quieto');
+  raf = requestAnimationFrame(cuadro);
+  return { G, cierra };
+}

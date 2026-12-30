@@ -1,0 +1,2688 @@
+import { esNavidad, modoNavidad, NAV_CLAVE } from './fecha.js';
+import { nieva, tocaMenu } from './nieve.js';
+import './roto.js';
+import { gente } from './visitas.js';
+import { Night, modo, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN } from './engine.js';
+import { World, JUMP } from './world.js';
+import { Sound } from './audio.js';
+import { multi } from './multi.js';
+import { instala } from './instala.js';
+import { guia } from './guia.js';
+import { mando } from './mando.js';
+import { Local } from './turno/local.js';
+import { oreja } from './turno/oreja.js';
+import { colores } from './red/sala.js';
+import { PIE_T, PIE_N, pieOk, traduce, MUN_T, MUN_N, munOk } from './turno/teclas.js';
+import { CAPITULOS, RECUERDOS } from './turno/relato.js';
+import { TAQUILLA, ofrece } from './turno/taquilla.js';
+import { MANIAS } from './turno/memoria.js';
+import { CINTAS, cartucho } from './cartucho.js';
+import { Cuento, voces } from './turno/historia.js';
+import { CALLS as LLAMADAS, CALLS_PIE, PIE, WHY_PIE, TIP_PIE, BIO, HOW, WHY, TIP, MEDALS, END, NOTES } from './story.js';
+const CALLS = { ...LLAMADAS, ...CALLS_PIE };
+
+const $ = (id) => document.getElementById(id);
+const coarse = matchMedia('(pointer:coarse)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- partida guardada ----------
+const KEY = 'noche_sistema_v2',
+  OLD = 'noche_sistema_3d_v1';
+const TECLAS = { dL: 'a', dR: 'd', lL: 'q', lR: 'e', lure: 's', fix: 'r', plano: 't' },
+  FIJAS = ' cpm1234567'; // las que se pueden cambiar y las que no se pueden usar
+const teclasOk = (t) => {
+  const v = Object.keys(TECLAS).map((k) => t?.[k]);
+  return v.every((x) => typeof x === 'string' && /^[a-zñ0-9]$/.test(x) && !FIJAS.includes(x)) && new Set(v).size === v.length;
+};
+const fresh = () => ({
+  volume: 0.7,
+  bright: 1,
+  sens: 1,
+  inv: false,
+  fov: 72,
+  dal: false,
+  muted: false,
+  quality: 'auto',
+  captions: true,
+  gore: true,
+  oye: true,
+  modo: 'libre',
+  reduced: matchMedia('(prefers-reduced-motion:reduce)').matches,
+  fps: false,
+  guia: false,
+  grande: false,
+  dif: 'normal',
+  teclas: { ...TECLAS },
+  pieT: { ...PIE_T },
+  munT: { ...MUN_T },
+  unlocked: 1,
+  beaten: [],
+  custom: { bruno: 4, tima: 4, otto: 4, tiko: 4 },
+  medals: [],
+  endings: [],
+  pie: [], // noches superadas en modo libre
+  sabe: [], // lo que los muñecos recuerdan de la última noche a pie
+  mejoras: [], // lo que has cogido de la taquilla
+  cintas: [], // juegos antiguos ya vistos, uno por muñeco
+  sustos: [], // sustos vistos en Extras
+  historia: { hechos: [], paso: {}, hitos: {}, notas: [], finales: [] },
+  deaths: 0,
+  wins: 0,
+  nombre: '',
+  voz: 1,
+  micro: '',
+});
+function clean(s) {
+  const d = fresh(),
+    num = (v, a, b, f) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : f),
+    arr = (v, ok) => (Array.isArray(v) ? [...new Set(v.filter(ok))] : []);
+  if (!s || typeof s !== 'object') return d;
+  const o = {
+    volume: num(s.volume, 0, 1, d.volume),
+    bright: num(s.bright, 0.7, 1.8, 1),
+    sens: num(s.sens, 0.3, 2.5, 1),
+    fov: num(s.fov, 60, 95, 72),
+    unlocked: Math.round(num(s.unlocked, 1, 6, 1)),
+    deaths: Math.round(num(s.deaths, 0, 1e6, 0)),
+    wins: Math.round(num(s.wins, 0, 1e6, 0)),
+    dif: ['ayuda', 'normal', 'experto'].includes(s.dif) ? s.dif : 'normal',
+    quality: ['auto', '0', '1', '2'].includes(s.quality) ? s.quality : 'auto',
+    modo: s.modo === 'normal' ? 'normal' : 'libre',
+    custom: {},
+    beaten: arr(s.beaten, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
+    medals: arr(s.medals, (m) => m in MEDALS),
+    endings: arr(s.endings, (e) => e === 'off' || e === 'stay'),
+    pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
+    mejoras: arr(s.mejoras, (k) => typeof k === 'string' && Object.hasOwn(TAQUILLA, k)),
+    sabe: arr(s.sabe, (k) => typeof k === 'string' && Object.hasOwn(MANIAS, k)).slice(0, 1),
+    cintas: arr(s.cintas, (k) => typeof k === 'string' && Object.hasOwn(CINTAS, k)),
+    sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko)[01]$/.test(v)),
+    historia: {
+      hechos: arr(s.historia?.hechos, (n) => n >= 1 && n <= CAPITULOS.length && Number.isInteger(n)),
+      paso: Object.fromEntries(
+        CAPITULOS.map((c, i) => [i + 1, Math.round(num(s.historia?.paso?.[i + 1], 0, c.pasos.length - 1, 0))]).filter((q) => q[1]),
+      ),
+      hitos: Object.fromEntries(
+        CAPITULOS.map((c, i) => [i + 1, arr(s.historia?.hitos?.[i + 1], (h) => ['quemar', 'conectar', 'contesto'].includes(h))]),
+      ),
+      notas: arr(s.historia?.notas, (n) => /^[1-5]_[0-2]$/.test(n)),
+      finales: arr(s.historia?.finales, (f) => f === 'quemar' || f === 'conectar'),
+    },
+    nombre: typeof s.nombre === 'string' ? s.nombre.slice(0, 12) : '',
+    voz: num(s.voz, 0, 1, 1),
+    micro: typeof s.micro === 'string' ? s.micro.slice(0, 200) : '',
+  };
+  // a quien guardó sus teclas antes de poder asomarse no se le pierden: a lo nuevo le toca una letra libre
+  const pt = { ...(s.pieT || {}) };
+  for (const k in PIE_T) pt[k] ??= [...(PIE_T[k] + 'zxqrtyvbn')].find((l) => !Object.values(pt).includes(l));
+  o.pieT = pieOk(pt) ? Object.fromEntries(Object.keys(PIE_T).map((k) => [k, pt[k]])) : { ...PIE_T };
+  o.munT = munOk(s.munT) ? Object.fromEntries(Object.keys(MUN_T).map((k) => [k, s.munT[k]])) : { ...MUN_T };
+  o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
+  for (const k of ['muted', 'captions', 'gore', 'oye', 'reduced', 'fps', 'guia', 'grande', 'inv', 'dal'])
+    o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
+  for (const k of KINDS) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));
+  return o;
+}
+function load() {
+  try {
+    const v = localStorage.getItem(KEY);
+    if (v) return clean(JSON.parse(v));
+    const o = JSON.parse(localStorage.getItem(OLD) || 'null');
+    if (o) {
+      // continuidad con la versión anterior
+      const s = fresh(),
+        best = clamp(Math.floor(Number(o.bestNight) || 1), 1, 6);
+      s.unlocked = Math.min(5, best);
+      for (let i = 1; i < best; i++) s.beaten.push(i);
+      if (best > 5) s.unlocked = 6;
+      if (typeof o.volume === 'number') s.volume = o.volume;
+      s.muted = !!o.muted;
+      if (o.blackoutSurvived) s.medals.push('apagon');
+      if (best > 1) s.medals.push('primera');
+      if (best > 5) s.medals.push('contrato');
+      if (typeof o.customAI === 'number') for (const k of KINDS) s.custom[k] = o.customAI;
+      return clean(s);
+    }
+  } catch {
+    /* datos corruptos: se empieza de cero */
+  }
+  return fresh();
+}
+let save = load();
+const persist = () => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(save));
+  } catch {
+    /* modo privado */
+  }
+};
+
+// ---------- estado ----------
+const snd = new Sound();
+let world,
+  game = null,
+  phase = 'boot',
+  paused = false,
+  night = 1,
+  ready = false,
+  speed = 1,
+  timer = null,
+  last = 0,
+  lastSync = '';
+const TEST = /\bprueba\b/.test(location.hash);
+const later = (fn, ms) => {
+  clearTimeout(timer);
+  timer = setTimeout(fn, ms);
+};
+
+const SCREENS = ['boot', 'menu', 'intro', 'hud', 'turno', 'cams', 'lost', 'won', 'ending', 'extras', 'mp', 'cuentos', 'cuento'];
+function show(...ids) {
+  for (const s of SCREENS) $(s).hidden = !ids.includes(s);
+  $('cap').classList.remove('on');
+}
+let kb = false;
+addEventListener(
+  'keydown',
+  () => {
+    kb = true;
+  },
+  true,
+);
+addEventListener(
+  'pointerdown',
+  () => {
+    kb = false;
+  },
+  true,
+);
+const focus = (id) => {
+  if (kb) $(id).focus({ preventScroll: true });
+};
+function open(id, onClose) {
+  const d = $(id);
+  if (d.open) return;
+  d.showModal();
+  d.onclose = onClose || null;
+  snd.click();
+}
+const anyDialog = () => !!document.querySelector('dialog[open]');
+
+let capT;
+function caption(t) {
+  if (!save.captions) return;
+  const c = $('cap');
+  c.textContent = t;
+  c.classList.add('on');
+  clearTimeout(capT);
+  capT = setTimeout(() => c.classList.remove('on'), 2300);
+}
+let toastT;
+const toasts = [];
+function toast(t) {
+  toasts.push(t);
+  if (toasts.length === 1) nextToast();
+}
+toast.limpia = () => {
+  toasts.length = 0;
+  clearTimeout(toastT);
+  $('toast').classList.remove('on');
+};
+function nextToast() {
+  const e = $('toast');
+  if (!toasts.length) return;
+  e.textContent = toasts[0];
+  e.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => {
+    e.classList.remove('on');
+    toasts.shift();
+    setTimeout(nextToast, 350);
+  }, 2600);
+}
+function medal(id) {
+  if (save.medals.includes(id)) return;
+  save.medals.push(id);
+  persist();
+  snd.medal();
+  toast('Logro: ' + MEDALS[id][0]);
+}
+
+function applySettings() {
+  document.body.classList.toggle('grande', save.grande);
+  for (const [k, id] of [
+    ['dL', 'b-dL'],
+    ['dR', 'b-dR'],
+    ['lL', 'b-lL'],
+    ['lR', 'b-lR'],
+    ['lure', 'b-lure'],
+    ['fix', 'b-fix'],
+    ['plano', 'b-plano'],
+  ]) {
+    const e = $(id)?.querySelector('kbd');
+    if (e) e.textContent = save.teclas[k].toUpperCase();
+  }
+  for (const e of document.querySelectorAll('kbd[data-p]')) e.textContent = save.pieT[e.dataset.p].toUpperCase();
+  snd.set(save.volume, save.muted);
+  world.reduced = save.reduced;
+  world.bright = save.bright;
+  colores(save.dal);
+  world.gore = save.gore;
+  if (game) world.stains(night);
+  if (!save.gore) world.clearBlood();
+  $('fps').hidden = !save.fps;
+  const q = save.quality === 'auto' ? (coarse ? 1 : 2) : Number(save.quality);
+  if (q !== world.quality || save.quality !== 'auto') world.setQuality(q);
+}
+
+// ---------- menú ----------
+function toMenu() {
+  quitaTurno();
+  if (cap) world.setDecay(0.8);
+  cap = 0;
+  oido?.quita();
+  oido = null;
+  curso?.quita();
+  curso = null;
+  clearTimeout(timer);
+  jumpEnd = null;
+  screamed = null;
+  stopCall();
+  game = null;
+  phase = 'menu';
+  setPause(false);
+  snd.cut();
+  snd.hush(0.4);
+  snd.level('ambient', 0.45);
+  world.jump && world.endJump();
+  world.on = { L: false, R: false };
+  world.closed = { L: false, R: false };
+  world.powerT = world.power = 1;
+  snd.hangUp();
+  snd.turn(0);
+  world.clearBlood();
+  world.stains(1);
+  world.isMenu = true;
+  world.zoom = 1.12;
+  world.setView('stage');
+  world.showStage();
+  for (const c of Object.values(world.chars)) {
+    c.singing = false;
+    c.crane = 0;
+  }
+  Object.assign(world.look, { ty: 0, tp: 0 });
+  world.fx.fade = 0;
+  world.fx.fadeT = 1;
+  $('hud').classList.remove('out');
+  const n = save.unlocked,
+    done = save.beaten.includes(5);
+  $('m-his-s').textContent = save.historia.hechos.length === CAPITULOS.length ? 'completado' : 'cómo se crearon y quién los hizo';
+  $('m-play').textContent = n === 1 && !save.beaten.length ? 'Empezar la noche 1' : `Jugar la noche ${n}`;
+  $('m-nights').replaceChildren(
+    ...Array.from({ length: done ? 6 : 5 }, (_, i) => {
+      const b = document.createElement('button');
+      b.textContent = i + 1;
+      b.disabled = i + 1 > save.unlocked;
+      b.className = save.beaten.includes(i + 1) ? 'done' : '';
+      b.setAttribute('aria-label', `Noche ${i + 1}${b.disabled ? ', bloqueada' : save.beaten.includes(i + 1) ? ', superada' : ''}`);
+      b.onclick = () => elige(i + 1);
+      return b;
+    }),
+  );
+  if (!TEST || window.__cuenta) gente($('m-gente'));
+  show('menu');
+  document.body.classList.toggle('navidad', esNavidad());
+  if (esNavidad()) nieva($('menu'));
+  focus('m-play');
+}
+$('o-fov').oninput = () => ($('o-fovv').textContent = $('o-fov').value);
+function options() {
+  $('o-vol').value = Math.round(save.volume * 100);
+  $('o-volv').textContent = $('o-vol').value;
+  $('o-mute').checked = save.muted;
+  $('o-nav').value = modoNavidad();
+  $('o-bri').value = Math.round(save.bright * 100);
+  $('o-sens').value = Math.round(save.sens * 100);
+  $('o-inv').checked = save.inv;
+  $('o-fov').value = $('o-fovv').textContent = save.fov;
+  $('o-dal').checked = save.dal;
+  $('o-q').value = save.quality;
+  $('o-cap').checked = save.captions;
+  $('o-red').checked = save.reduced;
+  $('o-gore').checked = save.gore;
+  $('o-oye').checked = save.oye;
+  $('o-fps').checked = save.fps;
+  $('o-big').checked = save.grande;
+  $('o-dif').value = save.dif;
+  for (const k in TECLAS) $('k-' + k).value = save.teclas[k].toUpperCase();
+  for (const k in PIE_T) $('p-' + k).value = save.pieT[k].toUpperCase();
+  for (const k in MUN_T) $('mt-' + k).value = save.munT[k].toUpperCase();
+  $('o-merr').hidden = $('o-kerr').hidden = $('o-perr').hidden = true;
+  $('o-reset').hidden = phase !== 'menu' || M.on;
+  open('d-options', () => {
+    save.volume = Number($('o-vol').value) / 100;
+    save.muted = $('o-mute').checked;
+    save.bright = Number($('o-bri').value) / 100;
+    save.sens = Number($('o-sens').value) / 100;
+    save.inv = $('o-inv').checked;
+    save.fov = Number($('o-fov').value);
+    save.dal = $('o-dal').checked;
+    colores(save.dal);
+    save.quality = $('o-q').value;
+    save.captions = $('o-cap').checked;
+    save.reduced = $('o-red').checked;
+    save.gore = $('o-gore').checked;
+    save.oye = $('o-oye').checked;
+    if (!save.oye) {
+      oido?.quita();
+      oido = null;
+      if (L3) L3.oreja = null;
+    }
+    save.fps = $('o-fps').checked;
+    // cambia el decorado entero: se vuelve a cargar
+    if ($('o-nav').value !== modoNavidad()) {
+      try {
+        localStorage.setItem(NAV_CLAVE, $('o-nav').value);
+        if (phase === 'menu' && !M.on) setTimeout(() => location.reload(), 60);
+      } catch {
+        /* sin memoria, se queda como estaba */
+      }
+    }
+    save.grande = $('o-big').checked;
+    save.dif = $('o-dif').value;
+    const t = leeTeclas();
+    if (teclasOk(t)) save.teclas = t;
+    const tp = leePie();
+    if (pieOk(tp)) save.pieT = tp;
+    const tm = leeMun();
+    if (munOk(tm)) save.munT = tm;
+    persist();
+    applySettings();
+  });
+}
+const leeTeclas = () =>
+  Object.fromEntries(
+    Object.keys(TECLAS).map((k) => [
+      k,
+      $('k-' + k)
+        .value.trim()
+        .toLowerCase(),
+    ]),
+  );
+$('pie-tks').innerHTML = Object.keys(PIE_T)
+  .map(
+    (k) =>
+      `<label>${PIE_N[k]}<input id="p-${k}" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`,
+  )
+  .join('');
+const leePie = () =>
+  Object.fromEntries(
+    Object.keys(PIE_T).map((k) => [
+      k,
+      $('p-' + k)
+        .value.trim()
+        .toLowerCase(),
+    ]),
+  );
+for (const k in PIE_T) {
+  const e = $('p-' + k);
+  e.onfocus = () => e.select();
+  e.oninput = () => {
+    e.value = e.value.slice(-1).toUpperCase();
+    $('o-perr').hidden = pieOk(leePie());
+  };
+}
+$('p-reset').onclick = () => {
+  for (const k in PIE_T) $('p-' + k).value = PIE_T[k].toUpperCase();
+  $('o-perr').hidden = true;
+};
+$('mun-tks').innerHTML = Object.keys(MUN_T)
+  .map(
+    (k) =>
+      `<label>${MUN_N[k]}<input id="mt-${k}" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`,
+  )
+  .join('');
+const leeMun = () =>
+  Object.fromEntries(
+    Object.keys(MUN_T).map((k) => [
+      k,
+      $('mt-' + k)
+        .value.trim()
+        .toLowerCase(),
+    ]),
+  );
+for (const k in MUN_T) {
+  const e = $('mt-' + k);
+  e.onfocus = () => e.select();
+  e.oninput = () => {
+    e.value = e.value.slice(-1).toUpperCase();
+    $('o-merr').hidden = munOk(leeMun());
+  };
+}
+$('mt-reset').onclick = () => {
+  for (const k in MUN_T) $('mt-' + k).value = MUN_T[k].toUpperCase();
+  $('o-merr').hidden = true;
+};
+for (const k in TECLAS) {
+  const e = $('k-' + k);
+  e.onfocus = () => e.select();
+  e.oninput = () => {
+    e.value = e.value.slice(-1).toUpperCase();
+    $('o-kerr').hidden = teclasOk(leeTeclas());
+  };
+}
+$('k-reset').onclick = () => {
+  for (const k in TECLAS) $('k-' + k).value = TECLAS[k].toUpperCase();
+  $('o-kerr').hidden = true;
+};
+const plano = () => {
+  const on = $('cams').classList.toggle('sinplano');
+  $('b-plano').setAttribute('aria-expanded', !on);
+  snd.click();
+};
+$('b-plano').onclick = plano;
+$('o-vol').oninput = (e) => {
+  $('o-volv').textContent = e.target.value;
+  snd.set(e.target.value / 100, $('o-mute').checked);
+};
+$('o-vol').onchange = () => snd.click();
+$('o-bri').oninput = (e) => {
+  world.bright = e.target.value / 100;
+};
+$('o-mute').onchange = (e) => snd.set($('o-vol').value / 100, e.target.checked);
+$('o-reset').onclick = () => open('d-reset');
+$('r-yes').onclick = () => {
+  const k = save;
+  save = fresh();
+  for (const p of [
+    'volume',
+    'bright',
+    'sens',
+    'muted',
+    'quality',
+    'captions',
+    'gore',
+    'oye',
+    'reduced',
+    'fps',
+    'grande',
+    'dif',
+    'teclas',
+    'pieT',
+    'munT',
+  ])
+    save[p] = k[p];
+  persist();
+  $('d-reset').close();
+  $('d-options').close();
+  toMenu();
+  toast('Partida borrada');
+};
+$('m-options').onclick = options;
+$('p-options').onclick = options;
+$('m-how').onclick = $('p-how').onclick = () => open('d-how');
+$('m-play').onclick = () => elige(save.unlocked);
+// cada noche se puede jugar de dos maneras
+let elegida = 1;
+function elige(n) {
+  if (TEST && !window.__elige) return startNight(n, !window.__pie);
+  // cerró la página sin elegir final: eso va antes que otra noche 6
+  if (n === 6 && !save.endings.length && save.beaten.includes(5)) return startNight(n, true);
+  elegida = n;
+  $('mo-t').textContent = n === 7 ? 'Noche personalizada' : `Noche ${n}`;
+  open('d-modo');
+  $(save.modo === 'normal' ? 'mo-normal' : 'mo-libre').focus();
+}
+for (const m of ['libre', 'normal'])
+  $('mo-' + m).onclick = () => {
+    save.modo = m;
+    persist();
+    $('d-modo').close();
+    startNight(elegida, m === 'normal');
+  };
+$('mo-no').onclick = () => $('d-modo').close();
+for (const [id, D] of [
+  ['how-cast', HOW],
+  ['how-pie', PIE],
+])
+  $(id).replaceChildren(
+    ...KINDS.flatMap((k) => {
+      const a = document.createElement('dt'),
+        b = document.createElement('dd');
+      a.textContent = CAST[k].name;
+      b.textContent = D[k];
+      return [a, b];
+    }),
+  );
+
+$('m-custom').onclick = () => {
+  $('cu-list').replaceChildren(
+    ...KINDS.map((k) => {
+      const l = document.createElement('label');
+      l.className = 'row';
+      l.innerHTML = `<b></b><input type="range" min="0" max="20" step="1"><output></output>`;
+      l.firstChild.textContent = CAST[k].name;
+      const i = l.querySelector('input'),
+        o = l.querySelector('output');
+      i.dataset.k = k;
+      i.value = save.custom[k];
+      o.textContent = i.value;
+      i.oninput = () => {
+        o.textContent = i.value;
+      };
+      return l;
+    }),
+  );
+  open('d-custom', readCustom);
+};
+function readCustom() {
+  for (const i of $('cu-list').querySelectorAll('input')) save.custom[i.dataset.k] = Number(i.value);
+  persist();
+}
+for (const b of document.querySelectorAll('#d-custom .chip'))
+  b.onclick = () => {
+    for (const i of $('cu-list').querySelectorAll('input')) {
+      i.value = b.dataset.p;
+      i.oninput();
+    }
+    snd.click();
+  };
+for (const [id, m] of [
+  ['cu-libre', 'libre'],
+  ['cu-go', 'normal'],
+])
+  $(id).onclick = () => {
+    readCustom();
+    save.modo = m;
+    persist();
+    $('d-custom').close();
+    startNight(7, m === 'normal');
+  };
+
+// ---------- extras ----------
+const SECS = { munecos: 'Muñecos', sustos: 'Sustos', trofeos: 'Trofeos', llamadas: 'Llamadas', finales: 'Finales' };
+const COPA =
+  '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v5h7v5c0 6-4 10-9 11-1 3-3 5-6 6v5h7v5H15v-5h7v-5c-3-1-5-3-6-6-5-1-9-5-9-11v-5h7zm0 9h-3v1c0 3 1 5 3 6zm20 0v7c2-1 3-3 3-6v-1z"/></svg>';
+let xk = 'bruno',
+  xs = 'munecos',
+  oye = null; // llamada o final que está sonando
+const boton = (t, fn, c = 'chip') => {
+  const b = document.createElement('button');
+  b.className = c;
+  b.textContent = t;
+  b.onclick = fn;
+  return b;
+};
+const nodo = (t, txt, c) => {
+  const e = document.createElement(t);
+  if (txt != null) e.textContent = txt;
+  if (c) e.className = c;
+  return e;
+};
+function calla() {
+  if (!oye) return;
+  clearTimeout(oye.t);
+  oye.b.textContent = 'Escuchar';
+  oye.b.setAttribute('aria-pressed', false);
+  for (const q of oye.p) q.classList.remove('suena');
+  oye = null;
+  snd.hangUp();
+}
+function escucha(b, id, n, p) {
+  const era = oye?.b === b;
+  calla();
+  if (era) return;
+  const o = (oye = { b, p, t: 0 });
+  b.textContent = 'Parar';
+  b.setAttribute('aria-pressed', true);
+  if (id.startsWith('fin')) snd.voices(null, 'fin');
+  else snd.voices(CALLS, id);
+  const va = (i, prueba = 0) => {
+    if (oye !== o) return;
+    if (i >= n) return calla();
+    const d = snd.say(`voz_${id}_${i}`);
+    if (!d && prueba < 20) return void (o.t = setTimeout(() => va(i, prueba + 1), 200)); // aún se descarga
+    p.forEach((q, j) => q.classList.toggle('suena', i === j));
+    o.t = setTimeout(() => va(i + 1), (d || 2) * 1000 + 400);
+  };
+  va(0);
+}
+function pista(t, id, L, n = L.length) {
+  const d = nodo('div', null, 'ex-pista'),
+    p = L.map((x) => nodo('p', x)),
+    b = boton('Escuchar', () => escucha(b, id, n, p));
+  b.setAttribute('aria-label', 'Escuchar: ' + t);
+  const c = nodo('div', null, 'ex-cab');
+  c.append(nodo('h4', t), b);
+  d.append(c, ...p);
+  return d;
+}
+const cerrada = (t, d) => {
+  const e = nodo('div', null, 'ex-pista no');
+  e.append(nodo('h4', t), nodo('p', d));
+  return e;
+};
+function extras(k = xk, sec = xs) {
+  if (!world.chars[k]) {
+    toast('Aún se está cargando');
+    return;
+  }
+  calla();
+  xk = k;
+  xs = sec;
+  phase = 'extras';
+  world.isMenu = true;
+  world.zoom = 1.35;
+  world.setView('stage');
+  world.showOne(k);
+  $('extras').dataset.sec = sec;
+  for (const e of document.querySelectorAll('.ex-p')) e.hidden = e.dataset.s !== sec;
+  $('ex-secs').replaceChildren(
+    ...Object.entries(SECS).map(([id, t]) => {
+      const b = boton(
+        t,
+        () => {
+          snd.click();
+          extras(xk, id);
+          $('ex-secs').querySelector('[aria-pressed=true]').focus();
+        },
+        '',
+      );
+      b.dataset.id = id;
+      b.setAttribute('aria-pressed', id === sec);
+      return b;
+    }),
+  );
+  RELLENA[sec]();
+  show('extras');
+}
+const RELLENA = {
+  munecos() {
+    const k = xk;
+    $('x-name').textContent = CAST[k].name;
+    $('x-role').textContent = CAST[k].role;
+    $('x-bio').textContent = BIO[k];
+    $('x-ofi').textContent = HOW[k];
+    $('x-pie').textContent = PIE[k];
+    $('x-tabs').replaceChildren(
+      ...KINDS.map((n) => {
+        const b = boton(CAST[n].name, () => {
+          snd.click();
+          extras(n);
+          $('x-tabs').children[KINDS.indexOf(n)].focus();
+        });
+        b.setAttribute('aria-pressed', n === k);
+        return b;
+      }),
+    );
+  },
+  sustos() {
+    $('x-sus').replaceChildren(
+      ...KINDS.map((k) => {
+        const c = nodo('div', null, 'ex-sus'),
+          im = nodo('img'),
+          f = nodo('div', null, 'chips');
+        im.src = `assets/juegos/susto_${k}.webp`;
+        im.alt = '';
+        im.width = 480;
+        im.height = 270;
+        for (const [v, t] of ['De golpe', 'Con espera'].entries()) {
+          const visto = save.sustos.includes(k + v),
+            b = boton(t, () => demo([k + v]));
+          b.dataset.v = k + v;
+          b.classList.toggle('visto', visto);
+          b.setAttribute('aria-label', `${CAST[k].name}, ${t.toLowerCase()}${visto ? ', visto' : ''}`);
+          f.append(b);
+        }
+        c.append(im, nodo('h4', CAST[k].name), f);
+        return c;
+      }),
+    );
+  },
+  trofeos() {
+    const T = Object.entries(MEDALS),
+      n = save.medals.length;
+    $('x-cta').textContent = `${n} de ${T.length}`;
+    $('x-bar').style.width = (n / T.length) * 100 + '%';
+    $('x-med').replaceChildren(
+      ...T.map(([id, [t, d]]) => {
+        const li = document.createElement('li'),
+          ok = save.medals.includes(id),
+          x = nodo('span', ok ? d + '. Conseguido.' : d);
+        li.className = ok ? 'ok' : '';
+        li.innerHTML = COPA;
+        const v = {
+          apie: [save.pie.filter((q) => q < 6).length, 5],
+          nervios: [save.sustos.length, 8],
+          finales: [save.endings.length, 2],
+          historia: [save.historia.hechos.length, CAPITULOS.length],
+          recuerdos: [save.historia.notas.length, RECUERDOS],
+        }[id];
+        if (v && !ok) x.textContent += ` (${v[0]} de ${v[1]})`;
+        li.append(nodo('b', t), x);
+        return li;
+      }),
+    );
+    $('x-rec').textContent = `Noches superadas: ${save.wins}. Veces que te han cogido: ${save.deaths}.`;
+  },
+  llamadas() {
+    $('x-lla-s').textContent = 'Se abren al llegar a cada noche.';
+    const L = [];
+    for (let n = 1; n <= 6; n++) {
+      if (n > save.unlocked) {
+        L.push(cerrada(`Noche ${n}`, 'Todavía no has llegado.'));
+        continue;
+      }
+      if (CALLS[n]) L.push(pista(`Noche ${n}`, String(n), CALLS[n]));
+      if (CALLS['t' + n]) L.push(pista(`Noche ${n}, modo libre`, 't' + n, CALLS['t' + n]));
+    }
+    $('x-lla').replaceChildren(...L);
+  },
+  finales() {
+    $('x-fin').replaceChildren(
+      ...[
+        ['off', 'Apagar el Sistema'],
+        ['stay', 'Firmar el contrato'],
+      ].map(([k, t], i) =>
+        save.endings.includes(k)
+          ? pista(t, 'fin_' + k, END[k], 1)
+          : cerrada('Final ' + (i + 1), 'Supera la noche 5 y elige para descubrirlo.'),
+      ),
+    );
+  },
+};
+$('m-extras').onclick = () => {
+  snd.click();
+  extras('bruno', 'munecos');
+};
+$('x-back').onclick = () => {
+  calla();
+  snd.click();
+  toMenu();
+};
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && phase === 'extras' && !anyDialog()) $('x-back').click();
+});
+// enseña uno o varios sustos y vuelve al mismo sitio; v es el muñeco y 0 (de golpe) o 1 (con espera)
+function demo(L) {
+  const foco = document.activeElement?.id || document.activeElement?.dataset.v,
+    sec = xs,
+    antes = xk;
+  calla();
+  phase = 'demo';
+  show();
+  world.isMenu = false;
+  world.zoom = 1;
+  const va = (i) => {
+    const v = L[i];
+    scare(
+      v.slice(0, -1),
+      () => {
+        world.endJump();
+        if (!save.sustos.includes(v)) {
+          save.sustos.push(v);
+          persist();
+        }
+        if (i + 1 < L.length) return va(i + 1);
+        world.fx.fadeT = 1;
+        snd.level('ambient', 0.45);
+        extras(antes, sec);
+        if (save.sustos.length === 8) medal('nervios');
+        (document.getElementById(foco) || document.querySelector(`[data-v="${foco}"]`))?.focus();
+      },
+      v.at(-1) === '1' ? 0 : 1,
+    );
+  };
+  va(0);
+}
+const OCHO = KINDS.flatMap((k) => [k + 0, k + 1]);
+$('x-scare').onclick = () => demo([xk + any([0, 1])]);
+$('x-azar').onclick = () => demo([any(OCHO)]);
+$('x-todos').onclick = () => demo([...OCHO].sort(() => Math.random() - 0.5));
+$('x-tema').onclick = () => {
+  snd.hush(0.05);
+  snd.play('tema_' + xk, { g: 0.8 });
+};
+// El susto va por el tiempo del juego, no por el reloj: en un aparato lento no se corta.
+let jumpEnd = null,
+  screamed = null;
+function scare(k, end, variante) {
+  snd.hush(0.02);
+  snd.cut(0.01);
+  snd.tone({ f: 90, to: 25, d: 0.3, g: 0.5 });
+  screamed = k;
+  jumpEnd = end;
+  world.jumpscare(k, variante);
+}
+function stepScare() {
+  const J = world.jump;
+  if (!J) return;
+  if (screamed && J.t >= J.pre) {
+    snd.turn(0);
+    snd.scream(screamed);
+    vib([250, 40, 400]);
+    screamed = null;
+  }
+  if (J.zumba) {
+    J.zumba = false;
+    if (!J.zum) snd.play('descarga', { g: 0.9 });
+    J.zum = true;
+  }
+  if (J.t >= J.pre + JUMP && jumpEnd) {
+    const f = jumpEnd;
+    jumpEnd = null;
+    f();
+  }
+}
+
+// ---------- noche ----------
+let clasica = false, // sentado en la oficina, como al principio, o a pie por todo el local
+  L3 = null,
+  oido = null; // el micrófono, si la persona deja
+function quitaTurno() {
+  if (!L3) return;
+  $('hud').insertBefore($('phone'), $('guia'));
+  L3.quita();
+  L3 = null;
+}
+async function startNight(n, sentado) {
+  clasica = sentado;
+  if (n === 6 && !save.endings.length && save.beaten.includes(5)) {
+    show();
+    return ending();
+  } // cerró la página sin elegir final
+  if (phase === 'intro' || phase === 'play') return;
+  snd.start();
+  snd.ensureLoops();
+  snd.click();
+  clearTimeout(timer);
+  night = n;
+  phase = 'intro';
+  snd.hush(0.2);
+  snd.cut();
+  if (coarse && document.documentElement.requestFullscreen && !document.fullscreenElement)
+    document.documentElement
+      .requestFullscreen({ navigationUI: 'hide' })
+      .then(() => screen.orientation?.lock?.('landscape'))
+      .catch(() => {});
+  $('intro-hour').textContent = '12:00 AM';
+  $('intro-night').textContent = n === 7 ? 'Turno a medida' : `Noche ${n}`;
+  show('intro');
+  snd.glitch();
+  if (!ready) {
+    $('intro-hour').textContent = 'Preparando las salas…';
+    await loading;
+    $('intro-hour').textContent = '12:00 AM';
+  }
+  // a pie, los muñecos oyen la voz de verdad; sin permiso se juega igual
+  if (!clasica && save.oye && !oido && navigator.mediaDevices?.getUserMedia && (!TEST || window.__oye)) {
+    $('intro-mic').hidden = false;
+    try {
+      oido = await oreja(snd, save.micro);
+    } catch {
+      toast('Sin micrófono: solo oirán tus pasos');
+    }
+    $('intro-mic').hidden = true;
+    if (phase !== 'intro') return;
+  }
+  later(beginNight, TEST ? 150 : 2300);
+}
+function beginTurno() {
+  quitaTurno();
+  game = null;
+  phase = 'turno';
+  world.jump && world.endJump();
+  world.isMenu = false;
+  world.power = world.powerT = 1;
+  world.clearBlood();
+  world.setDecay(Math.min(1, 0.55 + night * 0.09));
+  for (const c of Object.values(world.chars)) c.singing = false;
+  show('turno');
+  snd.level('ambient', 0.42);
+  L3 = new Local({
+    world,
+    snd,
+    save,
+    night,
+    levels: night === 7 ? save.custom : null,
+    tactil: coarse,
+    el: $('turno'),
+    lienzo: $('view'),
+    caption,
+    toast,
+    vib: (p) => vib(p),
+    seed: window.__semilla,
+    sabe: save.sabe,
+    pausa: () => pause(),
+    hora(h) {
+      caption(`Son las ${HOURS[h].replace(' AM', '')}`);
+      if (h === 2 && !call) startCall(true);
+    },
+    pierde(k, hora, esc) {
+      quitaTurno();
+      stopCall();
+      save.deaths++;
+      persist();
+      finNoche(
+        k,
+        `${esc ? 'Te sacaron del escondite.' : WHY_PIE[k]} Eran las ${HOURS[hora].replace(' AM', '')}.`,
+        esc ? TIP_PIE.esc : TIP_PIE[k],
+      );
+    },
+    gana(T) {
+      quitaTurno();
+      win(T);
+    },
+  });
+  L3.oreja = oido;
+  $('turno').append($('phone'));
+  L3.captura();
+  startCall();
+  checkRotate();
+  if (document.hidden && !paused) pause();
+}
+// ---------- modo historia ----------
+let cap = 0; // capítulo en marcha
+const abierto = (n) => n === 1 || save.historia.hechos.includes(n - 1) || save.historia.hechos.includes(n);
+function cuentos() {
+  phase = 'cuentos';
+  cap = 0;
+  const H = save.historia;
+  $('cu-s').textContent = `Cinco capítulos, treinta años y una pizzería. Papeles encontrados: ${H.notas.length} de ${RECUERDOS}.`;
+  $('cu-l').replaceChildren(
+    ...CAPITULOS.map((c, i) => {
+      const n = i + 1,
+        li = document.createElement('li'),
+        b = document.createElement('button'),
+        si = abierto(n),
+        hecho = H.hechos.includes(n),
+        no = H.notas.filter((q) => q.startsWith(n + '_')).length;
+      b.disabled = !si;
+      b.className = hecho ? 'ok' : '';
+      b.append(nodo('b', c.ano), nodo('strong', si ? c.t : 'Cerrado'));
+      b.append(
+        nodo(
+          'span',
+          !si
+            ? `Termina ${CAPITULOS[i - 1].ano} para abrirlo.`
+            : `${H.paso[n] ? 'A medias. ' : hecho ? 'Terminado. ' : ''}Papeles: ${no} de ${c.notas.length}.`,
+        ),
+      );
+      b.onclick = () => {
+        snd.click();
+        entradilla(n);
+      };
+      li.append(b);
+      return li;
+    }),
+  );
+  show('cuentos');
+  if (kb) $('cu-l').querySelector('button:not([disabled])').focus();
+}
+function carta(ano, t, eres, L, acts) {
+  $('cc-ano').textContent = ano;
+  $('cc-t').textContent = t;
+  $('cc-eres').textContent = eres;
+  story(L, 'cc-x');
+  $('cc-a').replaceChildren(...acts);
+  show('cuento');
+  $('cc-a').firstChild.focus({ preventScroll: true });
+}
+function entradilla(n) {
+  phase = 'cuento';
+  const c = CAPITULOS[n - 1],
+    p = save.historia.paso[n];
+  snd.hush(0.4);
+  snd.level('ambient', 0.25);
+  snd.trae(voces(n));
+  carta(c.ano, c.t, c.eres, c.intro, [
+    act(p ? 'Seguir donde lo dejaste' : 'Empezar', () => empieza(n, p || 0), true),
+    ...(p ? [act('Desde el principio', () => empieza(n, 0))] : []),
+    act('Volver', cuentos),
+  ]);
+}
+async function empieza(n, desde) {
+  phase = 'cuento';
+  if (coarse && document.documentElement.requestFullscreen && !document.fullscreenElement)
+    document.documentElement
+      .requestFullscreen({ navigationUI: 'hide' })
+      .then(() => screen.orientation?.lock?.('landscape'))
+      .catch(() => {});
+  if (!ready) {
+    $('cc-a').replaceChildren(nodo('p', 'Preparando las salas…'));
+    await loading;
+    if (phase !== 'cuento') return;
+  }
+  const C = CAPITULOS[n - 1],
+    H = save.historia;
+  quitaTurno();
+  game = null;
+  cap = n;
+  night = 1;
+  phase = 'turno';
+  world.jump && world.endJump();
+  world.isMenu = false;
+  world.power = world.powerT = 1;
+  world.clearBlood();
+  world.setDecay(C.decay);
+  for (const c of Object.values(world.chars)) c.singing = false;
+  show('turno');
+  snd.level('ambient', C.peligro ? 0.42 : n === 1 ? 0.06 : 0.3);
+  L3 = new Cuento({
+    world,
+    snd,
+    save,
+    night: 1,
+    cap: n,
+    desde,
+    notas: H.notas,
+    hitos: desde ? H.hitos?.[n] : [],
+    tactil: coarse,
+    el: $('turno'),
+    lienzo: $('view'),
+    caption,
+    toast,
+    vib: (p) => vib(p),
+    seed: window.__semilla,
+    pausa: () => pause(),
+    hora() {},
+    alPaso(i, hitos) {
+      (H.hitos ||= {})[n] = hitos;
+      if (i) H.paso[n] = i;
+      else delete H.paso[n];
+      persist();
+    },
+    alLeer(id) {
+      if (H.notas.includes(id)) return;
+      H.notas.push(id);
+      persist();
+      if (H.notas.length === RECUERDOS) medal('recuerdos');
+    },
+    pierde(k, hora, esc) {
+      const i = L3.T.i;
+      quitaTurno();
+      snd.hangUp();
+      save.deaths++;
+      persist();
+      phase = 'cuento';
+      snd.glitch();
+      carta(
+        C.ano,
+        'Te ha encontrado',
+        '',
+        [
+          esc ? 'Te sacó del escondite.' : (WHY_PIE[k] ?? 'Anselmo te vio antes que tú a él.'),
+          esc
+            ? TIP_PIE.esc
+            : (TIP_PIE[k] ?? 'Ve y oye bien, pero arrastra una pierna: escucha sus pasos, agáchate y apaga la linterna si pasa cerca.'),
+        ],
+        [act('Seguir desde aquí', () => empieza(n, i), true), act('Volver a los capítulos', cuentos)],
+      );
+    },
+    gana(T) {
+      quitaTurno();
+      snd.hangUp();
+      snd.hush(1);
+      phase = 'cuento';
+      delete H.paso[n];
+      if (!H.hechos.includes(n)) H.hechos.push(n);
+      if (T.elige && !H.finales.includes(T.elige)) H.finales.push(T.elige);
+      persist();
+      const ultimo = n === CAPITULOS.length;
+      carta(
+        C.ano,
+        C.t,
+        '',
+        ultimo ? C.fin[T.elige || 'quemar'] : [...(C.sino?.contesto.slice(...(T.hitos.has('contesto') ? [0, 1] : [1])) || []), ...C.fin],
+        [
+          ultimo ? act('Empezar la noche 1', () => elige(1), true) : act(`Seguir: ${CAPITULOS[n].ano}`, () => entradilla(n + 1), true),
+          act('Volver a los capítulos', cuentos),
+        ],
+      );
+      if (ultimo) medal('historia');
+    },
+  });
+  L3.captura();
+  checkRotate();
+  if (document.hidden && !paused) pause();
+}
+$('m-historia').onclick = () => {
+  snd.click();
+  cuentos();
+};
+$('cu-back').onclick = () => {
+  snd.click();
+  toMenu();
+};
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !anyDialog() && phase === 'cuentos') $('cu-back').click();
+});
+function beginNight() {
+  if (!clasica) return beginTurno();
+  const md = modo(night, save.dif);
+  game = new Night({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain });
+  phase = 'play';
+  world.jump && world.endJump();
+  world.isMenu = false;
+  world.zoom = 1;
+  world.on = { L: false, R: false };
+  world.closed = { L: false, R: false };
+  world.lights = { L: 0, R: 0 };
+  world.doors = { L: 0, R: 0 };
+  world.power = world.powerT = 1;
+  Object.assign(world.look, { yaw: 0, pitch: 0, ty: 0, tp: 0 });
+  world.fx.fade = 0;
+  world.fx.fadeT = 1;
+  world.setView('office');
+  hud = {};
+  lastSync = '';
+  fright = night === 1 ? 45 : 24;
+  risen.clear();
+  revealed.clear();
+  fakeDone = false;
+  acto = null;
+  world.clearBlood();
+  world.stains(night);
+  world?.setDecay(Math.min(1, 0.45 + night * 0.1));
+  $('hud').classList.remove('out');
+  for (const c of Object.values(world.chars)) c.singing = false;
+  show('hud');
+  snd.level('ambient', 0.5);
+  snd.level('fan', 0.09);
+  nextAmb = 9;
+  beat = 0;
+  curso?.quita();
+  curso = null;
+  if (night === 1 && !save.guia && !save.beaten.length && (!TEST || window.__guia))
+    curso = guia({
+      click: () => snd.click(),
+      fin: (ok) => {
+        curso = null;
+        save.guia = true;
+        persist();
+        if (!game) return;
+        if (game.camOpen) monitor(false);
+        game.power = 100;
+        game.lureCd = 0;
+        game.lures = 0;
+        if (ok) {
+          snd.medal();
+          caption('Eso es todo. Aguanta hasta las 6.');
+        }
+        startCall();
+      },
+    });
+  else startCall();
+  world.note(NOTES[night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night] || NOTES[1]);
+  checkRotate();
+  if (document.hidden && !paused) pause();
+}
+// llamada de Marga
+let curso = null,
+  call = null;
+function startCall(mitad) {
+  stopCall();
+  const id =
+      !mitad && L3 && CALLS['t' + night] ? 't' + night : mitad ? night + 'm' : night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night,
+    lines = CALLS[id];
+  if (!lines) return;
+  call = { id, lines, i: 0, c: 0, hold: 0, wait: 2.2 };
+  snd.voices(CALLS, id);
+}
+function stopCall() {
+  call = null;
+  snd.hangUp();
+  $('phone').hidden = true;
+}
+$('phone-skip').onclick = () => {
+  stopCall();
+  snd.click();
+};
+function stepCall(dt) {
+  if (!call) return;
+  if (call.wait > 0) {
+    call.wait -= dt;
+    if (call.wait <= 0) {
+      $('phone').hidden = false;
+      $('phone-txt').textContent = '';
+      snd.ring();
+      call.hold = 1.6;
+    }
+    return;
+  }
+  if (call.hold > 0) {
+    call.hold -= dt;
+    if (call.hold <= 0 && call.c >= call.lines[call.i]?.length) {
+      call.i++;
+      call.c = 0;
+      call.said = false;
+      if (call.i >= call.lines.length) stopCall();
+    }
+    return;
+  }
+  const L = call.lines[call.i];
+  if (!call.said) {
+    call.said = true;
+    call.dur = snd.say(`voz_${call.id}_${call.i}`);
+    $('phone-sr').textContent = L;
+  }
+  const rate = call.dur ? L.length / Math.max(0.6, call.dur - 0.25) : 34,
+    p = Math.floor(call.c);
+  call.c = Math.min(L.length, call.c + dt * rate);
+  const q = Math.floor(call.c);
+  if (q !== p) {
+    $('phone-txt').textContent = L.slice(0, q);
+    if (!call.dur && q % 3 === 0 && /\S/.test(L[q - 1])) snd.blip();
+  }
+  if (call.c >= L.length) call.hold = call.dur ? 0.65 : 1.5 + L.length * 0.028;
+}
+
+const may = (k) => !game?.can || !!game.can[k];
+function door(s) {
+  if (phase !== 'play' || paused || !may('door')) return;
+  if (game.blackout) return;
+  if (game.camOpen) monitor(false);
+  game.toggleDoor(s);
+  turn(s);
+  events();
+}
+function lamp(s) {
+  if (phase !== 'play' || paused || !may('light')) return;
+  if (game.blackout) return;
+  if (game.camOpen) monitor(false);
+  game.toggleLight(s);
+  if (game.light[s]) turn(s);
+  events();
+}
+function monitor(on) {
+  if (phase !== 'play' || paused || !may('cam') || game.can?.solo || !game.setCam(on)) return;
+  events();
+}
+function pick(i) {
+  if (phase !== 'play' || paused || !game.camOpen || i === game.cam) return;
+  game.selectCam(i);
+  events();
+}
+function lure() {
+  if (phase !== 'play' || paused || !game.camOpen) return;
+  if (!may('lure')) return;
+  if (!game.lure()) {
+    snd.denied();
+    return;
+  }
+  events();
+}
+function fix() {
+  if (phase === 'play' && !paused && game.repair()) events();
+}
+const yawMax = () => {
+  const hf = Math.atan(Math.tan((world.cam.fov * Math.PI) / 360) * world.cam.aspect);
+  return clamp(1.24 - hf, 0.34, 0.85);
+};
+function turn(s) {
+  world.look.ty = (s === 'L' ? -1 : 1) * yawMax();
+  hold = 1.1;
+}
+let hold = 0;
+for (const s of ['L', 'R']) {
+  $('b-d' + s).onclick = () => door(s);
+  $('b-l' + s).onclick = () => lamp(s);
+}
+$('b-cam').onclick = () => monitor(true);
+$('b-close').onclick = () => monitor(false);
+$('b-lure').onclick = lure;
+$('b-fix').onclick = fix;
+const MAPXY = [
+  [50, 13],
+  [50, 39],
+  [13, 32],
+  [31, 65],
+  [12, 88],
+  [69, 65],
+  [87, 39],
+];
+$('map').append(
+  ...CAMS.map((c, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = `${i + 1}<small>${['Escenario', 'Comedor', 'Rincón', 'Pasillo I', 'Trastero', 'Pasillo D', 'Cocina'][i]}</small>`;
+    b.style.left = MAPXY[i][0] + '%';
+    b.style.top = MAPXY[i][1] + '%';
+    b.setAttribute('aria-label', `Cámara ${i + 1}, ${c.name}`);
+    b.setAttribute('aria-pressed', 'false');
+    b.onclick = () => pick(i);
+    return b;
+  }),
+);
+
+const sideName = (s) => (s === 'L' ? 'izquierda' : 'derecha');
+function showCam() {
+  const c = CAMS[game.cam];
+  world.distract();
+  world.setView(c.room);
+  $('c-name').textContent = c.name;
+  $('c-id').textContent = c.id;
+  [...$('map').querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-pressed', i === game.cam));
+}
+function events() {
+  if (!game) return;
+  const ev = game.drain();
+  if (curso) for (const e of ev) curso?.pasa(e);
+  if (!game) return;
+  for (const e of ev)
+    switch (e.type) {
+      case 'door':
+        world.closed[e.side] = e.closed;
+        snd.door(e.side, e.closed);
+        world.fx.shake = save.reduced ? 0 : e.closed ? 0.012 : 0.004;
+        vib(e.closed ? 30 : 10);
+        break;
+      case 'light':
+        world.on = { ...game.light };
+        snd.light(e.side, e.on);
+        break;
+      case 'reveal':
+        if (!revealed.has(e.who + e.side)) {
+          revealed.add(e.who + e.side);
+          snd.sting();
+          world.fx.shake = save.reduced ? 0 : 0.01;
+          vib([20, 30, 60]);
+        }
+        caption(`[algo respira en la puerta ${sideName(e.side)}]`);
+        break;
+      case 'monitor':
+        world.on = { ...game.light };
+        snd.monitor(e.open);
+        if (e.open) {
+          showCam();
+          show('hud', 'cams');
+          $('hud').querySelector('#ctl').hidden = true;
+          world.fx.stat = 0.9;
+        } else {
+          world.setView('office');
+          show('hud');
+          $('ctl').hidden = false;
+          world.fx.stat = 0.35;
+          if (night > 1 && game.hour >= 1 && !game.remote && Math.random() < 0.07) {
+            world.phantom(['tima', 'otto', 'bruno'][Math.floor(Math.random() * 3)]);
+            snd.sting();
+          }
+        }
+        break;
+      case 'cam':
+        showCam();
+        snd.cam();
+        world.fx.stat = 0.75;
+        if (game.hour >= 1 && Math.random() < 0.008 + night * 0.006) lens(any(['bruno', 'tima', 'otto']));
+        break;
+      case 'lure':
+        snd.lure(e.moved.length);
+        caption(e.moved.length ? '[música y pasos que se acercan a la cámara]' : '[música, nadie responde]');
+        if (e.moved.length) world.fx.stat = 1;
+        if (game.stats.lured >= 10) medal('timple');
+        break;
+      case 'move':
+        moved(e);
+        break;
+      case 'stage':
+        if (game.room === 'reef') world.fx.stat = 1;
+        else if (Math.random() < 0.6) {
+          snd.steps(-0.8, 2, 0.3);
+        }
+        break;
+      case 'run':
+        snd.run();
+        caption('[pasos corriendo por la izquierda]');
+        vib([40, 80, 40, 80, 40]);
+        if (game.room === 'reef' || game.room === 'hallL') world.fx.stat = 1;
+        break;
+      case 'bang':
+        snd.bang(e.side);
+        caption(`[golpes en la puerta ${sideName(e.side || 'L')}, energía −${e.drain} %]`);
+        if (!save.reduced) world.fx.shake = 0.05;
+        vib([90, 60, 90]);
+        break;
+      case 'repelled':
+        break;
+      case 'amago':
+        caption(`[unos pasos se alejan de la puerta ${sideName(e.side)} y se paran]`);
+        break;
+      case 'stuck':
+        snd.denied();
+        snd.creak();
+        caption(e.luz ? `[la luz ${sideName(e.side)} no responde]` : `[la puerta ${sideName(e.side)} está atascada]`);
+        vib(40);
+        break;
+      case 'gnaw':
+        snd.strain('L');
+        if (game.room === 'cornerL') {
+          world.fx.stat = 0.8;
+          snd.glitch();
+        }
+        if (e.first) caption('[Tima muerde los cables del trastero: gastas más. Señuelo desde la cámara 4]');
+        break;
+      case 'gnawend':
+        snd.monitor(true);
+        caption('[los cables dejan de chisporrotear]');
+        break;
+      case 'hot':
+        snd.strain(e.side);
+        caption(`[el motor de la puerta ${sideName(e.side)} se calienta]`);
+        break;
+      case 'jam':
+        snd.strain(e.side, true);
+        caption(`[la puerta ${sideName(e.side)} se atasca abierta]`);
+        vib([60, 40, 60]);
+        break;
+      case 'fault':
+        snd.glitch();
+        caption(`[se ha caído la cámara ${e.cam + 1}]`);
+        if (game.camOpen && game.cam === e.cam) world.fx.stat = 1.2;
+        break;
+      case 'fixing':
+        snd.cam();
+        break;
+      case 'fixed':
+        snd.monitor(true);
+        world.fx.stat = 0.8;
+        caption(`[la cámara ${e.cam + 1} vuelve]`);
+        break;
+      case 'lie':
+        snd.steps(e.side === 'L' ? -0.85 : 0.85, 4, 0.95);
+        caption(`[pasos cerca, a la ${sideName(e.side)}]`);
+        break; // suena igual que los de verdad: solo la luz lo desmiente
+      case 'hack':
+        snd.glitch();
+        snd.whisper(e.side === 'L' ? -0.6 : 0.6);
+        world.watch(1.8);
+        caption(`«Voy a abrir la ${sideName(e.side)}.»`);
+        break;
+      case 'override':
+        snd.laugh(e.side === 'L' ? -0.5 : 0.5);
+        break;
+      case 'hour':
+        snd.hour();
+        caption(`Son las ${HOURS[e.hour].replace(' AM', '')}`);
+        if (e.hour === 2 && !call && !game.remote) startCall(true);
+        break;
+      case 'blackout':
+        world.on = { L: false, R: false };
+        world.closed = { L: false, R: false };
+        world.powerT = 0;
+        world.setView('office');
+        show('hud');
+        $('ctl').hidden = false;
+        stopCall();
+        $('hud').classList.add('out');
+        snd.powerDown();
+        caption('[se va la luz]');
+        vib(300);
+        break;
+      case 'eyes':
+        snd.steps(0.7, 3, 0.8);
+        snd.musicBox(1.4);
+        caption('[cajita de música a la derecha]');
+        break;
+      case 'dark':
+        snd.cut(0.03);
+        break;
+      case 'attack':
+        if (game.remote) break;
+        lose(e.who);
+        return;
+      case 'win':
+        win();
+        return;
+      default:
+        if (game.remote) M.event(e);
+    }
+}
+const revealed = new Set();
+function moved(e) {
+  const at = (r) => game.room === r;
+  if (at(e.from) || at(e.to)) {
+    world.fx.stat = 1.1;
+    snd.glitch();
+  }
+  world.arrive(e.who);
+  if (at(e.to)) snd.steps(0.12, 3, 0.7, 0.5, { who: e.who });
+  if (e.to === 'DL' || e.to === 'DR') {
+    const s = e.to === 'DL' ? 'L' : 'R';
+    revealed.delete(e.who + s);
+    snd.steps(s === 'L' ? -0.85 : 0.85, 4, 0.95, 0.42, { who: e.who, sordo: game.door[s] });
+    caption(`[pasos cerca, a la ${sideName(s)}]`);
+    if (e.who === 'bruno') snd.laugh(0.8);
+    if (game.light[s]) game.emit('reveal', { side: s, who: e.who });
+  } else if (e.from === 'DL' || e.from === 'DR') {
+    const p = e.from === 'DL' ? -0.8 : 0.8;
+    snd.steps(p * 0.8, 4, 0.55, 0.5, { who: e.who, sordo: game.door[e.from === 'DL' ? 'L' : 'R'] });
+    caption(`[pasos que se alejan por la ${sideName(e.from === 'DL' ? 'L' : 'R')}]`);
+  } else {
+    if (e.who === 'bruno') snd.laugh(0.3);
+    else if (Math.random() < 0.7)
+      snd.steps({ hallL: -0.6, cornerL: -0.8, hallR: 0.6, kitchen: 0.7 }[e.to] || 0, 2, 0.22, 0.42, { who: e.who });
+  }
+}
+const vib = (p) => {
+  try {
+    if (coarse && !save.muted) navigator.vibrate?.(p);
+  } catch {
+    /* sin vibración */
+  }
+};
+
+function lose(k) {
+  phase = 'scare';
+  const dark = !!game.blackout,
+    hour = game.hour;
+  stopCall();
+  show();
+  world.powerT = world.power = 1;
+  save.deaths++;
+  persist();
+  scare(k, () => finNoche(k, `${dark ? WHY.dark : WHY[k]} Eran las ${HOURS[hour].replace(' AM', '')}.`, dark ? TIP.dark : TIP[k]));
+}
+function finNoche(k, why, tip) {
+  // la primera vez que te coge cada uno, la recreativa se enciende sola
+  if (CINTAS[k] && !save.cintas.includes(k) && !window.__sinCinta) {
+    save.cintas.push(k);
+    persist();
+    phase = 'cinta';
+    show();
+    snd.hush(0.3);
+    snd.level('ambient', 0);
+    return void cartucho({
+      k,
+      snd,
+      reduced: save.reduced,
+      fin() {
+        if (save.cintas.length === 4) medal('trajes');
+        finNoche(k, why, tip);
+      },
+    });
+  }
+  phase = 'lost';
+  world.endJump();
+  world.fx.fadeT = 1;
+  world.isMenu = true;
+  world.zoom = 1.3;
+  world.setView('stage');
+  world.showOne(k);
+  world.fx.stat = 1.2;
+  snd.glitch();
+  snd.level('ambient', 0.5);
+  $('lost-why').textContent = why;
+  $('lost-tip').textContent = tip;
+  show('lost');
+  focus('l-again');
+}
+function win(T = null) {
+  phase = 'won';
+  stopCall();
+  snd.hush(0.6);
+  snd.cut(0.1);
+  later(() => snd.win(), 900);
+  save.wins++;
+  if (!save.beaten.includes(night) && night <= 6) save.beaten.push(night);
+  if (night < 5) save.unlocked = Math.max(save.unlocked, night + 1);
+  if (night === 5) save.unlocked = 6;
+  const g = game;
+  persist();
+  if (night === 1) medal('primera');
+  if (night === 5) medal('contrato');
+  if (night === 6) medal('pesadilla');
+  if (T) {
+    if (night <= 6 && !save.pie.includes(night)) {
+      save.pie.push(night);
+      persist();
+    }
+    if ([1, 2, 3, 4, 5].every((n) => save.pie.includes(n))) medal('apie');
+    if (T.apagon) medal('apagon');
+    if (T.stats.fallos === 0) medal('manitas');
+    if (T.stats.sustos === 0) medal('sombra');
+    if (night === 7 && KINDS.every((k) => save.custom[k] === 20)) medal('maximo');
+    world.isMenu = true;
+    world.zoom = 1.12;
+    world.setView('stage');
+    world.showStage();
+    $('won-t').textContent = 'Son las 6. Has sobrevivido.';
+    $('won-s').textContent =
+      `Encargos hechos: ${T.stats.encargos}. Sin hacer: ${T.stats.fallos}. Veces que te vieron: ${T.stats.sustos}. ${T.stats.cerca < 30 ? `Lo más cerca que estuvieron: ${T.stats.cerca.toFixed(1).replace('.', ',')} m.` : 'Ninguno llegó a acercarse.'}`;
+    const ma = T.me.mania();
+    save.sabe = ma ? [ma] : [];
+    if (ma) $('won-s').textContent += ` Han aprendido ${MANIAS[ma].f}. Mañana ya lo sabrán.`;
+    persist();
+  } else {
+    if (g.blackout) medal('apagon');
+    if (night <= 6 && g.power >= 45) medal('ahorro');
+    if (night <= 6 && g.stats.camTime === 0) medal('ciego');
+    if (KINDS.every((k) => g.levels[k] === 20)) medal('maximo');
+  }
+  if (g) $('won-t').textContent = g.blackout ? 'Son las 6. A oscuras, pero vivo.' : 'Son las 6. Has sobrevivido.';
+  if (g)
+    $('won-s').textContent =
+      `Energía: ${Math.ceil(g.power)} %. Rechazados: ${g.stats.repelled}. Desviados con el señuelo: ${g.stats.lured}.`;
+  $('w-next').textContent = night === 5 ? 'Continuar' : night < 5 ? `Ir a la noche ${night + 1}` : 'Repetir la noche';
+  $('w-menu').hidden = night === 5;
+  const L = T ? ofrece(save.mejoras, night) : [];
+  taquilla(L);
+  show('won');
+  world.fx.fadeT = 0.35;
+  if (!L.length) focus('w-next');
+  else $('w-l').firstChild.focus();
+}
+// la taquilla: al acabar una noche a pie se elige una cosa de tres
+function taquilla(L) {
+  $('w-taq').hidden = !L.length;
+  $('w-tt').textContent = 'Han dejado algo en tu taquilla. Coge solo una cosa.';
+  $('w-l').replaceChildren(
+    ...L.map((k) => {
+      const q = TAQUILLA[k],
+        b = document.createElement('button');
+      b.type = 'button';
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${q.v}"/></svg><b>${q.n}</b><span>${q.d}</span><i>${q.c}</i>`;
+      b.onclick = () => {
+        if (save.mejoras.includes(k) || $('w-l').dataset.ya) return;
+        $('w-l').dataset.ya = '1';
+        save.mejoras.push(k);
+        persist();
+        snd.click();
+        for (const o of $('w-l').children) {
+          o.disabled = true;
+          o.classList.toggle('si', o === b);
+        }
+        $('w-tt').textContent = `Te llevas: ${q.n}. Ya la tendrás puesta en las próximas noches a pie.`;
+        focus('w-next');
+      };
+      return b;
+    }),
+  );
+  delete $('w-l').dataset.ya;
+}
+$('l-again').onclick = () => startNight(night, clasica);
+$('l-menu').onclick = $('w-menu').onclick = () => {
+  snd.click();
+  toMenu();
+};
+$('w-next').onclick = () => (night === 5 ? ending() : startNight(night < 5 ? night + 1 : night, clasica));
+
+// ---------- final ----------
+const story = (lines, id = 'e-text') =>
+  $(id).replaceChildren(
+    ...lines.map((t, i) => {
+      const p = document.createElement('p');
+      p.textContent = t;
+      p.style.animationDelay = i * (save.reduced ? 0 : 1.3) + 's';
+      return p;
+    }),
+  );
+const act = (t, fn, main) => {
+  const b = document.createElement('button');
+  b.className = main ? 'btn main' : 'btn';
+  b.textContent = t;
+  b.onclick = () => {
+    snd.click();
+    fn();
+  };
+  return b;
+};
+function ending() {
+  phase = 'ending';
+  world.fx.fade = 0;
+  world.fx.fadeT = 1;
+  world.isMenu = true;
+  world.zoom = 1.1;
+  world.setView('stage');
+  world.showStage();
+  snd.level('ambient', 0.5);
+  story(END.ask);
+  snd.voices(null, 'fin');
+  later(() => snd.say('voz_fin_ask_0'), save.reduced ? 400 : 3000);
+  $('e-acts').replaceChildren(
+    act('Apagar el Sistema', () => finish('off')),
+    act('Firmar el contrato', () => finish('stay')),
+  );
+  show('ending');
+}
+function finish(k) {
+  save.endings = [...save.endings.filter((e) => e !== k), k];
+  persist(); // el último es el que vale en la noche 6
+  if (save.endings.length === 2) medal('finales');
+  story(END[k]);
+  clearTimeout(timer);
+  snd.hangUp();
+  later(() => snd.say(`voz_fin_${k}_0`), save.reduced ? 400 : k === 'off' ? 1900 : 3000);
+  if (k === 'off') {
+    snd.powerDown();
+    world.fx.fadeT = 0.12;
+    world.hideAll();
+  } else {
+    snd.level('ambient', 0.3);
+    snd.musicBox();
+    for (const c of Object.values(world.chars)) c.singing = true;
+  }
+  $('e-acts').replaceChildren(
+    act(
+      'Seguir',
+      () => {
+        world.fx.fadeT = 0.6;
+        story(END.credits);
+        $('e-acts').replaceChildren(act('Volver al menú', toMenu, true));
+        $('e-acts').firstChild.focus();
+      },
+      true,
+    ),
+  );
+  $('e-acts').firstChild.focus();
+}
+
+// ---------- pausa, giro, entrada ----------
+function setPause(on) {
+  if (paused === on) return;
+  paused = on;
+  L3?.pon(on);
+  snd.hold(on);
+}
+function pause() {
+  if (M.on) return M.menu();
+  if ((phase !== 'play' && phase !== 'turno') || paused || anyDialog()) return;
+  setPause(true);
+  $('d-pause').showModal();
+  $('d-pause').onclose = () => {
+    if (phase === 'play' || phase === 'turno') {
+      setPause(false);
+      last = performance.now();
+      checkRotate();
+    }
+  };
+}
+$('b-pause').onclick = pause;
+$('p-exit').onclick = () => {
+  phase = 'leaving';
+  $('d-pause').close();
+  setPause(false);
+  toMenu();
+};
+let portraitOk = false;
+function checkRotate() {
+  if (M.on) return;
+  const d = $('d-rotate'),
+    p = coarse && innerHeight > innerWidth;
+  if (p && (phase === 'play' || phase === 'turno') && !portraitOk && !anyDialog()) {
+    setPause(true);
+    d.returnValue = '';
+    d.showModal();
+    d.onclose = () => {
+      if (innerHeight > innerWidth) portraitOk = true;
+      if ((phase === 'play' || phase === 'turno') && !$('d-pause').open) setPause(false);
+    };
+  } else if (!p && d.open) d.close();
+}
+addEventListener('resize', () => {
+  world?.resize();
+  checkRotate();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (M.on) return M.blur();
+    if (phase === 'play' || phase === 'turno') pause();
+    else snd.hold(true);
+  } else if (!paused) snd.hold(false);
+});
+const fsOk = !!document.documentElement.requestFullscreen;
+$('b-full').hidden = !fsOk;
+$('b-full').onclick = () => {
+  (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+};
+
+const keys = new Set();
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (!anyDialog() && M.key(e, k)) return;
+  if (phase === 'turno' && !paused && !anyDialog()) return L3.tecla(e, traduce(save.pieT, k));
+  if (phase !== 'play' || paused || anyDialog()) return;
+  if (k === ' ') e.preventDefault();
+  if (k === 'arrowleft' || k === 'arrowright') {
+    keys.add(k);
+    e.preventDefault();
+  }
+  if (e.repeat) return;
+  if (k === 'escape' || k === 'p') {
+    e.preventDefault();
+    pause();
+  } else if (k === save.teclas.dL) door('L');
+  else if (k === save.teclas.dR) door('R');
+  else if (k === save.teclas.lL) lamp('L');
+  else if (k === save.teclas.lR) lamp('R');
+  else if (k === save.teclas.plano && game.camOpen) plano();
+  else if (k === ' ' || k === 'c') monitor(!game.camOpen);
+  else if (k === save.teclas.lure) lure();
+  else if (k === save.teclas.fix) fix();
+  else if (k >= '1' && k <= '7' && game.camOpen) pick(Number(k) - 1);
+});
+addEventListener('blur', () => {
+  M.blur();
+  L3?.teclas.clear();
+});
+addEventListener('keyup', (e) => {
+  M.keyup(e.key.toLowerCase());
+  L3?.sube(traduce(save.pieT, e.key.toLowerCase()));
+  keys.delete(e.key.toLowerCase());
+  if (e.key === ' ' && phase === 'play' && !paused) e.preventDefault();
+}); // Espacio nunca pulsa además el botón enfocado
+let drag = null;
+addEventListener('pointermove', (e) => {
+  if (!world) return;
+  const L = world.look;
+  if (e.pointerType === 'mouse' && !drag) {
+    const nx = (e.clientX / innerWidth) * 2 - 1,
+      ny = (e.clientY / innerHeight) * 2 - 1;
+    if (phase === 'play' && !paused && !game.camOpen) {
+      if (hold <= 0) L.ty = Math.sign(nx) * Math.pow(Math.abs(nx), 1.4) * yawMax();
+      L.tp = -ny * 0.09;
+    } else {
+      L.ty = nx * 0.09;
+      L.tp = -ny * 0.03;
+    }
+  } else if (drag?.id === e.pointerId && phase === 'play') {
+    L.ty = clamp(drag.y - (e.clientX - drag.x) * 0.0042, -yawMax(), yawMax());
+    hold = 0;
+  }
+});
+$('view').addEventListener('pointerdown', (e) => {
+  if (
+    phase === 'play' &&
+    !paused &&
+    !game.blackout &&
+    !game.camOpen &&
+    world.hitNote((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2)
+  ) {
+    snd.click();
+    caption(
+      (NOTES[night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night] || NOTES[1])
+        .map((l) => l[0])
+        .filter(Boolean)
+        .join(' · '),
+    );
+  }
+  if (e.pointerType !== 'mouse') drag = { id: e.pointerId, x: e.clientX, y: world.look.ty };
+});
+for (const t of ['pointerup', 'pointercancel'])
+  addEventListener(t, (e) => {
+    if (drag?.id === e.pointerId) drag = null;
+  });
+addEventListener('contextmenu', (e) => {
+  if (phase === 'play') e.preventDefault();
+});
+
+// ---------- bucle ----------
+let hud = {},
+  nextAmb = 9,
+  beat = 0,
+  fpsN = 0,
+  fpsT = 0,
+  slow = 0;
+const put = (k, v, fn) => {
+  if (hud[k] !== v) {
+    hud[k] = v;
+    fn(v);
+  }
+};
+function drawHud() {
+  const g = game;
+  put('t', g.hour, (v) => {
+    $('h-time').textContent = HOURS[v];
+  });
+  put('n', g.remote ? 0 : night, (v) => {
+    $('h-night').textContent = !v ? 'En compañía' : v === 7 ? 'A medida' : `Noche ${v}`;
+  });
+  put('p', Math.ceil(g.power), (v) => {
+    $('h-power').textContent = v + '%';
+    $('h-pow').classList.toggle('low', v <= 20);
+  });
+  put('u', g.usage, (v) => {
+    const e = $('h-use');
+    e.dataset.n = v;
+    e.setAttribute('aria-label', `Consumo ${v} de 5`);
+    [...e.children].forEach((b, i) => b.classList.toggle('on', i < v));
+  });
+  for (const s of ['L', 'R']) {
+    put('d' + s, g.door[s], (v) => $('b-d' + s).setAttribute('aria-pressed', v));
+    put('l' + s, g.light[s], (v) => $('b-l' + s).setAttribute('aria-pressed', v));
+  }
+  for (const s of ['L', 'R']) {
+    put('h' + s, Math.round(g.jam[s] > 0 ? 100 : (g.heat[s] / HEAT_MAX) * 100), (v) => {
+      $('b-d' + s).querySelector('.heat').style.width = v + '%';
+    });
+    put('j' + s, g.jam[s] > 0 ? 2 : g.heat[s] > HEAT_MAX * 0.6 ? 1 : 0, (v) => {
+      $('b-d' + s).dataset.hot = v;
+      $('b-d' + s).querySelector('span').textContent = v === 2 ? 'Atascada' : 'Puerta';
+    });
+  }
+  put('ft', g.fault ? g.fault.cam : -1, (v) =>
+    [...$('map').querySelectorAll('button')].forEach((b, i) => {
+      b.classList.toggle('bad', i === v);
+      b.setAttribute('aria-label', `Cámara ${i + 1}, ${CAMS[i].name}${i === v ? ', averiada' : ''}`);
+    }),
+  );
+  put('fx', g.dead, (v) => {
+    $('b-fix').hidden = !v;
+    world.dead = v;
+  });
+  if (g.dead)
+    put('fp', Math.round((g.fault.fix / FIX_TIME) * 100), (v) => {
+      $('fix-bar').style.width = v + '%';
+      $('b-fix').querySelector('span').textContent = v > 0 ? 'Reiniciando…' : 'Reiniciar cámara';
+    });
+  put('cd', Math.round((1 - g.lureCd / LURE_COOLDOWN) * 100), (v) => {
+    $('lure-cd').style.width = v >= 100 ? '0' : v + '%';
+    $('b-lure').disabled = v < 100;
+  });
+}
+// Director de sustos: cosas que pasan al azar y no hacen daño. Nunca avisa y nunca repite dos veces seguidas.
+let fakeDone = false,
+  fright = 26,
+  lastSpook = '';
+const risen = new Set(),
+  any = (a) => a[Math.floor(Math.random() * a.length)];
+function spook(force) {
+  const g = game,
+    off = !g.camOpen,
+    pan = Math.random() < 0.5 ? -0.85 : 0.85,
+    pool = {
+      susurro: 1,
+      toctoc: 1,
+      risa: 1,
+      luz: off && 1,
+      ojos: off && 1,
+      figura: off && 1,
+      lente: !off && 1,
+      nuca: 1,
+      techo: 1,
+      gatea: 1,
+      cae: !off && night > 1 && 1,
+      falsa: night > 2 && g.hour > 1 && !fakeDone && 1,
+      gotea: save.gore && night > 1 && 1,
+    };
+  if (g.remote) pool.cae = pool.falsa = 0;
+  const k = force || any(Object.keys(pool).filter((n) => pool[n] && n !== lastSpook));
+  lastSpook = k;
+  const who = any(['bruno', 'tima', 'otto']);
+  if (k === 'cae') {
+    monitor(false);
+    snd.sting();
+    world.phantom(who);
+    caption('[el monitor cae solo]');
+  } else if (k === 'falsa') {
+    fakeDone = true;
+    snd.hour();
+    $('h-time').textContent = '6 AM';
+    world.watchT = 0;
+    setTimeout(() => {
+      hud.t = -1;
+      if (phase === 'play') {
+        snd.glitch();
+        snd.laugh(0.6);
+        if (!paused) world.fx.stat = 0.8;
+      }
+    }, 1900);
+  } else if (k === 'nuca') {
+    snd.nape();
+    caption('[alguien respira en tu nuca]');
+  } else if (k === 'techo') {
+    snd.overhead();
+    caption('[pasos en el techo]');
+  } else if (k === 'gatea') {
+    snd.crawl(pan);
+    caption('[algo se arrastra]');
+  } else if (k === 'gotea') {
+    snd.drip(pan);
+    caption('[algo gotea]');
+  } else if (k === 'susurro') {
+    snd.whisper(pan);
+    caption('[susurros]');
+  } else if (k === 'toctoc') {
+    snd.knock(pan * 0.4);
+    caption('[tres golpes en la pared]');
+  } else if (k === 'risa') {
+    snd.child(pan);
+    caption('[una risa de niña]');
+  } else if (k === 'luz') {
+    if (!save.reduced) world.brown(0.8);
+    snd.glitch();
+    snd.whisper(pan);
+    caption('[la luz falla]');
+  } else if (k === 'ojos') {
+    world.watch(1.8);
+    snd.glitch();
+    caption('[los monitores te miran]');
+  } else if (k === 'figura') {
+    world.phantom(who);
+    snd.sting();
+  } else lens(who);
+}
+// Cada noche tiene una escena suya, siempre a la misma hora. [segundos desde que empieza, qué pasa]
+const di = (t) => caption(t),
+  ESCENAS = {
+    1: {
+      hora: 4,
+      pasos: [
+        [
+          0,
+          () => {
+            snd.knock(-0.8);
+            di('[tres golpes a tu izquierda]');
+          },
+        ],
+        [
+          2.4,
+          () => {
+            snd.knock(0.8);
+            di('[tres golpes a tu derecha]');
+          },
+        ],
+        [
+          4.8,
+          () => {
+            spook('ojos');
+          },
+        ],
+        [
+          6.8,
+          () => {
+            world.phantom('bruno');
+            snd.sting();
+          },
+        ],
+      ],
+    },
+    2: {
+      hora: 2,
+      pasos: [
+        [
+          0,
+          () => {
+            snd.musicBox();
+            di('[suena una nana en el comedor]');
+          },
+        ],
+        [
+          4,
+          () => {
+            snd.child(-0.9);
+          },
+        ],
+        [
+          6,
+          () => {
+            snd.child(0);
+            di('[una niña se ríe, más cerca]');
+          },
+        ],
+        [
+          8,
+          () => {
+            snd.nape();
+            di('[alguien respira en tu nuca]');
+          },
+        ],
+        [
+          9.6,
+          () => {
+            world.phantom('tima');
+            snd.sting();
+          },
+        ],
+      ],
+    },
+    3: {
+      hora: 3,
+      pasos: [
+        [
+          0,
+          () => {
+            fakeDone || spook('falsa');
+          },
+        ],
+        [
+          4.5,
+          () => {
+            snd.overhead();
+            di('[alguien camina sobre tu cabeza]');
+          },
+        ],
+        [
+          9,
+          () => {
+            world.phantom('otto');
+            snd.sting();
+          },
+        ],
+      ],
+    },
+    4: {
+      hora: 2,
+      pasos: [
+        [
+          0,
+          () => {
+            snd.crawl(-0.95);
+            di('[algo se arrastra por la pared izquierda]');
+          },
+        ],
+        [
+          2.6,
+          () => {
+            snd.crawl(0.95);
+            di('[ahora por la derecha]');
+          },
+        ],
+        [
+          5,
+          () => {
+            spook('luz');
+          },
+        ],
+        [
+          6.4,
+          () => {
+            spook('luz');
+          },
+        ],
+        [
+          7.6,
+          () => {
+            spook('ojos');
+          },
+        ],
+        [
+          9.4,
+          () => {
+            world.phantom('tiko');
+            snd.sting();
+          },
+        ],
+      ],
+    },
+    5: {
+      hora: 3,
+      pasos: [
+        [
+          0,
+          () => {
+            snd.ring();
+            di('[suena un teléfono que no está en la mesa]');
+          },
+        ],
+        [
+          3.4,
+          () => {
+            snd.whisper(-0.9);
+            di('[susurran tu turno]');
+          },
+        ],
+        [
+          5,
+          () => {
+            snd.whisper(0.9);
+          },
+        ],
+        [
+          6.6,
+          () => {
+            snd.nape();
+            spook('luz');
+          },
+        ],
+        [
+          8.6,
+          () => {
+            world.phantom('bruno');
+            snd.sting();
+          },
+        ],
+        [
+          10,
+          () => {
+            world.phantom('tima');
+            snd.glitch();
+          },
+        ],
+      ],
+    },
+    6: {
+      hora: 4,
+      pasos: [
+        [
+          0,
+          () => {
+            snd.riser();
+            di('[todos callan a la vez]');
+          },
+        ],
+        [
+          3,
+          () => {
+            world.phantom('otto');
+            snd.sting();
+          },
+        ],
+        [
+          4.2,
+          () => {
+            world.phantom('tiko');
+            snd.sting();
+          },
+        ],
+        [
+          5.4,
+          () => {
+            world.phantom('tima');
+            snd.sting();
+          },
+        ],
+        [
+          6.6,
+          () => {
+            world.phantom('bruno');
+            snd.sting();
+          },
+        ],
+        [
+          8.4,
+          () => {
+            spook('ojos');
+            snd.laugh(0);
+          },
+        ],
+        [
+          11,
+          () => {
+            snd.nape();
+            di('[ya no estás a solas]');
+          },
+        ],
+      ],
+    },
+  };
+let acto = null;
+function mirada() {
+  if (world.eyesOnly && !world._giro) {
+    world._giro = true;
+    hold = 2.5;
+    world.look.ty = Math.min(0.5, yawMax());
+  } else if (!world.eyesOnly) world._giro = false;
+} // la cara de Bruno aparece a la derecha: la vista se va hacia allí
+function escena(dt) {
+  const g = game,
+    E = ESCENAS[night];
+  if (!E || g.remote || g.blackout || g.result) return;
+  if (!acto && g.hour >= E.hora && !call) acto = { t: 0, i: 0 };
+  if (!acto || acto.i >= E.pasos.length) return;
+  acto.t += dt;
+  fright = Math.max(fright, 14);
+  while (acto.i < E.pasos.length && acto.t >= E.pasos[acto.i][0]) E.pasos[acto.i++][1]();
+}
+function lens(who) {
+  world.lens(who);
+  snd.sting();
+  snd.glitch();
+  if (!save.reduced) vib(60);
+}
+const NEAR = { stage: 0, reef: 0.35, dining: 0.35, kitchen: 0.5, hallL: 0.7, hallR: 0.7, cornerL: 0.85, DL: 1, DR: 1 };
+function atmosphere(dt) {
+  const g = game,
+    out = !!g.blackout;
+  snd.level('ambient', out ? 0.12 : 0.5 + g.hour * 0.06, 1);
+  snd.level('fan', out || g.camOpen ? 0 : 0.09);
+  snd.level('cam', g.camOpen ? 0.025 : 0, 0.05);
+  snd.sala(out ? null : g.room);
+  snd.level('buzz', g.light.L || g.light.R ? 0.035 : 0, 0.02);
+  const near = g.atDoor('L') || g.atDoor('R');
+  snd.level('breath', near && !g.camOpen ? 0.16 : 0, 0.8);
+  const danger = (near ? 0.3 : 0) + (g.c.tiko.at === 'hallL' ? 0.5 : 0) + (g.power < 15 ? 0.3 : 0);
+  snd.level('dread', out ? 0 : Math.min(0.7, danger) * 0.35, 1.2);
+  if (danger > 0.45 || out) {
+    beat -= dt;
+    if (beat <= 0) {
+      beat = g.c.tiko.at === 'hallL' ? 0.5 : 0.95;
+      snd.heart(0.7);
+    }
+  }
+  nextAmb -= dt;
+  if (nextAmb <= 0) {
+    nextAmb = 7 + Math.random() * 12;
+    if (!out) snd.creak();
+  }
+  snd.turn(g.camOpen ? 0 : world.look.yaw);
+  if (near) snd.breathAt(g.atDoor('L') ? 'L' : 'R');
+  for (const s of ['L', 'R']) {
+    const w = g.atDoor(s),
+      c = w && g.c[w];
+    if (c && !g.door[s] && c.wait < 3 && !risen.has(w)) {
+      risen.add(w);
+      snd.riser();
+      caption('[un zumbido que crece]');
+    }
+    if (!c || g.door[s]) for (const k of [...risen]) if (g.c[k].at !== 'DL' && g.c[k].at !== 'DR') risen.delete(k);
+  }
+  // cada uno trae su tema: se oye al más cercano, más alto cuanto más cerca
+  let lead = null,
+    best = 0;
+  for (const k of KINDS) {
+    const n = out || !g.levels[k] ? 0 : k === 'tiko' ? (g.c.tiko.at === 'hallL' ? 1 : g.c.tiko.stage * 0.3) : NEAR[g.c[k].at] || 0;
+    if (n > best) {
+      best = n;
+      lead = k;
+    }
+  }
+  for (const k of KINDS)
+    snd.level('tema_' + k, k === lead ? (0.05 + best * best * 0.3) * { bruno: 0.9, tima: 2, otto: 1.35, tiko: 1.05 }[k] : 0, 1.4);
+  mirada();
+  escena(dt);
+  if (!out && !call && (fright -= dt) <= 0) {
+    fright = (34 - g.hour * 2.5 - Math.min(6, night) * 1.5) * (0.5 + Math.random());
+    spook();
+  }
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (TEST && now - last < (window.__cada || 0)) return;
+  const raw = Math.min(1, (now - last) / 1000 || 0);
+  last = now;
+  if (!world || document.hidden || window.__noche?.frozen) return;
+  const dt = Math.min(raw, 0.1);
+  if (phase === 'play' && !paused) {
+    stepCall(raw);
+    if (!curso) game.tick(raw * speed);
+    else game.lureCd = 0;
+    events();
+    if (hold > 0) {
+      hold -= raw;
+    }
+    if (keys.size) world.look.ty = clamp(world.look.ty + (keys.has('arrowright') ? 1 : -1) * raw * 2.2, -yawMax(), yawMax());
+    if (phase === 'play') {
+      drawHud();
+      atmosphere(raw);
+      world.sync(game);
+    }
+  }
+  if (phase === 'turno') {
+    if (!paused) {
+      stepCall(raw);
+      L3.frame(dt);
+    } else lee(dt);
+  } else lee(dt);
+  if (phase === 'turno') {
+    // lo pinta la noche a pie
+  } else if (M.frame(dt) !== 'mundo') world.render(paused ? 0 : dt, phase === 'play' ? game : null);
+  if (phase === 'scare' || phase === 'demo') stepScare();
+  fpsN++;
+  fpsT += raw;
+  if (fpsT >= 1.5) {
+    const f = fpsN / fpsT;
+    fpsN = fpsT = 0;
+    $('fps').textContent = `${Math.round(f)} FPS · ${Math.round(world.scale * 100)}%`;
+    world.fps = f;
+    if (save.quality === 'auto' && ready && !paused && !TEST) {
+      slow = f < 52 ? Math.max(0, slow) + 1 : f > 57 ? Math.min(0, slow) - 1 : 0;
+      if (slow >= 2) {
+        slow = 0;
+        world.adapt(f);
+      } else if (slow <= -8) {
+        slow = 0;
+        world.recover();
+      }
+    }
+  }
+}
+
+// ---------- en compañía ----------
+const M = multi({
+  snd,
+  save,
+  persist,
+  toast,
+  caption,
+  show,
+  options,
+  test: TEST,
+  world: () => world,
+  toMenu,
+  game(g) {
+    game = g;
+    if (!g && phase === 'play') {
+      phase = 'multi';
+      world.setView('office');
+      $('hud').classList.remove('out');
+      $('ctl').hidden = false;
+      for (const n of ['fan', 'cam', 'buzz', 'breath', 'dread', ...KINDS.map((k) => 'tema_' + k)]) snd.level(n, 0);
+      world.powerT = 1;
+      world.dead = false;
+      world.eyesOnly = false;
+    }
+  },
+  enter() {
+    snd.start();
+    snd.ensureLoops();
+    clearTimeout(timer);
+    phase = 'multi';
+  },
+  bg(v, solo) {
+    phase = 'multi';
+    world.jump && world.endJump();
+    world.dead = false;
+    world.isMenu = true;
+    world.zoom = solo ? 1.3 : 1.12;
+    world.power = world.powerT = 1;
+    world.fx.fadeT = 1;
+    world.setView(v);
+    if (solo) world.showOne(solo);
+    else world.showStage();
+  },
+  back() {
+    phase = 'multi';
+    world.isMenu = false;
+    world.zoom = 1;
+    world.fx.fadeT = 1;
+  },
+  stopScare() {
+    jumpEnd = null;
+    screamed = null;
+    if (world.jump) world.endJump();
+    world.fx.fadeT = 1;
+  },
+  susto(k, end) {
+    phase = 'scare';
+    show();
+    world.isMenu = false;
+    world.zoom = 1;
+    world.powerT = world.power = 1;
+    scare(k, () => {
+      world.endJump();
+      world.fx.fadeT = 1;
+      world.fx.stat = 1;
+      end();
+    });
+  },
+  async playRemote(g) {
+    night = 3;
+    game = g;
+    phase = 'play';
+    world.jump && world.endJump();
+    world.isMenu = false;
+    world.zoom = 1;
+    world.on = { L: false, R: false };
+    world.closed = { L: false, R: false };
+    world.lights = { L: 0, R: 0 };
+    world.doors = { L: 0, R: 0 };
+    world.power = world.powerT = 1;
+    Object.assign(world.look, { yaw: 0, pitch: 0, ty: 0, tp: 0 });
+    world.fx.fade = 0;
+    world.fx.fadeT = 1;
+    world.setView('office');
+    hud = {};
+    fright = 22;
+    risen.clear();
+    revealed.clear();
+    world.clearBlood();
+    world.stains(3);
+    world.setDecay(0.85);
+    $('hud').classList.remove('out');
+    $('ctl').hidden = false;
+    for (const c of Object.values(world.chars)) c.singing = false;
+    show('hud');
+    snd.level('ambient', 0.5);
+    nextAmb = 9;
+    beat = 0;
+  },
+});
+$('m-multi').onclick = () => {
+  snd.click();
+  M.open();
+};
+
+const lee = mando({
+  despierta() {
+    kb = true;
+    snd.start();
+  },
+  jugando: () => phase === 'play' && !paused && !anyDialog() && !document.querySelector('#mp.m-panel:not([hidden])'),
+  pausa: () => pause(),
+  puerta: door,
+  luz: lamp,
+  monitor: (v) => {
+    if (v === false) {
+      if (game.camOpen) monitor(false);
+    } else monitor(!game.camOpen);
+  },
+  senuelo: lure,
+  arregla: fix,
+  camaras: () => game.camOpen,
+  camara: (d) => pick((game.cam + d + CAMS.length) % CAMS.length),
+  mira: (x) => {
+    world.look.ty = x * yawMax();
+    hold = 0.3;
+  },
+});
+// ---------- arranque ----------
+let loading;
+async function boot() {
+  try {
+    world = new World($('view'));
+  } catch {
+    return bootFail('Este navegador no puede mostrar gráficos 3D. Activa la aceleración por hardware o prueba con otro navegador.');
+  }
+  world.onLost = () => {
+    if (phase === 'play' || phase === 'turno') pause();
+    toast('Se han reiniciado los gráficos');
+  };
+  world.onRestored = () => location.reload();
+  applySettings();
+  snd.fetch('assets/');
+  const bar = (p) => {
+    $('boot-bar').style.width = p * 100 + '%';
+    $('boot-bar').parentNode.setAttribute('aria-valuenow', Math.round(p * 100));
+  };
+  try {
+    await world.load(['stage'], ['bruno', 'tima', 'otto'], bar);
+  } catch {
+    return bootFail('No se han podido cargar las salas. Comprueba la conexión.', true);
+  }
+  loading = world
+    .load(['office', ...CAMS.map((c) => c.room)], KINDS)
+    .then(() => world.warm())
+    .then(() => {
+      ready = true;
+    })
+    .catch(() => {
+      bootFail('Se ha cortado la carga. Comprueba la conexión.', true);
+      return new Promise(() => {});
+    });
+  if (phase !== 'boot') return;
+  $('boot-msg').textContent = M.code() ? `Te esperan en la sala ${M.code()}` : 'Todo listo';
+  if (M.code()) $('boot-go').textContent = 'Entrar en la sala';
+  $('boot-go').hidden = false;
+  focus('boot-go');
+  $('boot-go').onclick = () => {
+    snd.start();
+    snd.set(save.volume, save.muted);
+    snd.ensureLoops();
+    toMenu();
+    snd.sting();
+    if (M.code()) M.open();
+  };
+  last = performance.now();
+  requestAnimationFrame(frame);
+}
+function bootFail(msg, retry) {
+  phase = 'fail';
+  clearTimeout(timer);
+  $('boot-msg').textContent = msg;
+  show('boot');
+  const b = $('boot-go');
+  b.hidden = !retry;
+  b.textContent = 'Reintentar';
+  b.onclick = () => location.reload();
+}
+if (TEST)
+  window.__noche = {
+    cinta: (k) => (window.__noche.C0 = cartucho({ k, snd, reduced: true, fin() {} })),
+    M,
+    frozen: null,
+    freeze(k, t, v = 1) {
+      this.frozen = null;
+      if (world.jump) world.endJump();
+      world.fx.fade = world.fx.fadeT = 1;
+      world.isMenu = false;
+      world.zoom = 1;
+      world.jumpscare(k, v);
+      world.jump.pre = 0.42;
+      world.jump.m = 1;
+      for (let i = 0; i < t; i += 0.05) world.render(Math.min(0.05, t - i), null);
+      this.frozen = true;
+    },
+    get game() {
+      return game;
+    },
+    get world() {
+      return world;
+    },
+    get pie() {
+      return L3;
+    },
+    get phase() {
+      return phase;
+    },
+    get save() {
+      return save;
+    },
+    get paused() {
+      return paused;
+    },
+    get ready() {
+      return ready;
+    },
+    set speed(v) {
+      speed = v;
+    },
+    snd,
+    spookAll() {
+      const l = ['susurro', 'toctoc', 'risa', 'luz', 'ojos', 'figura', 'lente', 'nuca', 'techo', 'gatea', 'gotea', 'cae', 'falsa'];
+      l.forEach((n) => spook(n));
+      return l.length;
+    },
+    escena(n) {
+      const de = night;
+      night = n;
+      acto = { t: 0, i: 0 };
+      const E = ESCENAS[n];
+      for (let i = 0; i < 40 && acto.i < E.pasos.length; i++) escena(0.4);
+      const r = [acto.i, E.pasos.length];
+      night = de;
+      return r;
+    },
+  };
+boot();
+instala({ toast });
+
+if (esNavidad()) setInterval(() => tocaMenu(snd, phase === 'menu' && !M.on && !document.hidden), 1000);

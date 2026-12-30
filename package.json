@@ -1,0 +1,26 @@
+{
+  "name": "noche-en-el-sistema",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/engine.test.mjs test/cartucho.test.mjs test/sala.test.mjs test/turno.test.mjs test/turno.noches.test.mjs test/historia.test.mjs test/visitas.test.mjs",
+    "sim": "node test/balance.mjs",
+    "e2e": "node test/e2e.mjs",
+    "wifi": "node server/wifi.mjs",
+    "publicar": "node build.mjs && wrangler deploy"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/bungee": "^6.0.1",
+    "@fontsource/share-tech-mono": "^6.0.0",
+    "@gltf-transform/cli": "^4.5.1",
+    "@playwright/test": "^1.63.0",
+    "esbuild": "^0.28.2",
+    "selfsigned": "^5.5.0",
+    "three": "^0.188.0",
+    "wrangler": "^4.177.0",
+    "ws": "^8.23.4"
+  }
+}
