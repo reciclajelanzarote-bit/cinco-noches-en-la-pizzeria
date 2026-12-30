@@ -1,8 +1,8 @@
 // El recinto visto por una persona: su cuerpo se mueve aquí al instante; los demás, los muñecos y las cosas llegan del servidor.
 import * as THREE from 'three';
-import { mapa, cerca, suelo } from '../red/mapa.js';
+import { mapa, cerca, suelo, cierra, techo, ZONA_N } from '../red/mapa.js';
 import { cuerpo, mueve } from '../red/mov.js';
-import { HAB, HABS, DISFRAZ, MODOS } from '../red/abierto.js';
+import { HAB, HABS, DISFRAZ, MODOS, POD_Z } from '../red/abierto.js';
 import { Escena } from './escena.js';
 import { cargaCuerpo, Avatar, mezcla } from './avatar.js';
 import { Repeticion } from './repeticion.js';
@@ -21,7 +21,7 @@ const dang = (a, b) => atan2(sin(a - b), cos(a - b)),
   V = (x, y, z) => new THREE.Vector3(x, y, z),
   ARR = V(0, 1, 0);
 const KO = {
-  espalda: ['¡Palazo por la espalda!', '¡A dormir!', '¡Ni lo vio venir!', '¡Fuera del parque!', '¡Le ha crujido todo!'],
+  espalda: ['¡Palazo por la espalda!', '¡A dormir!', '¡Ni lo vio venir!', '¡Fuera del local!', '¡Le ha crujido todo!'],
   palo: ['¡Tumbado!', '¡Al suelo!', '¡Toma ya!'],
   granada: ['¡Buuum!', '¡Desmontado!', '¡Piezas por todas partes!'],
   meteoro: ['¡Impacto directo!'],
@@ -89,7 +89,7 @@ export class Cliente {
     if (r && (this.vm || 0) > this.T) return;
     const d = this.mu.voz(k, null, 0.62, 0.8, true);
     this.vm = this.T + max(d, 2) + r;
-    this.hud.sub(`Megafonía: ${TEXTO[k]}`);
+    if (TEXTO[k]) this.hud.sub(`Megafonía: ${TEXTO[k]}`);
   }
   burla(b, t, n, g = 1.6) {
     if ((this.vb || 0) > this.T) return;
@@ -110,6 +110,7 @@ export class Cliente {
     this.seed = seed;
     this.M = mapa(seed);
     this.E = new Escena(this.world.r, this.M, this.world.quality);
+    this.kPer = undefined;
     this.E.trueno = () => setTimeout(() => this.mu.fx('trueno', null, 0.8), 500 + Math.random() * 1500);
     this.s = this.E.s;
     this.fx = new Efectos(this.s);
@@ -196,9 +197,26 @@ export class Cliente {
     for (const e of ev) this.evento(e);
     if (!this.rep.va) this.hud.vista(V);
   }
+  // Las persianas y las puertas que hay echadas ahora, iguales que en el servidor
+  puertas() {
+    const V = this.V,
+      pu = V.f === 'ronda' && V.d?.pu,
+      k = `${V.ci}|${pu}`;
+    if (this.kPer === k) return;
+    const antes = this.kPer;
+    this.kPer = k;
+    cierra(this.M, V.ci, pu ? this.M.puertas.filter((_, i) => pu[i]) : []);
+    this.E.echa(this.M.per);
+    if (antes === undefined) return;
+    if (`${antes}`.split('|')[0] !== `${V.ci}` && V.ci !== null) {
+      const q = [...this.M.per].sort((a, b) => hypot(a.x - this.me.x, a.z - this.me.z) - hypot(b.x - this.me.x, b.z - this.me.z))[0];
+      if (q) setTimeout(() => this.E && this.son('pared', q.x, 1.5, q.z, 1.3), 420);
+    }
+  }
   dinamico() {
     const V = this.V,
       L = this.losas;
+    this.puertas();
     if (!L) {
       this.M.din = null;
       return;
@@ -434,7 +452,7 @@ export class Cliente {
             {
               tima: 'No le quites los ojos de encima',
               otto: 'Te ha oído',
-              tiko: this.M.agua.length ? 'Te ha olido. El agua borra tu rastro' : 'Te ha olido. Corre',
+              tiko: this.M.agua.length ? 'Te ha olido. Las bolas borran tu rastro' : 'Te ha olido. Corre',
             }[e.k] || 'Corre',
             'mal',
             2.4,
@@ -471,7 +489,63 @@ export class Cliente {
         break;
       case 'carga':
         mu.fx('coge', null, 0.8);
-        H.pop(`${nm(e.p)}: +${e.n} al camión`, 'aviso');
+        H.pop(`${nm(e.p)}: +${e.n} a la trituradora`, 'aviso');
+        break;
+      case 'averia':
+        this.son('pita', e.x, 1.4, e.z, 1.2);
+        H.aviso(`Avería: ${ZONA_N[e.s] || 'pasillo'}`, 'mal', 2.4);
+        break;
+      case 'arregla':
+        this.son('punto', e.x, 1.4, e.z);
+        H.pop(mia ? '¡Arreglado! +9 de luz' : `${nm(e.p)} arregla una avería`, mia ? 'bien' : 'aviso');
+        break;
+      case 'puerta':
+        for (const [i, q2] of this.M.puertas.entries())
+          if (e.pu[i] !== (this.puA || [0, 0])[i]) this.son(e.pu[i] ? 'pared' : 'salto', q2.x, 1.5, q2.z, 1.2);
+        this.puA = e.pu;
+        break;
+      case 'hora':
+        mu.fx('ya');
+        H.aviso(`${e.h} de la madrugada`, 'aviso', 2.4);
+        break;
+      case 'aporrea':
+        this.son('pared', e.x, 1.5, e.z, 1.6);
+        if (hypot(e.x - this.me.x, e.z - this.me.z) < 7) this.giba = max(this.giba, 0.5);
+        break;
+      case 'golpea': {
+        // la sala calla, tiembla la persiana y las luces parpadean con cada golpe
+        const d = hypot(e.x - this.me.x, e.z - this.me.z),
+          f = 0.45 + e.n * 0.12;
+        this.calla = 2.5;
+        this.E.golpea(e.x, e.z, f);
+        this.snd.play('golpe_susto', { at: this.rel(e.x, 1.6, e.z), g: 0.9 + e.n * 0.14, rate: 0.62 + e.n * 0.03 });
+        this.son('pared', e.x, 1.5, e.z, 1.3);
+        F.echa(e.x, 2.6, e.z, 10 + e.n * 3, { col: ['#8a8276', '#5a5048'], tipo: 1, v: 2, tam: 0.5, g: 2, vida: 0.9 });
+        this.giba = max(this.giba, f * 0.8 * max(0, 1 - d / 24));
+        this.E.corte = 0.12 + e.n * 0.03;
+        if (!e.n) H.sub('[golpes en una persiana]');
+        if (e.n === 1) this.megafono('p_pers' + (Math.random() < 0.5 ? 0 : 1));
+        break;
+      }
+      case 'revientap': {
+        const d = hypot(e.x - this.me.x, e.z - this.me.z);
+        this.calla = 0;
+        this.E.golpea(e.x, e.z, 1, true);
+        this.E.corte = 1.7;
+        this.snd.play('grito_' + e.k, { at: this.rel(e.x, 1.7, e.z), g: 1.5, rate: 0.9 });
+        this.snd.play('golpe_susto', { g: 0.9, rate: 0.8 });
+        F.echa(e.x, 1.5, e.z, 40, { col: ['#8a8276', '#3a322c'], tipo: 1, v: 4, tam: 1.2, vida: 1.4 });
+        F.piezas(e.x, 1.6, e.z, 0, 8);
+        this.giba = max(this.giba, 1.3 * max(0.25, 1 - d / 26));
+        if (d < 16) this.stat = 0.14;
+        setTimeout(() => this.E && this.megafono('p_pers2'), 1500);
+        H.aviso(e.p === yo ? '¡Ha entrado, y viene a por ti!' : '¡Ha entrado!', 'mal', 2.2);
+        break;
+      }
+      case 'destroza':
+        this.son('pum', e.x, 1.2, e.z, 1.3);
+        this.E.corte = 0.7;
+        H.aviso(`${{ bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko' }[e.k]} ha entrado en la oficina`, 'mal', 2.4);
         break;
       case 'pasa':
         if (q) this.son('boing', q.x, q.y + 1, q.z);
@@ -1069,7 +1143,7 @@ export class Cliente {
     if (k === 'careta') {
       const u = V.d.t / (V.d.T || 1),
         hz = 2 + (1 - u) * 11;
-      q.gorro.scale.setScalar(1.6 + 0.18 * max(0, sin(this.T * hz * PI)) * (1.2 - u));
+      q.gorro.scale.setScalar(1.22 + 0.16 * max(0, sin(this.T * hz * PI)) * (1.2 - u));
       if ((this.tb = (this.tb || 0) - this.dt) <= 0) {
         this.tb = max(0.09, u * 0.8);
         this.son('tick_bomba', q.x, q.y + 1.7, q.z, 1.2);
@@ -1141,7 +1215,7 @@ export class Cliente {
     if (V.f === 'podio') {
       // el podio se ve de frente
       const u = min(1, (9 - V.t) / 6);
-      [X, Y, Z] = [V.podio.length > 3 ? 0.7 : 0, 0.2, 19.3];
+      [X, Y, Z] = [V.podio.length > 3 ? 0.7 : 0, 0.2, POD_Z];
       yaw = PI - 0.42 + u * 0.5;
       pit = 0.03;
       dist = 4 - u * 0.4;
@@ -1290,9 +1364,10 @@ export class Cliente {
     return false;
   }
   dentro(x, y, z) {
+    if (y > techo(x, z) - 0.4) return true;
     for (const o of cerca(this.M, x, z)) {
       if (y < o.y - 0.15 || y > o.y + o.h + 0.15) continue;
-      if (['farola', 'poste', 'valla', 'mata', 'red', 'nenufar'].includes(o.t)) continue;
+      if (['poste', 'red', 'flota', 'butacas', 'jaula'].includes(o.t)) continue;
       if (o.r ? hypot(x - o.x, z - o.z) < o.r + 0.2 : abs(x - o.x) < o.w / 2 + 0.2 && abs(z - o.z) < o.d / 2 + 0.2) return true;
     }
     return false;
@@ -1355,14 +1430,14 @@ export class Cliente {
       null,
       casas,
       (o, [x, y, z]) => (o.position.set(x, y, z), (o.material.uniforms.uT.value = T)),
-      () => columna('#6dff4a', 2.1, 22),
+      () => columna('#6dff4a', 1.6, 6),
     );
     this.pon(
       'horno',
       null,
       m === 'reparto' && !V.p[this.yo][7] ? [1] : [],
       (o) => (o.position.set(5.4, 0, -1.9), (o.material.uniforms.uT.value = T)),
-      () => columna('#ff9a3a', 1.7, 9),
+      () => columna('#ff9a3a', 1.7, 6),
     );
     this.pon(
       'pizzas',
@@ -1388,7 +1463,7 @@ export class Cliente {
       null,
       m === 'chatarra' ? [d.cam] : [],
       (o, [x, z]) => (o.position.set(x, 0, z), (o.material.uniforms.uT.value = T)),
-      () => columna('#6dff4a', 3.6, 26),
+      () => columna('#6dff4a', 3, 7.3),
     );
     // arcos de la carrera
     const va = m === 'carrera' ? d.va[this.yo] : 0;
@@ -1403,7 +1478,7 @@ export class Cliente {
       null,
       m === 'carrera' ? d.arcos.slice(va, va + 1) : [],
       (o, [x, z]) => (o.position.set(x, 0, z), (o.material.uniforms.uT.value = T)),
-      () => columna('#5fe0ff', 1.2, 40),
+      () => columna('#5fe0ff', 1.2, 7.3),
     );
     this.pon(
       'coronaS',
@@ -1421,7 +1496,7 @@ export class Cliente {
         o.material.uniforms.uT.value = T;
         o.material.uniforms.k.value = d.de === this.yo ? 0.15 : 0.7;
       },
-      () => columna('#ffcf3a', 0.9, 26),
+      () => columna('#ffcf3a', 0.9, 7.3),
     );
     // la bola
     this.pon('bola', 'bola', m === 'bolazo' ? [d.b] : [], (o, [x, y, z, vx, vy, vz]) => {
@@ -1440,7 +1515,37 @@ export class Cliente {
     // plataformas
     if (this.losas && (V.f === 'podio' || ['suelo', 'molinillo'].includes(m))) this.baldosas(dt);
     else if (this.losaM) this.losaM.visible = false;
-    if (this.losas && m === 'muneca')
+    // averías del turno de oficina y las dos placas del suelo
+    this.pon('aver', 'averia', m === 'oficina' ? d.av : [], (o, [x, z, q]) => {
+      o.position.set(x + 0.8, 0, z);
+      if (Math.random() < 0.3)
+        this.fx.echa(x + 0.6, 1.3 + Math.random() * 0.4, z, 2, {
+          col: ['#ffd070', '#9ad8ff'],
+          tipo: 0,
+          v: 3,
+          tam: 0.09,
+          vida: 0.5,
+          g: 9,
+          luz: 4,
+        });
+      void q;
+    });
+    this.pon(
+      'averC',
+      null,
+      m === 'oficina' ? d.av : [],
+      (o, [x, z]) => (o.position.set(x, 0, z), (o.material.uniforms.uT.value = T)),
+      () => columna('#ff5a2a', 1.3, 7.3),
+    );
+    this.pon('placas', 'placa', m === 'oficina' ? this.M.placas : [], (o, [x, z], i) => o.position.set(x, d.pu[i] ? -0.05 : 0, z));
+    this.pon(
+      'placasC',
+      null,
+      m === 'oficina' ? this.M.placas.filter((_, i) => !d.pu[i]) : [],
+      (o, [x, z]) => (o.position.set(x, 0, z), (o.material.uniforms.uT.value = T)),
+      () => columna('#5affa0', 0.9, 2.4),
+    );
+    if (this.losas && (m === 'muneca' || m === 'carrera'))
       this.pon('obst', 'heno', this.losas, (o, l) => (o.position.set(l[0], 0, l[2]), o.scale.set(l[3] / 1.25, 1.3, l[5] / 0.8)));
     else this.pon('obst', 'heno', [], () => {});
     this.pon('brazos', 'brazo', m === 'molinillo' ? (d.w2 ? [1, 2] : [1]) : [], (o, k) => {

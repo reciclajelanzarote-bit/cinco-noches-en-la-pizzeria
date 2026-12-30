@@ -44,15 +44,16 @@ En el menú, «Instalar como aplicación». En el móvil se abre a pantalla comp
 - Se pueden cambiar las teclas, agrandar el texto, describir los sonidos en pantalla, quitar la sangre y reducir los destellos.
 - Se juega con teclado y ratón, con el dedo o con un mando de consola.
 
-## Jugar en compañía: el recinto abierto
+## Jugar en compañía: dentro de la pizzería
 
 Una persona crea la sala y pasa el enlace. Entran de dos a cuatro personas, cada una en su ordenador o móvil y desde cualquier casa. Los huecos se pueden llenar con jugadores automáticos.
 
-«La noche entera» es un recinto que cambia en cada partida: seis rondas de juegos distintos con recreo libre entre una y otra. También se puede elegir un solo juego.
+«La noche entera» pasa dentro de una pizzería de nueve salas que cambia en cada partida: seis rondas de juegos distintos con recreo entre una y otra. En cada juego bajan las persianas y nadie sale de esa sala (o de los pasillos). Solo en «Turno de oficina» se anda libremente por todo el local. También se puede elegir un solo juego.
 
 | Juego | Tipo |
 | --- | --- |
 | Reparto salvaje | Todos contra todos |
+| Turno de oficina | Todos a una, por toda la pizzería |
 | La careta | Todos contra todos |
 | Trastos vivos (escondite) | Uno contra el resto |
 | Chatarra maldita | Cooperativo |
@@ -84,8 +85,8 @@ Todo lo decide el servidor de la sala y a cada pantalla solo le llega lo que su 
 | `src/` | El juego: `engine.js` (reglas), `world.js` (3D), `audio.js`, `story.js` (textos), `main.js` (pantallas) |
 | `web/` | Lo que se publica. `game.js` se genera, no se edita a mano |
 | `blender/` | Guiones que crean personajes, salas, carteles, sonidos y voces |
-| `src/red/` | Las reglas del recinto y la sala. Lo usan los dos servidores |
-| `src/abierto/` | Lo que se ve del recinto: cámara, personajes, animatrónicos, bailes, efectos y marcador |
+| `src/red/` | Las reglas de la pizzería compartida y la sala. Lo usan los dos servidores |
+| `src/abierto/` | Lo que se ve de la pizzería compartida: cámara, personajes, animatrónicos, bailes, efectos y marcador |
 | `src/multi.js`, `src/voz.js` | Pantallas en compañía y chat de voz |
 | `server/` | `worker.js` para Cloudflare y `wifi.mjs` para casa |
 | `test/` | Pruebas |
@@ -115,7 +116,7 @@ Bruno (toro pizzero), Tima (cabra del timple), Otto (búho batería) y Tiko (tib
 - Reglas del juego (`npm test`) y mil partidas por noche con jugadores automáticos. Quien vigila bien gana casi siempre las noches 1 a 4, el 92 % de las veces la 5 y el 87 % la 6; un jugador normal gana cerca del 84 % en la 1 y del 9 % en la 6.
 - En navegador (`npm run e2e`): todos los menús, el guardado, las noches 1 a 6 perdiendo por cada camino y ganando, los dos finales, la noche personalizada, la pausa, el apagón, los fallos de carga y dos tamaños de móvil simulados.
 - Una noche 1 entera a velocidad normal, sin trucos.
-- Los diez juegos del recinto con cuatro navegadores a la vez (`node test/cuatro.mjs URL mando,noche`), y los cortes de conexión, recargas y salidas (`cortes`).
+- Los juegos del mundo compartido, cuando eran diez y al aire libre, con cuatro navegadores a la vez (`node test/cuatro.mjs URL mando,noche`), y los cortes de conexión, recargas y salidas (`cortes`).
 - El chat de voz entre tres navegadores con sonido de prueba: se oyen, se silencian y vuelven.
 
 **Sin probar:** tres personas de verdad jugando a la vez, micrófonos y cascos Bluetooth reales, la voz entre casas distintas (puede no conectar), la fluidez con una tarjeta gráfica de verdad, móviles reales (sobre todo Safari en iPhone) y el sonido escuchado por una persona. El sonido solo se ha comprobado con mediciones.

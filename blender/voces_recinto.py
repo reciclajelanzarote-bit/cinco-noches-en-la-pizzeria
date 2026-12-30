@@ -28,7 +28,8 @@ for v, s in (('em_alex', 'a'), ('ef_dora', 'b')):
     G[f'ay_{s}'] = tono(di('¡Ay!', v, .95), 1.25); G[f'uf_{s}'] = tono(di('¡Uf!', v, 1.05), 1.1); G[f'au_{s}'] = tono(di('¡Auuu!', v, .9), 1.3)
     G[f'risa_{s}'] = tono(di('¡Ja, ja, ja, ja!', v, 1.25), 1.2); G[f'yuju_{s}'] = curva(di('¡Yujuuu!', v, .9), 1.1, 1.5)
     G[f'soco_{s}'] = tono(di('¡Socorro! ¡Ayuda!', v, 1.15), 1.22); G[f'toma_{s}'] = tono(di('¡Toma!', v, 1.05), 1.18)
-P = dict(m_reparto='¡Reparto salvaje!', m_careta='¡La careta!', m_escondite='¡Trastos vivos!', m_chatarra='¡Chatarra maldita!', m_suelo='¡Se hunde!', m_carrera='¡Carrera de medianoche!', m_corona='¡La corona de queso!', m_molinillo='¡El molinillo!', m_muneca='¡Que no te vea!', m_bolazo='¡Bolazo!',
+P = dict(m_reparto='¡Reparto salvaje!', m_careta='¡La careta!', m_escondite='¡Trastos vivos!', m_chatarra='¡Chatarra maldita!', m_suelo='¡Se hunde!', m_carrera='¡Carrera de medianoche!', m_corona='¡La corona de queso!', m_molinillo='¡El molinillo!', m_muneca='¡Que no te vea!', m_bolazo='¡Bolazo!', m_oficina='Turno de oficina. Cierren las puertas.',
+  p_pers0='Señores clientes, eso no es el reparto.', p_pers1='No abran la persiana.', p_pers2='Personal de seguridad: ya está dentro.',
   p_luz='Señores clientes, se ha ido la luz.', p_vuelve='Ya ha vuelto la luz.', p_gana='¡Y tenemos ganador!', p_ko0='¡Menudo palazo!', p_ko1='¡Eso tiene que doler!', p_ko2='¡A la chatarra!', p_ko3='¡Que alguien recoja esa cabeza!', p_diez='¡Diez segundos!', p_hola='Bienvenidos a La Luna de Queso. No molesten a los muñecos.')
 for n, t in P.items(): G[n] = mega(tono(di(t, 'em_santa', 1.05), 1.04))
 BU = ['Te veo.', 'Ven a jugar.', 'No corras.', '¿Adónde vas?', 'Quédate con nosotros.', 'Ya casi te tengo.']

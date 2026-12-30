@@ -17,22 +17,37 @@ export const COSA = {
     P.caja(0, 0, 0, 0.62, 0.07, 0.62, T.goma, '#1d1d20');
     P.cil(0, 0.06, 0, 0.24, 0.8, T.rayas, '#ff6a1a', { r2: 0.04, n: 22 });
   }),
+  // papelera del comedor
   lapida: pz((P) => {
-    P.caja(0, 0, 0, 0.85, 0.85, 0.2, T.piedra, '#8d9088', { k: 0.4 });
-    P.cil(0, 0.75, 0.0, 0.425, 0.2, T.piedra, '#8d9088', { rx: PI / 2, k: 0.4, n: 26 });
-    P.caja(0, 0, 0, 1.05, 0.14, 0.42, T.piedra, '#6d7068');
+    P.caja(0, 0, 0, 0.62, 0.85, 0.62, T.tablas, '#5a3420', { k: 0.4 });
+    P.caja(0, 0.85, 0, 0.7, 0.16, 0.7, T.pintura, '#8a1c18', { r: 0.05, k: 0.2 });
+    P.caja(0, 0.62, 0.32, 0.4, 0.18, 0.02, T.liso, '#0a0808', { r: 0 });
   }),
-  heno: pz((P) => P.caja(0, 0, 0, 1.25, 0.8, 0.8, T.paja, '#d8b04a', { k: 0.5, r: 0.12 })),
+  heno: pz((P) => {
+    P.caja(0, 0, 0, 1.25, 0.8, 0.8, T.paja, '#9a7648', { k: 0.5, r: 0.02 });
+    P.caja(0, 0.005, 0, 1.26, 0.8, 0.1, T.pintura, '#b8a070', { k: 0.1, r: 0 });
+    P.caja(0.3, 0.3, 0.405, 0.35, 0.22, 0.01, T.liso, '#7a1a14', { r: 0 });
+  }),
   neumaticos: pz((P) =>
     [0.14, 0.42, 0.7].forEach((y, i) =>
       P.toro(sin(i * 2) * 0.05, y, cos(i * 2) * 0.05, 0.34, 0.15, T.goma, '#1b1b1f', { rx: PI / 2, n: 26 }),
     ),
   ),
+  // planta de plástico de la entrada
   arbolito: pz((P) => {
-    P.cil(0, 0, 0, 0.09, 0.5, T.corteza, '#5a4028', { n: 9 });
-    [0.35, 0.72, 1.05].forEach((y, i) =>
-      P.mete(new THREE.ConeGeometry(0.55 - i * 0.13, 0.62, 11, 2), 0, y + 0.31, 0, T.hoja, '#2f6b3a', { k: 0.3 * i, ex: 0.4 }),
-    );
+    P.cil(0, 0, 0, 0.2, 0.4, T.pintura, '#7a3a24', { r2: 0.28, n: 18, k: 0.3 });
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2.4,
+        q = 0.35 + (i % 4) * 0.13;
+      P.esf(sin(a) * q * 0.6, 0.55 + (i % 5) * 0.2, cos(a) * q * 0.6, 0.3, T.pintura, i % 2 ? '#2c5a34' : '#3a6a34', {
+        s: [0.28, 0.12, 1],
+        ry: a,
+        rx: -0.7,
+        k: 0.3,
+        n: 10,
+        n2: 6,
+      });
+    }
   }),
   mesa: pz((P) => {
     P.cil(0, 0.72, 0, 0.6, 0.07, T.rayas, '#b3221c', { n: 28 });
@@ -198,15 +213,30 @@ export const COSA = {
     P.mete(new THREE.TorusGeometry(2.5, 0.2, 10, 40, PI), 0, 1.2, 0, T.luz, '#ffffff', { ex: 2.6 });
     for (const a of [-2.5, 2.5]) P.cil(a, 0, 0, 0.26, 1.2, T.rayas, '#d8362f', { n: 14 });
   }),
+  // trituradora de chatarra: tolva abierta con dos rodillos de dientes
   camionC: pz((P) => {
-    P.caja(0, 0.7, -0.6, 2.6, 0.25, 4.6, T.chapa, '#6a7078');
-    for (const a of [-1.25, 1.25]) P.caja(a, 0.95, -0.6, 0.12, 1.1, 4.6, T.chapa, '#d0612a', { k: 0.3 });
-    P.caja(0, 0.95, -2.85, 2.6, 1.1, 0.12, T.chapa, '#d0612a', { k: 0.6 });
-    P.caja(0, 0.6, 2.7, 2.5, 2.1, 1.9, T.pintura, '#d0612a', { r: 0.25 });
-    P.caja(0, 1.7, 3.62, 2.1, 0.75, 0.1, T.liso, '#0c1a24');
-    for (const a of [-0.9, 0.9]) P.cil(a, 1, 3.62, 0.2, 0.08, T.luz, '#fff0c0', { rx: PI / 2, ex: 5 });
-    for (const x of [-1.2, 1.2]) for (const z of [-2, -0.7, 2.6]) P.cil(x, 0.5, z, 0.5, 0.35, T.goma, '#17171a', { rz: PI / 2, n: 22 });
-    P.caja(0, 0.02, -4.6, 2.4, 0.06, 3.4, T.luz, '#6dff4a', { ex: 0.9 });
+    P.caja(0, 0, 0, 2.6, 1, 2.2, T.chapa, '#a85a1e', { k: 0.4 });
+    for (const a of [-1, 1]) {
+      P.caja(a * 1.35, 0.95, 0, 0.12, 0.9, 2.3, T.chapa, '#c8741e', { rz: -a * 0.35, k: 0.3 });
+      P.caja(0, 0.95, a * 1.15, 2.6, 0.9, 0.12, T.chapa, '#c8741e', { rx: a * 0.35, k: 0.6 });
+      P.cil(a * 0.45, 1.05 - 1.1, 0, 0.36, 2.1, T.metal, '#6a6e72', { rx: PI / 2, n: 14 });
+      for (let i = 0; i < 8; i++) P.toro(a * 0.45, 1.02, -0.85 + i * 0.24, 0.38, 0.05, T.metal, '#8a2018', { n: 8 });
+    }
+    for (let i = 0; i < 8; i++)
+      P.caja(-1.14 + i * 0.32, 0.1, 1.12, 0.17, 0.3, 0.03, T.liso, i % 2 ? '#c8a02a' : '#141414', { r: 0, rz: 0.4 });
+    P.esf(1.05, 1.95, -1.1, 0.12, T.luz, '#ff3a20', { ex: 4, n: 10, n2: 8 });
+  }),
+  averia: pz((P) => {
+    P.caja(0.02, 0.86, 0, 0.3, 0.7, 0.54, T.pintura, '#5a4a1a', { k: 0.8 });
+    P.caja(-0.24, 0.9, 0.34, 0.05, 0.64, 0.5, T.pintura, '#8a7a2a', { ry: 0.6, k: 0.6 });
+    for (let i = 0; i < 4; i++)
+      P.cil(-0.15, 0.96 + i * 0.13, -0.12 + (i % 2) * 0.2, 0.02, 0.2, T.goma, i % 2 ? '#a02018' : '#1a1a1c', { rz: 1 + i, n: 6 });
+    P.esf(-0.14, 1.5, 0, 0.07, T.luz, '#ff3a20', { ex: 5, n: 10, n2: 8 });
+  }),
+  placa: pz((P) => {
+    P.cil(0, 0, 0, 0.85, 0.07, T.metal, '#3a3e42', { n: 32 });
+    P.cil(0, 0.06, 0, 0.68, 0.04, T.rayas, '#2f8a4a', { n: 28 });
+    P.toro(0, 0.08, 0, 0.76, 0.05, T.luz, '#5affa0', { rx: PI / 2, ex: 2 });
   }),
   losa: pz((P) => P.caja(0, 0, 0, 1, 1, 1, T.liso, '#ffffff', { r: 0 })),
 };
@@ -270,7 +300,7 @@ export function cono(color, r0, r1, l) {
 }
 export const cosa = (k, mat) => COSA[k](new Piezas()).malla(mat);
 // Columna de luz para marcar un sitio desde lejos
-export function columna(color, r = 1.6, h = 14) {
+export function columna(color, r = 1.6, h = 7.3) {
   const m = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,

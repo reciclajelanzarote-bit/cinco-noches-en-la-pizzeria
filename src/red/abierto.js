@@ -1,7 +1,7 @@
 // Mundo abierto: la partida entera, con sus diez juegos. Corre en el servidor.
 // Cada pantalla mueve a su personaje y lo cuenta; empujones, objetos, muñecos y puntos los decide siempre el servidor.
 import { Juego } from './base.js';
-import { mapa, camino, choca, suelo, enAgua, tapado, libre, LADO, PASO, TEMAS } from './mapa.js';
+import { mapa, camino, choca, suelo, enAgua, tapado, libre, cierra, aparte, techo, LADO, PASO, TEMAS } from './mapa.js';
 import { cuerpo, mueve, CORRE } from './mov.js';
 
 const TAU = Math.PI * 2,
@@ -26,6 +26,7 @@ export const HABS = Object.keys(HAB);
 export const GRANADAS = 3;
 export const DISFRAZ = ['caja', 'barril', 'cono', 'lapida', 'heno', 'neumaticos', 'arbolito', 'mesa'];
 export const LOSA = 2.3; // lado de cada losa de las plataformas
+export const POD_Z = 9.6; // dónde se pone el podio, en el salón
 const PODIO = [
   [0, 1.15],
   [-1.6, 0.75],
@@ -50,7 +51,7 @@ export const MODOS = {
   reparto: {
     n: 'Reparto salvaje',
     dur: 110,
-    que: 'Coge pizzas del horno y llévalas a la luz verde. Si te empujan, se te caen y son de cualquiera.',
+    que: 'Persianas cerradas: del horno a la mesa con luz verde. Si te empujan, se te caen y son de cualquiera.',
     corto: 'Lleva pizzas a la luz verde',
   },
   careta: {
@@ -69,8 +70,8 @@ export const MODOS = {
     n: 'Chatarra maldita',
     dur: 130,
     coop: true,
-    que: 'Todos a una: llenad el camión de chatarra. Lo grande pesa menos entre dos. Tima os está oliendo.',
-    corto: 'Todos a una: chatarra al camión',
+    que: 'Todos a una, encerrados en una sala: echad la chatarra a la trituradora. Lo grande pesa menos entre dos.',
+    corto: 'Todos a una: chatarra a la trituradora',
   },
   suelo: {
     n: 'Se hunde',
@@ -81,7 +82,7 @@ export const MODOS = {
   carrera: {
     n: 'Carrera de medianoche',
     dur: 120,
-    que: 'Cruza los arcos en orden por todo el recinto. Usa los muelles, corta por los tejados y empuja.',
+    que: 'Una vuelta entera por los pasillos a oscuras, con las salas cerradas. Cruza los arcos en orden, salta las cajas y empuja.',
     corto: 'Cruza los arcos en orden',
   },
   corona: {
@@ -102,6 +103,13 @@ export const MODOS = {
     que: 'Corre mientras la muñeca canta. Cuando se calla y se gira, ni respires. Si llegas, dale un palazo.',
     corto: 'Quieto cuando se calle',
   },
+  oficina: {
+    n: 'Turno de oficina',
+    dur: 132,
+    coop: true,
+    que: 'Toda la pizzería abierta. Alguien pisa las placas y cierra las puertas; los demás salen a arreglar averías antes de que se acabe la luz.',
+    corto: 'Que la luz aguante hasta las 6',
+  },
   bolazo: {
     n: 'Bolazo',
     dur: 100,
@@ -112,6 +120,8 @@ export const MODOS = {
 const LISTA = Object.keys(MODOS);
 
 const DOBLES = ['reparto', 'corona', 'bolazo']; // juegos con final a puntos dobles
+const ASALTOS = ['reparto', 'careta', 'chatarra', 'corona']; // juegos en los que revientan una persiana
+const GOLPES = [0, 1.5, 2.6, 3.3, 3.8, 4.2, 4.5]; // cada vez más seguidos
 const OSCUROS = ['reparto', 'careta', 'chatarra', 'corona', 'carrera']; // juegos en los que se puede ir la luz
 export class Abierto extends Juego {
   constructor(o) {
@@ -195,13 +205,25 @@ export class Abierto extends Juego {
       this.seed = 1 + Math.floor(this.rng() * 999999);
       this.M = mapa(this.seed);
     } while (this.M.tema === antes);
-    this.cajas = this.M.muelles.map((m, i) => ({ i, x: m.x + 2.6, z: m.z + 1.2, t: 0 })).filter((c) => libre(this.M, c.x, c.z));
-    while (this.cajas.length < 14) {
-      const [x, z] = this.hueco();
-      this.cajas.push({ i: this.cajas.length, x, z, t: 0 });
-    }
-    this.cajas = this.cajas.slice(0, 18);
     this.camin = {};
+    this.encierra(0);
+  }
+  // Solo el turno de oficina deja andar por toda la pizzería: en lo demás, cada juego se queda en su sala
+  encierra(ci) {
+    cierra(this.M, ci);
+    this.camin = {};
+    const z = typeof ci === 'number' ? this.M.zonas[ci] : null;
+    this.cajas = Array.from({ length: z ? 4 : 14 }, (_, i) => {
+      const [x, y] = z ? this.hueco(z.x, z.z, 17, 5) : this.hueco();
+      return { i, x, z: y, t: 0 };
+    });
+  }
+  // una sala al azar para el juego; devuelve su centro
+  sala(no = []) {
+    const z = this.pick(this.M.zonas.filter((q) => !['pizzeria', 'cancha', 'oficina', ...no].includes(q.k)));
+    this.encierra(this.M.zonas.indexOf(z));
+    this.lim = [z.x, z.z, 26]; // más que la esquina: aquí paran las persianas, no un círculo
+    return z;
   }
   hueco(cx = 0, cz = 0, r = LADO - 5, min = 0) {
     for (let k = 0; k < 60; k++) {
@@ -211,7 +233,16 @@ export class Abierto extends Juego {
         z = cz + Math.sin(a) * d;
       if (Math.abs(x) < LADO - 2 && Math.abs(z) < LADO - 2 && libre(this.M, x, z)) return [x, z];
     }
-    return [0, 13];
+    if (typeof this.M.ci === 'number') {
+      const q = this.M.zonas[this.M.ci];
+      for (let k = 0; k < 90; k++) {
+        const x = q.x + (this.rng() - 0.5) * 35,
+          z = q.z + (this.rng() - 0.5) * 35;
+        if (libre(this.M, x, z)) return [x, z];
+      }
+      return [q.x, q.z];
+    }
+    return this.M.ci === 'p' ? [0, 22] : [0, 13];
   }
   pon(f, t) {
     this.fase = f;
@@ -250,7 +281,7 @@ export class Abierto extends Juego {
     const pr = this.fase === 'ronda' ? 1 - this.t / (MODOS[this.modo].dur * (this.modo === 'escondite' ? this.ids.length : 1)) : 0;
     this.aceT = (17 + this.rng() * 13) * (1 - 0.45 * Math.max(0, pr));
     const lejos = (x, z, d) => this.ids.every((p) => hyp(this.c[p].x - x, this.c[p].z - z) > d),
-      b = this.bichos.find((q) => !q.e && !q.des && !(q.hielo > 0) && !q.ace && lejos(q.x, q.z, 15)),
+      b = this.bichos.find((q) => !q.e && !q.des && !(q.hielo > 0) && !q.ace && !q.asa && lejos(q.x, q.z, 15)),
       L = this.ids.filter((p) => {
         const c = this.c[p];
         return !c.fuera && c.disf == null && c.y < 0.6 && c.prot <= 0 && c.efe !== 'capa';
@@ -267,6 +298,43 @@ export class Abierto extends Juego {
         this.emit(p, 'acecho', { k: b.k, x: r1(x), z: r1(z) });
         return;
       }
+  }
+  // Uno sale de la sala, aporrea la persiana más cercana a alguien desde fuera... y la revienta
+  asalta(dt) {
+    const a = this.asa;
+    if (!a) {
+      if (!ASALTOS.includes(this.modo) || !(this.M.ci >= 0) || this.t < 14 || (this.asT = (this.asT ?? 16) - dt) > 0) return;
+      this.asT = 0.6;
+      const b = this.bichos.find((q) => !q.e && !q.des && !(q.hielo > 0) && !q.ace),
+        L = this.ids.filter((p) => !this.c[p].fuera);
+      if (!b || !L.length) return;
+      const c = this.c[this.pick(L)],
+        lejos = (q) => hyp(q.x - c.x, q.z - c.z),
+        // cerca de alguien, pero con sitio para apartarse
+        h = this.M.huecos.filter((q) => q.i === this.M.ci && Math.max(q.w, q.d) > 5 && lejos(q) > 5).sort((u, v) => lejos(u) - lejos(v))[0];
+      if (!h || hyp(b.x - c.x, b.z - c.z) < 5) return;
+      const z = this.M.zonas[this.M.ci],
+        nx = h.w > h.d ? 0 : Math.sign(z.x - h.x),
+        nz = h.w > h.d ? Math.sign(z.z - h.z) : 0;
+      Object.assign(b, { x: h.x - nx * 1.5, z: h.z - nz * 1.5, r: Math.atan2(nx, nz), asa: true, ruta: null, tr: 0, quieta: false });
+      this.asa = { b, h, nx, nz, t: 0, n: 0 };
+      return;
+    }
+    const { b, h, nx, nz } = a;
+    a.t += dt;
+    if (a.n < GOLPES.length && a.t >= GOLPES[a.n]) this.emit(null, 'golpea', { k: b.k, x: r1(h.x), z: r1(h.z), n: a.n++ });
+    const roto = b.e || b.hielo > 0 || !this.bichos.includes(b);
+    if (a.t < 5 && !roto) return;
+    this.asa = null;
+    this.asT = 24 + this.rng() * 16;
+    Object.assign(b, { x: h.x + nx * 1.6, z: h.z + nz * 1.6, asa: false });
+    if (roto) return;
+    b.des = 0.7;
+    // entra a por quien tenga más cerca
+    const L = this.ids.filter((p) => !this.c[p].fuera && this.c[p].efe !== 'capa' && this.c[p].disf == null);
+    L.sort((p, q) => hyp(this.c[p].x - b.x, this.c[p].z - b.z) - hyp(this.c[q].x - b.x, this.c[q].z - b.z));
+    if (L.length) Object.assign(b, { e: 1, va: L[0], pierde: 5 });
+    this.emit(null, 'revientap', { k: b.k, x: r1(h.x), z: r1(h.z), p: L[0] });
   }
   // ¿Lo tiene alguien delante de los ojos?
   visto(b, l = 24) {
@@ -294,7 +362,7 @@ export class Abierto extends Juego {
       // si le aguantan la mirada se esfuma... o se lanza
       if ((b.mir += dt) > 2.4) {
         if (this.rng() < 0.4) return caza();
-        const [x, z] = this.lim ? this.hueco(this.lim[0], this.lim[1], this.lim[2] - 2) : this.hueco(c.x, c.z, 40, 26);
+        const [x, z] = this.lim ? this.hueco(this.lim[0], this.lim[1], 17) : this.hueco(c.x, c.z, 40, 26);
         this.emit(null, 'esfuma', { k: b.k, x: r1(b.x), z: r1(b.z), p: b.ace });
         Object.assign(b, { x, z, ace: null, quieta: false, ruta: null, tr: 0, des: 3 });
       }
@@ -313,9 +381,16 @@ export class Abierto extends Juego {
         continue;
       }
       const s = Math.min(v, d),
-        a = Math.atan2(x - b.x, z - b.z);
-      b.x += ((x - b.x) / d) * s;
-      b.z += ((z - b.z) / d) * s;
+        a = Math.atan2(x - b.x, z - b.z),
+        nx = b.x + ((x - b.x) / d) * s,
+        nz = b.z + ((z - b.z) / d) * s;
+      // una puerta cerrada lo para
+      if (this.M.per?.some((q) => Math.abs(nx - q.x) < q.w / 2 + 0.6 && Math.abs(nz - q.z) < q.d / 2 + 0.6)) {
+        b.r += dang(a, b.r) * 0.2;
+        return;
+      }
+      b.x = nx;
+      b.z = nz;
       b.r += dang(a, b.r) * Math.min(1, s * 1.4);
       v -= s;
       if (s >= d) b.ruta.shift();
@@ -340,7 +415,7 @@ export class Abierto extends Juego {
   }
   queso() {
     this.cunas = Array.from({ length: 14 }, (_, i) => {
-      const [x, z] = this.hueco(0, 0, 46, 8);
+      const [x, z] = this.hueco(0, 0, 18, 5);
       return { i, x, z, on: true };
     });
   }
@@ -354,11 +429,15 @@ export class Abierto extends Juego {
   }
   limpia() {
     this.M.din = null;
+    this.losas = null;
     this.lim = null;
+    this.encierra(0);
     this.mul = {};
     this.sucia = [];
     this.bichos = [];
     this.ap = this.apT = 0;
+    this.asa = null;
+    this.asT = this.modo === 'chatarra' ? 5 : 12 + this.rng() * 10;
     this.dob = false;
     this.gran = [];
     this.dobles = [];
@@ -384,10 +463,17 @@ export class Abierto extends Juego {
     const M = MODOS[this.modo];
     let gan = {};
     if (M.coop) {
-      const ok = this.d.hecho >= this.d.meta,
+      const ofi = this.modo === 'oficina',
+        ok = ofi ? this.d.luz > 0 : this.d.hecho >= this.d.meta,
         max = Math.max(...this.ids.map((p) => this.pts[p]));
       for (const p of this.ids) gan[p] = ok ? 3 + (this.pts[p] === max && max > 0 && this.ids.length > 1 ? 1 : 0) : 0;
-      this.dicho = ok ? `¡Camión lleno! ${this.d.hecho} de ${this.d.meta}` : `Faltó chatarra: ${this.d.hecho} de ${this.d.meta}`;
+      this.dicho = ofi
+        ? ok
+          ? `Las 6 de la mañana. Averías arregladas: ${this.d.hecho}`
+          : 'Se fue la luz antes de las 6'
+        : ok
+          ? `¡Trituradora llena! ${this.d.hecho} de ${this.d.meta}`
+          : `Faltó chatarra: ${this.d.hecho} de ${this.d.meta}`;
     } else if (this.d?.eq) {
       // por equipos: gana quien mete más, y ganan los dos
       const m = this.d.m,
@@ -411,15 +497,15 @@ export class Abierto extends Juego {
     const pts = { ...this.pts };
     this.limpia();
     this.pts = pts;
-    // al podio: la plaza, por orden
+    // al podio: el salón, por orden
     const o = [...this.ids].sort((a, b) => gan[b] - gan[a] || pts[b] - pts[a]);
     this.podio = o;
     this.echado = false;
     // quien empata comparte puesto y altura
     const alt = o.map((p) => PODIO[o.findIndex((q) => gan[q] === gan[p])][1]);
-    this.losas = PODIO.map(([x, h], i) => ({ x, h: alt[i] ?? h, z: 19.3, w: 1.5, d: 1.4, y: 0, c: 0, e: 0, t: 0, R: 0 }));
+    this.losas = PODIO.map(([x, h], i) => ({ x, h: alt[i] ?? h, z: POD_Z, w: 1.5, d: 1.4, y: 0, c: 0, e: 0, t: 0, R: 0 }));
     this.din();
-    o.forEach((p, i) => this.lleva(p, PODIO[i][0], alt[i], 19.3, 0));
+    o.forEach((p, i) => this.lleva(p, PODIO[i][0], alt[i], POD_Z, 0));
     // si ha pasado algo gordo, sitio para verlo repetido antes del podio
     this.pon('podio', this.gordo ? 13.6 : 9);
     this.gordo = false;
@@ -481,6 +567,7 @@ export class Abierto extends Juego {
       }
     } else if (this.fase === 'ronda') {
       this['paso_' + this.modo](dt);
+      this.asalta(dt);
       if (this.apT > 0 && (this.apT -= dt) <= 0) this.apagon();
       if (!this.dob && this.t <= 20 && DOBLES.includes(this.modo) && !this.d.oro) {
         this.dob = true;
@@ -603,7 +690,7 @@ export class Abierto extends Juego {
   }
   // ¿El tramo pasa por dentro de algo macizo? Dos puntos seguidos a treinta centímetros: rozar una esquina no cuenta
   muro(c, m, d) {
-    if (this.losas || d < 0.3) return false;
+    if (d < 0.3 || (this.losas && c.y > 5)) return false;
     const n = Math.ceil(d / 0.3);
     let s = 0;
     for (let i = 1; i <= n; i++) {
@@ -635,7 +722,7 @@ export class Abierto extends Juego {
           Math.abs(m.x) < LADO + 1 &&
           Math.abs(m.z) < LADO + 1 &&
           m.y > -30 &&
-          m.y < 45 &&
+          m.y < techo(m.x, m.z) &&
           !this.muro(c, m, d);
       c.at = c.preT = this.time;
       c.auto = false;
@@ -723,7 +810,7 @@ export class Abierto extends Juego {
         const x = c.x + Math.sin(r) * d,
           z = c.z + Math.cos(r) * d,
           b = { x, y: suelo(this.M, x, z, c.y + 1), z };
-        if (Math.abs(x) > LADO - 1 || Math.abs(z) > LADO - 1) continue;
+        if (Math.abs(x) > LADO - 1 || Math.abs(z) > LADO - 1 || aparte(this.M, x, z)) continue;
         if (this.lim && hyp(x - this.lim[0], z - this.lim[1]) > this.lim[2]) continue;
         choca(this.M, b, 0.45, 1.7);
         if (hyp(b.x - x, b.z - z) < 0.05 && (!this.losas || !this.M.din || c.y < 5 || b.y > 5)) {
@@ -864,6 +951,8 @@ export class Abierto extends Juego {
         g.x = b.x;
         g.z = b.z;
       }
+      const te = techo(g.x, g.z) - 0.2;
+      if (g.y > te) ((g.y = te), (g.vy = -Math.abs(g.vy) * 0.4));
       const s = suelo(this.M, g.x, g.z, g.y, 0.05) + 0.15;
       if (g.y < s) ((g.y = s), (g.vy = Math.abs(g.vy) * 0.42), (g.vx *= 0.62), (g.vz *= 0.62));
       if (this.bichos.some((q) => q.e !== 4 && hyp(q.x - g.x, q.z - g.z) < 1 && g.y < 2.4)) g.t = 0;
@@ -907,7 +996,7 @@ export class Abierto extends Juego {
   }
   casa() {
     const u = this.d.casas,
-      b = this.pick(this.M.buzones.filter((q) => !u.some((c) => hyp(c.x - q.x, c.z - q.z) < 8) && hyp(q.x, q.z) > 14));
+      b = this.pick(this.M.buzones.filter((q) => !u.some((c) => hyp(c.x - q.x, c.z - q.z) < 8) && q.k === 'pizzeria'));
     u.push({ x: b.x, z: b.z, y: b.y, n: ++this.d.nh });
   }
   suelta(p) {
@@ -949,8 +1038,7 @@ export class Abierto extends Juego {
   }
   // --- careta ---
   ini_careta() {
-    const z = this.pick(this.M.zonas.slice(1));
-    this.lim = [z.x * 0.5, z.z * 0.5, 30];
+    this.sala();
     this.reparte();
     this.suelta_bicho(this.pick(['tima', 'otto']), 0.95);
     this.d = { quien: null, t: 0, paso: 0 };
@@ -1005,8 +1093,7 @@ export class Abierto extends Juego {
   }
   // --- trastos vivos ---
   ini_escondite() {
-    const z = this.pick(this.M.zonas.filter((q) => !['pizzeria', 'cancha', 'estanque'].includes(q.k)));
-    this.lim = [z.x, z.z, 20];
+    this.sala(['bolas']);
     this.d = { busca: this.ids[this.i % this.ids.length], n: 0, t: 8, fase: 0, vistos: [] };
     this.suelta_bicho('tiko', 0.85);
     this.turno();
@@ -1110,17 +1197,17 @@ export class Abierto extends Juego {
   // --- chatarra ---
   ini_chatarra() {
     const n = this.ids.length;
-    this.d = { hecho: 0, meta: 5 + n * 3 + (this.dif > 3 ? 2 : 0), cosas: [], cam: [14, 13.6] };
-    const zs = this.shuffle(this.M.zonas.slice(1));
+    this.d = { hecho: 0, meta: 5 + n * 3 + (this.dif > 3 ? 2 : 0), cosas: [], cam: [0, 0] };
+    const z = this.sala(['bolas']);
+    this.d.cam = this.hueco(z.x, z.z, 12, 4).map(r1);
     for (let i = 0; i < 10 + n * 3; i++) {
-      const z = zs[i % zs.length],
-        [x, y] = this.hueco(z.x, z.z, 17),
+      const [x, y] = this.hueco(z.x, z.z, 17),
         g = i % 4 === 0;
       this.d.cosas.push({ i, x, z: y, g, k: g ? i % 3 : i % 5, de: null });
     }
     this.suelta_bicho('tima', 1.06);
     if (n > 2) this.suelta_bicho('otto', 0.92);
-    this.aPlaza();
+    this.reparte(9);
   }
   paso_chatarra(dt) {
     const d = this.d;
@@ -1154,8 +1241,7 @@ export class Abierto extends Juego {
     }
     d.cosas = d.cosas.filter((q) => !q.fuera);
     if (d.cosas.length < 6) {
-      const z = this.pick(this.M.zonas.slice(1)),
-        [x, y] = this.hueco(z.x, z.z, 17);
+      const [x, y] = this.hueco(this.lim[0], this.lim[1], 17);
       this.d.cosas.push({ i: Math.floor(this.time * 100), x, z: y, g: false, k: Math.floor(this.rng() * 5), de: null });
     }
     for (const p of this.ids) {
@@ -1326,19 +1412,35 @@ export class Abierto extends Juego {
   }
   // --- carrera ---
   ini_carrera() {
-    const z = this.shuffle(this.M.zonas.slice(1))
-        .slice(0, 5)
-        .sort((a, b) => Math.atan2(a.x, a.z) - Math.atan2(b.x, b.z)),
-      arcos = [];
-    for (const q of z) {
-      const b = this.M.buzones.find((o) => hyp(o.x - q.x, o.z - q.z) < 20),
-        [x, y] = b && b.y < 0.1 && this.rng() < 0.6 ? [b.x, b.z] : this.hueco(q.x, q.z, 13);
-      arcos.push([r1(x), r1(y)]);
-    }
-    arcos.push([0, 13.4]);
+    this.encierra('p');
+    // la vuelta a los pasillos, por el anillo de fuera y en un sentido o en el otro
+    const s = this.rng() < 0.5 ? 1 : -1,
+      F = 65.4,
+      arcos = [
+        [22, 22],
+        [F, 22],
+        [F, -22],
+        [22, -22],
+        [-22, -22],
+        [-F, -22],
+        [-F, 22],
+        [-22, 22],
+        [0, 22],
+      ].map(([x, z]) => [x * s, z]);
+    // cajas atravesadas, siempre con sitio por un lado
+    const L = [];
+    for (const v of [-22, 22])
+      for (const w of [-44, 0, 44])
+        for (const f of [0, 1]) {
+          if (!f && v === 22 && !w) continue;
+          const o = this.pick([-1.7, 1.7]);
+          L.push({ x: f ? v + o : w + 9, z: f ? w + 9 : v + o, w: f ? 2.6 : 1, d: f ? 1 : 2.6, h: 1.05, y: 0, c: 0, e: 0 });
+        }
+    this.losas = L;
+    this.M.din = L;
     for (const k of ['bruno', 'tima', 'otto']) this.suelta_bicho(k, 0.95);
     this.d = { arcos, va: Object.fromEntries(this.ids.map((p) => [p, 0])), fin1: 0, n: 0, quieto: true };
-    this.ids.forEach((p, i) => this.lleva(p, -3 + i * 2, 0, 20.6, Math.atan2(arcos[0][0], arcos[0][1] - 20)));
+    this.ids.forEach((p, i) => this.lleva(p, -3 + i * 2, 0, 20.8 + (i % 2) * 1.6, (s * Math.PI) / 2));
   }
   paso_carrera(dt) {
     const d = this.d;
@@ -1365,9 +1467,8 @@ export class Abierto extends Juego {
   }
   // --- corona ---
   ini_corona() {
-    const z = this.pick(this.M.zonas.slice(1));
-    this.lim = [z.x * 0.55, z.z * 0.55, 33];
-    this.reparte(20);
+    this.sala();
+    this.reparte(15);
     this.suelta_bicho('bruno', 1);
     if (this.ids.length > 2) this.suelta_bicho('tiko', 0.9);
     const [x, y] = this.hueco(this.lim[0], this.lim[1], 6);
@@ -1413,6 +1514,7 @@ export class Abierto extends Juego {
     const eje = this.rng() < 0.5 ? 'x' : 'z',
       lado = this.rng() < 0.5 ? -22 : 22;
     this.d = { eje, lado, mira: 0, t: 3, sal: -38, met: 34, quieto: true };
+    this.encierra('p');
     this.ids.forEach((p) => this.salida(p));
     this.cajasPista();
   }
@@ -1484,11 +1586,141 @@ export class Abierto extends Juego {
       }
     }
   }
+  // --- turno de oficina: el único con toda la pizzería abierta ---
+  ini_oficina() {
+    this.encierra(null);
+    const z = (this.ofi = this.M.zonas.find((q) => q.k === 'oficina'));
+    this.d = { luz: 100, hora: 0, av: [], pu: [0, 0], hecho: 0, meta: 1, sig: 3, n: 0, quieto: true };
+    this.ids.forEach((p, i) => {
+      const a = (i / this.ids.length) * TAU;
+      this.lleva(p, z.x + Math.cos(a) * 1.5, 0, z.z - 0.6 + Math.sin(a) * 1.1, a);
+    });
+    this.averia();
+    for (const k of this.ids.length > 2 ? ['bruno', 'otto'] : ['bruno']) this.suelta_bicho(k, 0.95);
+    for (const b of this.bichos) (this.lejosDeOfi(b), (b.sab = 4 + this.rng() * 8));
+  }
+  lejosDeOfi(b) {
+    for (let i = 0; i < 12; i++) {
+      const [x, z] = this.hueco();
+      if (hyp(x - this.ofi.x, z - this.ofi.z) > 45) {
+        Object.assign(b, { x, z, ruta: null, tr: 0, e: 0, va: null });
+        return;
+      }
+    }
+  }
+  averia() {
+    const d = this.d,
+      L = this.M.buzones.filter(
+        (q) =>
+          q.k !== 'oficina' &&
+          libre(this.M, q.x, q.z) &&
+          hyp(q.x - this.ofi.x, q.z - this.ofi.z) < 62 &&
+          !d.av.some((a) => hyp(a.x - q.x, a.z - q.z) < 14),
+      );
+    if (!L.length) return;
+    const q = this.pick(L);
+    d.av.push({ x: q.x, z: q.z, p: 0, k: d.n++ % 4 });
+    this.emit(null, 'averia', { x: r1(q.x), z: r1(q.z), s: q.k });
+  }
+  enOfi(x, z) {
+    return hyp(x - this.ofi.x, z - this.ofi.z) < 9 && this.dentroOfi(x, z);
+  }
+  dentroOfi(x, z) {
+    const g = this.ofi.g % 2;
+    return Math.abs(x - this.ofi.x) < (g ? 4.4 : 5.9) && Math.abs(z - this.ofi.z) < (g ? 5.9 : 4.4);
+  }
+  paso_oficina(dt) {
+    const d = this.d,
+      n = this.ids.length,
+      hora = Math.min(5, Math.floor((MODOS.oficina.dur - this.t) / (MODOS.oficina.dur / 6)));
+    if (hora !== d.hora) {
+      d.hora = hora;
+      this.emit(null, 'hora', { h: hora });
+      const k = { 1: 'tima', 3: 'tiko', 4: n < 3 ? 'otto' : null }[hora];
+      if (k) (this.suelta_bicho(k, 0.95), this.lejosDeOfi(this.bichos.at(-1)));
+    }
+    // quien pisa una placa cierra su puerta
+    // y la puerta aguanta cerrada tres segundos más, lo justo para correr a la otra
+    d.cie ||= [0, 0];
+    const pu = this.M.placas.map(([x, z], i) => {
+      if (this.ids.some((p) => !this.c[p].fuera && this.junto(p, x, z, 1.1, 0, 1.2))) d.cie[i] = 3;
+      else d.cie[i] = Math.max(0, d.cie[i] - dt);
+      return d.cie[i] > 0 ? 1 : 0;
+    });
+    if (pu.join() !== d.pu.join()) {
+      d.pu = pu;
+      cierra(
+        this.M,
+        null,
+        this.M.puertas.filter((_, i) => pu[i]),
+      );
+      this.emit(null, 'puerta', { pu });
+    }
+    d.luz -= dt * (n < 4 ? 0.85 : 1) * (0.14 + 0.13 * d.av.length + 0.36 * (pu[0] + pu[1]));
+    if ((d.sig -= dt) <= 0) {
+      d.sig = Math.max(6, 15 - hora * 1.2 - n * 1.3);
+      if (d.av.length < 2 + (n > 2 ? 1 : 0) + (this.dif > 3 ? 1 : 0)) this.averia();
+    }
+    // arreglar es quedarse quieto al lado, con lo que venga por detrás
+    for (const a of d.av) {
+      a.q = null;
+      for (const p of this.ids) {
+        const c = this.c[p];
+        if (c.fuera || c.caido || c.vh > 1.6 || !this.junto(p, a.x, a.z, 1.9)) continue;
+        a.p += dt / 2;
+        a.q = p;
+      }
+      if (!a.q) a.p = Math.max(0, a.p - dt * 0.15);
+      else if (a.p >= 1) {
+        d.hecho++;
+        d.luz = Math.min(100, d.luz + 9);
+        this.suma(a.q, 2);
+        this.emit(null, 'arregla', { p: a.q, x: r1(a.x), z: r1(a.z) });
+      }
+    }
+    d.av = d.av.filter((a) => a.p < 1);
+    // los que llegan a la oficina: golpean la puerta cerrada o entran y destrozan el cuadro
+    for (const b of this.bichos) {
+      b.sab = Math.max(0, (b.sab || 0) - dt);
+      if (b.e || b.des) continue;
+      const i = this.M.puertas.findIndex((q, i) => pu[i] && hyp(q.x - b.x, q.z - b.z) < 2);
+      if (i >= 0) {
+        b.gol = (b.gol || 0) + dt;
+        if (!(b.golT > this.time)) {
+          b.golT = this.time + 0.9;
+          this.emit(null, 'aporrea', { k: b.k, x: r1(b.x), z: r1(b.z) });
+        }
+        if (b.gol > 3.6) {
+          b.gol = 0;
+          b.sab = 14 + this.rng() * 12;
+          this.lejosDeOfi(b);
+          b.ruta = null;
+          b.tr = 0;
+          for (const p of this.ids) if (this.junto(p, ...this.M.placas[i], 1, 0, 1.2)) this.suma(p, 1);
+        }
+      } else if (this.dentroOfi(b.x, b.z)) {
+        d.luz -= 7;
+        this.emit(null, 'destroza', { k: b.k, x: r1(b.x), z: r1(b.z) });
+        b.sab = 20 + this.rng() * 14;
+        b.des = 1.6;
+        b.ruta = null;
+        this.lejosDeOfi(b);
+      }
+    }
+    if (d.luz <= 0) {
+      d.luz = 0;
+      d.fin = true;
+    }
+  }
+  pierde_oficina() {
+    if (this.d) this.d.luz = Math.max(1, this.d.luz - 3);
+  }
   // --- bolazo ---
   ini_bolazo() {
     const z = this.M.zonas.find((q) => q.k === 'cancha'),
       g = z.g % 2; // cancha girada: las porterías miran a otro eje
-    this.lim = [z.x, z.z, 21];
+    this.encierra(this.M.zonas.indexOf(z));
+    this.lim = [z.x, z.z, 26];
     const eq = this.ids.length === 3 ? null : Object.fromEntries(this.shuffle(this.ids).map((p, i) => [p, i % 2]));
     this.d = { x: z.x, y: 4, z: z.z, vx: 0, vy: 0, vz: 0, eq, g, cx: z.x, cz: z.z, ult: null, e: 0, m: [0, 0], quieto: true };
     this.suelta_bicho('otto', 0.8);
@@ -1569,7 +1801,7 @@ export class Abierto extends Juego {
       d[u] = cu + Math.sign(lejos) * 15.7;
       d['v' + u] *= -0.75;
     }
-    if (Math.abs(lejos) > 17.3 && !d.e) {
+    if (Math.abs(lejos) > 17 && !d.e) {
       const l = lejos > 0 ? 0 : 1; // en la portería de la derecha marca el equipo 0
       let quien = d.ult;
       if (d.eq) {
@@ -1602,8 +1834,7 @@ export class Abierto extends Juego {
   // ==================== muñecos ====================
   suelta_bicho(k, v = 1) {
     const L = this.lim,
-      z = L ? null : this.shuffle(this.M.zonas.slice(1))[0],
-      [x, y] = L ? this.hueco(L[0], L[1], L[2] - 2, L[2] * 0.6) : this.hueco(z.x * 0.75, z.z * 0.75, 14);
+      [x, y] = L ? this.hueco(L[0], L[1], 17, 9) : this.M.ci === 0 ? this.hueco(0, 0, 18, 10) : this.hueco(0, 0, LADO - 6, 32);
     this.bichos.push({
       k,
       x,
@@ -1668,6 +1899,7 @@ export class Abierto extends Juego {
     if (this.fase === 'podio') return;
     for (const b of this.bichos) {
       b.des = Math.max(0, b.des - dt);
+      if (b.asa) continue;
       if (b.hielo > 0) {
         b.hielo -= dt;
         continue;
@@ -1767,9 +1999,12 @@ export class Abierto extends Juego {
       if (b.tr <= 0 || !b.ruta) {
         b.tr = meta ? 0.5 : 6;
         if (meta) b.ruta = camino(this.M, b.x, b.z, meta.x, meta.z);
-        else {
+        else if (this.modo === 'oficina' && this.fase === 'ronda' && !b.sab) {
+          b.tr = 2;
+          b.ruta = camino(this.M, b.x, b.z, this.ofi.x, this.ofi.z);
+        } else {
           const p = this.c[this.pick(this.ids)],
-            [x, z] = this.lim ? this.hueco(this.lim[0], this.lim[1], this.lim[2] - 2) : this.hueco(p.x, p.z, 24, 6);
+            [x, z] = this.lim ? this.hueco(this.lim[0], this.lim[1], 17) : this.hueco(p.x, p.z, 24, 6);
           b.ruta = camino(this.M, b.x, b.z, x, z);
         }
       }
@@ -1937,7 +2172,7 @@ export class Abierto extends Juego {
   }
   malicia(p, v) {
     if (this.fase === 'libre') return 0.12;
-    if (this.fase !== 'ronda' || this.modo === 'chatarra') return 0;
+    if (this.fase !== 'ronda' || this.modo === 'chatarra' || this.modo === 'oficina') return 0;
     if (this.modo === 'corona') return this.d.de === v ? 0.95 : 0.1;
     if (this.modo === 'reparto') return this.c[v].lleva ? 0.7 : 0.15;
     if (this.modo === 'escondite') return 0;
@@ -1964,6 +2199,34 @@ export class Abierto extends Juego {
     }
     return b;
   }
+  quiere_oficina(p, m) {
+    const c = this.c[p],
+      d = this.d,
+      i = this.ids.indexOf(p),
+      vivos = this.ids.filter((q) => !this.c[q].fuera),
+      guarda = vivos.find((q) => this.enOfi(this.c[q].x, this.c[q].z)) || vivos[0];
+    if (p === guarda) {
+      let k = -1,
+        kd = 9;
+      this.M.puertas.forEach((q, j) => {
+        for (const b of this.bichos) {
+          const h = hyp(b.x - q.x, b.z - q.z);
+          if (b.e !== 4 && !b.des && h < kd && !(b.sab > 0 && !b.e)) ((kd = h), (k = j));
+        }
+      });
+      if (k >= 0) return { x: this.M.placas[k][0], z: this.M.placas[k][1], corre: true, cerca: 0.4 };
+      return { x: this.ofi.x, z: this.ofi.z, cerca: 0.8 };
+    }
+    const L = d.av.filter(
+        (_, j) =>
+          d.av.length < 2 ||
+          j % Math.max(1, vivos.length - 1) === (i > this.ids.indexOf(guarda) ? i - 1 : i) % Math.max(1, vivos.length - 1),
+      ),
+      a = this.cercano(p, L.length ? L : d.av);
+    void c;
+    void m;
+    return a ? { x: a.x, z: a.z, corre: true, cerca: 1.1 } : { x: this.ofi.x, z: this.ofi.z, corre: true, cerca: 2 };
+  }
   huye(p, m, de, r = 12) {
     const c = this.c[p],
       f = this.c[de];
@@ -1988,12 +2251,14 @@ export class Abierto extends Juego {
         ...(this.cercano(
           p,
           this.cunas.filter((q) => q.on && (q.i + this.ids.indexOf(p)) % 2 === 0),
-        ) || this.paseo(p, m, 0, 8, 22)),
+        ) || this.paseo(p, m, 0, 0, 17)),
         corre: this.rng() < 0.6,
       };
     if (this.fase === 'anuncio')
       return ['suelo', 'molinillo', 'carrera', 'muneca', 'bolazo', 'escondite'].includes(this.modo) ? null : this.paseo(p, m, c.x, c.z, 5);
     switch (this.modo) {
+      case 'oficina':
+        return this.quiere_oficina(p, m);
       case 'reparto':
         if (c.lleva >= (m.cuota ||= 1 + Math.floor(this.rng() * 3))) return { ...this.cercano(p, d.casas), corre: true };
         {
@@ -2161,7 +2426,8 @@ export class Abierto extends Juego {
         pts: this.pts,
         est: this.estrellas,
         ca: this.cajas.map((k) => (k.t > 0 ? 0 : 1)).join(''),
-        lim: this.lim,
+        lim: this.lim && this.lim[2] < 25 ? this.lim : null,
+        ci: this.M.ci ?? null,
       };
     if (this.sucia.length) o.su = this.sucia.map((q) => [r1(q.x), r1(q.y), r1(q.z)]);
     if (this.bichos?.length)
@@ -2212,6 +2478,14 @@ export class Abierto extends Juego {
         };
       case 'chatarra':
         return { hecho: d.hecho, meta: d.meta, cam: d.cam, c: d.cosas.map((q) => [q.i, r1(q.x), r1(q.z), q.g ? 1 : 0, q.k, q.de]) };
+      case 'oficina':
+        return {
+          luz: r1(d.luz),
+          hora: d.hora,
+          pu: d.pu,
+          hecho: d.hecho,
+          av: d.av.map((a) => [r1(a.x), r1(a.z), r2(a.p), a.k]),
+        };
       case 'suelo':
         return { l: this.losas.map((l) => l.e).join(''), vid: d.vid };
       case 'molinillo':
@@ -2239,7 +2513,7 @@ const uno = (k) => ({
   que: MODOS[k].que,
   como: [
     'Tres rondas seguidas de este juego.',
-    'Entre ronda y ronda hay recreo por el recinto.',
+    'Entre ronda y ronda hay recreo en el salón.',
     'Mantén la B (o el botón de baile) para bailar.',
   ],
   opts: { solo: k },
@@ -2247,11 +2521,11 @@ const uno = (k) => ({
 export const MUNDO = {
   noche: {
     n: 'La noche entera',
-    tipo: 'Mundo abierto',
+    tipo: 'Toda la pizzería',
     min: 2,
     hz: 15,
     C: Abierto,
-    que: 'Un recinto enorme que cambia cada noche. Seis rondas de juegos distintos, y entre medias, lo que os dé la gana.',
+    que: 'Una pizzería enorme que cambia cada noche. Seis rondas: cada juego en su sala, a persiana cerrada, y en el turno de oficina, toda la pizzería para vosotros.',
     como: [
       'Corre, salta, lánzate y empuja. Mantén la B para bailar.',
       'Cada ronda es un juego distinto. El primer puesto gana 4 estrellas, el segundo 2 y el tercero 1.',

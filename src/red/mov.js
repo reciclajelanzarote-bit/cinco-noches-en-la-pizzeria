@@ -1,5 +1,5 @@
 // Cómo se mueve un cuerpo por el recinto. Lo usan la pantalla de cada persona y los automáticos del servidor.
-import { choca, suelo, enAgua } from './mapa.js';
+import { choca, suelo, enAgua, techo } from './mapa.js';
 export const RADIO = 0.42,
   ALTO = 1.7,
   G = 23,
@@ -82,6 +82,8 @@ export function mueve(M, p, e, dt) {
     p.x += p.vx * h;
     p.z += p.vz * h;
     p.y += p.vy * h;
+    const te = techo(p.x, p.z) - ALTO;
+    if (p.y > te && p.vy > 0) ((p.y = te), (p.vy = 0)); // cabezazo
     const c = choca(M, p, RADIO, ALTO);
     if (c) {
       const d = p.vx * c[0] + p.vz * c[1];

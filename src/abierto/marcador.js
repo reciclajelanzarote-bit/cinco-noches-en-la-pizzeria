@@ -496,8 +496,10 @@ export class Marcador {
             : d.fase
               ? `No te muevas si ${nm(d.busca)} mira`
               : `Escóndete: ${Math.ceil(d.t)}. Empujar cambia de trasto`;
+      case 'oficina':
+        return `Luz ${Math.ceil(d.luz)} % · ${d.hora || 12} ${d.hora ? 'AM' : 'de la noche'} · ${d.av.length ? `Averías: ${d.av.length}` : 'Sin averías'}`;
       case 'chatarra':
-        return `Chatarra en el camión: ${d.hecho} de ${d.meta}`;
+        return `Chatarra triturada: ${d.hecho} de ${d.meta}`;
       case 'carrera':
         return d.va[yo] >= d.arcos.length ? '¡Has llegado!' : `Arco ${d.va[yo] + 1} de ${d.arcos.length}`;
       case 'corona':
@@ -587,10 +589,10 @@ export class Marcador {
     g.translate(-LADO, -LADO);
     g.fillStyle = 'rgba(12,14,22,.9)';
     g.fillRect(-LADO, -LADO, LADO * 2, LADO * 2);
-    g.fillStyle = '#2a6a86';
+    g.fillStyle = '#8a4a7a';
     for (const a of M.agua) (g.beginPath(), g.arc(a.x, a.z, a.r, 0, 7), g.fill());
     for (const b of M.cajas) {
-      g.fillStyle = b.t === 'seto' ? '#33553a' : b.h > 1.6 ? '#8c8576' : '#544f48';
+      g.fillStyle = b.t === 'colchon' ? '#4a6a9a' : b.t === 'muro' ? '#c8a878' : b.h > 1.6 ? '#8c8576' : '#544f48';
       if (b.y < 2) g.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d);
     }
     g.fillStyle = '#544f48';
@@ -670,9 +672,20 @@ export class Marcador {
       return V.p[yo][7]
         ? d.casas.map(([x, y, z]) => ({ x, y: y + 2.4, z, c: '#6dff4a', t: 'Entrega' }))
         : [{ x: 5.4, y: 2.6, z: -1.9, c: '#ff9a3a', t: 'Horno' }];
+    if (V.m === 'oficina') {
+      const L = d.av.map(([x, z, q]) => ({ x, y: 2.6, z, c: '#ff7a3a', t: q > 0.02 ? `${Math.round(q * 100)} %` : 'Avería' })),
+        o = this.C.M.zonas.find((q) => q.k === 'oficina');
+      this.C.M.placas.forEach(([x, z], i) => {
+        const q = this.C.M.puertas[i];
+        if (V.bi?.some((b) => b[4] !== 4 && hypot(b[1] - q.x, b[2] - q.z) < 11))
+          L.push({ x, y: 1.6, z, c: '#ff3a2a', t: d.pu[i] ? 'Cerrada' : '¡Cierra!' });
+      });
+      if (hypot(o.x - this.C.me.x, o.z - this.C.me.z) > 14) L.push({ x: o.x, y: 3.2, z: o.z, c: '#8ad0ff', t: 'Oficina' });
+      return L;
+    }
     if (V.m === 'chatarra')
       return V.p[yo][7]
-        ? [{ x: d.cam[0], y: 4, z: d.cam[1], c: '#6dff4a', t: 'Camión' }]
+        ? [{ x: d.cam[0], y: 4, z: d.cam[1], c: '#6dff4a', t: 'Trituradora' }]
         : d.c
             .filter((q) => !q[5])
             .map((q) => ({
@@ -743,12 +756,13 @@ export class Marcador {
     if (X < 270 * an && Y < 236 * an) Y = 236 * an;
     if (abs(X - W / 2) < 230 * an && Y < 158 * an) Y = 158 * an;
     if ((abs(X - W / 2) < 140 * an || X > W - 420 * an) && Y > H - 104 * an) Y = H - 104 * an;
-    for (let i = 0; i < 4; i++) {
-      const o = this.pl.find((q) => abs(q[0] - X) < 62 && abs(q[1] - Y) < 17);
+    const an2 = 14 + t.length * 3.4;
+    for (let i = 0; i < 8; i++) {
+      const o = this.pl.find((q) => abs(q[0] - X) < q[2] + an2 && abs(q[1] - Y) < 19);
       if (!o) break;
-      Y = o[1] + (Y < H / 2 ? 18 : -18);
+      Y = o[1] + (Y < H / 2 ? 20 : -20);
     }
-    this.pl.push([X, Y]);
+    this.pl.push([X, Y, an2]);
     e.style.transform = `translate(${X}px,${Y}px)`;
     e.style.setProperty('--c', c);
     e.style.setProperty('--a', `${atan2(u * W, w * H)}rad`);

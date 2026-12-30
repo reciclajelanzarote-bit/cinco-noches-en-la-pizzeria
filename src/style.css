@@ -3769,12 +3769,15 @@ body:has(#won:not([hidden])) #toast {
 .w-aviso {
   position: absolute;
   left: 50%;
-  bottom: 26%;
+  bottom: 63%;
   transform: translate(-50%, 14px);
   opacity: 0;
   transition: 0.18s;
+  text-shadow:
+    0 2px 10px #000,
+    0 0 3px #000;
   font:
-    400 clamp(22px, 4vh, 38px)/1.1 Bungee,
+    400 clamp(18px, 3.2vh, 30px)/1.1 Bungee,
     sans-serif;
   text-align: center;
   width: min(900px, 88vw);
@@ -4150,7 +4153,7 @@ body:has(#won:not([hidden])) #toast {
   padding: 3px 9px;
 }
 .w.tac .w-aviso {
-  bottom: 38%;
+  bottom: 60%;
 }
 body:has(.m-mundo:not([hidden])) #mp-voz {
   z-index: 6;
@@ -4824,10 +4827,6 @@ body:has(.w.bailando) #toast {
   gap: 14px;
   text-align: center;
   background: rgba(7, 6, 10, 0.7);
-}
-/* el aviso personal se aparta si hay subtítulo debajo */
-.w:has(.w-subt.on) .w-aviso {
-  bottom: 36%;
 }
 /* modo historia */
 #cuentos {

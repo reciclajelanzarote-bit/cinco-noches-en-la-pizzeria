@@ -512,18 +512,18 @@ test('mandar muchos mensajes seguidos no da más velocidad, ni se puede volar', 
 test('Tima se queda quieta si alguien la mira y avanza si no', () => {
   const { M, g, a, b, B } = campo();
   const pon = (r) => {
-    Object.assign(B, { k: 'tima', e: 1, va: a, pierde: 9, x: 5, z: 22, r: Math.PI, des: 0, ruta: null, tr: 0, hielo: 0 });
-    Object.assign(g.c[a], { x: 5, y: 0, z: 13, r, fuera: 0, prot: 0, preso: null, vh: 0 });
-    Object.assign(g.c[b], { x: 40, z: -40 });
+    Object.assign(B, { k: 'tima', e: 1, va: a, pierde: 9, x: 1, z: 12, r: Math.PI, des: 0, ruta: null, tr: 0, hielo: 0 });
+    Object.assign(g.c[a], { x: 1, y: 0, z: 3, r, fuera: 0, prot: 0, preso: null, vh: 0 });
+    Object.assign(g.c[b], { x: -15, z: -13 });
   };
   pon(0);
   g.paso_bichos(0.1);
   assert.equal(B.quieta, true);
-  assert.equal(B.z, 22);
+  assert.equal(B.z, 12);
   pon(Math.PI);
   g.paso_bichos(0.1);
   assert.equal(B.quieta, false);
-  assert(B.z < 22);
+  assert(B.z < 12);
 });
 const enRonda = (solo, n) => {
   const { M, g, a, b, B } = campo();
@@ -576,7 +576,7 @@ test('un animatrónico aparece a la espalda, espera y ataca', () => {
   g.bichos = [B];
   Object.assign(B, { e: 0, des: 0, hielo: 0, va: null, x: 45, z: 45 });
   for (const p of g.ids) Object.assign(g.c[p], { x: -45, z: -45, y: 0, fuera: 999 });
-  Object.assign(g.c[a], { x: 0, y: 0, z: 27, r: Math.PI, fuera: 0, prot: 0, preso: null, efe: null });
+  Object.assign(g.c[a], { x: 0, y: 0, z: 0, r: Math.PI, fuera: 0, prot: 0, preso: null, efe: null });
   void b;
   g.acecha();
   assert.equal(B.ace, a);
@@ -739,4 +739,86 @@ test('los automáticos del recinto juegan de verdad: en una carrera no se quedan
   }
   assert.equal(Object.keys(andado).length, 2);
   for (const m of Object.values(andado)) assert.ok(m > 50, `solo anduvo ${m.toFixed(1)} m`);
+});
+
+test('la pizzería entera se puede recorrer, y con las persianas echadas nadie sale de su sala', async () => {
+  const { mapa, cierra, camino, libre, aparte, choca, techo, ALTO_S } = await import('../src/red/mapa.js');
+  for (let s = 1; s <= 12; s++) {
+    const M = mapa(s * 331);
+    assert.equal(M.zonas.length, 9);
+    assert(M.zonas.some((z) => z.k === 'oficina') && M.zonas.some((z) => z.k === 'cancha'));
+    // de sala a sala, andando
+    for (const q of M.buzones) {
+      const r = camino(M, 0, 12, q.x, q.z).at(-1);
+      assert(Math.hypot(r[0] - q.x, r[1] - q.z) < 3, `${q.k} ${s}`);
+    }
+    const i = 1 + (s % 8),
+      z = M.zonas[i];
+    cierra(M, i);
+    assert.equal(libre(M, 22, 22), false);
+    assert.equal(aparte(M, z.x, z.z), false);
+    for (const p of camino(M, z.x + 1, z.z + 9, 0, 0)) assert(!aparte(M, ...p));
+    const h = M.huecos.find((q) => q.i === i),
+      c = { x: h.x, y: 0, z: h.z, suelo: true };
+    assert(choca(M, c, 0.42, 1.7));
+    cierra(M, 'p');
+    assert.equal(aparte(M, z.x, z.z), true);
+    assert.equal(aparte(M, 22, 40), false);
+    cierra(M, null);
+    assert.equal(choca(M, { x: h.x, y: 0, z: h.z, suelo: true }, 0.42, 1.7), null);
+    for (const m of M.muelles) assert((m.f * m.f) / 46 + 1.7 < ALTO_S || techo(m.x, m.z) > ALTO_S, 'un muelle no da en el techo');
+  }
+});
+test('solo el turno de oficina deja andar por toda la pizzería', () => {
+  for (const m of ['reparto', 'careta', 'escondite', 'chatarra', 'suelo', 'carrera', 'corona', 'molinillo', 'muneca', 'bolazo', 'oficina'])
+    assert.equal(enRonda(m).g.M.ci === null, m === 'oficina', m);
+});
+test('turno de oficina: la placa cierra la puerta, estarse quieto arregla y la luz se gasta', () => {
+  const { g, a, b } = enRonda('oficina'),
+    M = g.M;
+  g.bichos = [];
+  const d = g.d,
+    [x, z] = M.placas[0];
+  Object.assign(g.c[a], { x, z, y: 0, fuera: 0, vh: 0 });
+  g.paso_oficina(0.1);
+  assert.deepEqual(d.pu, [1, 0]);
+  assert(M.per.includes(M.puertas[0]));
+  const q = d.av[0];
+  Object.assign(g.c[a], { x: 0, z: 0 });
+  Object.assign(g.c[b], { x: q.x, z: q.z, y: 0, fuera: 0, caido: 0, vh: 0 });
+  d.sig = 99;
+  for (let i = 0; i < 40; i++) g.paso_oficina(0.1);
+  assert.equal(d.hecho, 1);
+  assert.deepEqual(d.pu, [0, 0]);
+  assert.equal(M.per.length, 0);
+  d.luz = 0.01;
+  g.paso_oficina(0.5);
+  g.paso_oficina(0.5);
+  assert.equal(d.fin, true);
+  g.acabaRonda();
+  assert.match(g.dicho, /luz/);
+});
+
+test('un animatrónico aporrea la persiana desde fuera, la revienta y entra a por alguien', async () => {
+  const { aparte } = await import('../src/red/mapa.js');
+  const { g, a, b } = enRonda('corona'),
+    M = g.M,
+    vis = [];
+  g.bichos = g.bichos.slice(0, 1);
+  const q = g.bichos[0],
+    z = M.zonas[M.ci];
+  g.emit = (p, k, o) => vis.push([k, o]);
+  Object.assign(g.c[a], { x: z.x + 6, z: z.z });
+  Object.assign(g.c[b], { x: z.x + 7, z: z.z + 1 });
+  Object.assign(q, { x: z.x - 13, z: z.z, des: 0, e: 0, ace: null, hielo: 0 });
+  g.asT = 0;
+  g.asalta(0.05);
+  assert(g.asa, 'empieza');
+  assert.equal(aparte(M, q.x, q.z), true);
+  for (let i = 0; i < 110 && g.asa; i++) g.asalta(0.05);
+  assert.equal(vis.filter((v) => v[0] === 'golpea').length, 7);
+  assert.equal(vis.at(-1)[0], 'revientap');
+  assert.equal(aparte(M, q.x, q.z), false);
+  assert.equal(q.e, 1);
+  assert([a, b].includes(q.va));
 });
