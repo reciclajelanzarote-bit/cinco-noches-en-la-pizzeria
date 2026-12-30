@@ -43,6 +43,21 @@ for (const k in CINTAS)
         const m = G.metas[G.i],
           q = m && guia(G, G.p, m);
         if (G.fase === 'juega') assert.ok(q, `sin camino a ${G.i + 1}`);
+        if (G.obra) {
+          // cada una se hace de su manera
+          const O = G.obra,
+            u = i % 4 < 2 ? 1 : -1;
+          G.paso(
+            1 / 30,
+            {
+              quieto: { x: 0, y: 0 },
+              lados: { x: u, y: 0 },
+              frota: { x: 0, y: u },
+              baila: G.oye ? { x: 0, y: 0 } : { x: [-1, 1, 0, 0][O.f], y: [0, 0, -1, 1][O.f] },
+            }[G.c.haz],
+          );
+          continue;
+        }
         const v = q ? [q[0] - G.p.x, q[1] - G.p.y] : [0, 0],
           l = Math.hypot(...v) || 1,
           quieto = k === 'otto' && G.oye;

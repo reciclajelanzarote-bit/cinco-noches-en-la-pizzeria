@@ -5244,8 +5244,8 @@ body:has(.w.repite) #mp-voz {
 }
 .cart p {
   margin: 0;
-  font-size: 15px;
-  opacity: 0.6;
+  font-size: clamp(18px, 2.6vh, 26px);
+  opacity: 0.85;
 }
 @keyframes tubo {
   50% {
