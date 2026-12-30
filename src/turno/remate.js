@@ -53,7 +53,7 @@ export function remate(who, m, y) {
     // te rodea la cara despacio y te gira la cabeza: un poco, más, y la vuelta entera
     const c = sua((t - 1.5) / 0.45),
       v = sua((t - 1.1) / 0.24);
-    r.d = mez(1.12, 1.24, sua(m / 0.6)) + 0.7 * c;
+    r.d = mez(1.3, 1.36, sua(m / 0.6)) + 0.7 * c;
     r.orb = 0.5 * sua(m / 0.85) - 0.9 * sua((t - 0.55) / 0.09) * (1 - c);
     r.gy = 0.36 * sua(t / 0.06) + 0.1 * sua((t - 0.5) / 0.05) - 0.92 * sua((t - 0.55) / 0.06) + (0.46 + 2 * PI) * v;
     r.rol = -0.38 * sua(t / 0.07) + 0.85 * sua((t - 0.55) / 0.07) - 1.35 * v + 0.55 * c;
@@ -84,8 +84,54 @@ export function remate(who, m, y) {
   }
   return r;
 }
+// La quinta muerte, que puede tocarte con cualquiera: se le pelan los cables con las manos encima de ti.
+// Te sacude pegado a él, se funde, os apagáis los dos; y en lo oscuro se le vuelven a encender los ojos
+export const CORTE = 2.0; // cuándo se corta la corriente, desde el acto
+export function descarga(who, m, y) {
+  const t = m - ACTO,
+    r = {
+      y,
+      d: 1.1,
+      orb: 0,
+      libre: 0,
+      ax: 0,
+      ay: 0.12,
+      gy: 0,
+      rol: 0,
+      baja: 0,
+      av: 0,
+      cu: 0,
+      va: 0,
+      negro: 0,
+      contra: sua(m / 0.5),
+      luz: 0,
+    },
+    k = sua((m - 0.25) / 0.3),
+    on = t < CORTE ? sua((t + 0.12) / 0.08) : 0,
+    te = sin(m * 97) * 0.6 + sin(m * 61) * 0.4,
+    c = sua((t - CORTE - 0.05) / 0.34);
+  r.luz = on;
+  r.d = mez(who === 'otto' ? 1.4 : 1.12, who === 'otto' ? 1.5 : 1.32, k) + 0.03 * te * on + 0.8 * sua((t - CORTE + 0.02) / 0.2);
+  r.orb = (0.22 * sin(t * 2.2) + 0.02 * te) * on;
+  r.libre = c;
+  r.y = mez(y + 0.16 * k + 0.022 * sin(m * 83) * on, 0.36, c * c);
+  r.rol = (0.07 * te + 0.16 * sin(t * 6.3)) * on + 0.5 * c + 0.1 * exp(-max(0, t - 2.4) * 6) * c * sin(t * 26);
+  r.ay = 0.02 + 0.03 * te * on;
+  r.baja = 0.5 * c;
+  r.contra *= 1 - 0.75 * c;
+  r.negro = sua((t - 2.76) / 0.05);
+  return r;
+}
 // Golpes que se oyen y se notan: [segundos desde el acto, sonido, tono, sacudida]
 export const GOLPES = {
+  descarga: [
+    [-0.12, 'descarga', 1, 0.9],
+    [0.7, 'crujido2', 0.8, 0.6],
+    [1.3, 'chispa', 0.8, 0.7],
+    [2.0, 'apagon', 1.3, 0.8],
+    [2.36, 'puerta_cierra', 0.6, 1.2],
+    [2.6, 'chispa', 1.4, 0.4],
+  ],
   bruno: [
     [0.02, 'crujido1', 0.7, 0.4],
     [0.5, 'crujido2', 0.6, 0.5],

@@ -9,7 +9,7 @@ const cadena = (P, x, z, y0, y1) => {
     P.toro(x, y, z, 0.03, 0.009, T.metal, '#5c554c', { ry: (j % 2) * 1.57, n: 8, s: [0.7, 1.25, 1] });
 };
 // Cada pieza se hace pegada a la pared: x a lo largo, y altura, z hacia la sala
-const CUELGA = {
+export const CUELGA = {
   // los cuatro guardias de antes, con la cara arañada, y un marco vacío que espera foto
   retratos(P, R) {
     P.caja(0, 2.24, 0.02, 1.5, 0.17, 0.03, T.pintura, '#6a1014', { k: 0.2 });
@@ -195,12 +195,20 @@ const CUELGA = {
       P.caja(0, y - 0.03, 0.13, 2.7, 0.03, 0.24, T.tablas, '#6a3a22', { r: 0 });
       for (let i = 0; i < 7; i++) {
         if ((i === 2 && j === 1) || (i === 5 && j === 0)) continue;
-        const x = -1.14 + i * 0.38,
+        // unos torcidos, otros caídos de lado y a uno le falta la cabeza
+        const sin1 = i === 6 && j === 2,
+          tor = (R() - 0.5) * 0.1,
+          x = -1.14 + i * 0.38 + tor * 0.6,
           c = ['#6a4426', '#8a8478', '#38486a', '#2a5a62'][(i + j) % 4],
           mal = i === 4 && j === 1,
           gi = mal ? 0 : (R() - 0.5) * 0.7;
         P.esf(x, y + 0.1, 0.13, 0.09, T.felpa, c, { s: [1, 1.15, 0.85], k: R() });
-        P.esf(x + gi * 0.03, y + 0.26, 0.14, 0.08, T.felpa, c, { k: R() });
+        if (sin1) {
+          P.cil(x, y + 0.2, 0.14, 0.03, 0.03, T.tela, '#6a1410', { n: 10 });
+          P.esf(x + 0.13, y + 0.05, 0.2, 0.08, T.felpa, c, { k: R() });
+          continue;
+        }
+        P.esf(x + gi * 0.03 + tor * 0.3, y + 0.26 - abs(tor) * 0.3, 0.14 + abs(tor) * 0.4, 0.08, T.felpa, c, { k: R() });
         for (const a of [-1, 1]) {
           const w = (i + j) % 4 === 1;
           P.esf(x + a * 0.055, y + (w ? 0.38 : 0.33), 0.13, 0.03, T.felpa, c, { s: [0.8, w ? 2.4 : 1, 0.6] });
@@ -369,12 +377,12 @@ const CUELGA = {
       );
     }
     g.computeVertexNormals();
-    P.mete(g, 0, 0, 0, T.liso, '#575043', { k: R() });
+    P.mete(g, 0, 0, 0, T.liso, o?.c || '#575043', { k: R() });
     // lo que empapa la tela por dentro
     for (let i = 0; i < 4; i++) {
       const u = i / 7,
         y = h * 0.9 - u * u * 0.5;
-      P.esf((R() - 0.5) * 0.08, y, 0.155 + u * 0.13, 0.05 - u * 0.02, T.liso, '#3a0a06', { s: [1.1, 1.7, 0.1], n: 10, n2: 8 });
+      P.esf((R() - 0.5) * 0.08, y, 0.145 + u * 0.13, 0.05 - u * 0.02, T.tela, '#1e0604', { s: [1.2, 1.9, 0.24], n: 12, n2: 8 });
     }
   },
   // mazo de cables que cruza el techo y se descuelga

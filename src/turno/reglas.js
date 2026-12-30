@@ -38,7 +38,7 @@ export const GENIO = {
 };
 // a qué hora sale cada uno (0 = desde el principio); null, esa noche no sale
 export const PLANTILLA = {
-  1: { tima: 0.35, otto: 2 },
+  1: { tima: 0.25, otto: 1.3 },
   2: { tima: 0.2, otto: 0.9, tiko: 1.6 },
   3: { tima: 0.2, bruno: 0.6, otto: 1, tiko: 2 },
   4: { bruno: 0.5, tima: 0.2, otto: 1.1, tiko: 2.3 },

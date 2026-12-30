@@ -63,8 +63,8 @@ export function teme(p, t, k, hacia, v) {
   p.fL = [L(p.fL[0], 0.13, q), p.fL[1], L(p.fL[2], 0.17, q), p.fL[3], L(p.fL[4], 0.1, q)];
   p.fR = [L(p.fR[0], -0.17, q), p.fR[1] + 0.03 * q, L(p.fR[2], -0.24, q), L(p.fR[3], 0.35, q), L(p.fR[4], -0.5, q)];
   // el brazo libre se pega al pecho
-  p.hL = [L(p.hL[0], 0.1, q * 0.9) + te * 0.008, L(p.hL[1], 1.24, q * 0.9) + te * 0.008, L(p.hL[2], 0.24, q * 0.9)];
-  p.eL = [0.9, -0.9, -0.2];
+  p.hL = [L(p.hL[0], 0.1, q * 0.9) + te * 0.008, L(p.hL[1], 1.2, q * 0.9) + te * 0.008, L(p.hL[2], 0.36, q * 0.9)];
+  p.eL = [0.22, -1, -0.25];
   p.hR = [p.hR[0] + te * 0.006, p.hR[1] + 0.1 * q + te * 0.01, p.hR[2] + 0.06 * q];
   p.bo = [L(p.bo?.[0] || 0, 0.45 + 0.2 * abs(res), k), -0.5];
   p.oj = [0.5 * Math.sign(mira) * (1 - va) * k, 0, 0, 0.35 * k];

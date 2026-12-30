@@ -13,6 +13,7 @@ import { quieto, teme, corre, aire, lanza, cae, preso, palazo, dirBate, PALO, em
 import { BAILES } from './bailes.js';
 import { Bicho, TAM } from './bichos.js';
 import { Efectos } from './efectos.js';
+import { Rayos, cuerpo as chispea, CORRIENTE } from '../rayos.js';
 import { Musica } from './musica.js';
 import { cosa, columna, muneca, cono } from './objetos.js';
 import { Marcador } from './marcador.js';
@@ -171,6 +172,7 @@ export class Cliente {
     this.E.trueno = () => setTimeout(() => this.mu.fx('trueno', null, 0.8), 500 + Math.random() * 1500);
     this.s = this.E.s;
     this.fx = new Efectos(this.s);
+    this.rayos = new Rayos(this.s, 16);
     this.muro = columna('#5fd0ff', 1, 7);
     this.muro.visible = false;
     this.s.add(this.muro);
@@ -1871,6 +1873,7 @@ export class Cliente {
     this.camara(dt);
     const hay = new Set();
     let tension = 0;
+    const arcos = [];
     for (const d of V.bi || []) {
       const k = d[0];
       hay.add(k);
@@ -1907,6 +1910,27 @@ export class Cliente {
         this.fx.onda(x, 0, z, 3.2, '#8a6a3a', 0.45);
         this.giba = max(this.giba, 0.6 * max(0, 1 - hypot(x - this.me.x, z - this.me.z) / 18));
       }
+      // roto, hace cortocircuito a rachas; con alguien en las manos, la corriente pasa por los dos
+      const cho =
+        !CORRIENTE && !window.__chispa
+          ? false
+          : b.e === 4
+            ? b.t < 5.4 && sin(b.t * 5 + 1) + sin(b.t * 11.3) > (b.t < 1 ? -0.6 : 0.75)
+            : b.e === 3 && b.t < 1.1;
+      if (cho && dd < 26) {
+        arcos.push(...chispea(b.c, b.e === 3 ? 6 : 4, 0.045 + dd * 0.0025));
+        const pr = b.e === 3 && this.ps[d[6]];
+        if (pr)
+          for (let i = 0; i < 2; i++)
+            arcos.push([b.x, 1.9, b.z, pr.x + (Math.random() - 0.5) * 0.6, pr.y + 0.3 + Math.random() * 1.4, pr.z, 0.06, 1]);
+        if (Math.random() < dt * 14)
+          this.fx.echa(b.x, 1.1, b.z, 5, { col: ['#bfe0ff', '#7ab4ff', '#fff'], v: 5, up: 2.4, tam: 0.07, vida: 0.5, luz: 3 });
+        if (b.e === 4 && Math.random() < dt * 5)
+          this.fx.echa(b.x, 0.9, b.z, 1, { col: ['#2a2624'], tipo: 1, v: 0.4, up: 0.9, g: -0.5, tam: 0.8, vida: 1.6 });
+      }
+      if (cho && !b.cho)
+        this.snd.play(b.e === 3 ? 'descarga' : 'chispa', { g: b.e === 3 ? 0.9 : 0.8, at: this.rel(b.x, 1.2, b.z), len: 1.1 });
+      b.cho = cho;
       if (d[4] === 1 && d[6] === this.yo) tension = max(tension, 1 - hypot(b.x - this.me.x, b.z - this.me.z) / 22);
       // el que se acerca por detrás no se anuncia: solo se oye el corazón y sus pasos
       if (!d[4] && d[5] >= 2 && d[6] === this.yo) {
@@ -1935,6 +1959,7 @@ export class Cliente {
         this.fx.echa(b.x, 1.3, b.z, 1, { col: ['#aef0ff'], tipo: 3, v: 0.5, up: 0.2, g: 0.5, tam: 0.18, vida: 0.7, luz: 1.8, ancho: 0.7 });
     }
     for (const k in this.bi) if (!hay.has(k)) (this.bi[k].suelta(), delete this.bi[k]);
+    this.rayos.frame(dt, this.cam, arcos);
     this.doble.paso(dt, tension);
     const W = this.visto;
     if (W) {
@@ -2028,7 +2053,7 @@ export class Cliente {
     this.world.pinta3d(this.s, this.cam, {
       exp: this.E.te.exp * (1 - 0.45 * this.E.ap) * (1 + 0.75 * (this.claro = am(this.claro || 0, this.pY ? 1 : 0, 6, dt))), // la caída propia, con luz
       vig: 0.62 + this.miedo * 0.4 + this.E.ap * 0.2 + (this.visto ? 0.5 * max(0, 1.25 - this.visto.t) : 0),
-      fina: { moj: 0.55, haz: li.visible && li.intensity > 1 ? li : null, polvo: 0.006 },
+      fina: { moj: 0.55, haz: li.visible && li.intensity > 1 ? li : null, polvo: 0.014 },
       stat: 0.018 + this.stat,
       sangre: this.lente,
       ab: 0.3 + this.giba * 1.6 + this.miedo + abs(this.fovK) * 0.12,

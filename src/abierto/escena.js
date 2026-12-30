@@ -319,11 +319,11 @@ const COL = {
 // Juego: color que tinta las lámparas, cuánto tinta y cuánta luz queda
 const LUZ = {
   reparto: ['#ff7a2a', 0.4, 0.62],
-  careta: ['#ff3a24', 0.55, 0.42],
+  careta: ['#ff6a4a', 0.36, 0.42],
   escondite: ['#8fb0ff', 0.6, 0.3],
   chatarra: ['#ff6a30', 0.35, 0.5],
-  suelo: ['#ff3a1c', 0.55, 0.6],
-  carrera: ['#d02a1c', 0.6, 0.36],
+  suelo: ['#ffb89a', 0.35, 0.55],
+  carrera: ['#d8583c', 0.4, 0.38],
   corona: ['#ffb048', 0.5, 0.4],
   molinillo: ['#8fd0c0', 0.5, 0.6],
   muneca: ['#ffc0d0', 0.4, 0.42],
@@ -331,7 +331,7 @@ const LUZ = {
   bolazo: ['#c8dcff', 0.6, 0.5],
 };
 // color, altura y fuerza de la luz que sube por el pozo
-const FOSO = { suelo: ['#ff3a14', 7.5, 90], molinillo: ['#7ad8c8', 21.5, 46] };
+const FOSO = { suelo: ['#ff7038', 7.5, 40], molinillo: ['#7ad8c8', 21.5, 46] };
 const ROJO = new THREE.Color('#ff1408'),
   TC = new THREE.Color();
 export const SALA_C = {
@@ -1128,12 +1128,17 @@ export class Escena {
     const F = FOSO[m];
     if (F) (this.foso.color.set(F[0]), this.foso.position.set(0, F[1], 0));
     this.foso.intensity += ((F ? F[2] * (0.82 + 0.18 * sin(this.t * 5.3) * sin(this.t * 2.1)) : 0) - this.foso.intensity) * v;
-    this.U.uLC.value.forEach((q, i) => q.copy(this.lc0[i]).lerp(this.tin, this.tik).lerp(ROJO, r));
+    this.U.uLC.value.forEach((q, i) =>
+      q
+        .copy(this.lc0[i])
+        .lerp(this.tin, this.tik)
+        .lerp(ROJO, r * 0.6),
+    );
   }
   // color de las lámparas de cada sala, teñido por cómo está el local esta noche
   colores(M) {
     const C = Array.from({ length: 10 }, () => new THREE.Color(SALA_C.pasillo[1])),
-      t = { alarma: ['#ff3a20', 0.62], neon: ['#b060ff', 0.5], frio: ['#a8c8ff', 0.45], humo: ['#c0e0a0', 0.35] }[M.tema];
+      t = { alarma: ['#ff6a48', 0.4], neon: ['#b060ff', 0.5], frio: ['#a8c8ff', 0.45], humo: ['#c0e0a0', 0.35] }[M.tema];
     for (const q of M.zonas) C[(q.x / PASO + 1) * 3 + (q.z / PASO + 1)].set(SALA_C[q.k][1]);
     if (t) for (const c of C) c.lerp(new THREE.Color(t[0]), t[1]);
     return C;

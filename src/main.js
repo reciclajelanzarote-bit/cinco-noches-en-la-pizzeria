@@ -862,6 +862,11 @@ function stepScare() {
     vib([250, 40, 400]);
     screamed = null;
   }
+  if (J.zumba) {
+    J.zumba = false;
+    if (!J.zum) snd.play('descarga', { g: 0.9 });
+    J.zum = true;
+  }
   if (J.t >= J.pre + JUMP && jumpEnd) {
     const f = jumpEnd;
     jumpEnd = null;

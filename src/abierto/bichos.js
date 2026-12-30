@@ -32,6 +32,8 @@ const resplandor = () => {
   g.fillRect(0, 0, 64, 64);
   return (RESP = new THREE.CanvasTexture(c));
 };
+// con la corriente cortada, los ojos también se apagan un momento
+const sinLuz = (M) => M?.elec && M.t - M.pre > 2.85 && M.t - M.pre < 3.28;
 export class Bicho {
   constructor(world, k, s) {
     this.w = world;
@@ -319,7 +321,23 @@ export class Bicho {
           },
           te = sin(n * 43) * 0.04;
         rot = 44;
-        if (this.k === 'bruno') {
+        if (M.elec) {
+          // la corriente lo clava con los brazos hacia ti y la cabeza atrás; al cortarse se desploma, y luego se vuelve a encender
+          const co = 1 - sv(2, 2.18, n),
+            de = sv(2.42, 2.5, n),
+            x1 = sin(n * 71) * 0.6 + sin(n * 113) * 0.4,
+            x2 = sin(n * 89 + 1) * 0.6 + sin(n * 131) * 0.4;
+          rot = 70;
+          pon(
+            [(-0.16 + 0.09 * x1) * co + 0.26 * (1 - co) - 0.1 * de, 0.1 * x2 * co, 0.08 * x1 * co],
+            [(-0.42 + 0.14 * x2) * co + 0.42 * (1 - co) - 0.62 * de, 0.2 * x1 * co, 0.18 * x2 * co + 0.5 * (1 - co) - 0.2 * de],
+            (0.95 + 0.35 * x1) * co + 0.35 * (1 - co) + 0.5 * de,
+            [(-1.62 + 0.16 * x2) * co + 0.1 * (1 - co), 0, (0.1 + 0.16 * x1) * co + 0.1],
+            [(-1.62 + 0.16 * x1) * co + 0.1 * (1 - co), 0, (-0.1 + 0.16 * x2) * co - 0.1],
+            -0.25 * co + 0.2 * x2 * co,
+            -0.25 * co + 0.2 * x1 * co,
+          );
+        } else if (this.k === 'bruno') {
           // en vilo, tomar impulso, lanzar; bramar con los brazos abiertos; y cargar con los cuernos por delante
           const al = 1 - sv(0.95, 1.1, n),
             im = pul(0.92, 0.12),
@@ -576,15 +594,17 @@ export class Bicho {
           ? sin(T * 40) > 0.4 && u < 5.4
             ? 2
             : 0.1
-          : e === 1 || e === 3
-            ? 9
-            : fijo
-              ? 7
-              : ace
-                ? 5
-                : sin(T * 0.9 + c.seed) > 0.93
-                  ? 0.1
-                  : 4;
+          : sinLuz(this.morder)
+            ? 0.05
+            : e === 1 || e === 3
+              ? 9
+              : fijo
+                ? 7
+                : ace
+                  ? 5
+                  : sin(T * 0.9 + c.seed) > 0.93
+                    ? 0.1
+                    : 4;
     c.eyeMat.emissive.set(e === 1 || e === 3 || ace || fijo ? '#ff5a3c' : '#ffffff');
     if (this.carne && this.k === 'otto') {
       // ciego: ojos lechosos y rayados, que laten apenas con el sonar

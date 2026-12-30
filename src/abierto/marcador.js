@@ -808,6 +808,7 @@ export class Marcador {
       if (b[4] === 1 || b[4] === 3) {
         const mio = b[6] === C.yo;
         if (mio) continue; // a quien persiguen le basta con oírlo
+        if (b[4] === 1 && hypot(b[1] - me.x, b[2] - me.z) > 13) continue; // de lejos, solo se oyen los gritos
         this.marca(
           'b' + b[0],
           b[1],
@@ -837,6 +838,9 @@ export class Marcador {
         this.mk[k].remove();
         delete this.mk[k];
       }
+    // con uno detrás, los rótulos se apagan: solo quedas tú y lo que viene
+    this.ma = (this.ma ?? 1) + ((V.bi?.some((b) => b[4] === 1 && b[6] === C.yo) ? 0.22 : 1) - (this.ma ?? 1)) * min(1, dt * 3);
+    this.marcas.style.opacity = this.ma.toFixed(2);
     const ag = this.agu.firstChild;
     ag.style.transform = `scaleX(${me.aguante.toFixed(2)})`;
     this.agu.classList.toggle('mal', !!me.cansado);

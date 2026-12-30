@@ -1,5 +1,6 @@
 // Gráficos. Los decorados son panoramas renderizados con Blender y proyectados sobre geometría real:
 // calidad de película con el coste de una sola textura. Los personajes son 3D en tiempo real.
+import { Rayos, cuerpo, CORRIENTE } from './rayos.js';
 import { esNavidad } from './fecha.js';
 import { viste, sala as salaNavidad } from './navidad.js';
 import * as THREE from 'three';
@@ -1921,6 +1922,7 @@ export class World {
       pre: slow ? 0.9 + Math.random() * 0.6 : 0.3 + Math.random() * 0.25,
       m: Math.random() < 0.5 ? -1 : 1,
       ceil: Math.random() < 0.55,
+      elec: window.__chispa != null ? !!window.__chispa : CORRIENTE && Math.random() < 0.3,
     };
     this.clearBlood();
     this.newBlood();
@@ -1947,6 +1949,7 @@ export class World {
       c.running = false;
     }
     this.jump = null;
+    if (this.rayos) this.rayos.o.visible = false;
     this.punch = 0;
     this.hideAll();
     this.fx.flash = 0;
@@ -2093,6 +2096,28 @@ export class World {
     this.scene.environmentIntensity = 0.3;
     c.uG.value = Math.max(c.uG.value, 0.95);
     if (u) u.uK.value.multiplyScalar(0.22 * strobe);
+    if (J.elec) {
+      // a la segunda, la corriente te atraviesa
+      const R = (this.rayos ||= new Rayos(this.scene, 14)),
+        L = [];
+      if (T > 0.55) {
+        const q = this.reduced ? 0.8 : 0.45 + 0.55 * Math.abs(Math.sin(T * 27) * Math.sin(T * 11 + 1));
+        J.zumba = true;
+        this.key.color.set('#7fb0ff');
+        this.key.intensity = 9 * q;
+        this.rim.color.set('#4f8cff');
+        this.rim.intensity = 16 * q;
+        L.push(...cuerpo(c, 7, 0.028));
+        for (let i = 0; i < 6; i++) {
+          const l = i % 2 ? 1 : -1;
+          this._ev = (this._ev || new THREE.Vector3())
+            .set(l * (0.36 + Math.random() * 0.2), (Math.random() - 0.6) * 0.45, -0.5)
+            .applyMatrix4(this.cam.matrixWorld);
+          L.push([hp.x + l * 0.25, hp.y - 0.3 * Math.random(), hp.z, this._ev.x, this._ev.y, this._ev.z, 0.014, 0.9]);
+        }
+      }
+      R.frame(dt, this.cam, L);
+    }
     if (T > JUMP - 0.12) this.fx.fadeT = 0;
   }
   note(lines) {

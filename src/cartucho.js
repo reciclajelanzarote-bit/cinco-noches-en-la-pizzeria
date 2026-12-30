@@ -7,10 +7,10 @@ const { hypot, abs, min, max, floor, sign, random } = Math;
 // # pared, S guardia, M muñeco, 1-9 lo que hay que ir a buscar, n niño, t mesa, c cable, a agua
 // pared, suelo, suelo y canto de cada año
 const TONO = {
-  1: ['#6a3c14', '#16100a', '#1e160e', '#40220a'],
-  2: ['#2c5a34', '#0c1410', '#121c16', '#16331c'],
-  3: ['#30407c', '#0c0e1a', '#121426', '#1a2450'],
-  4: ['#1c6070', '#08141a', '#0c1c24', '#0e3a46'],
+  1: ['#8a5220', '#241a10', '#302316', '#52300f'],
+  2: ['#3c7a46', '#14221a', '#1e2f24', '#1e4626'],
+  3: ['#7a4c86', '#1e1426', '#2c1c34', '#48265a'],
+  4: ['#4a9aa0', '#1a2a2c', '#26393a', '#1e5a60'],
 };
 export const CINTAS = {
   bruno: {
@@ -629,11 +629,11 @@ export function pinta(g, G) {
   if (p.y < b.y) (yo(), ella());
   else (ella(), yo());
   // solo se ve lo que alumbra la linterna del guardia; en la de Tima, cada cable arreglado deja menos luz
-  const R = (k === 'tima' ? 46 - G.i * 10 : 92) * (1 + (az(floor(G.t * 11), 3) - 0.5) * 0.05),
+  const R = (k === 'tima' ? 46 - G.i * 10 : 108) * (1 + (az(floor(G.t * 11), 3) - 0.5) * 0.05),
     q = g.createRadialGradient(p.x, p.y + H, R * 0.18, p.x, p.y + H, R),
-    os = k === 'tima' ? 1 : 0.86;
+    os = k === 'tima' ? 1 : 0.74;
   q.addColorStop(0, 'rgba(0,0,0,0)');
-  q.addColorStop(0.55, `rgba(0,0,0,${os * 0.42})`);
+  q.addColorStop(0.55, `rgba(0,0,0,${os * 0.3})`);
   q.addColorStop(1, `rgba(0,0,0,${os})`);
   g.fillStyle = q;
   g.fillRect(0, H, AN, AL - H);

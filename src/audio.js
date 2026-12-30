@@ -6,6 +6,8 @@ export const FILES = [
   'carne',
   'carrera',
   'crescendo',
+  'descarga',
+  'chispa',
   'crujido0',
   'crujido1',
   'crujido2',

@@ -1,5 +1,6 @@
 // La noche a pie, vista por los ojos de quien juega: cámara, linterna, mandos, sonido alrededor y los cuatro muñecos.
-import { remate, GOLPES, ACTO, LARGO } from './remate.js';
+import { Rayos, Humo, cuerpo, CORRIENTE } from '../rayos.js';
+import { remate, descarga, CORTE, GOLPES, ACTO, LARGO } from './remate.js';
 import { MANIAS } from './memoria.js';
 import { destrozo } from './destrozo.js';
 import * as THREE from 'three';
@@ -13,6 +14,8 @@ import { Quinto } from './quinto.js';
 import { Mano } from './mano.js';
 import { FALSA } from '../story.js';
 import { HOURS } from '../engine.js';
+import { Espejos } from './espejos.js';
+import { CUELGA } from './paredes.js';
 import { esNavidad } from '../fecha.js';
 import { ABETO } from '../navidad.js';
 const { sin, cos, PI, exp, max, min, hypot, abs, atan2, random } = Math;
@@ -153,6 +156,7 @@ export class Local {
   crea(A) {
     this.T = new Turno({ night: A.night, dif: A.save.dif, levels: A.levels, seed: A.seed, mejoras: A.save.mejoras, sabe: A.sabe });
     this.E = new Edificio(this.world.quality, min(6, A.night), !!A.save.gore);
+    if (this.world.quality > 0) this.esp = new Espejos(this.E.s, this.E.mat, CUELGA.sabana, this.world.quality);
     if (esNavidad()) this.vi = { t: 9, o: 0, voz: 48 };
     if (A.night > 1) {
       this.pel = peluche(this.E.mat);
@@ -830,6 +834,9 @@ export class Local {
     // a veces el grito no llega al momento: primero la cara, en silencio
     const pre = vive ? 0 : { tima: 0.7, otto: 0.6, tiko: 0.2 }[who] || 0;
     this.ag = { who, vive, t: 0, pre, dur: (vive ? 1.25 : GOLPES[who] ? LARGO : 2.6) + pre, r: this.cy, esc };
+    // una de cada tres veces te mata su propia corriente
+    const F = window.__chispa;
+    this.ag.elec = !vive && !!GOLPES[who] && (F != null ? !!F : CORRIENTE && random() < 0.34);
     const b = this.T.bi.find((q) => q.k === who);
     this.ag.a = esc ? (this.T.p.esc?.r ?? this.cy) : atan2(b.x - p.x, b.z - p.z);
     if (esc && p.esc) {
@@ -873,6 +880,9 @@ export class Local {
     const G = this.ag,
       T = this.T;
     this.ag = null;
+    if (this.rayos) this.rayos.o.visible = false;
+    if (this.humo) this.humo.o.visible = false;
+    this.E.li.color.set('#ffeccb');
     this.el.classList.remove('agarra');
     if (!G.vive) {
       this.fase = 'fin';
@@ -1181,6 +1191,43 @@ export class Local {
       this.di('[pasos detrás de ti, que se paran]');
     }
   }
+  // Corriente: arcos del muñeco a ti y a todo lo que hay cerca, luz azul que falla y, al cortarse, humo y dos ojos en lo oscuro
+  electro(G, re, li) {
+    const B = this.bi[G.who],
+      c = this.cam,
+      R = (this.rayos ||= new Rayos(this.s, 14)),
+      on = G.rem.luz,
+      m = G.t - G.pre,
+      L = [];
+    li.color.set(on > 0.1 ? '#8fbcff' : '#ffeccb');
+    if (on > 0.1 && B) {
+      const q = this.save.reduced ? 0.75 : 0.45 + 0.55 * abs(sin(m * 27) * sin(m * 11 + 1));
+      re.color.set('#6fa4ff');
+      re.intensity = 34 * q;
+      li.intensity = 11 + 20 * q;
+      L.push(...cuerpo(B.c, 6, 0.045));
+      // de sus manos y su cabeza a tu cuerpo, por los bordes de lo que ves
+      const v = (this.ev3 ||= new THREE.Vector3()),
+        h = (this.ev4 ||= new THREE.Vector3());
+      for (let i = 0; i < 5; i++) {
+        const lado = i % 2 ? 1 : -1;
+        B.c.bones[i === 4 ? 'head' : lado > 0 ? 'foreL' : 'foreR']?.getWorldPosition(h);
+        v.set(lado * (0.5 + random() * 0.25), (random() - 0.6) * 0.5, -0.62).applyMatrix4(c.matrixWorld);
+        L.push([h.x, h.y, h.z, v.x, v.y, v.z, 0.026, 0.9]);
+      }
+      for (let i = 0; i < 3; i++) {
+        const a = random() * 6.28;
+        L.push([this.hv.x, this.hv.y - 0.4, this.hv.z, this.hv.x + cos(a) * 1.7, i ? 3.05 : 0.05, this.hv.z + sin(a) * 1.7, 0.06, 0.8]);
+      }
+      this.stat = max(this.stat, 0.07);
+    } else if (m > ACTO + CORTE && B) {
+      const u = m - ACTO - CORTE;
+      li.intensity = 5 + (random() < 0.12 ? 12 : 0);
+      if (random() < 0.16 * (1 - u)) L.push(...cuerpo(B.c, 2, 0.03, 0.7));
+    }
+    if (this.hv) (this.humo ||= new Humo(this.s)).frame(m - ACTO - 1.2, this.hv);
+    R.frame(this.dtr || 1 / 60, c, L);
+  }
   // hacia dónde hay más sitio alrededor de un punto, empezando por el lado r (vuelta que hay que dar)
   hueco(x, z, r) {
     let mejor = 0,
@@ -1469,6 +1516,20 @@ export class Local {
     this.vuelan = this.vuelan.filter((v) => v.t < v.d);
     this.sustos(dt);
     if (this.pel) this.osito(dt);
+    if (this.esp) {
+      const q = this.esp.frame(this.ag || T.cam != null ? 0 : dt, p, this.cy);
+      if (q === 'primera') {
+        this.snd.play('susurro1', { g: 0.35, rate: 0.7, at: [0, 0, 1.5] });
+        this.miedo = max(this.miedo, 0.5);
+      } else if (q === 'cerca') {
+        this.snd.play('respira', { g: 0.9, rate: 0.6, at: [0, 0, 0.7] });
+        this.di('[en el espejo hay alguien detrás de ti]');
+        this.miedo = max(this.miedo, 0.8);
+      } else if (q === 'fin') {
+        this.snd.play('toctoc', { g: 0.8, rate: 0.6, at: [-1, 0, 0.4] });
+        this.di('[golpes, desde el otro lado del espejo]');
+      }
+    }
     if (this.guia.length && this.fase === 'juega') {
       const [t, ok] = this.guia[0];
       if (!this.tg) this.aviso(t, 'guia');
@@ -1495,13 +1556,13 @@ export class Local {
       vig: cc ? 0.4 : 0.78 + this.miedo * 0.35,
       stat: (cc ? 0.05 : 0.012) + this.stat + (G ? 0.04 : 0),
       // la sangre salta con cada golpe, no antes
-      sangre: this.save.gore ? this.sg * (G ? (G.vive ? min(1, G.t * 3) : G.t - G.pre > 0.85 ? 1 : 0) : 1) : 0,
+      sangre: this.save.gore && !G?.elec ? this.sg * (G ? (G.vive ? min(1, G.t * 3) : G.t - G.pre > 0.85 ? 1 : 0) : 1) : 0,
       bt: G && !G.vive ? 0.1 + 0.4 * (G.t - G.pre - 0.85) : 1.1,
       ab: 0.35 + this.miedo * 1.1 + this.giba,
       flash: this.save.reduced ? 0 : this.flash,
       fade: G && !G.vive ? min(1, max(0, (G.dur - G.t) * 3)) * (1 - (G.rem?.negro || 0)) : this.fade,
       cam: cc ? 1 : 0,
-      fina: { moj: cc ? 0.4 : 1, haz: cc ? null : this.E.li, polvo: 0.011 },
+      fina: { moj: cc ? 0.4 : 1, haz: cc ? null : this.E.li, polvo: 0.02 },
     });
     if (G && G.t >= G.dur) this.finAgarra();
   }
@@ -1587,14 +1648,17 @@ export class Local {
         G.car = null;
         this.snd.play('carne', { g: 1.2, at: [0, -0.1, -0.5] });
       }
-      const M = !G.vive && GOLPES[G.who] ? (G.rem = remate(G.who, G.t - G.pre, c.position.y)) : null;
+      const M =
+        !G.vive && GOLPES[G.who]
+          ? (G.rem = G.elec ? descarga(G.who, G.t - G.pre, c.position.y) : remate(G.who, G.t - G.pre, c.position.y))
+          : null;
       if (M) {
         if (rd < 1) M.rol *= 0.3;
         // arrastra: los dos se mueven mientras haya suelo libre
         const nx = p.x + sin(G.a) * M.va * dt,
           nz = p.z + cos(G.a) * M.va * dt;
         if (M.va && vista(p.x, p.z, p.x + sin(G.a) * 1.7, p.z + cos(G.a) * 1.7, T.door)) ((p.x = nx), (p.z = nz));
-        for (const [i, [u, k, rate, g]] of GOLPES[G.who].entries())
+        for (const [i, [u, k, rate, g]] of GOLPES[G.elec ? 'descarga' : G.who].entries())
           if ((G.gp || 0) <= i && G.t - G.pre >= ACTO + u) {
             G.gp = i + 1;
             this.snd.play(k, { g: 1.3, rate, at: [0, -0.2, -0.4] });
@@ -1613,7 +1677,7 @@ export class Local {
         c.position.set(G.x + sin(q) * l + (random() - 0.5) * j, M.y + (random() - 0.5) * j, G.z + cos(q) * l + (random() - 0.5) * j);
       }
       const lej = hypot(h.x - c.position.x, h.z - c.position.z) || 1,
-        quiere = M ? 0.78 : (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1);
+        quiere = M ? (G.who === 'otto' ? 1.05 : 0.78) : (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1);
       if (B && lej < quiere) {
         const k = quiere / lej;
         c.position.x = h.x - (h.x - c.position.x) * k;
@@ -1703,6 +1767,7 @@ export class Local {
         re.position.set(h.x + (ux / n) * 0.8 - (uz / n) * 0.7, min(2.9, h.y + 0.75), h.z + (uz / n) * 0.8 + (ux / n) * 0.7);
         re.color.set('#a9c4ff');
         re.intensity = 11 * G.rem.contra;
+        if (G.elec) this.electro(G, re, li);
       }
     }
   }
@@ -1715,6 +1780,10 @@ export class Local {
   }
   quita() {
     this.ac.abort();
+    this.rayos?.quita();
+    this.esp?.quita();
+    this.esp = null;
+    this.humo?.quita();
     this.geoOnda?.dispose();
     this.el.classList.remove('agarra', 'roja');
     clearTimeout(this.avT);
