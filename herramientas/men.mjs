@@ -1,0 +1,2 @@
+export const W=1280,H=720;
+export default async({p,shot})=>{await p.evaluate(()=>{window.__cada=0;__noche.world.setQuality(2);const g=document.getElementById('m-gente');g.hidden=false;g.textContent='12 personas han entrado al juego'});await p.waitForTimeout(5000);console.log(await p.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent).map(b=>b.textContent.trim().slice(0,12)+' '+Math.round(b.getBoundingClientRect().bottom)).join(' | ')));await shot('men')};

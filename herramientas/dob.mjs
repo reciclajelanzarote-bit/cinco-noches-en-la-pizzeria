@@ -1,0 +1,6 @@
+export const W=960,H=540;
+export default async({p,shot,sala,juega})=>{p.on('pageerror',e=>console.log('PE',e.message));await sala(3);await juega('noche');await p.evaluate(()=>__noche.world.setQuality(2));
+await p.evaluate(()=>{g.cola=Array(7).fill('corona');g.fase='libre';g.t=0;f(3);f(12);g.t=0;f(20);g.apT=0;const c=g.c[yo];let a=C.cy,best=0;for(let j=0;j<24;j++){let q=1;while(q<14&&!C.dentro(c.x+Math.sin(j*.262)*q,1.2,c.z+Math.cos(j*.262)*q))q+=.5;if(q>best){best=q;a=j*.262}}window.q0=()=>{C.cy=a-.12;C.cp=.03;g.aceT=99;g.asT=99;Object.assign(c,{vx:0,vz:0});for(const b of g.bichos)Object.assign(b,{x:60,z:60,des:9,e:0,ace:null})};f(8,q0);window.R=C.doble.saca(0,Math.min(8,best-2))});
+console.log(await p.evaluate(()=>[R,C.doble.d&&C.doble.d.id]));
+await p.evaluate(()=>f(25,q0));await shot('dob_0');await p.evaluate(()=>f(75,q0));await shot('dob_1');
+console.log(await p.evaluate(()=>{const d=C.doble.d,c=g.c[yo];if(!d)return'no';const l=Math.hypot(d.x-c.x,d.z-c.z);d.x=c.x+(d.x-c.x)/l*4;d.z=c.z+(d.z-c.z)/l*4;f(5,q0);return[C.doble.d?.va,C.doble.d?.visto]}));await shot('dob_2');await p.evaluate(()=>f(7,q0));await shot('dob_3');await p.evaluate(()=>f(30,q0));console.log('quitado',await p.evaluate(()=>!C.doble.d))}
