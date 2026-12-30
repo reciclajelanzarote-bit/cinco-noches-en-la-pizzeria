@@ -17,6 +17,10 @@ export function voz({ snd, save, persist, toast, send, name, color }) {
     otros = () => (S?.p || []).filter((q) => q.id !== yo && q.on && !q.bot),
     track = () => mic?.getAudioTracks()[0] || null;
   const V = {
+    // lo fuerte que se habla ahora, de 0 a 1: en el recinto los muñecos lo oyen
+    get habla() {
+      return abierto && hablo > 0.03 ? clamp((hablo - 0.03) * 5 + 0.1, 0, 1) : 0;
+    },
     get abierto() {
       return abierto;
     },

@@ -36,6 +36,7 @@
     <button id="m-play" class="btn main"></button>
     <div id="m-nights" class="nights" role="group" aria-label="Elegir noche"></div>
     <button id="m-multi" class="btn mm">Jugar en compañía <small>mundo abierto online, de 2 a 4</small></button>
+    <button id="m-clasica" class="link">Guardia clásica, sin salir de la oficina</button>
     <button id="m-custom" class="link">Noche personalizada</button>
     <button id="m-how" class="link">Cómo se juega</button>
     <button id="m-extras" class="link">Personajes y logros</button>
@@ -44,7 +45,7 @@
   </nav>
 </section>
 
-<section id="intro" class="screen" hidden><p id="intro-hour">12:00 AM</p><h2 id="intro-night"></h2></section>
+<section id="intro" class="screen" hidden><p id="intro-hour">12:00 AM</p><h2 id="intro-night"></h2><p id="intro-mic" hidden>Si hablas, te oyen. Permite el micrófono para que te escuchen de verdad. Tu voz no se graba ni sale de este aparato.</p></section>
 
 <section id="hud" class="screen" hidden aria-label="Oficina">
   <div class="top">
@@ -60,6 +61,8 @@
     <div class="side r"><button id="b-lR" class="ctrl lamp" aria-pressed="false"><i></i><span>Luz</span><kbd>E</kbd></button><button id="b-dR" class="ctrl door" aria-pressed="false"><i></i><span>Puerta</span><kbd>D</kbd><em class="heat"></em></button></div>
   </div>
 </section>
+
+<section id="turno" class="screen" hidden aria-label="La noche a pie"></section>
 
 <section id="cams" class="screen" hidden aria-label="Cámaras de seguridad">
   <div class="cam-l"><span class="rec">REC</span><b id="c-name"></b><small id="c-id"></small></div>
@@ -94,6 +97,7 @@
   <label class="row">Mostrar sangre<input id="o-gore" type="checkbox"></label>
   <label class="row">Describir los sonidos en pantalla<input id="o-cap" type="checkbox"></label>
   <label class="row">Reducir destellos y temblores<input id="o-red" type="checkbox"></label>
+  <label class="row">Los muñecos te oyen por el micrófono<input id="o-oye" type="checkbox"></label>
   <label class="row">Mostrar los FPS<input id="o-fps" type="checkbox"></label>
   <label class="row">Texto más grande<input id="o-big" type="checkbox"></label>
   <label class="row">Dificultad de las noches<select id="o-dif"><option value="ayuda">Con ayuda: la energía dura más</option><option value="normal">Normal</option><option value="experto">Experta: todos te buscan más</option></select></label>
@@ -105,9 +109,13 @@
   <div class="acts"><button class="link">Volver</button><button id="cu-go" type="button" class="btn main">Empezar la noche</button></div></form></dialog>
 
 <dialog id="d-how"><form method="dialog"><h2>Cómo se juega</h2>
-  <ol><li><b>Aguanta de 12 a 6.</b> Cada hora dura 45 segundos.</li><li><b>Mira los pasillos con la luz.</b> Si hay alguien, cierra esa puerta y espera a oír cómo se va.</li><li><b>Todo gasta energía.</b> Puertas, luces y cámaras. Si llega a cero, te quedas a oscuras.</li><li><b>Usa el señuelo.</b> Suena en la sala que estás viendo y atrae a quien esté en una sala contigua. Cada uso funciona un poco peor.</li><li><b>El Sistema hace trampas.</b> Desde la noche 3 se caen cámaras: reinícialas. Desde la 4, una puerta cerrada demasiado rato se atasca abierta. En la 5 imita pasos y abre puertas.</li></ol>
+  <ol><li><b>Aguanta de 12 a 6.</b> Cada hora dura 45 segundos y andas suelto por todo el restaurante.</li><li><b>Haz los encargos.</b> Cada hora te piden algo en una sala. Si no llegas, ellos se enfadan y se gasta la luz.</li><li><b>No te oigan ni te vean.</b> Correr suena, agacharse casi no. La linterna te delata, pero sin ella no ves.</li><li><b>Si te persiguen,</b> rompe la línea de vista y métete en una taquilla o bajo una mesa. Cuando uno se pare delante, aguanta la respiración.</li><li><b>Coge botellas.</b> Tirada, una botella los atrae a otro sitio. Si te agarran con una en la mano, te sueltas.</li></ol>
+  <p class="mut keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> andar · ratón mirar · <kbd>Mayús</kbd> correr o no respirar · <kbd>C</kbd> agacharse · <kbd>E</kbd> usar · <kbd>F</kbd> linterna · clic o <kbd>G</kbd> botella · <kbd>M</kbd> plano · <kbd>Esc</kbd> pausa. Con mando: palancas, <kbd>A</kbd> usar, <kbd>B</kbd> agacharse, <kbd>Y</kbd> linterna, <kbd>RT</kbd> botella, <kbd>LT</kbd> correr.</p>
+  <dl id="how-pie"></dl>
+  <details class="teclas"><summary>Guardia clásica: sin salir de la oficina</summary>
+  <ol><li><b>Vigila sentado.</b> Cada hora dura 45 segundos.</li><li><b>Mira los pasillos con la luz.</b> Si hay alguien, cierra esa puerta y espera a oír cómo se va.</li><li><b>Todo gasta energía.</b> Puertas, luces y cámaras. Si llega a cero, te quedas a oscuras.</li><li><b>Usa el señuelo.</b> Suena en la sala que estás viendo y atrae a quien esté en una sala contigua. Cada uso funciona un poco peor.</li><li><b>El Sistema hace trampas.</b> Desde la noche 3 se caen cámaras: reinícialas. Desde la 4, una puerta cerrada demasiado rato se atasca abierta. En la 5 imita pasos y abre puertas.</li></ol>
   <dl id="how-cast"></dl>
-  <p class="mut keys"><kbd>A</kbd> <kbd>D</kbd> puertas · <kbd>Q</kbd> <kbd>E</kbd> luces · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>7</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados. Con mando: <kbd>LB</kbd> <kbd>RB</kbd> puertas, <kbd>LT</kbd> <kbd>RT</kbd> luces, <kbd>A</kbd> cámaras, <kbd>X</kbd> señuelo.</p>
+  <p class="mut keys"><kbd>A</kbd> <kbd>D</kbd> puertas · <kbd>Q</kbd> <kbd>E</kbd> luces · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>7</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados. Con mando: <kbd>LB</kbd> <kbd>RB</kbd> puertas, <kbd>LT</kbd> <kbd>RT</kbd> luces, <kbd>A</kbd> cámaras, <kbd>X</kbd> señuelo.</p></details>
   <div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
 
 <section id="extras" class="screen" hidden>

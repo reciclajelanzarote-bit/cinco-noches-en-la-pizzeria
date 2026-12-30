@@ -1,0 +1,213 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Turno } from '../src/turno/reglas.js';
+import { camino, pisable, vista, RONDA, ESCONDITES, ENCARGOS, BOTELLAS, GENERADOR, LAVABO, MESA, INICIO } from '../src/turno/plano.js';
+import { medidor } from '../src/turno/oreja.js';
+import { CALLS_PIE, PIE, WHY_PIE } from '../src/story.js';
+import { existsSync } from 'node:fs';
+
+const nadie = { bruno: 0, tima: 0, otto: 0, tiko: 0 };
+const nuevo = (o = {}) => new Turno({ night: 1, seed: 7, levels: nadie, ...o });
+const bicho = (T, k) => T.bi.find((b) => b.k === k);
+const saca = (T, k, x, z, r = 0, e = 'ronda') => {
+  const b = bicho(T, k);
+  Object.assign(b, { sale: 0, e, x, z, r, t: 0, ruta: null, fin: [x, z], ve: 0 });
+  return b;
+};
+const corre = (T, s, I = {}) => {
+  for (let t = 0; t < s && !T.result; t += 0.05) T.tick(0.05, I);
+};
+const cerca = (T, x, z) => Object.assign(T.p, { x, z });
+
+test('se llega andando a todo: encargos, escondites, botellas, lavabo, generador y cámaras', () => {
+  const S = [INICIO.x, INICIO.z];
+  const P = [
+    ...RONDA,
+    ...ESCONDITES.map((e) => [e.sx, e.sz]),
+    ...[...ENCARGOS, ...BOTELLAS, GENERADOR, LAVABO, MESA].map((o) => [o.x, o.z]),
+  ];
+  for (const [x, z] of P) {
+    const c = camino(...S, x, z);
+    assert.ok(c, `sin camino a ${x},${z}`);
+    const f = c.at(-1) || S;
+    assert.ok(Math.hypot(f[0] - x, f[1] - z) < 1.45, `se queda lejos de ${x},${z}`);
+    let p = S;
+    for (const q of c) {
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      for (let k = 0; k < l; k += 0.1) assert.ok(pisable(p[0] + ((q[0] - p[0]) * k) / l, p[1] + ((q[1] - p[1]) * k) / l, 0.3));
+      p = q;
+    }
+  }
+});
+test('no se atraviesan paredes: horas de caminar al azar y siempre se pisa suelo', () => {
+  const T = nuevo();
+  let r = 0;
+  for (let i = 0; i < 5000; i++) {
+    if (i % 20 === 0) r = T.R() * 6.28;
+    T.tick(0.05, { mx: Math.sin(r), mz: Math.cos(r), r, corre: i % 3 === 0 });
+    assert.ok(pisable(T.p.x, T.p.z, 0.2), `fuera en ${T.p.x},${T.p.z}`);
+  }
+});
+test('sin muñecos la noche se gana a las seis y dejar encargos cuesta luz', () => {
+  const T = nuevo();
+  corre(T, 280);
+  assert.equal(T.result, 'win');
+  assert.equal(T.hour, 6);
+  assert.ok(T.stats.fallos >= 5);
+  assert.ok(T.power < 50);
+});
+test('un encargo se hace manteniendo la tecla y desde cerca', () => {
+  const T = nuevo(),
+    e = T.enc[0];
+  cerca(T, e.x, e.z);
+  assert.equal(T.cerca()?.k, 'encargo');
+  corre(T, 1.5, { usa: true });
+  corre(T, 0.2);
+  assert.equal(T.stats.encargos, 0);
+  corre(T, 3.2, { usa: true });
+  assert.equal(T.stats.encargos, 1);
+});
+test('hablar por el micrófono atrae a los que oyen y nunca al tiburón', () => {
+  for (const [k, oye] of [
+    ['bruno', true],
+    ['tima', true],
+    ['otto', true],
+    ['tiko', false],
+  ]) {
+    const T = nuevo();
+    cerca(T, 0, 13);
+    saca(T, k, 0, 6);
+    T.habla(1);
+    assert.equal(bicho(T, k).e === 'oye', oye, k);
+    // un golpe fuerte tampoco lo oye
+    const U = nuevo();
+    saca(U, k, 0, 6);
+    U.ruido(0, 7, 30);
+    assert.equal(bicho(U, k).e === 'oye', oye, k);
+  }
+});
+test('cuanto más fuerte se habla, desde más lejos te oyen', () => {
+  const llega = (v) => {
+    let m = 0;
+    for (const [x, z] of RONDA) {
+      const T = nuevo();
+      cerca(T, 0, 13);
+      saca(T, 'tima', x, z);
+      T.habla(v);
+      if (bicho(T, 'tima').e === 'oye') m = Math.max(m, Math.hypot(x, z - 13));
+    }
+    return m;
+  };
+  assert.ok(llega(1) > llega(0) + 4);
+});
+test('el tiburón sigue el rastro de olor, y lavarse o romper una botella lo despista', () => {
+  const T = nuevo();
+  cerca(T, 0, 13);
+  const sal = camino(0, 13, 1, -2);
+  let i = 0;
+  // la persona sale de la oficina y deja rastro
+  for (let t = 0; t < 25 && i < sal.length; t += 0.05) {
+    const [x, z] = sal[i],
+      l = Math.hypot(x - T.p.x, z - T.p.z);
+    if (l < 0.3) i++;
+    else T.tick(0.05, { mx: (x - T.p.x) / l, mz: (z - T.p.z) / l, r: 0 });
+  }
+  assert.ok(T.olor.length > 5);
+  const ini = T.olor[1];
+  const b = saca(T, 'tiko', ini.x, ini.z);
+  const d0 = Math.hypot(T.p.x - b.x, T.p.z - b.z);
+  corre(T, 9);
+  assert.ok(Math.hypot(T.p.x - b.x, T.p.z - b.z) < d0 * 0.75, 'se acerca siguiendo el suelo');
+  // recién lavada, la persona no deja rastro ni la huele de cerca
+  const U = nuevo();
+  cerca(U, LAVABO.x, LAVABO.z);
+  bicho(U, 'tiko').sale = 999;
+  corre(U, 3, { usa: true });
+  assert.ok(U.limpio > U.t + 30);
+  assert.equal(U.olor.length, 0);
+  corre(U, 2, { mx: 1, mz: 0, r: 1.57 });
+  assert.equal(U.olor.length, 0);
+  // la salsa de una botella rota le puede más
+  const V = nuevo();
+  cerca(V, 0, 13);
+  const s = saca(V, 'tiko', 1, -2);
+  V.salsa = { x: 5, z: -4, t: V.t + 14 };
+  corre(V, 5);
+  assert.ok(Math.hypot(s.x - 5, s.z + 4) < 2.2);
+});
+test('Bruno se queda quieto mientras se le mira y avanza al darle la espalda', () => {
+  const T = nuevo();
+  cerca(T, 0, 13);
+  T.p.r = Math.PI;
+  cerca(T, 1, 1.4);
+  const b = saca(T, 'bruno', 1, -3, 0, 'caza');
+  b.ult = [1, 1.4];
+  corre(T, 2, { r: Math.PI });
+  assert.ok(Math.hypot(b.x - 1, b.z + 3) < 0.05);
+  corre(T, 1.6, { r: 0 });
+  assert.ok(Math.hypot(b.x - 1, b.z + 3) > 0.5);
+});
+test('si te cogen con una botella te zafas una vez; sin botella se acaba', () => {
+  for (const bot of [1, 0]) {
+    const T = nuevo();
+    cerca(T, 1, 1.4);
+    T.bot = bot;
+    const b = saca(T, 'tima', 1, 0, 0, 'caza');
+    b.ult = [1, 1.4];
+    for (let t = 0; t < 4 && !T.result && T.bot === bot; t += 0.05) T.tick(0.05, { r: 0 });
+    if (bot) {
+      assert.equal(T.result, null);
+      assert.equal(T.bot, 0);
+      assert.equal(b.e, 'aturdido');
+    } else {
+      assert.equal(T.result, 'lose');
+      assert.equal(T.quien, 'tima');
+    }
+  }
+});
+test('en todos los escondites la tecla te mete dentro, aunque haya otra cosa al lado', () => {
+  for (const e of ESCONDITES) {
+    const T = nuevo();
+    T.enc = ENCARGOS.map((o) => ({ ...o, p: 0, h: 0 }));
+    cerca(T, e.sx, e.sz);
+    saca(T, 'tima', e.sx + 6, e.sz, 0, 'caza');
+    T.pulsa();
+    assert.equal(T.p.esc, e);
+  }
+});
+test('escondida sin que la vean, la persona se salva si contiene la respiración', () => {
+  const T = nuevo(),
+    e = ESCONDITES[0];
+  cerca(T, e.sx, e.sz);
+  T.pulsa();
+  assert.equal(T.p.esc, e);
+  saca(T, 'tima', e.sx, e.sz, 0, 'busca').t = 3;
+  corre(T, 4, { corre: true });
+  assert.equal(T.result, null);
+});
+test('sin luz las puertas se abren y el generador la devuelve', () => {
+  const T = nuevo();
+  T.puerta('L');
+  assert.ok(T.door.L);
+  T.power = 0.001;
+  corre(T, 0.2);
+  assert.ok(T.apagon && !T.door.L);
+  cerca(T, GENERADOR.x, GENERADOR.z);
+  corre(T, 5, { usa: true });
+  assert.ok(!T.apagon && T.power > 30);
+});
+test('el medidor de voz ignora el ruido de fondo y los clics, y nota a alguien hablando', () => {
+  const m = medidor();
+  let v = 0;
+  for (let i = 0; i < 200; i++) v = Math.max(v, m(0.008, 0.05));
+  assert.equal(v, 0);
+  assert.equal(m(0.3, 0.05), 0, 'un clic suelto');
+  for (let i = 0; i < 40; i++) m(0.006, 0.05);
+  for (let i = 0; i < 10; i++) v = m(0.09, 0.05);
+  assert.ok(v > 0.3);
+});
+test('cada llamada de Marga tiene su voz grabada', () => {
+  for (const [k, L] of Object.entries(CALLS_PIE))
+    L.forEach((_, i) => assert.ok(existsSync(new URL(`../web/assets/sfx/voz_${k}_${i}.mp3`, import.meta.url)), k + i));
+  assert.deepEqual(Object.keys(PIE).sort(), Object.keys(WHY_PIE).sort());
+});

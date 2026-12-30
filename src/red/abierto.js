@@ -1,7 +1,7 @@
 // Mundo abierto: la partida entera, con sus diez juegos. Corre en el servidor.
 // Cada pantalla mueve a su personaje y lo cuenta; empujones, objetos, muñecos y puntos los decide siempre el servidor.
 import { Juego } from './base.js';
-import { mapa, camino, choca, suelo, tapado, libre, LADO, PASO, TEMAS } from './mapa.js';
+import { mapa, camino, choca, suelo, enAgua, tapado, libre, LADO, PASO, TEMAS } from './mapa.js';
 import { cuerpo, mueve, CORRE } from './mov.js';
 
 const TAU = Math.PI * 2,
@@ -648,6 +648,13 @@ export class Abierto extends Juego {
       c.suelo = c.s !== 1 && c.s !== 3;
       c.caido = c.s === 4 ? 0.2 : 0;
       if (c.b && c.vh > 2.5) c.b = 0;
+      return false;
+    }
+    // la voz de verdad: el navegador solo manda lo fuerte que se habla, nunca el sonido
+    if (m.a === 'h') {
+      if (!Number.isFinite(m.v)) return false;
+      c.habla = Math.min(1, Math.max(0, m.v));
+      c.hablaT = this.time + 0.7;
       return false;
     }
     if (m.a === 'g') this.empuja(p);
@@ -1697,6 +1704,7 @@ export class Abierto extends Juego {
           break;
         }
       if (b.e === 4) continue;
+      if (b.k === 'tiko') this.huellas();
       if (b.ace) {
         if (!b.des) this.paso_acecho(b, dt);
         continue;
@@ -1711,7 +1719,12 @@ export class Abierto extends Juego {
           const c = this.c[p],
             d = hyp(c.x - b.x, c.z - b.z);
           if (c.fuera || c.prot > 0.2 || c.y > 3 || c.efe === 'capa' || !this.interesa(p)) continue;
-          const oye = d < (c.vh > 7 ? 12 : c.vh > 1 ? 5.5 : 2.2) * (this.ap > 0 ? 1.6 : 1) * (b.k === 'otto' ? 1.9 : 1),
+          // Tiko es sordo: ni pasos ni voces. A cambio huele a quien no se haya mojado, aunque haya una pared en medio
+          const voz = c.hablaT > this.time ? 9 + 13 * c.habla : 0,
+            oye =
+              b.k === 'tiko'
+                ? d < 8 && !(c.seco > this.time)
+                : d < Math.max(voz, (c.vh > 7 ? 12 : c.vh > 1 ? 5.5 : 2.2) * (this.ap > 0 ? 1.6 : 1)) * (b.k === 'otto' ? 1.9 : 1),
             ve =
               d < (b.k === 'otto' ? 6 : bd) &&
               Math.abs(dang(Math.atan2(c.x - b.x, c.z - b.z), b.r)) < (b.e ? 1.5 : 1) &&
@@ -1736,7 +1749,7 @@ export class Abierto extends Juego {
         b.va = null;
         b.ruta = null;
       }
-      const meta = b.e ? this.c[b.va] : cebo || null;
+      const meta = b.e ? this.c[b.va] : cebo || (b.k === 'tiko' ? this.rastro(b) : null);
       if (b.tr <= 0 || !b.ruta) {
         b.tr = meta ? 0.5 : 6;
         if (meta) b.ruta = camino(this.M, b.x, b.z, meta.x, meta.z);
@@ -1774,6 +1787,29 @@ export class Abierto extends Juego {
       }
       this.anda(b, ma * (b.e || cebo ? 7 : 2.9) * b.v * (0.9 + this.dif * 0.05) * dt);
     }
+  }
+  // el rastro de olor que va dejando cada persona; el agua lo borra
+  huellas() {
+    for (const p of this.ids) {
+      const c = this.c[p],
+        L = (c.olor ||= []);
+      while (L.length && this.time - L[0].t > 26) L.shift();
+      if (c.fuera) continue;
+      if (enAgua(this.M, c.x, c.z, c.y)) {
+        c.seco = this.time + 14;
+        L.length = 0;
+      } else if (!(c.seco > this.time) && c.y < 3 && (!L.length || hyp(L.at(-1).x - c.x, L.at(-1).z - c.z) > 2))
+        L.push({ x: c.x, z: c.z, t: this.time });
+    }
+  }
+  rastro(b) {
+    let m = null;
+    for (const p of this.ids) {
+      const c = this.c[p];
+      if (c.fuera || c.prot > 0.2 || c.efe === 'capa' || !this.interesa(p)) continue;
+      for (const o of c.olor || []) if (hyp(o.x - b.x, o.z - b.z) < 6 && (!m || o.t > m.t)) m = o;
+    }
+    return m;
   }
   desliza(b, d) {
     const c = { x: b.x + Math.sin(b.dir) * d, y: 0, z: b.z + Math.cos(b.dir) * d, suelo: true };

@@ -1,4 +1,4 @@
-// Recorre el juego de verdad en Chromium. Uso: node test/e2e.mjs [grupo,grupo]  (grupos: menu guardado noches final pausa apagon movil real fallo)
+// Recorre el juego de verdad en Chromium. Uso: node test/e2e.mjs [grupo,grupo]  (grupos: pie menu guardado noches final pausa apagon movil real fallo)
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -32,7 +32,14 @@ const srv = createServer(async (q, r) => {
 await new Promise((r) => srv.listen(0, r));
 const URL_ = `http://localhost:${srv.address().port}/`;
 const b = await chromium.launch({
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+  args: [
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--ignore-gpu-blocklist',
+    '--autoplay-policy=no-user-gesture-required',
+    '--use-fake-device-for-media-stream',
+    '--use-fake-ui-for-media-stream',
+  ],
 });
 const want = (process.argv[2] || '').split(',').filter(Boolean);
 let bad = 0,
@@ -511,12 +518,138 @@ await test('fallo', 'si falla la carga lo dice y deja reintentar; sin sonidos ta
   await phase(p, 'lost');
   clean(p);
 });
+// ---------- las noches a pie ----------
+const pie = async (n, opt = {}, ex = {}) => {
+  const { init, ...o } = opt,
+    p = await page(
+      o,
+      {
+        noche_sistema_v2: JSON.stringify({ v: 2, unlocked: 6, beaten: [1, 2, 3, 4, 5], endings: ['off'], reduced: true, ...ex }),
+      },
+      true,
+    );
+  await ev(p, (oye) => ((window.__pie = true), (window.__semilla = 7), (window.__oye = oye)), !!opt.oye);
+  await enter(p);
+  await ready(p);
+  await p
+    .locator('#m-nights button')
+    .nth(n - 1)
+    .click();
+  await p.waitForFunction(() => __noche.pie);
+  return p;
+};
+for (const n of [1, 2, 3, 4, 5, 6])
+  await test('pie' + n, `noche ${n} a pie: se camina, se llega a las seis y se gana`, async () => {
+    const p = await pie(n);
+    const d = await ev(p, async () => {
+      const T = __noche.pie.T,
+        a = [T.p.x, T.p.z];
+      dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', key: 's' }));
+      await new Promise((r) => setTimeout(r, 1800));
+      dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyS', key: 's' }));
+      return Math.hypot(T.p.x - a[0], T.p.z - a[1]);
+    });
+    assert.ok(d > 0.3, 'camina ' + d);
+    assert.equal(await ev(p, () => __noche.pie.T.night), n);
+    await ev(p, () => {
+      const T = __noche.pie.T;
+      for (const b of T.bi) b.sale = null;
+      T.t = 6 * 45 - 0.5;
+      T.hour = 5;
+    });
+    await p.waitForFunction(() => !__noche.pie);
+    await p.waitForSelector('#won:not([hidden]), #ending:not([hidden])');
+    clean(p);
+  });
+await test('pieM', 'a pie: te cogen, se cuenta quién y se puede reintentar; pausa y plano', async () => {
+  const p = await pie(3);
+  // con el ratón capturado se usa el teclado; los botones son para cuando está suelto
+  await p.keyboard.press('m');
+  assert.ok(await p.isVisible('.t-mapa'));
+  await p.keyboard.press('m');
+  assert.ok(!(await p.isVisible('.t-mapa')));
+  await ev(p, () => document.querySelector('.t-pausa').click());
+  await p.waitForFunction(() => __noche.paused);
+  const t = await ev(p, () => __noche.pie.T.t);
+  await p.waitForTimeout(700);
+  assert.equal(await ev(p, () => __noche.pie.T.t), t);
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(() => !__noche.paused);
+  await ev(p, () => {
+    const T = __noche.pie.T,
+      b = T.bi[1];
+    T.bot = 0;
+    Object.assign(b, { sale: 0, e: 'caza', x: T.p.x, z: T.p.z - 1.2, ruta: null, ult: [T.p.x, T.p.z] });
+  });
+  await p.waitForSelector('#lost:not([hidden])');
+  assert.match(await p.textContent('#lost-why'), /Tima/);
+  await p.click('#l-again');
+  await p.waitForFunction(() => __noche.pie?.T.t < 5);
+  clean(p);
+});
+await test('pieV', 'a pie: el micrófono de verdad hace que te oiga Tima y no el tiburón', async () => {
+  const p = await pie(2, { oye: true });
+  const r = await ev(p, async () => {
+    const T = __noche.pie.T;
+    const V = [];
+    const h = T.habla.bind(T);
+    for (const b of T.bi) Object.assign(b, { sale: 0, e: 'ronda', x: 0, z: 6, t: 99, ruta: null });
+    T.bicho = () => {};
+    T.habla = (v) => (V.push(v), h(v));
+    for (let i = 0; i < 100 && !V.length; i++) await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, 300));
+    return { V, e: Object.fromEntries(T.bi.map((b) => [b.k, b.e])) };
+  });
+  assert.ok(r.V.length, 'no llega voz');
+  assert.equal(r.e.tima, 'oye');
+  assert.equal(r.e.tiko, 'ronda');
+  clean(p);
+});
+for (const [n, d] of [
+  ['pieT', 'Pixel 7 landscape'],
+  ['pieT', 'iPhone 13 landscape'],
+])
+  await test(n, `a pie en ${d}: se anda con el dedo y nada se sale ni se pisa`, async () => {
+    const { defaultBrowserType, ...o } = devices[d],
+      p = await pie(1, { ...o, deviceScaleFactor: 1 });
+    void defaultBrowserType;
+    await ev(p, () => (document.getElementById('phone').hidden = true));
+    const v = p.viewportSize(),
+      c = await p.context().newCDPSession(p),
+      z = await ev(p, () => __noche.pie.T.p.z);
+    const x = v.width * 0.18,
+      y = v.height * 0.6;
+    await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + 50 }] });
+    await p.waitForTimeout(1800);
+    await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    assert.ok(Math.abs((await ev(p, () => __noche.pie.T.p.z)) - z) > 0.2, 'anda');
+    const mal = await ev(p, () => {
+      const L = [
+          ...document.querySelectorAll(
+            '#turno .t-bts button, #turno .t-pausa, #turno .t-plano, #turno .t-hora, #turno .t-m, #turno .t-enc',
+          ),
+        ].filter((e) => e.offsetParent),
+        R = L.map((e) => [e.className || e.dataset.k || e.textContent, e.getBoundingClientRect()]),
+        M = [];
+      R.forEach(([n, a], i) => {
+        if (a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) M.push('fuera ' + n);
+        R.slice(i + 1).forEach(([m, b]) => {
+          if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) M.push(n + ' pisa ' + m);
+        });
+      });
+      return M;
+    });
+    if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/${d.split(' ')[0]}.png` });
+    assert.deepEqual(mal, []);
+    clean(p);
+  });
 if (want.includes('real'))
   await test('real', 'una noche 1 entera a velocidad normal, sin trucos', async () => {
-    const p = await page({}, null, true);
+    const p = await page({}, null);
     await enter(p);
     await ready(p);
-    await p.click('#m-play');
+    await p.click('#m-clasica');
     await phase(p, 'play');
     const t = Date.now();
     await ev(

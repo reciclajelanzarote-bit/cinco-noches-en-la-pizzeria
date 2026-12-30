@@ -595,6 +595,43 @@ test('un animatrónico aparece a la espalda, espera y ataca', () => {
   for (let i = 0; i < 60 && !g.c[a].preso; i++) g.paso_bichos(0.1);
   assert.equal(B.va, a);
 });
+test('el tiburón es sordo: ni la voz ni los pasos; huele tras las paredes y el agua borra el olor', () => {
+  const { M, g, a, B } = campo();
+  M.pasa(3);
+  g.bichos = [B];
+  g.cajas = [];
+  const pon = (k, d, x = {}) => {
+    Object.assign(B, { k, e: 0, des: 0, hielo: 0, va: null, ace: null, tr: 0, ruta: null, x: 0, z: 30, r: Math.PI });
+    for (const p of g.ids) Object.assign(g.c[p], { x: -45, z: -45, y: 0, fuera: 999, olor: [], hablaT: 0, seco: 0 });
+    Object.assign(g.c[a], { x: 0, y: 0, z: 30 + d, r: 0, fuera: 0, prot: 0, preso: null, efe: null, disf: null, vh: 0, b: 0, ...x });
+  };
+  for (const [k, oye] of [
+    ['bruno', true],
+    ['tima', true],
+    ['otto', true],
+    ['tiko', false],
+  ]) {
+    pon(k, 16);
+    g.paso_bichos(0.01);
+    assert.equal(B.va, null, k + ' sin hablar');
+    pon(k, 16);
+    g.input(a, { a: 'h', v: 1 });
+    g.paso_bichos(0.01);
+    assert.equal(B.va === a, oye, k);
+  }
+  pon('tiko', 6);
+  g.paso_bichos(0.01);
+  assert.equal(B.va, a);
+  pon('tiko', 6, { seco: g.time + 10 });
+  g.paso_bichos(0.01);
+  assert.equal(B.va, null);
+  // va por donde pasó, aunque la persona ya esté lejos
+  pon('tiko', 25, { olor: [{ x: 3, z: 34, t: g.time }] });
+  assert.equal(g.rastro(B).x, 3);
+  g.input(a, { a: 'h', v: NaN });
+  g.input(a, { a: 'h', v: 99 });
+  assert.equal(g.c[a].habla, 1);
+});
 test('si le aguantan la mirada, el que acecha se va o se lanza', () => {
   const { M, g, a, B } = campo();
   M.pasa(3);

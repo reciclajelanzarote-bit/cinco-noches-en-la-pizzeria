@@ -1,0 +1,774 @@
+// Las reglas de la noche a pie: seis horas, encargos por todo el restaurante y cuatro muñecos que ven, oyen, persiguen y buscan.
+// No dibuja ni suena: la pantalla le pasa qué hace la persona y recoge lo que ocurre.
+import { KINDS, seededRng } from '../engine.js';
+import {
+  camino,
+  choca,
+  vista,
+  sala,
+  pisable,
+  RONDA,
+  ENCARGOS,
+  ESCONDITES,
+  BOTELLAS,
+  GENERADOR,
+  LAVABO,
+  MESA,
+  INICIO,
+  PUERTAS,
+} from './plano.js';
+const { sin, cos, hypot, max, min, atan2, abs, PI } = Math;
+export const HORA = 45,
+  ANDA = 2.8,
+  CORRE = 4.7,
+  AGACHA = 1.35,
+  FUELLE = 8, // segundos corriendo
+  AIRE = 4.5; // segundos sin respirar
+const giro = (a, b) => atan2(sin(a - b), cos(a - b));
+// carácter de cada uno: ronda, persecución, oído, vista
+// (Tiko, el tiburón, es sordo: sigue el olor que vas dejando)
+export const GENIO = {
+  bruno: { v: 1.25, c: 3.05, oye: 1, ve: 9, casa: [-1, -13] },
+  tima: { v: 1.35, c: 3.2, oye: 1.6, ve: 8, casa: [3, -13] },
+  otto: { v: 1.5, c: 3.45, oye: 1, ve: 10.5, casa: [1, -14] },
+  tiko: { v: 1.6, c: 4.9, oye: 0, ve: 8, casa: [-12.6, -4] },
+};
+// a qué hora sale cada uno (0 = desde el principio); null, esa noche no sale
+export const PLANTILLA = {
+  1: { tima: 0.35, otto: 2 },
+  2: { tima: 0.2, otto: 0.9, tiko: 1.6 },
+  3: { tima: 0.2, bruno: 0.6, otto: 1, tiko: 2 },
+  4: { bruno: 0.2, tima: 0.2, otto: 0.4, tiko: 1 },
+  5: { bruno: 0.1, tima: 0.1, otto: 0.2, tiko: 0.5 },
+  6: { bruno: 0.05, tima: 0.05, otto: 0.05, tiko: 0.2 },
+};
+export class Turno {
+  constructor({ night = 1, dif = 'normal', levels = null, seed = (Math.random() * 1e9) | 0 } = {}) {
+    this.R = seededRng(seed);
+    this.night = night;
+    this.t = 0;
+    this.hour = 0;
+    this.ev = [];
+    this.result = null;
+    this.quien = null;
+    this.p = { ...INICIO, fuelle: FUELLE, aire: AIRE, sin: false, agacha: false, corre: false, esc: null, v: 0, visto: 0 };
+    this.luz = true; // linterna
+    this.pila = 100;
+    this.power = 100;
+    this.apagon = false;
+    this.rearme = 0;
+    this.door = { L: false, R: false };
+    this.cam = null; // cámara abierta en el monitor
+    this.bot = 1;
+    this.suelo = BOTELLAS.map((b) => ({ ...b, hay: true }));
+    this.vuelo = [];
+    this.olor = []; // rastro: por dónde ha pasado la persona y cuándo
+    this.salsa = null; // una botella rota huele más que nadie
+    this.limpio = 0; // hasta cuándo dura el lavado
+    this.vz = 0;
+    this.enojo = 0;
+    this.paz = 0; // tras una persecución, un rato sin que te huelan
+    this.hecho = 0;
+    this.usa = null;
+    this.stats = { encargos: 0, fallos: 0, sustos: 0, escondido: 0, cerca: 99, botellas: 0, corrio: 0 };
+    const q = night > 6 ? 3 : night;
+    this.f = (0.9 + q * 0.022) * { ayuda: 0.86, normal: 1, experto: 1.12 }[dif];
+    this.gasto = { ayuda: 0.72, normal: 1, experto: 1.2 }[dif];
+    this.porHora = q >= 4 ? 2 : 1;
+    const E = [...ENCARGOS];
+    for (let i = E.length - 1; i > 0; i--) {
+      const j = Math.floor(this.R() * (i + 1));
+      [E[i], E[j]] = [E[j], E[i]];
+    }
+    if (night === 1) E.sort((a, b) => (b.s === 'cocina') - (a.s === 'cocina')); // la primera noche se empieza cerca
+    this.cola = E;
+    this.enc = [];
+    this.bi = KINDS.map((k) => {
+      const g = GENIO[k],
+        lv = levels ? levels[k] : null,
+        sale = lv != null ? (lv > 0 ? max(0.1, 2 - lv * 0.1) : null) : (PLANTILLA[q][k] ?? null);
+      return {
+        k,
+        x: g.casa[0],
+        z: g.casa[1],
+        r: 0,
+        e: 'casa', // casa, ronda, oye, caza, busca, puerta, huye
+        sale: sale == null ? null : sale * HORA,
+        m: this.f * (lv != null ? 0.9 + lv * 0.014 : 1),
+        ruta: null,
+        i: 0,
+        tr: 0,
+        ve: 0,
+        t: 0,
+        vel: 0,
+        fijo: false,
+        cie: 0,
+        can: 0,
+      };
+    });
+    this.reparte();
+  }
+  emit(type, o = {}) {
+    this.ev.push({ type, ...o });
+  }
+  drain() {
+    return this.ev.splice(0);
+  }
+  reparte() {
+    for (let i = 0; i < this.porHora; i++) {
+      const e = this.cola.shift();
+      if (!e) break;
+      this.cola.push(e);
+      const n = { ...e, p: 0, h: this.hour };
+      this.enc.push(n);
+      this.emit('encargo', { e: n });
+    }
+  }
+  // ---------- lo que hace la persona ----------
+  linterna() {
+    if (this.result) return;
+    if (!this.luz && this.pila < 4) return this.emit('nada');
+    this.luz = !this.luz;
+    this.emit('linterna', { on: this.luz });
+  }
+  puerta(s) {
+    if (this.apagon) return this.emit('nada');
+    this.door[s] = !this.door[s];
+    this.ruido(PUERTAS[s].x, PUERTAS[s].z, 6);
+    this.emit('puerta', { s, on: this.door[s] });
+  }
+  tira(r) {
+    if (this.result || this.p.esc || this.cam != null || !this.bot) return this.emit('nada');
+    this.bot--;
+    this.stats.botellas++;
+    // vuela en línea hasta la pared, como mucho doce metros
+    let x = this.p.x,
+      z = this.p.z,
+      d = 0;
+    while (d < 12 && vista(this.p.x, this.p.z, x + sin(r) * 0.3, z + cos(r) * 0.3, this.door) && sala(x + sin(r) * 0.3, z + cos(r) * 0.3)) {
+      x += sin(r) * 0.3;
+      z += cos(r) * 0.3;
+      d += 0.3;
+    }
+    this.vuelo.push({ x0: this.p.x, z0: this.p.z, x, z, t: 0, d: 0.25 + d / 14 });
+    this.emit('tira', { x, z });
+  }
+  // qué hay al alcance de la mano
+  cerca() {
+    const p = this.p,
+      d = (o, x = o.x, z = o.z) => hypot(x - p.x, z - p.z);
+    if (this.cam != null) return { k: 'baja', t: 'Dejar las cámaras' };
+    if (p.esc) return { k: 'sal', t: 'Salir del escondite' };
+    // con alguien detrás, lo primero es el escondite
+    const es = ESCONDITES.find((e) => d(e, e.sx, e.sz) < 0.95),
+      esc = es && { k: 'esc', e: es, t: es.t === 'mesa' ? 'Meterse bajo la mesa' : 'Esconderse dentro' };
+    if (esc && this.bi.some((b) => ['caza', 'busca', 'oye'].includes(b.e) && d(b) < 16)) return esc;
+    for (const e of this.enc) if (d(e) < 1.45) return { k: 'encargo', e, t: e.t, dur: 3 };
+    if (d(LAVABO) < 1.3 && this.limpio - this.t < 25 && this.bi[3].sale != null)
+      return { k: 'lava', t: 'Lavarte para quitarte el olor', dur: 2.5 };
+    if (this.apagon && d(GENERADOR) < 1.5) return { k: 'gen', t: 'Rearmar la luz', dur: 4 };
+    for (const s of ['L', 'R'])
+      if (d(PUERTAS[s]) < 1.5) return { k: 'puerta', s, t: this.door[s] ? 'Abrir la puerta' : 'Cerrar la puerta' };
+    for (const b of this.suelo)
+      if (b.hay && d(b) < (esc ? d(es, es.sx, es.sz) : 1.4))
+        return { k: 'bote', b, t: this.bot >= 3 ? 'Llevas tres botellas' : 'Coger la botella' };
+    if (esc) return esc;
+    if (d(MESA) < 1.5 && !this.apagon) return { k: 'cam', t: 'Mirar las cámaras' };
+    return null;
+  }
+  pulsa() {
+    // toque a la tecla de usar; los encargos piden mantenerla
+    const c = this.cerca(),
+      p = this.p;
+    if (!c || this.result) return;
+    if (c.k === 'puerta') this.puerta(c.s);
+    else if (c.k === 'bote') {
+      if (this.bot >= 3) return this.emit('nada');
+      c.b.hay = false;
+      this.bot++;
+      this.emit('bote');
+    } else if (c.k === 'esc') {
+      // si te ven meterte, no sirve de nada
+      p.esc = c.e;
+      p.desde = this.t;
+      p.sabe = this.bi.filter((b) => b.e === 'caza' && (b.veo || hypot(b.x - p.x, b.z - p.z) < 3)).map((b) => b.k);
+      p.x = c.e.x;
+      p.z = c.e.z;
+      p.r = c.e.r;
+      this.emit('esconde', { e: c.e });
+    } else if (c.k === 'sal') {
+      p.x = p.esc.sx;
+      p.z = p.esc.sz;
+      p.esc = null;
+      this.regi = null;
+      this.emit('sale');
+    } else if (c.k === 'cam') this.pon(0);
+    else if (c.k === 'baja') this.pon(null);
+  }
+  pon(i) {
+    this.cam = i;
+    this.emit('cam', { i });
+  }
+  // la voz de verdad, por el micrófono: v de 0 a 1
+  habla(v) {
+    if (this.result || this.t < this.vz) return;
+    this.vz = this.t + 0.4;
+    const p = this.p;
+    if (p.esc) for (const b of this.bi) if (b.hu > 0 && GENIO[b.k].oye) b.oido += 0.45;
+    this.ruido(p.x, p.z, 5 + 13 * min(1, v));
+    this.emit('voz', { v });
+  }
+  ruido(x, z, rad) {
+    for (const b of this.bi) {
+      if (b.e === 'casa' || b.e === 'caza' || b.e === 'huye' || b.e === 'aturdido' || b.e === 'puerta') continue;
+      const d = hypot(b.x - x, b.z - z),
+        r = rad * GENIO[b.k].oye * (vista(b.x, b.z, x, z, this.door) ? 1 : 0.72);
+      if (d > r) continue;
+      if (b.e === 'oye' && b.t > 0 && d > r * 0.6) continue;
+      b.e = 'oye';
+      b.t = 0.35 + this.R() * 0.5;
+      b.ruta = null;
+      b.fin = [x + (this.R() - 0.5) * 1.6, z + (this.R() - 0.5) * 1.6];
+      this.emit('alerta', { who: b.k, x: b.x, z: b.z });
+    }
+  }
+  // ---------- el tiempo ----------
+  // I: { mx, mz (dirección en el mundo), r (hacia dónde mira), corre, agacha, usa }
+  tick(dt, I = {}) {
+    if (this.result) return;
+    while (dt > 0 && !this.result) {
+      const d = min(dt, 0.05);
+      this.paso(d, I);
+      dt -= d;
+    }
+  }
+  paso(dt, I) {
+    this.t += dt;
+    const p = this.p,
+      h = Math.floor(this.t / HORA);
+    if (h !== this.hour) {
+      if (h >= 6) {
+        this.hour = 6;
+        this.result = 'win';
+        return this.emit('gana');
+      }
+      this.hour = h;
+      // lo que no se hizo a tiempo se paga
+      const tarde = this.enc.filter((e) => e.h < h);
+      this.enc = this.enc.filter((e) => e.h >= h);
+      this.emit('hora', { h });
+      if (tarde.length) {
+        this.stats.fallos += tarde.length;
+        this.enojo += tarde.length;
+        this.power = max(0, this.power - 14 * tarde.length);
+        this.emit('fallo', { n: tarde.length });
+        this.husmea(tarde.length);
+      }
+      this.reparte();
+      for (const b of this.suelo) if (!b.hay && hypot(b.x - p.x, b.z - p.z) > 9 && this.R() < 0.6) b.hay = true;
+    }
+    this.energia(dt);
+    this.muevo(dt, I);
+    this.uso(dt, I);
+    for (const v of this.vuelo) {
+      v.t += dt;
+      if (v.t >= v.d && !v.fin) {
+        v.fin = true;
+        this.ruido(v.x, v.z, 15);
+        this.salsa = { x: v.x, z: v.z, t: this.t + 14 };
+        this.emit('rompe', { x: v.x, z: v.z });
+      }
+    }
+    this.vuelo = this.vuelo.filter((v) => !v.fin);
+    p.visto = 0;
+    for (const b of this.bi) {
+      this.bicho(b, dt, I);
+      if (this.result) return;
+    }
+  }
+  energia(dt) {
+    const n = (this.door.L ? 1 : 0) + (this.door.R ? 1 : 0);
+    if (!this.apagon) {
+      this.power -= dt * this.gasto * (0.16 + n * 0.75 + (this.cam != null ? 0.4 : 0));
+      if (this.power <= 0) {
+        this.power = 0;
+        this.apagon = true;
+        this.door = { L: false, R: false };
+        if (this.cam != null) this.pon(null);
+        this.emit('apagon');
+      }
+    }
+    if (this.luz) {
+      this.pila = max(0, this.pila - dt * 0.75);
+      if (!this.pila) {
+        this.luz = false;
+        this.emit('linterna', { on: false, sola: true });
+      }
+    } else this.pila = min(100, this.pila + dt * 1.6);
+  }
+  muevo(dt, I) {
+    const p = this.p;
+    if (I.r != null) p.r = I.r;
+    let l = hypot(I.mx || 0, I.mz || 0);
+    const quieto = p.esc || this.cam != null || this.usa;
+    p.agacha = !!I.agacha && !p.esc;
+    if (quieto || l < 0.05) l = 0;
+    p.corre = l > 0.5 && !!I.corre && !p.agacha && !p.sin;
+    if (p.corre) {
+      p.fuelle -= dt;
+      this.stats.corrio += dt;
+      if (p.fuelle <= 0) {
+        p.fuelle = 0;
+        p.sin = true;
+        this.emit('ahogo');
+      }
+    } else {
+      p.fuelle = min(FUELLE, p.fuelle + dt * (l ? 0.7 : 1.15));
+      if (p.sin && p.fuelle > 2.4) p.sin = false;
+    }
+    const v = l ? (p.agacha ? AGACHA : p.corre ? CORRE : p.sin ? ANDA * 0.8 : ANDA) * min(1, l) : 0;
+    p.v = v;
+    // dentro del escondite, la tecla de correr contiene la respiración
+    p.calla = !!p.esc && !!I.corre && p.aire > 0 && !p.boquea;
+    p.aire = p.calla ? p.aire - dt : min(AIRE, p.aire + dt * 0.8);
+    if (p.aire > 1.5) p.boquea = false;
+    if (p.calla && p.aire <= 0) {
+      p.boquea = true;
+      this.emit('ahogo');
+    }
+    if (!v) return;
+    const n = Math.max(1, Math.ceil((v * dt) / 0.12));
+    for (let i = 0; i < n; i++) {
+      p.x += ((I.mx / l) * v * dt) / n;
+      p.z += ((I.mz / l) * v * dt) / n;
+      choca(p, 0.3, this.door);
+    }
+    // y dejan olor, más si se corre
+    const o = this.olor.at(-1);
+    if (this.t > this.limpio && (!o || hypot(o.x - p.x, o.z - p.z) > 0.9)) {
+      this.olor.push({ x: p.x, z: p.z, t: this.t + (p.corre ? 12 : 0) });
+      if (this.olor.length > 70) this.olor.shift();
+    }
+    // los pasos se oyen
+    p.zan = (p.zan || 0) + v * dt;
+    if (p.zan > (p.corre ? 1.5 : 0.95)) {
+      p.zan = 0;
+      this.ruido(p.x, p.z, p.agacha ? 1.1 : p.corre ? 10.5 : 4.2);
+      this.emit('paso', { corre: p.corre, agacha: p.agacha });
+    }
+  }
+  uso(dt, I) {
+    const c = I.usa ? this.cerca() : null;
+    if (!c?.dur) {
+      if (this.usa) this.emit('suelta');
+      this.usa = null;
+      return;
+    }
+    const k = c.e ? c.e.k : c.k;
+    if (!this.usa || this.usa.k !== k) this.usa = { k, p: c.e?.p || 0, s: 0 };
+    const u = this.usa;
+    u.p += dt / c.dur;
+    if (c.e) c.e.p = u.p;
+    u.s -= dt;
+    if (u.s <= 0) {
+      u.s = 0.9;
+      this.ruido(this.p.x, this.p.z, 6.5);
+      this.emit('trabaja', { k });
+    }
+    if (u.p < 1) return;
+    this.usa = null;
+    if (c.k === 'lava') {
+      this.limpio = this.t + 45;
+      this.olor = [];
+      return this.emit('limpio');
+    }
+    if (c.k === 'gen') {
+      this.apagon = false;
+      this.power = max(this.power, 45);
+      this.ruido(this.p.x, this.p.z, 12);
+      return this.emit('rearma');
+    }
+    this.enc.splice(this.enc.indexOf(c.e), 1);
+    this.stats.encargos++;
+    this.power = min(100, this.power + 12);
+    this.emit('hecho', { e: c.e });
+  }
+  // ---------- los muñecos ----------
+  husmea(n = 1) {
+    // alguien se acerca a donde estás
+    const p = this.p,
+      L = this.bi.filter((b) => b.e === 'ronda').sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z));
+    for (const b of L.slice(0, n)) {
+      b.e = 'oye';
+      b.t = 0;
+      b.ruta = null;
+      b.fin = [p.x + (this.R() - 0.5) * 5, p.z + (this.R() - 0.5) * 5];
+    }
+  }
+  // ¿lo alumbra o lo tiene delante la persona?
+  miran(b) {
+    const p = this.p;
+    if (p.esc || this.cam != null) return false;
+    const dx = b.x - p.x,
+      dz = b.z - p.z,
+      d = hypot(dx, dz);
+    if (d > (this.luz ? 15 : 4.5) || abs(giro(atan2(dx, dz), p.r)) > 0.62) return false;
+    return vista(p.x, p.z, b.x, b.z, this.door);
+  }
+  puedeVer(b) {
+    const p = this.p,
+      g = GENIO[b.k],
+      dx = p.x - b.x,
+      dz = p.z - b.z,
+      d = hypot(dx, dz);
+    if (p.esc) return 0;
+    let al = g.ve * (p.agacha ? 0.62 : 1) + (this.luz ? 1.5 : 0) - (this.apagon ? 2 : 0);
+    if (this.cam != null) al = min(al, 7);
+    if (d > al) return 0;
+    if (d > 1.7 && abs(giro(atan2(dx, dz), b.r)) > (b.e === 'caza' ? 1.7 : 1.05)) return 0;
+    if (!vista(b.x, b.z, p.x, p.z, this.door)) return 0;
+    return 1 - d / al;
+  }
+  anda(b, v, dt) {
+    if (!b.ruta) {
+      b.ruta = camino(b.x, b.z, ...b.fin);
+      b.i = 0;
+      if (!b.ruta) return true;
+    }
+    let l = v * dt;
+    while (l > 0 && b.i < b.ruta.length) {
+      const [x, z] = b.ruta[b.i],
+        d = hypot(x - b.x, z - b.z);
+      // una puerta cerrada en medio
+      if (this.tranca(b, x, z, d)) return false;
+      if (d <= l) {
+        b.x = x;
+        b.z = z;
+        l -= d;
+        b.i++;
+        continue;
+      }
+      b.x += ((x - b.x) / d) * l;
+      b.z += ((z - b.z) / d) * l;
+      b.r += giro(atan2(x - b.x, z - b.z), b.r) * min(1, dt * 9);
+      l = 0;
+    }
+    b.vel = v;
+    return b.i >= b.ruta.length;
+  }
+  tranca(b, x, z, d) {
+    for (const s of ['L', 'R']) {
+      if (!this.door[s]) continue;
+      const q = PUERTAS[s];
+      if (abs(b.x - q.x) > 0.95 || abs(b.z - q.z) > 1) continue;
+      const u = min(1, 1 / max(d, 0.01));
+      if ((b.x - q.x) * (b.x + (x - b.x) * u - q.x) > 0 && d < 9 && (b.x - q.x) * (x - q.x) > 0) continue;
+      b.e = 'puerta';
+      b.s = s;
+      b.t = 4.5 + this.R() * 3.5;
+      b.g = 0.4;
+      b.r = atan2(q.x - b.x, 0);
+      return true;
+    }
+    return false;
+  }
+  ronda(b) {
+    // casi siempre a una sala cualquiera; a ratos, cerca de la persona: la noche no se queda parada
+    const p = this.p,
+      olfato = min(0.72, (this.t < this.paz ? -1 : 0.12) + this.night * 0.045 + this.hour * 0.03 + this.enojo * 0.07),
+      cer = this.R() < olfato,
+      L = RONDA.filter(([x, z]) => {
+        const d = hypot(x - p.x, z - p.z),
+          m = hypot(x - b.x, z - b.z);
+        return m > 3 && (cer ? d > 3 && d < 12 : true) && !this.bi.some((o) => o !== b && o.fin && hypot(o.fin[0] - x, o.fin[1] - z) < 1);
+      });
+    b.fin = L.length ? L[Math.floor(this.R() * L.length)] : RONDA[Math.floor(this.R() * RONDA.length)];
+    b.ruta = null;
+    b.e = 'ronda';
+    b.t = 0;
+    if (b.k === 'tiko' && this.regi) this.olor = []; // ya olió ese sitio
+  }
+  bicho(b, dt, I) {
+    const g = GENIO[b.k],
+      p = this.p;
+    b.vel = 0;
+    b.fijo = false;
+    if (b.sale == null) return;
+    if (b.e === 'casa') {
+      if (this.t < b.sale) return;
+      this.ronda(b);
+      this.emit('sale_bicho', { who: b.k });
+    }
+    const d = hypot(p.x - b.x, p.z - b.z),
+      m = b.m * (1 + min(0.18, this.enojo * 0.045) + this.hour * 0.012);
+    if (d < this.stats.cerca) this.stats.cerca = d;
+    b.cie = max(0, b.cie - dt);
+    if (b.e === 'aturdido') {
+      if ((b.t -= dt) <= 0) {
+        b.e = 'busca';
+        b.t = 7;
+        b.ult = [b.x, b.z];
+        this.alrededor(b);
+      }
+      return;
+    }
+    // Bruno no se mueve mientras lo miras; Otto huye de la linterna en la cara
+    const mira = this.miran(b);
+    if (b.k === 'bruno' && mira && d > 1.05) {
+      b.fijo = true;
+      b.ve = min(1, b.ve + dt * 0.5);
+      p.visto = max(p.visto, 0.5);
+      return;
+    }
+    if (b.k === 'otto' && this.luz && mira && d < 8 && b.e !== 'huye' && b.cie <= 0 && abs(giro(atan2(b.x - p.x, b.z - p.z), p.r)) < 0.24) {
+      b.luz = (b.luz || 0) + dt;
+      if (b.luz > 1.15) {
+        b.luz = 0;
+        b.cie = 15 - min(6, this.night);
+        b.e = 'huye';
+        b.t = 7;
+        const L = [...RONDA].sort((u, v) => hypot(v[0] - p.x, v[1] - p.z) - hypot(u[0] - p.x, u[1] - p.z));
+        b.fin = L[Math.floor(this.R() * 6)];
+        b.ruta = null;
+        b.ve = 0;
+        this.emit('huye', { who: b.k, x: b.x, z: b.z });
+      }
+    } else b.luz = max(0, (b.luz || 0) - dt);
+    if (b.e === 'huye') {
+      b.t -= dt;
+      if (this.anda(b, 4.6 * m, dt) || b.t <= 0) this.ronda(b);
+      return;
+    }
+    // vista: tarda un instante en darse cuenta, menos cuanto más cerca
+    const q = this.puedeVer(b);
+    b.veo = q > 0;
+    if (b.e !== 'caza') {
+      b.ve = q ? min(1, b.ve + dt * (0.35 + q * 2.2) * m) : max(0, b.ve - dt * 0.45);
+      p.visto = max(p.visto, b.ve);
+      // como mucho te persiguen dos a la vez; el tercero se queda mirando
+      if (b.ve >= 1 && this.bi.filter((o) => o.e === 'caza').length < (this.night > 2 ? 2 : 1)) {
+        b.e = 'caza';
+        b.t = 0;
+        b.can = 0;
+        b.gri = 1.15; // se planta y grita antes de correr
+        b.ruta = null;
+        b.ult = [p.x, p.z];
+        this.stats.sustos++;
+        this.emit('caza', { who: b.k, x: b.x, z: b.z });
+        return;
+      }
+    } else p.visto = 1;
+    if (b.e === 'caza') return this.caza(b, d, m, dt);
+    if (b.e === 'puerta') {
+      b.t -= dt;
+      b.g -= dt;
+      if (!this.door[b.s]) {
+        b.e = 'oye';
+        b.t = 0;
+        b.ruta = null;
+        b.fin = [p.x, p.z];
+        return;
+      }
+      if (b.g <= 0) {
+        b.g = 1.1 + this.R() * 0.7;
+        this.power = max(0.01, this.power - 2.2);
+        this.emit('golpe', { s: b.s, who: b.k });
+      }
+      if (b.t <= 0) {
+        b.e = 'ronda';
+        b.ruta = null;
+        b.fin = RONDA[Math.floor(this.R() * RONDA.length)];
+        this.emit('semarcha', { s: b.s, who: b.k });
+      }
+      return;
+    }
+    if (b.t > 0 && b.e !== 'busca') {
+      // se para, escucha y gira la cabeza
+      b.t -= dt;
+      if (b.e === 'oye') b.r += giro(atan2(b.fin[0] - b.x, b.fin[1] - b.z), b.r) * min(1, dt * 4);
+      return;
+    }
+    if (b.e === 'busca') {
+      b.t -= dt;
+      if (this.registra(b, d, dt)) return;
+      if (b.t <= 0) return this.ronda(b);
+      if (this.anda(b, g.v * 1.35 * m, dt)) this.alrededor(b);
+      return;
+    }
+    if (b.k === 'tiko' && this.huele(b, d, m, dt)) return;
+    const pr = b.e === 'oye' ? (b.k === 'tiko' ? 2.6 : 1.6) : 1;
+    if (this.anda(b, g.v * pr * m, dt)) {
+      if (b.e === 'oye') {
+        b.e = 'busca';
+        b.t = 6 + this.R() * 4;
+        b.ult = [b.x, b.z];
+        this.alrededor(b);
+      } else {
+        this.ronda(b);
+        b.t = 0.8 + this.R() * 2.4;
+      }
+    }
+    void I;
+  }
+  // el tiburón: primero la salsa, luego la persona si está cerca, luego el rastro del suelo hasta dar con ella
+  huele(b, d, m, dt) {
+    const p = this.p,
+      s = this.salsa;
+    let f = null;
+    if (s && this.t < s.t && hypot(s.x - b.x, s.z - b.z) < 13) {
+      if (hypot(s.x - b.x, s.z - b.z) < 1.2) return true;
+      f = [s.x, s.z];
+    } else if (this.t > this.limpio && this.t > this.paz) {
+      const q = this.olor.filter((o) => this.t - o.t < 38 && hypot(o.x - b.x, o.z - b.z) < 3.4);
+      if (d < 6 && !p.esc) f = [p.x, p.z];
+      else if (q.length) {
+        const i = this.olor.indexOf(q.at(-1)),
+          o = this.olor[min(this.olor.length - 1, i + 2)];
+        f = p.esc && i >= this.olor.length - 3 ? [p.esc.sx, p.esc.sz] : [o.x, o.z];
+      }
+    }
+    if (!f) {
+      b.rastro = 0;
+      return false;
+    }
+    if (!b.rastro) {
+      b.rastro = 1;
+      this.emit('rastrea', { who: b.k, x: b.x, z: b.z });
+    }
+    if (p.esc && d < 2.6 && this.regi !== p.esc) {
+      b.e = 'busca';
+      b.t = 6;
+      b.ult = [b.x, b.z];
+      return this.registra(b, d, dt);
+    }
+    if (!b.fin || hypot(b.fin[0] - f[0], b.fin[1] - f[1]) > 0.8) {
+      b.fin = f;
+      b.ruta = null;
+    }
+    if (this.anda(b, 2.25 * m, dt) && b.e !== 'puerta') {
+      b.ruta = null;
+      if (p.esc) {
+        this.ronda(b);
+        b.rastro = 0;
+      }
+    }
+    return true;
+  }
+  alrededor(b) {
+    for (let i = 0; i < 12; i++) {
+      const a = this.R() * 2 * PI,
+        l = 1.5 + this.R() * 4.5,
+        x = b.ult[0] + sin(a) * l,
+        z = b.ult[1] + cos(a) * l;
+      if (pisable(x, z, 0.45)) {
+        b.fin = [x, z];
+        b.ruta = null;
+        return;
+      }
+    }
+    b.fin = [...b.ult];
+    b.ruta = null;
+  }
+  // Buscando se planta ante el escondite y escucha: hay que contener la respiración hasta que se vaya
+  registra(b, d, dt) {
+    const p = this.p;
+    if (b.hu > 0) {
+      b.hu -= dt;
+      if (!p.esc) return ((b.hu = 0), false);
+      b.r += giro(atan2(p.x - b.x, p.z - b.z), b.r) * min(1, dt * 5);
+      // Tiko no oye: si acabas de meterte aún hueles; si llevas un rato quieto, no te encuentra
+      if (b.k === 'tiko') {
+        if (b.hu < 1 && this.t > this.limpio && this.t - p.desde < 14) b.oido = 1;
+      } else if (!p.calla && b.hu < 2.1) b.oido += dt;
+      if (b.oido > 0.75) {
+        this.atrapa(b);
+        return true;
+      }
+      if (b.hu <= 0) {
+        this.emit('sevahu', { who: b.k });
+        this.ronda(b);
+      }
+      return true;
+    }
+    if (!p.esc || d > 2.6 || this.regi === p.esc) return false;
+    this.regi = p.esc;
+    b.hu = 3;
+    b.oido = 0;
+    this.emit('olisquea', { who: b.k });
+    return true;
+  }
+  caza(b, d, m, dt) {
+    const g = GENIO[b.k],
+      p = this.p;
+    b.t += dt;
+    if (b.gri > 0) {
+      b.gri -= dt;
+      b.r += giro(atan2(p.x - b.x, p.z - b.z), b.r) * min(1, dt * 10);
+      if (d < 0.9 && !p.esc && b.gri < 0.55) return this.atrapa(b);
+      return;
+    }
+    if (b.veo) {
+      b.can = 0;
+      b.ult = [p.x, p.z];
+    } else b.can += dt;
+    if (p.esc && p.sabe?.includes(b.k)) {
+      b.ult = [p.esc.sx, p.esc.sz];
+      if (hypot(b.x - p.esc.sx, b.z - p.esc.sz) < 0.8) return this.atrapa(b);
+      b.can = 0;
+    } else if (!p.esc && d < 0.92 && vista(b.x, b.z, p.x, p.z, this.door)) return this.atrapa(b);
+    // durante un segundo largo aún sabe por dónde has ido
+    if (!p.esc && b.can > 0 && b.can < 0.7) b.ult = [p.x, p.z];
+    b.tr -= dt;
+    if (b.tr <= 0 || !b.ruta) {
+      b.tr = 0.3;
+      b.fin = [...b.ult];
+      b.ruta = null;
+    }
+    const cansa = b.t > (b.k === 'tiko' ? 4.5 : 11) ? (b.k === 'tiko' ? 0.5 : 0.72) : 1,
+      fin = this.anda(b, g.c * m * cansa, dt);
+    if (b.e !== 'caza') return;
+    if ((fin && b.can > 0.6) || b.can > 3) {
+      b.e = 'busca';
+      b.t = 7 + this.R() * 4 + min(4, this.night);
+      b.ve = 0.35;
+      b.ult = [b.x, b.z];
+      this.alrededor(b);
+      this.paz = this.t + max(6, 16 - this.night * 1.5);
+      this.emit('pierde', { who: b.k });
+    }
+  }
+  atrapa(b) {
+    // con una botella en la mano aún hay una salida: se la rompes en la cara
+    if (this.bot > 0) {
+      this.bot--;
+      const p = this.p;
+      if (p.esc) {
+        p.x = p.esc.sx;
+        p.z = p.esc.sz;
+        p.esc = null;
+        this.regi = null;
+      }
+      const a = atan2(b.x - p.x, b.z - p.z);
+      b.e = 'aturdido';
+      b.t = 5.2;
+      b.hu = b.ve = 0;
+      b.dir = a;
+      // recula un par de pasos, si hay sitio
+      const q = { x: b.x, z: b.z };
+      for (let i = 0; i < 12; i++) {
+        q.x += sin(a) * 0.13;
+        q.z += cos(a) * 0.13;
+        choca(q, 0.42, this.door);
+      }
+      if (sala(q.x, q.z)) ((b.x = q.x), (b.z = q.z));
+      b.ruta = null;
+      this.paz = this.t + 12;
+      this.emit('zafa', { who: b.k, r: a });
+      return;
+    }
+    this.result = 'lose';
+    this.quien = b.k;
+    b.e = 'pilla';
+    this.emit('pilla', { who: b.k, esc: !!this.p.esc });
+  }
+}

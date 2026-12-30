@@ -113,6 +113,11 @@ export const T = {
   goma: 16,
   seto: 17,
   moqueta: 18,
+  // dentro del restaurante
+  azulejo: 19,
+  papel: 20,
+  placa: 21,
+  tela: 22,
 };
 const PATRON = `
 vec3 c=vC;float ro=.85,me=0.,al=0.;vec3 em=vec3(0.);float ty=floor(vT.x+.5),s=vT.y;vec3 an_=abs(vN);vec2 u=an_.y>.7?vW.xz:an_.x>an_.z?vW.zy:vW.xy;u+=s*13.7;
@@ -129,13 +134,17 @@ else if(ty<8.5){em=c*(vT.z);ro=.4;c*=.3;}
 else if(ty<9.5){float n=n2(u*vec2(4.,40.)),m=n2(u*vec2(50.,6.));c*=.55+.35*n+.35*m;al=(n+m)*1.5;float b=smoothstep(.03,.015,abs(abs(fract(u.x*.5)-.5)-.2));c=mix(c,vec3(.5,.2,.1),b*.8);ro=1.;}
 else if(ty<10.5){float ox=smoothstep(.6,.72,g*.7+.4*d);ro=mix(.18,.9,ox);me=.45*(1.-ox);c=mix(c,vec3(.25,.11,.05)*(.6+.7*d),ox);}
 else if(ty<11.5){float y=vW.y;c*=.75+.35*g;c*=1.-.4*smoothstep(.55,.72,n2(u*vec2(5.,.6)));al=d*.5;if(an_.y<.5){float zo=smoothstep(.55,.5,y);c=mix(c,vec3(.2,.19,.18),zo);vec2 w=vec2(u.x/2.3,(y-1.05)/2.5);vec2 f=fract(w);float r=h2(floor(w)+floor(s*50.));vec2 q=abs(f-vec2(.5,.3))-vec2(.21,.2);float in_=step(max(q.x,q.y),0.),ma=step(max(q.x,q.y),.045)-in_;float cr=step(min(abs(q.x+.21),abs(q.y+.2)),.017);if(in_>.5&&y>.6&&y<vT.z-.55){float on=step(.55,r);vec3 lu=mix(vec3(1.,.62,.22),vec3(.35,.85,1.),step(.93,r));c=vec3(.03,.04,.06);ro=.06;em=lu*on*(.75+.5*n2(w*9.))*(1.-cr)*.9;c=mix(c,vec3(.2),cr);if(on<.5)me=.6;}else if(ma>.5&&y>.5&&y<vT.z-.3){c=vec3(.6,.55,.47)*.8;al=2.;}}}
-else if(ty<12.5){vec2 b=floor(u*1.25);float k=mod(b.x+b.y,2.);c=mix(vec3(.62,.58,.5),vec3(.42,.05,.04),k)*(.7+.35*g);vec2 f=abs(fract(u*1.25)-.5);c*=1.-.5*smoothstep(.47,.495,max(f.x,f.y));ro=.28+.4*g;}
+else if(ty<12.5){vec2 b=floor(u*1.25);float k=mod(b.x+b.y,2.);c=mix(vec3(.62,.58,.5),vec3(.42,.05,.04),k)*(.7+.35*g);if(vT.z>1.){c=mix(vec3(.4,.37,.31),vec3(.17,.02,.018),k)*(.45+.6*g);c*=1.-.6*smoothstep(.42,.75,g*.6+.45*d);}vec2 f=abs(fract(u*1.25)-.5);c*=1.-.5*smoothstep(.47,.495,max(f.x,f.y));ro=.28+.4*g;}
 else if(ty<13.5){vec2 b=u*vec2(1.7,2.3);b.x+=.5*mod(floor(b.y),2.)+.12*n2(u*3.);vec2 f=abs(fract(b)-.5);float m=smoothstep(.4,.49,max(f.x,f.y));c*=.5+.4*h2(floor(b))+.25*d;c*=1.-.55*m;c=mix(c,vec3(.16,.24,.1),smoothstep(.55,.72,g)*.7);al=-m*2.+d;ro=.93;}
 else if(ty<14.5){ro=.35+.3*d;me=.85;c*=.8+.3*g;}
 else if(ty<15.5){float k=step(.5,fract(u.x*1.05));c=mix(c,vec3(.86,.82,.74),k)*(.75+.3*g);al=d*.3;ro=.9;}
 else if(ty<16.5){float o=sin(vW.y*34.);al=o*1.6;c*=.8+.25*o;ro=.95;}
 else if(ty<17.5){float n=n2(u*5.),m=n2(u*16.);c*=.35+.65*n+.5*m;al=(n+m)*3.2;ro=.92;c=mix(c,vec3(.95,.25,.45)*.7,step(.965,h2(floor(u*5.)))*step(.45,m));}
-else {vec2 b=fract(u*1.6)-.5;float r=length(b);c=mix(c,vec3(.95,.6,.12)*.7,smoothstep(.3,.27,r)*(.5+.5*d));c*=.75+.4*n2(u*60.);ro=1.;}
+else if(ty<18.5){vec2 b=fract(u*1.6)-.5;float r=length(b);c=mix(c,vec3(.95,.6,.12)*.7,smoothstep(.3,.27,r)*(.5+.5*d));c*=.75+.4*n2(u*60.);ro=1.;}
+else if(ty<19.5){vec2 b=u*(vT.z>0.?vT.z:4.);vec2 f=abs(fract(b)-.5);float ju=smoothstep(.45,.485,max(f.x,f.y)),r=h2(floor(b)+3.);c*=.72+.34*r*r+.1*d;float su=smoothstep(.45,.8,g*.75+.3*d);c*=1.-.5*su;c=mix(c,vec3(.06,.05,.045),ju);float ro2=step(.955,h2(floor(b)+31.));c=mix(c,vec3(.16,.14,.12)*(.6+.6*d),ro2);if(an_.y<.5){float y=vW.y;c*=.6+.4*smoothstep(0.,.9,y);c=mix(c,vec3(.13,.09,.05),.55*smoothstep(.6,.82,n2(u*vec2(6.,.5)))*smoothstep(.2,2.4,y));}al=-ju*2.2-ro2;ro=mix(mix(.16,.5,su),.95,max(ju,ro2));}
+else if(ty<20.5){float y=vW.y,p=smoothstep(.56,.6,g*.8+.24*d+.14*smoothstep(2.4,3.4,y));float k=step(.5,fract(u.x*1.6)),fi=smoothstep(.06,.03,length(vec2(fract(u.x*1.6+.25)-.5,(fract(y*1.6)-.5))));vec3 pa=c*(.62+.3*k)*(.8+.3*d);pa=mix(pa,c*1.5+.06,fi*.5);vec3 ye=vec3(.34,.31,.27)*(.6+.5*d);c=mix(pa,ye,p);c=mix(c,vec3(.1,.07,.04),.5*smoothstep(.6,.85,n2(u*vec2(4.,.45)))*smoothstep(.6,3.2,y));al=(1.-p)*1.6+d*.3;ro=.86;if(y<1.05){float t=abs(fract(u.x*1.9)-.5);float m=smoothstep(.45,.49,t);c=vec3(.17,.075,.045)*(.6+.6*n2(vec2(u.x*22.,y*2.)));c*=1.-.7*m;al=-m*2.;ro=.5;}if(abs(y-1.07)<.05){c=vec3(.22,.1,.06);al=2.;ro=.45;}c*=.55+.45*smoothstep(0.,.7,y);}
+else if(ty<21.5){vec2 b=u/1.2;vec2 f=abs(fract(b)-.5);float m=smoothstep(.47,.488,max(f.x,f.y)),r=h2(floor(b)+s);c*=(.7+.25*r)*(.85+.2*n2(u*40.));float ma=smoothstep(.6,.78,f2(u*.55+3.));c=mix(c,vec3(.2,.12,.05),ma*.75);c=mix(c,vec3(.02),step(.93,h2(floor(b)+9.)));c=mix(c,vec3(.3),m);al=-n2(u*40.)*.6+m*2.;ro=.95;}
+else {float f=sin((an_.x>an_.z?vW.z:vW.x)*21.+sin(vW.y*1.7+s*9.)*1.2);al=f*3.;c*=.55+.32*f+.18*d;c*=1.-.45*smoothstep(.55,.8,g);ro=.95;}
 `;
 export function materialEscena(U) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8 });

@@ -669,6 +669,7 @@ export function multi(A) {
       color: col,
       aspecto: skinDe,
       yo: S.yo,
+      voz: () => vz.habla,
       menu: () => M.menu(),
     });
     creando = false;

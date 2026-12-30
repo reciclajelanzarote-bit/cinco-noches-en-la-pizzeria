@@ -1,0 +1,980 @@
+// La noche a pie, vista por los ojos de quien juega: cámara, linterna, mandos, sonido alrededor y los cuatro muñecos.
+import * as THREE from 'three';
+import { Turno, GENIO, FUELLE, AIRE } from './reglas.js';
+import { SALAS, TRAMOS, MUEBLES, ESCONDITES, CAMARAS, sala, vista } from './plano.js';
+import { Edificio } from './edificio.js';
+import { Bicho } from '../abierto/bichos.js';
+import { HOURS } from '../engine.js';
+const { sin, cos, PI, exp, max, min, hypot, abs, atan2, random } = Math;
+const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
+  giro = (a, b) => atan2(sin(a - b), cos(a - b)),
+  az = (L) => L[Math.floor(random() * L.length)];
+const NOMBRE = { bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko' },
+  ESCALA = { bruno: 1.27, tima: 1.2, otto: 1.24, tiko: 1.24 };
+const PESO = { bruno: 0.74, otto: 0.88, tima: 1.16, tiko: 0.97 };
+const HTML = `
+<div class="t-ojo" aria-hidden="true"></div>
+<div class="t-rendija" hidden aria-hidden="true"></div>
+<div class="t-mira" aria-hidden="true"></div>
+<div class="t-top"><div class="t-hora"><b></b><span></span></div><ul class="t-enc"></ul></div>
+<div class="t-sys"><button type="button" class="ic t-plano" aria-label="Plano"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></button><button type="button" class="ic t-pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></div>
+<div class="t-usa" hidden><kbd>E</kbd><span></span><i><em></em></i></div>
+<div class="t-inf"><div class="t-m luz"><span>Linterna</span><i><em></em></i></div><div class="t-m corr"><span>Luz del local</span><i><em></em></i></div><div class="t-m bot"><span>Botellas</span><b></b></div></div>
+<div class="t-fuelle" hidden><em></em></div>
+<div class="t-voz" hidden>Te están oyendo hablar</div>
+<div class="t-aviso" role="status" aria-live="polite"></div>
+<div class="t-cam" hidden><b></b><div><button type="button" class="ctrl t-ant">Anterior</button><button type="button" class="ctrl t-sig">Siguiente</button><button type="button" class="ctrl t-baja">Dejar las cámaras</button></div></div>
+<div class="t-mapa" hidden><canvas width="1200" height="1080"></canvas></div>
+<div class="t-tactil" hidden><div class="t-palo"><i></i></div><div class="t-bts"><button type="button" data-k="bote">Botella</button><button type="button" data-k="luz">Linterna</button><button type="button" data-k="agacha">Agacharse</button><button type="button" data-k="corre">Correr</button><button type="button" data-k="usa" class="g">Usar</button></div></div>`;
+export class Local {
+  // A: { world, snd, save, caption, toast, vib, night, levels, tactil, pausa(), pierde(quien, hora, escondido), gana(turno), hora(h), el }
+  constructor(A) {
+    Object.assign(this, A);
+    this.T = new Turno({ night: A.night, dif: A.save.dif, levels: A.levels, seed: A.seed });
+    this.E = new Edificio(this.world.quality, min(6, A.night), !!A.save.gore);
+    this.s = this.E.s;
+    this.cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.04, 60);
+    this.camV = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 0.05, 60);
+    this.camVieja = this.world.cam;
+    this.world.cam = this.cam;
+    this.world.resize();
+    this.cy = this.T.p.r;
+    this.cp = 0;
+    this.alto = 1.62;
+    this.fase = 'juega';
+    this.bi = {};
+    this.t = 0;
+    this.stat = 0.8;
+    this.fade = 0;
+    this.flash = 0;
+    this.giba = 0;
+    this.miedo = 0;
+    this.paso = 0;
+    this.susto = 24 + random() * 16;
+    this.lat = 0;
+    this.teclas = new Set();
+    this.tac = { mx: 0, my: 0, corre: false, agacha: false, usa: false };
+    this.visto = {};
+    this.vuelan = [];
+    this.monta();
+    this.eventos(this.T.drain());
+    for (const n of ['fan', 'cam', 'buzz', 'breath', 'dread']) this.snd.level(n, 0);
+    // enseñar la primera noche, sobre la marcha
+    this.guia =
+      this.night === 1
+        ? [
+            [
+              this.tactil
+                ? 'Mueve el pulgar izquierdo para andar y arrastra a la derecha para mirar.'
+                : 'Anda con W A S D y mira con el ratón.',
+              () => this.andado > 5,
+            ],
+            [
+              'Tienes un encargo arriba a la izquierda. Sal al pasillo y búscalo: brilla en rojo.',
+              () => this.T.stats.encargos > 0 || sala(this.T.p.x, this.T.p.z) !== 'oficina',
+            ],
+            [
+              this.tactil
+                ? 'Correr hace ruido. Agacharse, casi nada.'
+                : 'Con Mayúsculas corres y haces ruido. Con C te agachas y casi no te oyen.',
+              () => this.tg > 9,
+            ],
+            ['Si alguno te ve, corre hasta perderlo de vista y métete en una taquilla o bajo una mesa.', () => this.tg > 10],
+          ]
+        : [];
+    this.tg = 0;
+    this.andado = 0;
+  }
+  q(s) {
+    return this.el.querySelector(s);
+  }
+  // ---------- mandos ----------
+  monta() {
+    this.el.innerHTML = HTML;
+    const ac = (this.ac = new AbortController()),
+      op = { signal: ac.signal },
+      v = this.lienzo;
+    this.q('.t-tactil').hidden = !this.tactil;
+    this.q('.t-hora span').textContent = this.night === 7 ? 'A medida' : `Noche ${this.night}`;
+    this.q('.t-pausa').onclick = () => this.pausa();
+    this.q('.t-plano').onclick = () => this.plano();
+    this.q('.t-mapa').onclick = () => this.plano(false);
+    this.q('.t-ant').onclick = () => this.gira(-1);
+    this.q('.t-sig').onclick = () => this.gira(1);
+    this.q('.t-baja').onclick = () => this.T.cam != null && this.T.pulsa();
+    // ratón: capturado si el navegador deja; si no, arrastrando
+    let mano = null;
+    v.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (this.quieto) return;
+        if (e.pointerType === 'mouse') {
+          const con = document.pointerLockElement === v;
+          if (!con && !this.sinLock) {
+            this.lockT = this.t;
+            this.captura();
+            return;
+          }
+          if (e.button === 0 && this.T.cam == null) this.lanza();
+          if (this.sinLock) mano = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        } else if (e.clientX > innerWidth * 0.36 || !this.tactil) mano = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        else {
+          this.palo = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          const p = this.q('.t-palo');
+          p.style.left = e.clientX + 'px';
+          p.style.top = e.clientY + 'px';
+          p.classList.add('on');
+        }
+      },
+      op,
+    );
+    addEventListener(
+      'pointermove',
+      (e) => {
+        if (this.quieto) return;
+        if (document.pointerLockElement === v) return this.mira(e.movementX, e.movementY, 0.0022);
+        if (mano?.id === e.pointerId) {
+          this.mira(e.clientX - mano.x, e.clientY - mano.y, 0.0055);
+          mano.x = e.clientX;
+          mano.y = e.clientY;
+        } else if (this.palo?.id === e.pointerId) {
+          const dx = e.clientX - this.palo.x,
+            dy = e.clientY - this.palo.y,
+            l = hypot(dx, dy),
+            k = min(1, l / 52);
+          this.tac.mx = l > 8 ? (dx / l) * k : 0;
+          this.tac.my = l > 8 ? (-dy / l) * k : 0;
+          this.q('.t-palo i').style.transform = `translate(${(dx / max(l, 1)) * min(l, 52)}px,${(dy / max(l, 1)) * min(l, 52)}px)`;
+        }
+      },
+      op,
+    );
+    for (const n of ['pointerup', 'pointercancel'])
+      addEventListener(
+        n,
+        (e) => {
+          if (mano?.id === e.pointerId) mano = null;
+          if (this.palo?.id === e.pointerId) {
+            this.palo = null;
+            this.tac.mx = this.tac.my = 0;
+            this.q('.t-palo').classList.remove('on');
+            this.q('.t-palo i').style.transform = '';
+          }
+        },
+        op,
+      );
+    document.addEventListener('pointerlockerror', () => (this.sinLock = true), op);
+    document.addEventListener(
+      'pointerlockchange',
+      () => {
+        if (document.pointerLockElement !== v && !this.quieto && this.fase === 'juega' && !this.suelto) this.pausa();
+        this.suelto = false;
+      },
+      op,
+    );
+    for (const b of this.el.querySelectorAll('.t-bts button')) {
+      const k = b.dataset.k;
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (k === 'bote') this.lanza();
+        else if (k === 'luz') this.T.linterna();
+        else if (k === 'usa') {
+          b.setPointerCapture?.(e.pointerId);
+          this.tac.usa = true;
+          this.T.pulsa();
+        } else {
+          this.tac[k] = !this.tac[k];
+          if (k === 'corre') this.tac.agacha = false;
+          else this.tac.corre = false;
+          for (const c of this.el.querySelectorAll('.t-bts button'))
+            c.classList.toggle('on', !!this.tac[c.dataset.k] && c.dataset.k !== 'usa');
+        }
+      });
+      if (k === 'usa') for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => (this.tac.usa = false));
+    }
+  }
+  captura() {
+    if (this.tactil) return;
+    try {
+      Promise.resolve(this.lienzo.requestPointerLock()).catch(() => (this.sinLock = true));
+    } catch {
+      this.sinLock = true;
+    }
+  }
+  sueltaRaton() {
+    if (document.pointerLockElement) {
+      this.suelto = true;
+      document.exitPointerLock();
+    }
+  }
+  mira(dx, dy, k) {
+    this.cy -= dx * k;
+    this.cp = max(-1.25, min(1.25, this.cp - dy * k));
+    const e = this.T.p.esc;
+    if (e) {
+      const d = giro(this.cy, e.r),
+        m = e.t === 'mesa' ? 3 : 0.75;
+      if (abs(d) > m) this.cy = e.r + Math.sign(d) * m;
+      this.cp = max(-0.4, min(0.4, this.cp));
+    }
+  }
+  tecla(e, k) {
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', 'e', 'c', 'control'].includes(k)) {
+      this.teclas.add(k);
+      if (k.startsWith('arrow')) e.preventDefault();
+    }
+    if (e.repeat) return true;
+    const T = this.T;
+    if (k === 'escape' || k === 'p') {
+      if (!this.q('.t-mapa').hidden) this.plano(false);
+      else if (T.cam != null) T.pulsa();
+      else this.pausa();
+    } else if (T.cam != null && (k === 'a' || k === 'arrowleft')) this.gira(-1);
+    else if (T.cam != null && (k === 'd' || k === 'arrowright')) this.gira(1);
+    else if (T.cam != null && k >= '1' && k <= '8') T.pon(Number(k) - 1);
+    else if (k === 'e') T.pulsa();
+    else if (k === 'f') T.linterna();
+    else if (k === 'g' || k === 'q') this.lanza();
+    else if (k === 'm' || k === 'tab') {
+      e.preventDefault();
+      this.plano();
+    }
+    return true;
+  }
+  sube(k) {
+    this.teclas.delete(k);
+  }
+  gira(d) {
+    const T = this.T;
+    if (T.cam != null) T.pon((T.cam + d + CAMARAS.length) % CAMARAS.length);
+  }
+  lanza() {
+    this.T.tira(this.cy);
+  }
+  mando(dt) {
+    const g = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected);
+    if (!g) return null;
+    const b = (i) => !!g.buttons[i]?.pressed || (g.buttons[i]?.value || 0) > 0.5,
+      A = (this.antes ||= {}),
+      P = Array.from({ length: 16 }, (_, i) => {
+        const v = b(i),
+          n = v && !A[i];
+        A[i] = v;
+        return n;
+      }),
+      e = (i) => (abs(g.axes[i] || 0) > 0.16 ? g.axes[i] : 0);
+    if (P[9]) this.pausa();
+    if (P[0] || P[2]) this.T.pulsa();
+    if (P[3]) this.T.linterna();
+    if (P[5] || P[7]) this.lanza();
+    if (P[8]) this.plano();
+    if (P[1]) this.gag = !this.gag;
+    if (P[14]) this.gira(-1);
+    if (P[15]) this.gira(1);
+    this.mira(e(2) * 1000 * dt, e(3) * 720 * dt, 0.0028);
+    return { mx: e(0), my: -e(1), corre: b(10) || b(6), agacha: this.gag, usa: b(0) || b(2) };
+  }
+  entrada(dt) {
+    const k = this.teclas,
+      t = this.tac,
+      g = this.mando(dt) || {};
+    let x = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0) + t.mx + (g.mx || 0),
+      y = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0) + t.my + (g.my || 0);
+    const l = hypot(x, y);
+    if (l > 1) {
+      x /= l;
+      y /= l;
+    }
+    return {
+      mx: sin(this.cy) * y - cos(this.cy) * x,
+      mz: cos(this.cy) * y + sin(this.cy) * x,
+      r: this.T.p.esc ? null : this.cy,
+      corre: k.has('shift') || t.corre || g.corre,
+      agacha: k.has('c') || k.has('control') || t.agacha || g.agacha,
+      usa: k.has('e') || t.usa || g.usa,
+      lado: x,
+    };
+  }
+  // ---------- sonido ----------
+  rel(x, y, z) {
+    const c = this.oido;
+    return [x - c.x, y - c.y, z - c.z];
+  }
+  son(n, x, y, z, o = {}) {
+    // con una pared en medio llega apagado
+    const c = this.oido,
+      tapa = !vista(x, z, c.x, c.z, this.T.door);
+    this.snd.play(n, { ...o, g: (o.g ?? 1) * (tapa ? 0.62 : 1) * 1.7, at: this.rel(x, y, z), lpf: tapa ? 620 : o.lpf || 0 });
+  }
+  di(t) {
+    this.caption(t);
+  }
+  donde(x, z) {
+    const a = giro(atan2(x - this.T.p.x, z - this.T.p.z), this.cy);
+    return abs(a) < 0.7 ? 'delante' : abs(a) > 2.4 ? 'detrás' : a > 0 ? 'a tu izquierda' : 'a tu derecha';
+  }
+  aviso(t, c = '') {
+    const e = this.q('.t-aviso');
+    e.textContent = t;
+    e.className = 't-aviso on ' + c;
+    clearTimeout(this.avT);
+    this.avT = setTimeout(() => e.classList.remove('on'), 4200);
+  }
+  // ---------- lo que ocurre ----------
+  eventos(L) {
+    const S = this.snd,
+      T = this.T,
+      p = T.p;
+    for (const e of L)
+      switch (e.type) {
+        case 'encargo':
+          this.pinta = true;
+          if (this.t > 1) {
+            S.ring();
+            this.aviso('Nuevo encargo: ' + e.e.t.toLowerCase());
+          }
+          break;
+        case 'hecho':
+          S.medal();
+          this.aviso('Hecho', 'bien');
+          this.pinta = true;
+          this.vib(40);
+          break;
+        case 'trabaja':
+          S.play('crujido' + Math.floor(random() * 7), { g: 0.5, at: [sin(this.cy) * 0.6, -0.2, cos(this.cy) * 0.6] });
+          break;
+        case 'hora':
+          S.hour();
+          this.pinta = true;
+          this.hora?.(e.h);
+          break;
+        case 'fallo':
+          this.E.corte = 1.4;
+          S.play('risa_nina', { g: 0.7, at: [-sin(this.cy) * 2, 0, -cos(this.cy) * 2] });
+          this.aviso(e.n > 1 ? 'Dejaste encargos sin hacer. Ellos lo saben.' : 'Dejaste un encargo sin hacer. Ellos lo saben.', 'mal');
+          break;
+        case 'paso': {
+          const c = e.agacha ? 0.12 : e.corre ? 0.75 : 0.34;
+          S.play('paso' + Math.floor(random() * 8), {
+            g: c,
+            rate: 1.25 + random() * 0.15,
+            at: [0, -1.5, 0.01],
+            lpf: e.agacha ? 700 : 2400,
+          });
+          break;
+        }
+        case 'ahogo':
+          S.play('respira', { g: 1.1, rate: 1.3 });
+          this.di(p.esc ? '[no aguantas más sin respirar]' : '[te falta el aire]');
+          break;
+        case 'linterna':
+          S.click();
+          if (e.sola) this.aviso('La linterna se ha quedado sin pila. Apagada se recarga sola.');
+          break;
+        case 'nada':
+          S.denied();
+          break;
+        case 'puerta': {
+          const x = e.s === 'L' ? -4 : 4;
+          this.son(e.on ? 'puerta_cierra' : 'puerta_abre', x, 1.2, 13, { g: 1 });
+          if (e.on) this.giba = max(this.giba, 0.25);
+          break;
+        }
+        case 'cam':
+          S.monitor(e.i != null);
+          this.stat = 0.9;
+          this.q('.t-cam').hidden = e.i == null;
+          if (e.i != null) {
+            this.q('.t-cam b').textContent = CAMARAS[e.i].n;
+            this.sueltaRaton();
+          } else this.captura();
+          break;
+        case 'esconde':
+          S.play('crujido2', { g: 0.8 });
+          this.cy = e.e.r;
+          this.cp = 0;
+          this.di(this.tactil ? '[mantén Correr para no respirar]' : '[mantén Mayúsculas para no respirar]');
+          break;
+        case 'sale':
+          S.play('crujido4', { g: 0.7 });
+          break;
+        case 'bote':
+          S.play('toctoc', { g: 0.25, rate: 2.2 });
+          break;
+        case 'tira': {
+          S.hiss({ d: 0.25, g: 0.2, f: 900, to: 2400 });
+          const m = this.E.botella();
+          this.s.add(m);
+          this.vuelan.push({ m, x0: p.x, z0: p.z, x: e.x, z: e.z, t: 0, d: 0.25 + hypot(e.x - p.x, e.z - p.z) / 14 });
+          break;
+        }
+        case 'rompe':
+          this.cristal(e.x, e.z);
+          break;
+        case 'voz':
+          this.q('.t-voz').hidden = false;
+          this.vzt = this.t + 0.9;
+          break;
+        case 'limpio':
+          this.di('[ya no hueles a nada]');
+          this.aviso('El tiburón no podrá seguirte durante un rato', 'bien');
+          break;
+        case 'rastrea':
+          this.son('respira', e.x, 1.4, e.z, { g: 1.2, rate: 0.7 });
+          this.di(`[Tiko olfatea tu rastro, ${this.donde(e.x, e.z)}]`);
+          break;
+        case 'olisquea':
+          S.riser();
+          if (e.who === 'tiko') {
+            this.di('[Tiko olfatea justo delante. No oye: huele]');
+            this.aviso(T.t < T.limpio || T.t - p.desde > 12 ? 'Quieto. Ya casi no hueles' : 'Te huele. Sal y corre', 'mal');
+            break;
+          }
+          this.di(`[${NOMBRE[e.who]} se para a escuchar justo delante. No respires]`);
+          this.aviso(this.tactil ? 'Mantén Correr: no respires' : 'Mantén Mayúsculas: no respires', 'mal');
+          this.vib([30, 60, 30]);
+          break;
+        case 'sevahu':
+          this.di('[los pasos se alejan]');
+          break;
+        case 'alerta':
+          if (hypot(e.x - p.x, e.z - p.z) < 16) {
+            this.son('crujido' + Math.floor(random() * 7), e.x, 1.6, e.z, { g: 1.1 });
+            this.di(`[algo te ha oído, ${this.donde(e.x, e.z)}]`);
+          }
+          break;
+        case 'sale_bicho':
+          if (e.who === 'tiko') this.son('senuelo', -15, 1, -5, { g: 1, rate: 0.7 });
+          else this.son('nana', 0, 1.5, -13, { g: 0.8, rate: 0.8 });
+          this.di(e.who === 'tiko' ? '[suena música en el Rincón Marino]' : '[algo baja del escenario]');
+          break;
+        case 'caza':
+          S.sting();
+          this.son('grito_' + e.who, e.x, 1.9, e.z, { g: 0.75 });
+          this.giba = 0.8;
+          this.stat = max(this.stat, 0.45);
+          this.E.corte = 0.35;
+          this.vib([60, 40, 160]);
+          this.di(`[${NOMBRE[e.who]} te ha visto]`);
+          break;
+        case 'pierde':
+          this.di(`[${NOMBRE[e.who]} te ha perdido y te busca]`);
+          break;
+        case 'huye':
+          this.son('grito_otto', e.x, 1.8, e.z, { g: 0.55, rate: 1.3 });
+          this.di('[la luz en los ojos espanta a Otto]');
+          break;
+        case 'golpe': {
+          const x = e.s === 'L' ? -4 : 4;
+          this.son('golpe_susto', x, 1.4, 13, { g: 0.55, rate: 0.7 });
+          this.giba = max(this.giba, 0.35 * max(0, 1 - hypot(x - p.x, 13 - p.z) / 9));
+          this.pg = 0.5;
+          break;
+        }
+        case 'semarcha':
+          this.di('[deja de golpear y se va]');
+          break;
+        case 'apagon':
+          S.play('apagon', { g: 1 });
+          this.aviso('Se ha ido la luz. Rearma el cuadro en el cuarto de máquinas.', 'mal');
+          break;
+        case 'rearma':
+          S.play('puerta_abre', { g: 0.9, rate: 0.7 });
+          this.aviso('Vuelve la luz', 'bien');
+          break;
+        case 'zafa':
+          this.muerde(e.who, true);
+          break;
+        case 'pilla':
+          this.muerde(e.who, false, e.esc);
+          break;
+        case 'gana':
+          this.fase = 'gana';
+          this.sueltaRaton();
+          this.gana(T);
+          break;
+      }
+  }
+  cristal(x, z) {
+    const S = this.snd,
+      d = max(1, hypot(x - this.oido.x, z - this.oido.z) / 3),
+      a = giro(atan2(x - this.oido.x, z - this.oido.z), this.cy),
+      pan = -sin(a);
+    S.hiss({ d: 0.12, g: 0.9 / d, f: 5200, q: 0.6, pan });
+    for (let i = 0; i < 9; i++)
+      S.tone({
+        f: 2200 + random() * 4200,
+        t: 0.02 + random() * 0.32,
+        d: 0.06 + random() * 0.14,
+        g: 0.1 / d,
+        type: 'triangle',
+        pan,
+        wet: 0.6,
+      });
+    this.di('[la botella se rompe]');
+  }
+  // cara a cara: la cámara se le clava y no se puede mirar a otro lado
+  muerde(who, vive, esc) {
+    const p = this.T.p;
+    this.fase = 'agarra';
+    this.ag = { who, vive, t: 0, dur: vive ? 1.25 : 2.7, r: this.cy, esc };
+    const b = this.T.bi.find((q) => q.k === who);
+    this.ag.a = esc ? (this.T.p.esc?.r ?? this.cy) : atan2(b.x - p.x, b.z - p.z);
+    if (esc && p.esc) {
+      p.x = p.esc.sx;
+      p.z = p.esc.sz;
+    }
+    if (this.T.cam != null) this.T.cam = null;
+    this.q('.t-cam').hidden = true;
+    this.q('.t-mapa').hidden = true;
+    this.snd.scream(who);
+    this.world.newBlood();
+    this.el.classList.add('agarra');
+    this.giba = 1.4;
+    this.flash = 0.18;
+    this.stat = 0.35;
+    this.vib([250, 40, 400]);
+    if (!vive) setTimeout(() => this.fase === 'agarra' && this.snd.play('carne', { g: 1.2, at: [0, -0.1, -0.5] }), 900);
+  }
+  finAgarra() {
+    const G = this.ag,
+      T = this.T;
+    this.ag = null;
+    this.el.classList.remove('agarra');
+    if (!G.vive) {
+      this.fase = 'fin';
+      this.sueltaRaton();
+      return this.pierde(G.who, T.hour, G.esc);
+    }
+    this.fase = 'juega';
+    this.cristal(T.p.x + sin(G.a), T.p.z + cos(G.a));
+    this.aviso('Te has zafado con la botella. ¡Corre!', 'mal');
+    const b = T.bi.find((q) => q.k === G.who);
+    if (this.bi[G.who]) this.bi[G.who].nuevo = true;
+    void b;
+  }
+  // ---------- plano de papel ----------
+  plano(on) {
+    const m = this.q('.t-mapa');
+    m.hidden = on == null ? !m.hidden : !on;
+    if (m.hidden) return;
+    this.snd.hiss({ d: 0.2, g: 0.18, f: 2600, to: 900 });
+    this.dibujaPlano();
+  }
+  dibujaPlano() {
+    const c = this.q('.t-mapa canvas'),
+      g = c.getContext('2d'),
+      k = 27,
+      X = (x) => 600 + x * k,
+      Z = (z) => 590 + z * k;
+    g.fillStyle = '#cfc4a4';
+    g.fillRect(0, 0, 1200, 1080);
+    g.textAlign = 'center';
+    for (const q in SALAS) {
+      const r = SALAS[q].r,
+        aq = this.T.enc.some((e) => e.s === q);
+      g.fillStyle = aq ? '#d98f6a' : q === 'oficina' ? '#b8bd94' : '#c4b892';
+      g.fillRect(X(r[0]), Z(r[1]), (r[2] - r[0]) * k, (r[3] - r[1]) * k);
+      g.fillStyle = '#2a2018';
+      g.font = '600 21px Barlow, sans-serif';
+      const P = SALAS[q].n.split(' '),
+        cx = X((r[0] + r[2]) / 2),
+        cz = Z((r[1] + r[3]) / 2),
+        T0 = r[2] - r[0] < 5 && P.length > 1 ? P : [SALAS[q].n];
+      T0.forEach((t, i) => g.fillText(t, cx, cz + 7 + (i - (T0.length - 1) / 2) * 23));
+    }
+    g.fillStyle = '#2a2018';
+    for (const [x, z, w, d] of TRAMOS) g.fillRect(X(x - w / 2) - 1, Z(z - d / 2) - 1, w * k + 2, d * k + 2);
+    g.fillStyle = 'rgba(42,32,24,.2)';
+    for (const m of MUEBLES) g.fillRect(X(m.x - m.w / 2), Z(m.z - m.d / 2), m.w * k, m.d * k);
+    g.fillStyle = '#2f6b52';
+    for (const e of ESCONDITES) {
+      g.beginPath();
+      g.arc(X(e.x), Z(e.z), 8, 0, 7);
+      g.fill();
+    }
+    g.strokeStyle = '#a01810';
+    g.lineWidth = 6;
+    for (const e of this.T.enc) {
+      g.beginPath();
+      g.arc(X(e.x), Z(e.z), 20, 0, 7);
+      g.stroke();
+    }
+    const p = this.T.p;
+    g.save();
+    g.translate(X(p.x), Z(p.z));
+    g.rotate(PI - this.cy);
+    g.fillStyle = '#a01810';
+    g.beginPath();
+    g.moveTo(0, -20);
+    g.lineTo(13, 14);
+    g.lineTo(-13, 14);
+    g.fill();
+    g.restore();
+    g.textAlign = 'left';
+    g.font = '600 22px Barlow, sans-serif';
+    g.fillStyle = '#2a2018';
+    g.fillText('Flecha: tú.   Círculo rojo: encargo.   Punto verde: escondite.', 72, 40);
+  }
+  // ---------- cada fotograma ----------
+  marcador(I) {
+    const T = this.T,
+      p = T.p,
+      H = (this.h ||= {}),
+      put = (k, v, f) => H[k] !== v && ((H[k] = v), f(v));
+    put('t', T.hour, (v) => (this.q('.t-hora b').textContent = HOURS[v]));
+    put('l', Math.round(T.pila), (v) => (this.q('.luz em').style.width = v + '%'));
+    put('g', Math.round(T.power), (v) => {
+      this.q('.corr em').style.width = v + '%';
+      this.q('.corr').classList.toggle('low', v < 25);
+    });
+    put('b', T.bot, (v) => (this.q('.bot b').textContent = v));
+    const L = T.enc.map((e) => ({ e, d: Math.round(hypot(e.x - p.x, e.z - p.z)) }));
+    put('e', L.map((q) => q.e.k + q.d).join(), () =>
+      this.q('.t-enc').replaceChildren(
+        ...(L.length
+          ? L.map(({ e, d }) => {
+              const li = document.createElement('li');
+              li.textContent = e.t;
+              const s = document.createElement('small');
+              s.textContent = `${d} m, antes de las ${(T.hour % 12) + 1}`;
+              li.append(s);
+              return li;
+            })
+          : [Object.assign(document.createElement('li'), { className: 'ok', textContent: 'Nada pendiente. Aguanta y no hagas ruido.' })]),
+      ),
+    );
+    const c = this.fase === 'juega' && T.cam == null ? T.cerca() : null;
+    put('u', c ? c.t + (c.dur ? 1 : 0) : '', (v) => {
+      this.q('.t-usa').hidden = !v;
+      if (v) this.q('.t-usa span').textContent = c.dur ? `${c.t} (mantén)` : c.t;
+    });
+    put('up', T.usa ? Math.round(T.usa.p * 100) : 0, (v) => {
+      this.q('.t-usa i').hidden = !v;
+      this.q('.t-usa em').style.width = v + '%';
+    });
+    const fu = p.esc ? p.aire / AIRE : p.fuelle / FUELLE;
+    put('f', Math.round(fu * 50), (v) => {
+      this.q('.t-fuelle').hidden = v >= 50;
+      this.q('.t-fuelle em').style.width = v * 2 + '%';
+      this.q('.t-fuelle').classList.toggle('low', p.sin || !!p.boquea);
+    });
+    put('r', p.esc ? (p.esc.t === 'mesa' ? 'mesa' : 'taq') : '', (v) => {
+      const e = this.q('.t-rendija');
+      e.hidden = !v;
+      e.className = 't-rendija ' + v;
+    });
+    // el borde se enciende según lo cerca que están de descubrirte
+    const o = this.q('.t-ojo');
+    o.style.opacity = (p.esc ? 0 : p.visto * 0.85).toFixed(2);
+    o.classList.toggle('caza', p.visto >= 1);
+    void I;
+  }
+  sustos(dt) {
+    // cosas que pasan al azar cuando nadie te persigue
+    const T = this.T,
+      p = T.p;
+    if (T.bi.some((b) => b.e === 'caza') || p.visto > 0.3 || this.fase !== 'juega') return;
+    if ((this.susto -= dt) > 0) return;
+    this.susto = (30 - T.hour * 2 - min(6, this.night) * 1.5) * (0.5 + random());
+    const S = this.snd,
+      a = this.cy + PI + (random() - 0.5),
+      det = [sin(a) * 1.6, 0, cos(a) * 1.6],
+      k = az(['susurro', 'risa', 'crujido', 'toc', 'luz', 'techo', 'nuca', 'pasos']);
+    if (k === 'susurro') {
+      S.play('susurro' + Math.floor(random() * 3), { g: 0.9, at: det });
+      this.di('[alguien susurra detrás]');
+    } else if (k === 'risa') {
+      S.play('risa_nina', { g: 0.6, at: det.map((v) => v * 3) });
+      this.di('[una risa de niña]');
+    } else if (k === 'crujido') S.play('crujido1', { g: 0.8, at: det });
+    else if (k === 'toc') {
+      S.play('toctoc', { g: 0.8, at: det.map((v) => v * 2) });
+      this.di('[tres golpes en la pared]');
+    } else if (k === 'luz') {
+      this.E.corte = 1.1;
+      S.glitch();
+      this.di('[la luz falla]');
+    } else if (k === 'techo') {
+      S.overhead();
+      this.di('[pasos en el techo]');
+    } else if (k === 'nuca') {
+      S.play('respira', { g: 0.85, at: det.map((v) => v * 0.25) });
+      this.di('[alguien respira en tu nuca]');
+    } else {
+      for (let i = 0; i < 5; i++)
+        S.play('paso' + (i % 8), { g: 0.9, t: i * 0.5, rate: 0.85, lpf: 800, at: [det[0] * (4 - i * 0.5), 0, det[2] * (4 - i * 0.5)] });
+      this.di('[pasos detrás de ti, que se paran]');
+    }
+  }
+  bichos(dt) {
+    const T = this.T,
+      c = this.oido;
+    let cerca = null,
+      cd = 99,
+      caza = false;
+    const malos = [];
+    for (const b of T.bi) {
+      if (b.sale == null || !this.world.chars[b.k]) continue;
+      const B = (this.bi[b.k] ||= this.nace(b)),
+        G = this.ag?.who === b.k ? this.ag : null;
+      let x = b.x,
+        z = b.z,
+        r = b.r;
+      let e = b.e === 'caza' ? 1 : b.e === 'puerta' ? 3 : b.e === 'aturdido' ? 2 : 0;
+      const u = b.fijo || b.hu > 0 ? 2 : b.e === 'busca' || b.e === 'oye' || (b.k === 'bruno' && b.e === 'ronda') ? 3 : 0;
+      if (G) {
+        const d = 0.86 + 0.6 * exp(-G.t * 9);
+        x = T.p.x + sin(G.a) * d;
+        z = T.p.z + cos(G.a) * d;
+        r = G.a + PI;
+        e = 3;
+        B.nuevo = B.nuevo || G.t < 0.05;
+      }
+      const d = hypot(x - c.x, z - c.z);
+      B.frame(dt, [b.k, x, z, r, e, u, null, b.dir || 0, 0], this.t, this.cam, d < 9);
+      B.c.root.scale.setScalar(ESCALA[b.k]);
+      B.c.root.visible = d < 26;
+      if (b.e !== 'casa') malos.push(b);
+      // pasos con peso propio, más sordos tras la pared
+      const n = Math.floor(B.f / PI);
+      if (n !== B.np && B.v > 0.4 && b.e !== 'casa' && !G && d < 22) {
+        this.son('paso' + Math.floor(random() * 8), x, 0.1, z, {
+          g: b.e === 'caza' ? 1.5 : 1.05,
+          rate: PESO[b.k] * (0.92 + random() * 0.14),
+        });
+        if (b.e === 'caza' && d < 7) this.giba = max(this.giba, 0.16 * (1 - d / 7));
+      }
+      B.np = n;
+      if (b.e === 'caza') caza = true;
+      if (b.e !== 'casa' && d < cd) {
+        cd = d;
+        cerca = b;
+      }
+      // primera vez que aparece ante la linterna
+      if (T.miran(b) && d < 9) {
+        if (!(this.visto[b.k] > this.t) && b.e !== 'caza' && !G) {
+          this.snd.play('golpe_susto', { g: 0.4, rate: 0.75 });
+          this.stat = max(this.stat, 0.12);
+        }
+        this.visto[b.k] = this.t + 25;
+      }
+    }
+    // el que está más cerca trae su música
+    for (const k of Object.keys(GENIO)) {
+      const v = cerca?.k === k && this.fase === 'juega' ? max(0, 1 - cd / 13) : 0;
+      this.snd.level('tema_' + k, v * v * 0.34 * { bruno: 0.9, tima: 2, otto: 1.35, tiko: 1.05 }[k], 0.8);
+    }
+    const te = caza ? max(0.55, 1 - cd / 16) : cerca ? max(0, 0.75 * (1 - cd / 9)) : 0;
+    this.miedo = am(this.miedo, te, 2.5, dt);
+    this.snd.level('dread', T.apagon ? 0.12 : min(0.32, this.miedo * 0.4), 0.8);
+    this.snd.level('breath', T.p.esc || T.p.sin ? 0.13 : 0, 0.4);
+    if (this.miedo > 0.18 && (this.lat -= dt) < 0) {
+      this.lat = 1.05 - this.miedo * 0.6;
+      this.snd.heart(0.45 + this.miedo * 0.6);
+    }
+    return malos;
+  }
+  nace(b) {
+    const B = new Bicho(this.world, b.k, this.s);
+    B.c.root.scale.setScalar(ESCALA[b.k]);
+    return B;
+  }
+  frame(dt) {
+    const T = this.T,
+      p = T.p;
+    this.t += dt;
+    if (this.vzt && this.t > this.vzt) {
+      this.vzt = 0;
+      this.q('.t-voz').hidden = true;
+    }
+    if (this.oreja && this.fase === 'juega' && !this.quieto) {
+      const v = this.oreja.lee(dt);
+      if (v > 0) T.habla(v);
+    }
+    let I = null;
+    if (this.fase === 'juega' && !this.quieto) {
+      I = this.entrada(dt);
+      const x = p.x,
+        z = p.z;
+      T.tick(dt * (this.vel || 1), I);
+      this.andado += hypot(p.x - x, p.z - z);
+      this.oido = { x: this.cam.position.x, y: this.cam.position.y, z: this.cam.position.z };
+      this.eventos(T.drain());
+      if (this.fase === 'gana') return;
+    }
+    this.oido ||= { x: p.x, y: 1.6, z: p.z };
+    this.camara(dt, I);
+    if (!this.s) return;
+    const cam = T.cam != null ? this.camV : this.cam;
+    this.oido = { x: cam.position.x, y: cam.position.y, z: cam.position.z };
+    const malos = this.bichos(dt);
+    this.snd.turn(PI - this.cy);
+    this.E.paso(dt, cam, T, malos);
+    for (const s of ['L', 'R'])
+      if (this.E.pu[s].cae) {
+        this.E.pu[s].cae = false;
+        this.giba = max(this.giba, 0.3);
+      }
+    if (this.pg > 0) {
+      this.pg -= dt;
+      for (const s of ['L', 'R'])
+        if (T.door[s]) this.E.pu[s].m.position.x = (s === 'L' ? -4 : 4) + (random() - 0.5) * 0.05 * (this.pg > 0 ? 1 : 0);
+    }
+    for (const v of this.vuelan) {
+      v.t += dt;
+      const u = min(1, v.t / v.d);
+      v.m.position.set(v.x0 + (v.x - v.x0) * u, 1.45 + 1.1 * u - 2.5 * u * u, v.z0 + (v.z - v.z0) * u);
+      v.m.rotation.set(v.t * 11, v.t * 4, 0);
+      if (u >= 1) {
+        v.m.removeFromParent();
+        v.m.geometry.dispose();
+      }
+    }
+    this.vuelan = this.vuelan.filter((v) => v.t < v.d);
+    this.sustos(dt);
+    if (this.guia.length && this.fase === 'juega') {
+      const [t, ok] = this.guia[0];
+      if (!this.tg) this.aviso(t, 'guia');
+      this.tg += dt;
+      if (this.tg > 3.5 && ok()) {
+        this.guia.shift();
+        this.tg = 0;
+      } else if (this.tg % 9 < dt) this.aviso(t, 'guia');
+    }
+    this.marcador(I);
+    if (!this.q('.t-mapa').hidden && (this.tm = (this.tm || 0) - dt) < 0) {
+      this.tm = 0.2;
+      this.dibujaPlano();
+    }
+    this.stat = max(0, this.stat - dt * 0.9);
+    this.giba = max(0, this.giba - dt * 1.6);
+    this.flash = max(0, this.flash - dt * 1.4);
+    this.fade = min(1, this.fade + dt * 1.1);
+    const G = this.ag,
+      cc = T.cam != null;
+    this.sg = G ? 1 : max(0, (this.sg || 0) - dt * 0.12);
+    this.world.pinta3d(this.s, cam, {
+      exp: cc ? 3 : 1.6,
+      vig: cc ? 0.4 : 0.78 + this.miedo * 0.35,
+      stat: (cc ? 0.1 : 0.012) + this.stat + (G ? 0.04 : 0),
+      sangre: this.save.gore ? this.sg * (G ? min(1, G.t * 3) : 1) : 0,
+      ab: 0.35 + this.miedo * 1.1 + this.giba,
+      flash: this.save.reduced ? 0 : this.flash,
+      fade: G && !G.vive ? min(1, max(0, (G.dur - G.t) * 3)) : this.fade,
+      cam: cc ? 1 : 0,
+    });
+    if (G && G.t >= G.dur) this.finAgarra();
+  }
+  camara(dt, I) {
+    const T = this.T,
+      p = T.p,
+      c = this.cam,
+      G = this.ag,
+      li = this.E.li,
+      rd = this.save.reduced ? 0.25 : 1;
+    if (T.cam != null) {
+      const q = CAMARAS[T.cam],
+        v = this.camV;
+      v.position.set(...q.p);
+      v.lookAt(q.a[0] + sin(this.t * 0.35) * 1.6, q.a[1], q.a[2]);
+      v.aspect = innerWidth / innerHeight;
+      v.updateProjectionMatrix();
+    }
+    this.alto = am(this.alto, G ? 1.98 : p.esc ? (p.esc.t === 'mesa' ? 0.46 : 1.6) : p.agacha ? 0.95 : 1.62, 9, dt);
+    const v = p.v;
+    this.paso += v * dt * (p.agacha ? 3.4 : p.corre ? 2.35 : 2.9);
+    this.vm = am(this.vm || 0, v / 4.7, 8, dt);
+    const bo = this.vm * (p.corre ? 0.06 : 0.042) * rd,
+      res = sin(this.t * 1.5) * 0.006;
+    let x = p.x,
+      z = p.z,
+      y = this.alto + sin(this.paso * 2) * bo + res;
+    if (p.esc) {
+      const d = p.esc.t === 'mesa' ? 0.28 : 0.46;
+      x += sin(p.esc.r) * d;
+      z += cos(p.esc.r) * d;
+    }
+    x += -cos(this.cy) * cos(this.paso) * bo * 0.7;
+    z += sin(this.cy) * cos(this.paso) * bo * 0.7;
+    this.lad = am(this.lad || 0, (I?.lado || 0) * (v ? 1 : 0), 6, dt);
+    const j = this.giba * this.giba * 0.06 * rd;
+    c.position.set(x + (random() - 0.5) * j, y + (random() - 0.5) * j, z + (random() - 0.5) * j);
+    c.rotation.order = 'YXZ';
+    let yaw = this.cy,
+      pit = this.cp,
+      rol = -this.lad * 0.016 - cos(this.paso) * bo * 0.12,
+      fov = 72 + (p.corre ? 6 : 0) - (p.calla ? 5 : 0);
+    if (G) {
+      G.t += dt;
+      const B = this.bi[G.who],
+        q = min(1, G.t * 7),
+        f = q * q * (3 - 2 * q);
+      const h = B ? B.c.bones.head.getWorldPosition((this.hv ||= new THREE.Vector3())) : c.position,
+        dx = h.x - c.position.x,
+        dz = h.z - c.position.z,
+        dy = h.y + 0.12 - c.position.y;
+      yaw = G.r + giro(atan2(dx, dz), G.r) * f;
+      pit = this.cp + (atan2(dy, hypot(dx, dz)) - this.cp) * f;
+      rol = sin(G.t * 19) * 0.05 * rd * f;
+      fov = 72 - 14 * f - 8 * min(1, G.t / 2.5);
+      this.giba = max(this.giba, 0.55);
+      this.cy = yaw;
+      this.cp = max(-1, min(1, pit));
+    }
+    c.rotation.set(pit, yaw + PI, rol);
+    if (abs((this.fv || 72) - fov) > 0.05 || !this.fv) {
+      this.fv = am(this.fv || 72, fov, G ? 14 : 5, dt);
+      c.fov = this.fv;
+    }
+    c.aspect = innerWidth / innerHeight;
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld();
+    // la linterna va en la mano: llega un pelo tarde a donde miras
+    this.ly = this.ly == null ? yaw : this.ly + giro(yaw, this.ly) * (1 - exp(-11 * dt));
+    this.lp = am(this.lp ?? pit, pit, 11, dt);
+    const on = T.luz && !G ? 1 : 0,
+      fl = T.pila < 18 && sin(this.t * 31) * sin(this.t * 7) > 0.3 ? 0.25 : 1,
+      tem = this.miedo > 0.6 && sin(this.t * 23) * sin(this.t * 5.1) > 0.75 ? 0.3 : 1;
+    li.intensity = G ? 13 : am(li.intensity, on * 42 * fl * tem, 30, dt);
+    if (G) {
+      // cae al suelo y le da desde abajo
+      li.position.set(c.position.x + cos(yaw) * 0.45, 0.75, c.position.z - sin(yaw) * 0.45);
+      const h = this.hv;
+      if (h) li.target.position.set(h.x, h.y, h.z);
+      li.angle = 0.7;
+    } else {
+      li.angle = 0.5;
+      const b = this.vm * 0.02;
+      li.position.set(x - cos(yaw) * 0.16, y - 0.16 + sin(this.paso * 2 + 1) * b, z + sin(yaw) * 0.16);
+      const q = this.lp + sin(this.paso + 0.5) * b;
+      li.target.position.set(
+        li.position.x + sin(this.ly) * cos(q) * 6,
+        li.position.y + sin(q) * 6 + 0.1,
+        li.position.z + cos(this.ly) * cos(q) * 6,
+      );
+    }
+    li.target.updateMatrixWorld();
+  }
+  pon(quieto) {
+    this.quieto = quieto;
+    this.teclas.clear();
+    this.tac.usa = false;
+    if (quieto) this.sueltaRaton();
+    else if (this.fase === 'juega') this.captura();
+  }
+  quita() {
+    this.ac.abort();
+    this.el.classList.remove('agarra');
+    clearTimeout(this.avT);
+    this.sueltaRaton();
+    for (const b of Object.values(this.bi)) b.suelta();
+    this.E.quita();
+    this.s = null;
+    this.world.cam = this.camVieja;
+    this.world.resize();
+    this.el.replaceChildren();
+    for (const n of ['fan', 'cam', 'buzz', 'breath', 'dread', 'tema_bruno', 'tema_tima', 'tema_otto', 'tema_tiko']) this.snd.level(n, 0);
+    this.snd.turn(0);
+  }
+}

@@ -40,6 +40,55 @@ export const CALLS = {
   '5m': ['Cuatro guardias. Cuatro muñecos. Nunca preguntaste qué llevan dentro.', 'Hay un quinto traje en el taller. Es de tu talla.'],
   '6m': ['Tu traje ya está cosido. Solo falta rellenarlo.'],
 };
+// Llamadas de la noche a pie: mismas noches, otros consejos
+export const CALLS_PIE = {
+  t1: [
+    'Hola, soy Marga, de mantenimiento. Esto es La Luna de Queso.',
+    'Esta noche no te vas a quedar en la silla. Cada hora habrá algo que arreglar, y hay que ir andando.',
+    'Los muñecos se mueven y te oyen, también si hablas. Si oyes pasos que no son tuyos, para, agáchate y apaga la linterna.',
+    'Y si te ven, corre hasta perderlos y escóndete. No respires hasta que se vayan. Suerte.',
+  ],
+  t2: [
+    'Soy Marga. Una noche entera, enhorabuena. El anterior no llegó.',
+    'Hoy sale Tiko, del Rincón Marino. Es sordo, así que callarte no sirve: te sigue por el olor.',
+    'Lávate en los baños y perderá tu rastro. O rompe una botella lejos: la salsa huele más que tú.',
+  ],
+  t3: [
+    'Tercera noche. Bruno ya se atreve a bajar del escenario.',
+    'Se queda quieto mientras lo miras. En cuanto te giras, avanza.',
+    'Así que camina hacia atrás. Y procura que no haya nadie más detrás.',
+  ],
+  t4: [
+    'Marga otra vez. ¿Has mirado la fecha de mi contrato en el corcho?',
+    'Qué tontería. Da igual. Hoy hay dos encargos cada hora y ellos salen antes.',
+    'Otto odia la luz. Apúntale a los ojos y se irá, pero solo un rato.',
+  ],
+  t5: [
+    'Última noche. Quería decirte la verdad.',
+    'Marga dejó esta pizzería hace nueve años. Nadie arregla nada aquí.',
+    'Los encargos los inventaba yo, para que salieras de la oficina.',
+    'Quería ver cómo andabas. El traje del taller ya tiene tus medidas. Aguanta hasta las seis y hablamos.',
+  ],
+};
+export const PIE = {
+  bruno: 'Quieto mientras lo miras. Avanza en cuanto te giras.',
+  tima: 'Oye mejor que nadie. Va detrás de cualquier ruido: usa las botellas.',
+  otto: 'El que más lejos ve. Si le apuntas a los ojos con la linterna, huye un rato.',
+  tiko: 'El tiburón es sordo: te sigue por el olor. Lávate en los baños o rompe una botella lejos.',
+};
+export const WHY_PIE = {
+  bruno: 'Dejaste de mirar a Bruno.',
+  tima: 'Tima te oyó.',
+  otto: 'Otto te vio primero.',
+  tiko: 'Tiko siguió tu olor.',
+};
+export const TIP_PIE = {
+  bruno: 'Camina hacia atrás sin perderlo de vista y pon una esquina de por medio.',
+  tima: 'Tira una botella lejos y se irá detrás del ruido.',
+  otto: 'Apúntale a la cara con la linterna un segundo largo.',
+  tiko: 'No oye nada, pero huele tu rastro. Lávate en los baños y se pierde.',
+  esc: 'Cuando uno se pare ante tu escondite, mantén la respiración hasta que se vaya.',
+};
 export const BIO = {
   bruno: 'Hacía las pizzas delante de los niños y nunca aceptó un no. Es el jefe: avanza por la derecha, solo cuando no lo miras.',
   tima: 'Tocaba el timple en todos los cumpleaños. Llega por la izquierda, sin prisa y sin pausa. El señuelo la vuelve loca.',
@@ -73,6 +122,8 @@ export const MEDALS = {
   apagon: ['A oscuras', 'Llega a las 6 sin energía'],
   ahorro: ['Factura baja', 'Termina una noche con el 45 % o más'],
   ciego: ['De oído', 'Supera una noche sin abrir las cámaras'],
+  manitas: ['Manitas', 'Termina una noche a pie con todos los encargos hechos'],
+  sombra: ['Como una sombra', 'Supera una noche a pie sin que te vean'],
   timple: ['Flautista', 'Desvía a diez con el señuelo en una noche'],
   maximo: ['4 × 20', 'Supera la noche personalizada al máximo'],
   finales: ['Las dos salidas', 'Descubre los dos finales'],

@@ -426,7 +426,7 @@ export class Cliente {
             {
               tima: 'No le quites los ojos de encima',
               otto: 'Te ha oído',
-              tiko: 'Apártate',
+              tiko: this.M.agua.length ? 'Te ha olido. El agua borra tu rastro' : 'Te ha olido. Corre',
             }[e.k] || 'Corre',
             'mal',
             2.4,
@@ -751,6 +751,11 @@ export class Cliente {
     const m = this.me,
       V = this.V;
     if (!V || V.yo.fuera || V.yo.tp !== this.tp) return;
+    const v = this.voz?.() || 0;
+    if (v && this.T - (this.enVoz ?? -9) > 0.35) {
+      this.enVoz = this.T;
+      this.act({ a: 'h', v: Math.round(v * 100) / 100 });
+    }
     if (!ya && this.T - this.envio < 0.062) return;
     this.envio = this.T;
     const r = (v) => Math.round(v * 100) / 100;

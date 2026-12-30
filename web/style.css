@@ -4120,3 +4120,377 @@ body:has(.w.bailando) #toast {
   opacity: 0;
   transition: opacity 0.12s;
 }
+
+/* ---------- la noche a pie ---------- */
+#turno {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  pointer-events: none;
+}
+#turno button {
+  pointer-events: auto;
+}
+#turno .phone {
+  top: 96px;
+  max-width: min(560px, 60vw);
+}
+.t-ojo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  box-shadow: inset 0 0 120px 30px rgba(190, 160, 120, 0.35);
+}
+.t-ojo.caza {
+  box-shadow: inset 0 0 150px 46px rgba(170, 10, 0, 0.62);
+}
+.t-rendija {
+  position: absolute;
+  inset: 0;
+}
+.t-rendija.taq {
+  background:
+    linear-gradient(90deg, #050403 0 9%, transparent 13% 87%, #050403 91%), linear-gradient(#050403 0 8%, transparent 11% 82%, #050403 86%),
+    repeating-linear-gradient(#0a0807 0 2.2%, rgba(5, 4, 3, 0.05) 2.7% 7.4%, #0a0807 7.8% 8%);
+}
+.t-rendija.mesa {
+  background:
+    linear-gradient(#0a0202 0 30%, rgba(30, 4, 4, 0.6) 36%, transparent 42%),
+    radial-gradient(ellipse at 50% 60%, transparent 48%, rgba(5, 2, 2, 0.92) 82%);
+}
+.t-mira {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: rgba(255, 240, 210, 0.55);
+}
+.t-top {
+  position: absolute;
+  left: max(22px, env(safe-area-inset-left));
+  top: 18px;
+  max-width: 330px;
+  text-shadow: 0 1px 6px #000;
+}
+.t-hora {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.t-hora b {
+  font:
+    400 30px/1 Bungee,
+    sans-serif;
+  color: #ffe2ae;
+}
+.t-hora span {
+  font-size: 15px;
+  opacity: 0.75;
+}
+.t-enc {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.t-enc li {
+  font-size: 17px;
+  line-height: 1.25;
+  padding-left: 18px;
+  position: relative;
+}
+.t-enc li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff4a22;
+}
+.t-enc li.ok::before {
+  background: #7fae6a;
+}
+.t-enc small {
+  display: block;
+  font-size: 14px;
+  opacity: 0.72;
+}
+.t-sys {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right));
+  top: 16px;
+  display: flex;
+  gap: 8px;
+}
+.t-usa {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: rgba(8, 5, 4, 0.78);
+  border-radius: 6px;
+  font-size: 18px;
+  white-space: nowrap;
+}
+.t-usa[hidden],
+.t-usa i[hidden] {
+  display: none;
+}
+.t-usa i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 5px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 3px;
+}
+.t-usa em,
+.t-m em,
+.t-fuelle em {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 3px;
+  background: #ffcf7a;
+}
+.t-inf {
+  position: absolute;
+  left: max(22px, env(safe-area-inset-left));
+  bottom: 20px;
+  display: flex;
+  gap: 22px;
+  font-size: 14px;
+  text-shadow: 0 1px 5px #000;
+}
+.t-m span {
+  display: block;
+  opacity: 0.8;
+  margin-bottom: 5px;
+}
+.t-m i {
+  display: block;
+  width: 96px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.65);
+}
+.t-m.corr em {
+  background: #8fd0b0;
+}
+.t-m.corr.low em {
+  background: #ff4a2a;
+}
+.t-m b {
+  font:
+    400 20px/1 Bungee,
+    sans-serif;
+}
+.t-fuelle {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  width: 200px;
+  height: 6px;
+  margin-left: -100px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 3px;
+}
+.t-fuelle em {
+  background: #e8e0d0;
+}
+.t-fuelle.low em {
+  background: #ff4a2a;
+}
+.t-aviso {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  transform: translateX(-50%);
+  width: min(620px, 80vw);
+  text-align: center;
+  font-size: 21px;
+  line-height: 1.3;
+  text-shadow:
+    0 2px 10px #000,
+    0 0 3px #000;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+#turno:has(#phone:not([hidden])) .t-aviso {
+  top: 43%;
+}
+.t-aviso.on {
+  opacity: 1;
+}
+.t-aviso.mal {
+  color: #ff8a6a;
+}
+.t-aviso.bien {
+  color: #b8e09a;
+}
+.t-cam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 62px;
+  text-align: center;
+}
+.t-cam[hidden] {
+  display: none;
+}
+.t-cam > b {
+  display: block;
+  font-size: 24px;
+  margin-bottom: 12px;
+  text-shadow: 0 1px 6px #000;
+}
+.t-cam div {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.t-mapa {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+}
+.t-mapa[hidden] {
+  display: none;
+}
+.t-mapa canvas {
+  height: min(86vh, 82vw);
+  width: auto;
+  max-width: 92vw;
+  object-fit: contain;
+  transform: rotate(-1deg);
+  box-shadow: 0 20px 60px #000;
+}
+.t-tactil[hidden] {
+  display: none;
+}
+.t-palo {
+  position: absolute;
+  width: 116px;
+  height: 116px;
+  margin: -58px;
+  left: 110px;
+  top: calc(100% - 150px);
+  border-radius: 50%;
+  border: 2px solid rgba(255, 240, 210, 0.35);
+  opacity: 0.6;
+}
+.t-palo.on {
+  opacity: 1;
+}
+.t-palo i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 50px;
+  height: 50px;
+  margin: -25px;
+  border-radius: 50%;
+  background: rgba(255, 240, 210, 0.4);
+}
+.t-bts {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, 92px);
+  gap: 8px;
+}
+.t-bts button {
+  min-height: 50px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 240, 210, 0.32);
+  border-radius: 10px;
+  background: rgba(10, 7, 6, 0.62);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  touch-action: none;
+}
+.t-bts button.on {
+  background: rgba(200, 150, 70, 0.6);
+}
+.t-bts .g {
+  grid-column: 1/3;
+  min-height: 58px;
+  font-size: 18px;
+}
+@media (pointer: coarse) {
+  .t-inf {
+    left: 50%;
+    bottom: auto;
+    top: 16px;
+    transform: translateX(-50%);
+    gap: 14px;
+    font-size: 13px;
+  }
+  .t-m i {
+    width: 62px;
+  }
+  .t-usa kbd {
+    display: none;
+  }
+  .t-usa {
+    font-size: 16px;
+    white-space: normal;
+    max-width: 46vw;
+  }
+  .t-top {
+    max-width: 30vw;
+  }
+  .t-hora b {
+    font-size: 22px;
+  }
+  .t-enc li {
+    font-size: 14px;
+  }
+  .t-aviso {
+    font-size: 17px;
+    width: 46vw;
+  }
+  .t-tactil .t-palo:not(.on) {
+    top: calc(100% - 92px);
+  }
+}
+
+.t-voz {
+  position: absolute;
+  left: 50%;
+  bottom: 48px;
+  transform: translateX(-50%);
+  color: #ff8a6a;
+  font-size: 17px;
+  text-shadow: 0 1px 6px #000;
+}
+.t-voz[hidden] {
+  display: none;
+}
+#intro-mic {
+  max-width: 30em;
+  margin: 18px auto 0;
+  text-align: center;
+  font-size: 18px;
+}
+
+/* en sus manos no hay marcadores: solo la cara */
+#turno.agarra > :not(.t-ojo) {
+  opacity: 0;
+}

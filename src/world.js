@@ -2491,10 +2491,11 @@ export class World {
     this.compone(this.scene, this.cam, cam ? 0.13 : 0.2);
   }
   // El recinto abierto usa el mismo acabado: resplandor, color y grano
-  pinta3d(scene, cam, { exp = 1.5, vig = 0.4, ab = 0.35, stat = 0, flash = 0, fade = 1, bloom = 0.22, sangre = 0 } = {}) {
+  pinta3d(scene, cam, { exp = 1.5, vig = 0.4, ab = 0.35, stat = 0, flash = 0, fade = 1, bloom = 0.22, sangre = 0, cam: vigila = 0 } = {}) {
     const pu = this.post.uniforms;
     pu.uT.value = (performance.now() / 1000) % 1000;
     pu.uCam.value = pu.uBl.value = pu.uBt.value = pu.uLift.value = 0;
+    pu.uCam.value = vigila;
     if (sangre > 0 && this.gore) {
       pu.uBl.value = Math.min(1, sangre);
       pu.uBt.value = 1.1;
