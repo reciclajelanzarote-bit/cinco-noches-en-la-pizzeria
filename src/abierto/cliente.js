@@ -5,6 +5,7 @@ import { cuerpo, mueve } from '../red/mov.js';
 import { HAB, HABS, DISFRAZ, MODOS, POD_Z } from '../red/abierto.js';
 import { Escena } from './escena.js';
 import { cargaCuerpo, Avatar, mezcla } from './avatar.js';
+import { BRILLO } from './aspectos.js';
 import { Repeticion } from './repeticion.js';
 import { quieto, corre, aire, lanza, cae, preso, palazo, dirBate, PALO, empujon, tiro, lleva } from './poses.js';
 import { BAILES } from './bailes.js';
@@ -136,6 +137,7 @@ export class Cliente {
     this.E = null;
   }
   quita() {
+    BRILLO.value = 1;
     this.mu.para();
     this.desmonta();
     this.world.cam = this.camVieja;
@@ -1042,7 +1044,7 @@ export class Cliente {
     q.aro.visible = ver && q.y > -1 && !(efe === 'capa' && !soy);
     const su = suelo(this.M, q.x, q.z, q.y + 0.3);
     q.aro.position.set(q.x, su + 0.04, q.z);
-    q.aro.material.opacity = 0.6 * max(0, 1 - (q.y - su) * 0.16);
+    q.aro.material.opacity = (V.f === 'ronda' ? 0.26 : 0.5) * max(0, 1 - (q.y - su) * 0.16);
     if (a.root.visible) {
       a.aplica(q.pose);
       a.vive(dt, { late: n ? exp(-(q.golpe % 1) * 5) : 0, aleteo: q.s === 1 || q.s === 3, vel: q.v });
@@ -1382,6 +1384,7 @@ export class Cliente {
     this.pon('sorpresa', 'sorpresa', V.f === 'podio' ? [] : caj, (o, [x, z], i) => {
       o.position.set(x, suelo(this.M, x, z, 1) + 0.95 + sin(T * 2 + i) * 0.1, z);
       o.rotation.set(0.25, T * 1.3 + i, 0.2);
+      o.scale.setScalar(0.62);
     });
     this.pon('cunas', 'cuna', V.f === 'libre' && this.cunas && V.cu ? this.cunas.filter((_, i) => V.cu[i] === '1') : [], (o, [x, z], i) => {
       o.position.set(x, 0.6 + sin(T * 2.4 + i) * 0.1, z);
@@ -1859,7 +1862,8 @@ export class Cliente {
     }
     if (this.E.sangre) this.E.sangre.visible = !!this.world.gore;
     this.stat = max(0, (this.stat || 0) - dt * 0.55);
-    this.lente = max(0, (this.lente || 0) - dt * (this.V.yo.fuera ? 0.05 : 0.22));
+    this.lente = max(0, (this.lente || 0) - dt * (this.V.yo.fuera ? 0.09 : 0.6));
+    BRILLO.value += ((this.V.f === 'ronda' ? 0.4 : 1) - BRILLO.value) * min(1, dt * 2);
     this.E.malos = Object.values(this.bi).filter((b) => b.e < 4);
     this.E.paso(dt, this.cam, this.camS || this.me);
     this.sonidos(dt);

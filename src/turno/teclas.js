@@ -22,3 +22,25 @@ export const traduce = (t, k) => {
   for (const q in PIE_T) if ((t?.[q] ?? q) === k) return q;
   return k in PIE_T || k === 'q' ? (k === 'q' ? 'g' : '') : k;
 };
+// Las del multijugador. La M es de la voz y la H enseña la ayuda, así que no se pueden usar
+export const MUN_T = { w: 'w', s: 's', a: 'a', d: 'd', f: 'f', e: 'e', g: 'g', q: 'q', c: 'c', b: 'b' };
+export const MUN_N = {
+  w: 'Avanzar',
+  s: 'Retroceder',
+  a: 'Izquierda',
+  d: 'Derecha',
+  f: 'Bate',
+  e: 'Empujar',
+  g: 'Granada',
+  q: 'Habilidad',
+  c: 'Lanzarte',
+  b: 'Bailar',
+};
+export const munOk = (t) => {
+  const v = Object.keys(MUN_T).map((k) => t?.[k]);
+  return v.every((x) => typeof x === 'string' && /^[a-zñ0]$/.test(x) && x !== 'm' && x !== 'h') && new Set(v).size === v.length;
+};
+export const traduceMun = (t, k) => {
+  for (const q in MUN_T) if ((t?.[q] ?? q) === k) return q;
+  return k in MUN_T ? '' : k;
+};

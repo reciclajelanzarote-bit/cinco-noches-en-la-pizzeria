@@ -822,3 +822,13 @@ test('un animatrónico aporrea la persiana desde fuera, la revienta y entra a po
   assert.equal(q.e, 1);
   assert([a, b].includes(q.va));
 });
+test('las teclas del multijugador se cambian y las viejas se quedan mudas', async () => {
+  const { MUN_T, munOk, traduceMun } = await import('../src/turno/teclas.js');
+  const t = { ...MUN_T, g: 'x' };
+  assert(munOk(MUN_T) && munOk(t));
+  assert.equal(traduceMun(t, 'x'), 'g');
+  assert.equal(traduceMun(t, 'g'), '');
+  assert.equal(traduceMun(t, ' '), ' ');
+  assert.equal(munOk({ ...MUN_T, g: 'm' }), false);
+  assert.equal(munOk({ ...MUN_T, g: 'e' }), false);
+});

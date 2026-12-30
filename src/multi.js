@@ -4,6 +4,7 @@ import { JUEGOS, ORDEN, POWERS, FALLOS, SABOTAJES, LINKS, ROOM_NAME, ING, FC, FR
 import { COLORES } from './red/sala.js';
 import { voz } from './voz.js';
 import { Cliente } from './abierto/cliente.js';
+import { traduceMun } from './turno/teclas.js';
 import { ASPECTOS, LISTA_ASP } from './abierto/aspectos.js';
 import { Vitrina } from './abierto/vitrina.js';
 
@@ -2666,7 +2667,7 @@ export function multi(A) {
     }
     if (fase !== 'juego') return false;
     if (mundo) {
-      if (mundo.hud.tecla(k, true, e.repeat)) e.preventDefault();
+      if (mundo.hud.tecla(traduceMun(A.save.munT, k), true, e.repeat)) e.preventDefault();
       return true;
     }
     if (k >= '1' && k <= '6' && e.shiftKey) return false;
@@ -2680,7 +2681,7 @@ export function multi(A) {
     return false;
   };
   M.keyup = (k) => {
-    mundo?.hud.tecla(k, false);
+    mundo?.hud.tecla(traduceMun(A.save.munT, k), false);
     panel?.upk?.[k]?.();
   };
   M.blur = () => {

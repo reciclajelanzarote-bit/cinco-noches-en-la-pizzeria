@@ -55,7 +55,7 @@ export const TEMA = {
     est: 0,
     exp: 1.35,
     mojado: 0.3,
-    nieve: 0.4,
+    nieve: 0.1,
   },
   alarma: {
     cielo: ['#0a0202', '#1c0605', '#3a0c08'],
@@ -91,12 +91,14 @@ float f2(vec2 p){return n2(p)*.53+n2(p*2.13+7.)*.29+n2(p*4.37+3.)*.18;}
 // Las cuatro de cada sala están a 9 m de su centro y las de los pasillos, cada 44/3 m
 const rotaL = (x, z) => ((Math.round(x + 200) * 7 + Math.round(z + 200) * 13) % 5) + 5 === 6;
 const LAMPARAS = `
-uniform vec3 uLC[10];uniform float uLu;
-vec3 unaL(vec3 w,vec3 n,vec2 l,vec3 c){float id=mod(floor(l.x+200.5)*7.+floor(l.y+200.5)*13.,5.);float k=id>.5&&id<1.5?(sin(uT*31.+l.x)*sin(uT*7.3+l.y)*sin(uT*1.1+l.x)>.22?.7:.03):1.;vec3 d=vec3(l.x,4.5,l.y)-w;float q=dot(d,d);float a=max(dot(n,d)/sqrt(q),0.);float som=w.y>4.5?.3:1.;return c*k*som*(a*.85+.15)*20./(6.+q*.62)*exp(-q*.0035)+c*k*.05*smoothstep(7.4,8.5,w.y)*exp((7.5-w.y)*.09);}
+uniform vec3 uLC[10],uMa[4];uniform float uLu;
+vec3 unaL(vec3 w,vec3 n,vec2 l,vec3 c){float id=mod(floor(l.x+200.5)*7.+floor(l.y+200.5)*13.,5.);float k=id>.5&&id<1.5?(sin(uT*31.+l.x)*sin(uT*7.3+l.y)*sin(uT*1.1+l.x)>.22?.7:.03):1.;vec3 d=vec3(l.x,4.5,l.y)-w;float q=dot(d,d);float a=max(dot(n,d)/sqrt(q),0.);float som=w.y>4.5?.3:1.;return c*k*som*(a*.85+.15)*27./(6.+q*.62)*exp(-q*.0035)+c*k*.05*smoothstep(7.4,8.5,w.y)*exp((7.5-w.y)*.09);}
 vec3 lamparas(vec3 w,vec3 n){vec2 z=clamp(floor(w.xz/${PASO}.+.5),-1.,1.),q=w.xz-z*${PASO}.;float m=max(abs(q.x),abs(q.y));vec3 s=vec3(0.);
 if(m<19.1){vec3 c=uLC[int(z.x+1.)*3+int(z.y+1.)];for(int i=0;i<4;i++)s+=unaL(w,n,z*${PASO}.+vec2(i<2?-9.:9.,i==0||i==2?-9.:9.),c);}
 else{vec3 c=uLC[9];const float P=${(44 / 3).toFixed(5)};if(abs(q.x)>19.){float x=z.x*${PASO}.+sign(q.x)*22.,k=floor(w.z/P);for(int i=-1;i<2;i++)s+=unaL(w,n,vec2(x,(k+float(i)+.5)*P),c);}
 if(abs(q.y)>19.&&abs(q.x)<=19.){float y=z.y*${PASO}.+sign(q.y)*22.,k=floor(w.x/P);for(int i=-1;i<2;i++)s+=unaL(w,n,vec2((k+float(i)+.5)*P,y),c);}}
+// cada animatrónico lleva su oscuridad encima
+for(int i=0;i<4;i++)s*=1.-uMa[i].z*smoothstep(12.,3.5,distance(w.xz,uMa[i].xy));
 return s*uLu;}
 `;
 // Tipos de superficie. u: metros sobre la cara; s: semilla de cada pieza
@@ -1000,6 +1002,7 @@ export class Escena {
       uLl: { value: M.tema === 'goteras' ? 1 : 0 },
       uLu: { value: 1 },
       uLC: { value: this.colores(M) },
+      uMa: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 0)) },
     };
     s.fog = new THREE.FogExp2(te.niebla, te.fd);
     s.background = new THREE.Color(te.niebla).multiplyScalar(0.4);
@@ -1493,7 +1496,7 @@ void bolas(vec2 p){float b=9.;bN=vec3(0.,1.,0.);bC=vec3(.02);bA=0.;for(int k=0;k
     for (let i = 0; i < s.length; i++) s[i] = Math.random();
     g.setAttribute('s', new THREE.InstancedBufferAttribute(s, 4));
     g.instanceCount = n;
-    const tipo = ll ? 0 : t === 'frio' ? 1 : 2,
+    const tipo = ll ? 0 : 2,
       m = new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
@@ -1544,6 +1547,12 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
     if (this.M.tema !== 'goteras' || !(this.ra > 0.02)) this.hemi.intensity = this.te.hemi[2] * (0.22 + 0.78 * luz);
     this.halos.visible = luz > 0.5;
     this.U.uLu.value += (luz * 1.0 - this.U.uLu.value) * Math.min(1, dt * 14);
+    this.U.uMa.value.forEach((v, i) => {
+      const b = this.malos?.[i],
+        f = b ? (b.e === 1 ? (sin(t * 41 + i) * sin(t * 17) > -0.1 ? 0.9 : 0.35) : 0.82) : 0;
+      if (b) ((v.x = b.x), (v.y = b.z));
+      v.z += (f - v.z) * Math.min(1, dt * (b?.e === 1 ? 22 : 4));
+    });
     this.linterna.intensity = 24 + this.ap * 34 + (this.foco || 0) * 40;
     // focos a las lámparas más cercanas
     if ((this.tl = (this.tl || 0) - dt) <= 0) {

@@ -90,10 +90,10 @@ export class Marcador {
       this.rue,
       this.menu,
     );
+    const L = (this.letra = (k) => (this.C.save?.munT?.[k] || k).toUpperCase());
     if (this.tactil) this.dedos();
     else
-      this.pista.innerHTML =
-        '<span><kbd>WASD</kbd> moverte</span><span><kbd>Clic</kbd> bate</span><span><kbd>Clic der.</kbd> empujar</span><span><kbd>G</kbd> granada</span><span><kbd>Q</kbd> habilidad</span><span><kbd>Espacio</kbd> saltar</span><span><kbd>Mayús</kbd> correr</span><span><kbd>C</kbd> lanzarte</span><span><kbd>B</kbd> bailar</span>';
+      this.pista.innerHTML = `<span><kbd>${['w', 'a', 's', 'd'].map(L).join('')}</kbd> moverte</span><span><kbd>Clic</kbd> bate</span><span><kbd>Clic der.</kbd> empujar</span><span><kbd>${L('g')}</kbd> granada</span><span><kbd>${L('q')}</kbd> habilidad</span><span><kbd>Espacio</kbd> saltar</span><span><kbd>Mayús</kbd> correr</span><span><kbd>${L('c')}</kbd> lanzarte</span><span><kbd>${L('b')}</kbd> bailar</span><span><kbd>H</kbd> ver u ocultar esto</span>`;
     this.raton();
     this.mk = {};
   }
@@ -556,7 +556,7 @@ export class Marcador {
     if (V.yo.hab !== this.hk) {
       this.hk = V.yo.hab;
       const H = HAB[V.yo.hab];
-      this.hab.replaceChildren(ico(V.yo.hab), el('span', '', H.n), ...(this.tactil ? [] : [el('kbd', '', 'Q')]));
+      this.hab.replaceChildren(ico(V.yo.hab), el('span', '', H.n), ...(this.tactil ? [] : [el('kbd', '', this.letra('q'))]));
       if (this.bHab) this.bHab.replaceChildren(ico(V.yo.hab));
     }
     const u = V.yo.ef > 0 ? 1 : 1 - V.yo.cd / HAB[V.yo.hab].cd;
@@ -574,7 +574,7 @@ export class Marcador {
           if (i >= V.yo.gr) e.classList.add('no');
           return e;
         }),
-        ...(this.tactil ? [] : [el('kbd', '', 'G')]),
+        ...(this.tactil ? [] : [el('kbd', '', this.letra('g'))]),
       );
       this.bGr?.style.setProperty('--u', V.yo.gr / 3);
     }
@@ -755,7 +755,7 @@ export class Marcador {
     if (X > W - 190 * an && Y < 262 * an) Y = 262 * an;
     if (X < 270 * an && Y < 236 * an) Y = 236 * an;
     if (abs(X - W / 2) < 230 * an && Y < 158 * an) Y = 158 * an;
-    if ((abs(X - W / 2) < 140 * an || X > W - 420 * an) && Y > H - 104 * an) Y = H - 104 * an;
+    if ((abs(X - W / 2) < 200 * an || X > W - 420 * an) && Y > H - 132 * an) Y = H - 132 * an;
     const an2 = 14 + t.length * 3.4;
     for (let i = 0; i < 8; i++) {
       const o = this.pl.find((q) => abs(q[0] - X) < q[2] + an2 && abs(q[1] - Y) < 19);
@@ -772,6 +772,10 @@ export class Marcador {
     const C = this.C,
       V = C.V;
     this.t += dt;
+    if (this.t > 24 && !this.pv) {
+      this.pv = true;
+      this.pista.classList.add('no');
+    }
     if (this.tec.has('b')) this.abre(); // si al pulsar no se podía (en el suelo o atrapado), se abre en cuanto se pueda
     if ((this.tp = (this.tp || 0) - dt) <= 0) {
       this.tp = 0.05;

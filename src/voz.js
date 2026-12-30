@@ -327,11 +327,12 @@ export function voz({ snd, save, persist, toast, send, name, color }) {
     t.setAttribute('aria-label', `Voz: ${t.querySelector('span').textContent}`);
     t.setAttribute('aria-pressed', String(!!mic && abierto));
     $('v-aj').hidden = !mic;
-    const k = JSON.stringify(otros().map((q) => [q.id, q.name, q.mic, L.get(q.id)?.pc.connectionState]));
+    const oy = otros().filter((q) => q.mic || !document.querySelector('.m-mundo:not([hidden])'));
+    const k = JSON.stringify(oy.map((q) => [q.id, q.name, q.mic, L.get(q.id)?.pc.connectionState]));
     if (b.dataset.k === k) return;
     b.dataset.k = k;
     $('v-otros').replaceChildren(
-      ...otros().map((q) => {
+      ...oy.map((q) => {
         const e = document.createElement('span'),
           i = document.createElement('i'),
           s = document.createElement('span');

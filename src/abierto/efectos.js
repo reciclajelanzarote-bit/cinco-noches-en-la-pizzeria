@@ -18,7 +18,7 @@ export class Efectos {
       depthWrite: false,
       uniforms: { h: { value: 700 } },
       vertexShader:
-        'attribute vec4 c;attribute vec2 z;varying vec4 k;varying float q;uniform float h;void main(){k=c;q=z.y;vec4 m=modelViewMatrix*vec4(position,1.);k.a*=smoothstep(.8,4.5,-m.z);gl_Position=projectionMatrix*m;gl_PointSize=min(z.x*h/max(-m.z,.3),260.);}',
+        'attribute vec4 c;attribute vec2 z;varying vec4 k;varying float q;uniform float h;void main(){k=c;q=z.y;vec4 m=modelViewMatrix*vec4(position,1.);k.a*=smoothstep(1.4,z.y>.5&&z.y<1.5?8.:5.,-m.z);gl_Position=projectionMatrix*m;gl_PointSize=min(z.x*h/max(-m.z,.3),260.);}',
       fragmentShader: `varying vec4 k;varying float q;void main(){vec2 u=gl_PointCoord-.5;float r=length(u),a;if(q<.5)a=smoothstep(.5,.0,r);else if(q<1.5)a=smoothstep(.5,.1,r)*.55;else if(q<2.5){a=step(max(abs(u.x),abs(u.y)*1.6),.4);}else{float t=atan(u.y,u.x)-1.5708;float s=cos(floor(.5+t/1.2566)*1.2566-t)*r;a=smoothstep(.24,.2,s);}
 if(a<.01)discard;gl_FragColor=vec4(k.rgb,k.a*a);}`,
     });

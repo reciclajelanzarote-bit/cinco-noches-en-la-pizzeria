@@ -171,8 +171,10 @@ c=re==1.?uC[0]:re==2.?uC[1]:re==3.?uC[2]:re==4.?uC[3]:re==0.?uC[4]:uC[5];`
 ${EST[est]}
 diffuseColor.rgb=c;
 `;
+// lo que brillan los aspectos: entero en la vitrina y el recreo, apagado durante los juegos para que no espante el miedo
+export const BRILLO = { value: 1 };
 export function tejido(est, col, plano, o = {}) {
-  const u = { uT: { value: 0 }, uA: { value: 0 }, uC: { value: col.map((x) => new THREE.Color(x)) } };
+  const u = { uLz: BRILLO, uT: { value: 0 }, uA: { value: 0 }, uC: { value: col.map((x) => new THREE.Color(x)) } };
   const T = est === 10 ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial,
     m = new T({ color: plano ? col[0] : '#fff', roughness: 0.8, ...o });
   if (est === 10) Object.assign(m, { transparent: true, opacity: 0.86, clearcoat: 1, clearcoatRoughness: 0.05 });
@@ -185,7 +187,7 @@ export function tejido(est, col, plano, o = {}) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nvarying vec3 vR;varying vec3 vP;uniform float uT,uA;uniform vec3 uC[6];${RUIDO}\nvec3 gE,gF;float gR,gM,gA;`,
+        `#include <common>\nvarying vec3 vR;varying vec3 vP;uniform float uT,uA,uLz;uniform vec3 uC[6];${RUIDO}\nvec3 gE,gF;float gR,gM,gA;`,
       )
       .replace('#include <map_fragment>', `{${cuerpoFrag(est, plano)}gE=em;gF=fr;gR=ro;gM=me;gA=al;}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
@@ -196,7 +198,7 @@ export function tejido(est, col, plano, o = {}) {
       )
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gE+gF*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uLz*gE+uLz*gF*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);',
       );
   };
   m.customProgramCacheKey = () => `asp${est}${plano ? 1 : 0}`;

@@ -8,7 +8,7 @@ import { mando } from './mando.js';
 import { Local } from './turno/local.js';
 import { oreja } from './turno/oreja.js';
 import { colores } from './red/sala.js';
-import { PIE_T, PIE_N, pieOk, traduce } from './turno/teclas.js';
+import { PIE_T, PIE_N, pieOk, traduce, MUN_T, MUN_N, munOk } from './turno/teclas.js';
 import { CAPITULOS, RECUERDOS } from './turno/relato.js';
 import { Cuento, voces } from './turno/historia.js';
 import { CALLS as LLAMADAS, CALLS_PIE, PIE, WHY_PIE, TIP_PIE, BIO, HOW, WHY, TIP, MEDALS, END, NOTES } from './story.js';
@@ -47,6 +47,7 @@ const fresh = () => ({
   dif: 'normal',
   teclas: { ...TECLAS },
   pieT: { ...PIE_T },
+  munT: { ...MUN_T },
   unlocked: 1,
   beaten: [],
   custom: { bruno: 4, tima: 4, otto: 4, tiko: 4 },
@@ -102,6 +103,7 @@ function clean(s) {
   const pt = { ...(s.pieT || {}) };
   for (const k in PIE_T) pt[k] ??= [...(PIE_T[k] + 'zxqrtyvbn')].find((l) => !Object.values(pt).includes(l));
   o.pieT = pieOk(pt) ? Object.fromEntries(Object.keys(PIE_T).map((k) => [k, pt[k]])) : { ...PIE_T };
+  o.munT = munOk(s.munT) ? Object.fromEntries(Object.keys(MUN_T).map((k) => [k, s.munT[k]])) : { ...MUN_T };
   o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
   for (const k of ['muted', 'captions', 'gore', 'oye', 'reduced', 'fps', 'guia', 'grande', 'inv', 'dal'])
     o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
@@ -336,7 +338,8 @@ function options() {
   $('o-dif').value = save.dif;
   for (const k in TECLAS) $('k-' + k).value = save.teclas[k].toUpperCase();
   for (const k in PIE_T) $('p-' + k).value = save.pieT[k].toUpperCase();
-  $('o-kerr').hidden = $('o-perr').hidden = true;
+  for (const k in MUN_T) $('mt-' + k).value = save.munT[k].toUpperCase();
+  $('o-merr').hidden = $('o-kerr').hidden = $('o-perr').hidden = true;
   $('o-reset').hidden = phase !== 'menu' || M.on;
   open('d-options', () => {
     save.volume = Number($('o-vol').value) / 100;
@@ -364,6 +367,8 @@ function options() {
     if (teclasOk(t)) save.teclas = t;
     const tp = leePie();
     if (pieOk(tp)) save.pieT = tp;
+    const tm = leeMun();
+    if (munOk(tm)) save.munT = tm;
     persist();
     applySettings();
   });
@@ -403,6 +408,33 @@ for (const k in PIE_T) {
 $('p-reset').onclick = () => {
   for (const k in PIE_T) $('p-' + k).value = PIE_T[k].toUpperCase();
   $('o-perr').hidden = true;
+};
+$('mun-tks').innerHTML = Object.keys(MUN_T)
+  .map(
+    (k) =>
+      `<label>${MUN_N[k]}<input id="mt-${k}" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`,
+  )
+  .join('');
+const leeMun = () =>
+  Object.fromEntries(
+    Object.keys(MUN_T).map((k) => [
+      k,
+      $('mt-' + k)
+        .value.trim()
+        .toLowerCase(),
+    ]),
+  );
+for (const k in MUN_T) {
+  const e = $('mt-' + k);
+  e.onfocus = () => e.select();
+  e.oninput = () => {
+    e.value = e.value.slice(-1).toUpperCase();
+    $('o-merr').hidden = munOk(leeMun());
+  };
+}
+$('mt-reset').onclick = () => {
+  for (const k in MUN_T) $('mt-' + k).value = MUN_T[k].toUpperCase();
+  $('o-merr').hidden = true;
 };
 for (const k in TECLAS) {
   const e = $('k-' + k);
@@ -450,6 +482,7 @@ $('r-yes').onclick = () => {
     'dif',
     'teclas',
     'pieT',
+    'munT',
   ])
     save[p] = k[p];
   persist();

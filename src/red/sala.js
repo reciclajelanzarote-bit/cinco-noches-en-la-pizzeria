@@ -9,6 +9,7 @@ export const MAX = 4,
 export const colores = (dal) =>
   COLORES.splice(0, 4, ...(dal ? ['#f0e442', '#56b4e9', '#d55e00', '#f7b6dc'] : ['#ffbf3f', '#4fd8ff', '#ff6a5e', '#9be86a']));
 export const ASPECTO_N = 14;
+const SOBRIOS = [0, 7, 8, 9]; // guardia, samurái, tiburón y calabaza
 const limpio = (t) =>
   (typeof t === 'string' ? t : '')
     .replace(/[\p{C}<>]/gu, '')
@@ -118,7 +119,10 @@ export class Sala {
   skin() {
     const u = this.p.map((x) => x.sk),
       l = Array.from({ length: ASPECTO_N }, (_, i) => i).filter((i) => !u.includes(i));
-    return l[Math.floor(this.rng() * l.length)];
+    // de entrada, los sobrios: los de neón y purpurina se eligen a mano
+    const s = l.filter((i) => SOBRIOS.includes(i)),
+      q = s.length ? s : l;
+    return q[Math.floor(this.rng() * q.length)];
   }
   unico(n, me) {
     const has = (v) => this.p.some((x) => x !== me && x.name.toLowerCase() === v.toLowerCase());
