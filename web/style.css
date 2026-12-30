@@ -5495,7 +5495,7 @@ body:has(.w.repite) #mp-voz {
 /* portátiles bajitos: el menú entero cabe sin cortar la última línea */
 @media (max-height: 800px) and (min-height: 641px) and (min-width: 700px) {
   #menu h1 {
-    font-size: clamp(3rem, 11vh, 5.4rem);
+    font-size: clamp(3rem, 9vh, 5.4rem);
   }
   #menu nav .link {
     min-height: 40px;

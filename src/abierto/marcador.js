@@ -761,9 +761,9 @@ export class Marcador {
     if (!this.pista.classList.contains('no') && Y > H * 0.36) X = max(X, 210 * an);
     const an2 = 14 + t.length * 3.4;
     for (let i = 0; i < 8; i++) {
-      const o = this.pl.find((q) => abs(q[0] - X) < q[2] + an2 && abs(q[1] - Y) < 19);
+      const o = this.pl.find((q) => abs(q[0] - X) < q[2] + an2 && abs(q[1] - Y) < 25);
       if (!o) break;
-      Y = o[1] + (Y < H / 2 ? 20 : -20);
+      Y = o[1] + (Y < H / 2 ? 26 : -26);
     }
     this.pl.push([X, Y, an2]);
     e.style.transform = `translate(${X}px,${Y}px)`;

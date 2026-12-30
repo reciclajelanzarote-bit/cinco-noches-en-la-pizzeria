@@ -380,6 +380,145 @@ const dibuja = (g, L, T, x, y, esp = false) => {
     }),
   );
 };
+const figura = (g, L, T, x, y, esp, e = 1.5) => {
+  const w = L[0].length * e,
+    h = L.length * e;
+  g.fillStyle = 'rgba(0,0,0,.55)';
+  g.fillRect(x - w * 0.42, y - 1, w * 0.84, 2);
+  g.fillRect(x - w * 0.3, y + 1, w * 0.6, 0.5);
+  for (const [cx, cy, T2] of [
+    [-0.5, 0, 0],
+    [0.5, 0, 0],
+    [0, -0.5, 0],
+    [0, 0.5, 0],
+    [0, 0, T],
+  ])
+    L.forEach((l, j) =>
+      [...l].forEach((v, i) => {
+        if (!T[v]) return;
+        g.fillStyle = T2 ? T2[v] : '#050304';
+        g.fillRect(floor((x - w / 2 + (esp ? l.length - 1 - i : i) * e + cx) * 2) / 2, floor((y - h + j * e + cy) * 2) / 2, e, e);
+        // la luz le da de un lado y el otro se queda a oscuras
+        if (T2 && v !== 'o') {
+          g.fillStyle = (esp ? l.length - 1 - i : i) < l.length / 2 ? 'rgba(255,230,190,.13)' : 'rgba(0,0,0,.26)';
+          g.fillRect(floor((x - w / 2 + (esp ? l.length - 1 - i : i) * e) * 2) / 2, floor((y - h + j * e) * 2) / 2, e, e);
+        }
+      }),
+    );
+};
+// ruido fijo: la misma mancha siempre en el mismo sitio
+const az = (x, y, n = 0) => {
+  const v = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453;
+  return v - floor(v);
+};
+const mancha = (g, x, y, r, n, c) => {
+  g.fillStyle = c;
+  for (let j = -r; j <= r; j += 0.5)
+    for (let i = -r; i <= r; i += 0.5)
+      if (hypot(i, j * 1.3) < r * (0.55 + 0.45 * az(floor(i * 1.4), floor(j * 1.4), n))) g.fillRect(x + i, y + j, 0.5, 0.5);
+};
+// el local se pinta una vez: suelo gastado, sombra de los muros, sangre vieja, confeti y sillas caídas
+function fondo(G) {
+  const { c } = G,
+    H = 8,
+    q = document.createElement('canvas');
+  q.width = AN * 2;
+  q.height = AL * 2;
+  const g = q.getContext('2d'),
+    es = (x, y) => (G.f[y] || '')[x] || '#',
+    [muro, s1, s2, junta] = TONO[c.n];
+  g.scale(2, 2);
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, AN, AL);
+  G.f.forEach((l, y) =>
+    [...l].forEach((v, x) => {
+      const X = x * LADO,
+        Y = y * LADO + H;
+      if (v === '#') {
+        g.fillStyle = junta;
+        g.fillRect(X, Y, LADO, LADO);
+        for (let f = 0; f < 3; f++)
+          for (let i = -1; i < 3; i++) {
+            const bx = X + i * 4 + (f % 2) * 2,
+              a = max(X, bx),
+              b = min(X + LADO, bx + 3.5);
+            if (b <= a || az(x * 3 + i, y * 3 + f) > 0.94) continue;
+            g.fillStyle = muro;
+            g.fillRect(a, Y + f * 2.66, b - a, 2.1);
+            const n = az(x * 3 + i, y * 3 + f, 2);
+            g.fillStyle = n > 0.5 ? `rgba(255,240,210,${(n - 0.5) * 0.22})` : `rgba(0,0,0,${(0.5 - n) * 0.7})`;
+            g.fillRect(a, Y + f * 2.66, b - a, 2.1);
+            g.fillStyle = 'rgba(255,240,210,.14)';
+            g.fillRect(a, Y + f * 2.66, b - a, 0.5);
+          }
+        if (es(x, y + 1) !== '#') {
+          g.fillStyle = 'rgba(0,0,0,.5)';
+          g.fillRect(X, Y + 6, LADO, 2);
+          const n = az(x, y, 9);
+          // en la cara que mira a la sala: carteles torcidos, chorretones y dibujos
+          if (n > 0.86) {
+            g.fillStyle = '#b8a888';
+            g.fillRect(X + 2, Y + 1.5, 4, 5);
+            g.fillStyle = '#7a1812';
+            g.fillRect(X + 3, Y + 2.5, 2, 1.5);
+            g.fillStyle = '#2a201a';
+            g.fillRect(X + 2.5, Y + 5, 3, 0.5);
+          } else if (n < 0.16) {
+            g.fillStyle = '#5a0c0a';
+            for (let i = 0; i < 5; i++) g.fillRect(X + 1 + i * 1.3, Y + 2, 0.8, 2 + az(x, i, 4) * 5);
+          }
+        }
+        return;
+      }
+      g.fillStyle = (x + y) % 2 ? s1 : s2;
+      g.fillRect(X, Y, LADO, LADO);
+      for (let i = 0; i < 7; i++) {
+        g.fillStyle = i % 2 ? 'rgba(255,235,200,.07)' : 'rgba(0,0,0,.4)';
+        g.fillRect(X + floor(az(x, y, i) * 15) / 2, Y + floor(az(x, y, i + 20) * 15) / 2, i % 3 ? 0.5 : 1.5, 0.5);
+      }
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      g.fillRect(X, Y, LADO, 0.5);
+      g.fillRect(X, Y, 0.5, LADO);
+      if (es(x, y - 1) === '#') {
+        g.fillStyle = 'rgba(0,0,0,.5)';
+        g.fillRect(X, Y, LADO, 2.5);
+        g.fillStyle = 'rgba(0,0,0,.25)';
+        g.fillRect(X, Y + 2.5, LADO, 1.5);
+      }
+      if (es(x - 1, y) === '#') {
+        g.fillStyle = 'rgba(0,0,0,.35)';
+        g.fillRect(X, Y, 1.5, LADO);
+      }
+      if (v !== '.' && v !== ' ') return;
+      const n = az(x, y, 31);
+      if (n > 0.95) mancha(g, X + 4, Y + 4, 4 + az(x, y, 3) * 3, x + y, 'rgba(96,10,8,.85)');
+      else if (n > 0.9)
+        for (let i = 0; i < 6; i++) {
+          g.fillStyle = ['#c8a030', '#a03028', '#3a7a88'][i % 3];
+          g.fillRect(X + az(x, i, 5) * 7, Y + az(i, y, 6) * 7, 1, 0.5);
+        }
+      else if (n < 0.035) {
+        // silla volcada
+        g.fillStyle = '#54361e';
+        g.fillRect(X + 1.5, Y + 3, 5, 1);
+        g.fillRect(X + 1.5, Y + 3, 1, 4);
+        g.fillRect(X + 5, Y + 1, 1, 5);
+        g.fillStyle = '#2a190e';
+        g.fillRect(X + 1.5, Y + 6.5, 5, 0.5);
+      }
+    }),
+  );
+  return q;
+}
+const brillo = (g, x, y, r, c) => {
+  const q = g.createRadialGradient(x, y, 0, x, y, r);
+  q.addColorStop(0, c);
+  q.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = q;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+  g.globalCompositeOperation = 'source-over';
+};
 export function pinta(g, G) {
   const { p, b, c, k } = G,
     H = 8; // la franja de arriba es para el texto
@@ -406,21 +545,29 @@ export function pinta(g, G) {
     if (q > 3.2) letras(g, c.n === 4 ? 'QUEDA UN TRAJE. ES DE TU TALLA.' : `TRAJES LLENOS ${c.n}/5`, null, 42, '#c02018');
     return;
   }
+  g.drawImage((G.fon ||= fondo(G)), 0, 0, AN, AL);
   G.f.forEach((l, y) =>
     [...l].forEach((v, x) => {
       const X = x * LADO,
         Y = y * LADO + H;
-      g.fillStyle = v === '#' ? TONO[c.n][0] : (x + y) % 2 ? TONO[c.n][1] : TONO[c.n][2];
-      g.fillRect(X, Y, LADO, LADO);
-      if (v === '#') {
-        g.fillStyle = TONO[c.n][3];
-        g.fillRect(X, Y + 7, LADO, 1);
-        g.fillRect(X + ((y * 4) % 8), Y, 1, LADO);
-      } else if (v === 't') {
-        g.fillStyle = '#8a2020';
-        g.fillRect(X, Y + 1, LADO, 6);
-        g.fillStyle = '#e0d8c8';
-        g.fillRect(X + 3, Y + 3, 2, 2);
+      if (v === 't') {
+        // mantel sucio, con lo que cuelga, y un plato a medio comer
+        const iz = l[x - 1] !== 't',
+          de = l[x + 1] !== 't';
+        g.fillStyle = 'rgba(0,0,0,.5)';
+        g.fillRect(X, Y + 7, LADO, 1.5);
+        g.fillStyle = '#5a1214';
+        g.fillRect(X, Y + 0.5, LADO, 7);
+        g.fillStyle = '#93262a';
+        g.fillRect(X + (iz ? 0.5 : 0), Y + 0.5, LADO - (iz ? 0.5 : 0) - (de ? 0.5 : 0), 4.5);
+        g.fillStyle = '#b8483c';
+        g.fillRect(X, Y + 0.5, LADO, 0.5);
+        g.fillStyle = '#3a0a0c';
+        for (let i = 0; i < 4; i++) g.fillRect(X + i * 2 + 0.5, Y + 5, 0.5, 2.5);
+        g.fillStyle = '#d8d0bc';
+        g.fillRect(X + 2.5, Y + 1.5, 3, 2.5);
+        g.fillStyle = az(x, y) > 0.5 ? '#c07820' : '#7a100c';
+        g.fillRect(X + 3, Y + 2, az(x, y, 1) > 0.5 ? 2 : 1, 1);
       } else if (v === 'a') {
         g.fillStyle = (floor(G.t * 3) + x) % 2 ? '#5a1418' : '#701a1c';
         g.fillRect(X, Y, LADO, LADO);
@@ -429,6 +576,8 @@ export function pinta(g, G) {
         for (let i = 0; i < 8; i++) g.fillRect(X + i, Y + 3 + ((i >> 1) % 2) * 2, 1, 1);
       } else if (v === 'n') {
         // niños con gorro que no se mueven; a partir de cierto punto, miran
+        g.fillStyle = '#080506';
+        g.fillRect(X + 1.5, Y - 0.5, 5, 9);
         g.fillStyle = '#c8a088';
         g.fillRect(X + 2, Y + 2, 4, 3);
         g.fillStyle = G.i ? '#1a1a1c' : '#e0c030';
@@ -474,18 +623,33 @@ export function pinta(g, G) {
     g.arc(floor(b.x), floor(b.y) + H, 6 + ((G.t % 3.4) - 2.5) * 60, 0, 7);
     g.stroke();
   }
-  dibuja(g, BICHO[k], TINTA[k], b.x - 5, b.y - 8 + H + (b.v && floor(G.t * 6) % 2 ? -1 : 0), p.x < b.x);
-  dibuja(g, GUARDIA, GT, p.x - 3, p.y - 5 + H + (p.v && floor(G.t * 8) % 2 ? -1 : 0), p.dx < 0);
-  if (k === 'tima') {
-    // cada cable arreglado deja menos luz
-    const r = 40 - G.i * 9;
-    g.fillStyle = '#000';
-    for (let y = H; y < AL; y += 2)
-      for (let x = 0; x < AN; x += 2) {
-        const d = hypot(x - p.x, y - p.y - H);
-        if (d > r + ((x * 7 + y * 3) % 5) && !(hypot(x - b.x, y - b.y - H + 4) < 3)) g.fillRect(x, y, 2, 2);
-      }
-  }
+  const al = b.v && floor(G.t * 6) % 2 ? -1 : 0,
+    yo = () => figura(g, GUARDIA, GT, p.x, p.y + 4 + H + (p.v && floor(G.t * 8) % 2 ? -1 : 0), p.dx < 0),
+    ella = () => figura(g, BICHO[k], TINTA[k], b.x, b.y + 5 + H + al, p.x < b.x, 1.5);
+  if (p.y < b.y) (yo(), ella());
+  else (ella(), yo());
+  // solo se ve lo que alumbra la linterna del guardia; en la de Tima, cada cable arreglado deja menos luz
+  const R = (k === 'tima' ? 46 - G.i * 10 : 92) * (1 + (az(floor(G.t * 11), 3) - 0.5) * 0.05),
+    q = g.createRadialGradient(p.x, p.y + H, R * 0.18, p.x, p.y + H, R),
+    os = k === 'tima' ? 1 : 0.86;
+  q.addColorStop(0, 'rgba(0,0,0,0)');
+  q.addColorStop(0.55, `rgba(0,0,0,${os * 0.42})`);
+  q.addColorStop(1, `rgba(0,0,0,${os})`);
+  g.fillStyle = q;
+  g.fillRect(0, H, AN, AL - H);
+  brillo(g, p.x, p.y + H, R * 0.5, 'rgba(120,92,52,.34)');
+  // sus ojos se ven siempre
+  BICHO[k].forEach((l, j) =>
+    [...l].forEach((v, i) => {
+      if (v !== 'o') return;
+      const ex = b.x - 7.5 + (p.x < b.x ? 9 - i : i) * 1.5,
+        ey = b.y + 5 + H + al - 18 + j * 1.5;
+      g.fillStyle = '#ffe8c8';
+      g.fillRect(floor(ex * 2) / 2, floor(ey * 2) / 2, 1.5, 1.5);
+      brillo(g, ex + 0.7, ey + 0.7, 7, 'rgba(200,30,12,.55)');
+    }),
+  );
+  if (m) brillo(g, m.x, m.y + H, 10 + 2 * Math.sin(G.t * 5), 'rgba(150,110,20,.5)');
   g.fillStyle = '#000';
   g.fillRect(0, 0, AN, H);
   const fl = G.obra && c.haz === 'baila' && !G.oye ? G.obra.f : -1;
@@ -508,13 +672,14 @@ export function cartucho({ k, snd, reduced, fin }) {
   el.className = 'cart';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', `Juego antiguo de ${G.c.ano}. ${G.c.lema}. Muévete con las flechas.`);
-  el.innerHTML = `<div><canvas width="${AN}" height="${AL}"></canvas><i aria-hidden="true"></i></div><p>Flechas, W A S D o arrastra el dedo</p><button type="button" class="link">Saltar</button>`;
+  el.innerHTML = `<div><canvas width="${AN * 2}" height="${AL * 2}"></canvas><i aria-hidden="true"></i></div><p>Flechas, W A S D o arrastra el dedo</p><button type="button" class="link">Saltar</button>`;
   document.body.append(el);
   const g = el.querySelector('canvas').getContext('2d'),
     ac = new AbortController(),
     op = { signal: ac.signal },
     T = {},
     I = { x: 0, y: 0 };
+  g.scale(2, 2);
   let raf = 0,
     ant = 0,
     dedo = null,
