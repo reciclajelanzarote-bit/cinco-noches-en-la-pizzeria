@@ -14,7 +14,12 @@ const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
   az = (L) => L[Math.floor(random() * L.length)];
 const NOMBRE = { bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko', quinto: 'El quinto traje' },
   ESCALA = { bruno: 1.27, tima: 1.2, otto: 1.24, tiko: 1.24, quinto: 1.06 };
-const JUEGO = { presion: 'dale toques y aguanta la presión en la marca', oido: 'mantén y suelta donde el clic suene más fuerte' };
+const JUEGO = {
+  presion: 'dale toques y aguanta la presión en la marca',
+  oido: 'mantén y suelta donde el clic suene más fuerte',
+  quieto: 'mantén, y suelta en cuanto cruja: va a mirar',
+  ritmo: 'escucha y repite, corto o largo',
+};
 // cómo resuena cada sala: azulejo largo y claro, moqueta y ropa casi muertas, nave grande
 const ECO = {
   banos: 'azulejo',
@@ -54,7 +59,7 @@ const HTML = `
 <div class="t-aviso" role="status" aria-live="polite"></div>
 <div class="t-cam" hidden><b></b><div><button type="button" class="ctrl t-ant">Anterior</button><button type="button" class="ctrl t-sig">Siguiente</button><button type="button" class="ctrl t-baja">Dejar las cámaras</button></div></div>
 <div class="t-mapa" hidden><canvas width="1200" height="1080"></canvas></div>
-<div class="t-tactil" hidden><div class="t-palo"><i></i></div><div class="t-bts"><button type="button" data-k="bote">Botella</button><button type="button" data-k="luz">Linterna</button><button type="button" data-k="agacha">Agacharse</button><button type="button" data-k="corre">Correr</button><button type="button" data-k="usa" class="g">Usar</button></div></div>`;
+<div class="t-tactil" hidden><div class="t-palo"><i></i></div><div class="t-aso"><button type="button" data-a="-1" aria-label="Asomarte a la izquierda">&#8249;</button><button type="button" data-a="1" aria-label="Asomarte a la derecha">&#8250;</button><span>Asomarte</span></div><div class="t-bts"><button type="button" data-k="bote">Botella</button><button type="button" data-k="luz">Linterna</button><button type="button" data-k="agacha">Agacharse</button><button type="button" data-k="corre">Correr</button><button type="button" data-k="usa" class="g">Usar</button></div></div>`;
 export class Local {
   // A: { world, snd, save, caption, toast, vib, night, levels, tactil, pausa(), pierde(quien, hora, escondido), gana(turno), hora(h), el }
   constructor(A) {
@@ -62,6 +67,7 @@ export class Local {
     this.exp = 1.6;
     this.crea(A);
     this.s = this.E.s;
+    if (this.world.uCo) this.world.uCo.value = 0.05;
     this.cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.04, 60);
     this.camV = new THREE.PerspectiveCamera(80, innerWidth / innerHeight, 0.05, 60);
     this.camVieja = this.world.cam;
@@ -110,14 +116,12 @@ export class Local {
                 : `Con Mayúsculas corres y haces ruido. Con ${A.save.pieT.c.toUpperCase()} te agachas y casi no te oyen.`,
               () => this.tg > 9,
             ],
-            ...(this.tactil
-              ? []
-              : [
-                  [
-                    `Con ${A.save.pieT.z.toUpperCase()} y ${A.save.pieT.x.toUpperCase()} asomas la cabeza por las esquinas sin que te vean.`,
-                    () => abs(this.asoma || 0) > 0.2 || this.tg > 12,
-                  ],
-                ]),
+            [
+              this.tactil
+                ? 'Con las flechas de abajo asomas la cabeza por las esquinas.'
+                : `Con ${A.save.pieT.z.toUpperCase()} y ${A.save.pieT.x.toUpperCase()} asomas la cabeza por las esquinas.`,
+              () => abs(this.asoma || 0) > 0.2 || this.tg > 12,
+            ],
             ['Si alguno te ve, corre hasta perderlo de vista y métete en una taquilla o bajo una mesa.', () => this.tg > 10],
           ]
         : [];
@@ -217,6 +221,14 @@ export class Local {
       },
       op,
     );
+    for (const b of this.el.querySelectorAll('.t-aso button')) {
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        b.setPointerCapture?.(e.pointerId);
+        this.tac.aso = Number(b.dataset.a);
+      });
+      for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => (this.tac.aso = 0));
+    }
     for (const b of this.el.querySelectorAll('.t-bts button')) {
       const k = b.dataset.k;
       b.addEventListener('pointerdown', (e) => {
@@ -255,7 +267,7 @@ export class Local {
   mira(dx, dy, k) {
     k *= this.save.sens || 1;
     this.cy -= dx * k;
-    this.cp = max(-1.25, min(1.25, this.cp - dy * k));
+    this.cp = max(-1.25, min(1.25, this.cp - dy * k * (this.save.inv ? -1 : 1)));
     const e = this.T.p.esc;
     if (e) {
       const d = giro(this.cy, e.r),
@@ -552,6 +564,22 @@ export class Local {
         case 'bomba':
           S.play('goteo', { g: 0.5 + e.v * 0.6, rate: 0.6 + e.v * 0.7, dur: 0.3, at: [sin(this.cy) * 0.6, -0.2, cos(this.cy) * 0.6] });
           break;
+        case 'cruje': // el traje va a girar la cabeza
+          S.play('crujido2', { g: 0.9, rate: 0.55, at: this.rel(11.1, 1.4, -15.1) });
+          this.di('[la tela cruje: va a mirar]');
+          break;
+        case 'mira':
+          S.tone({ f: 62, to: 55, type: 'sawtooth', d: 0.9, g: 0.12, wet: 0.6 });
+          break;
+        case 'organo':
+          S.tone({ f: [147, 175, 131, 156, 117][e.i % 5], type: 'square', d: e.l ? 0.62 : 0.2, a: 0.02, g: e.yo ? 0.1 : 0.16, wet: 0.8 });
+          if (!e.yo && !e.i) this.di(`[el órgano toca: ${e.sec.map((l) => (l ? 'largo' : 'corto')).join(', ')}]`);
+          break;
+        case 'organo_mal':
+          for (const f of [98, 104, 139]) S.tone({ f, type: 'sawtooth', d: 1.1, g: 0.12, wet: 0.8 });
+          this.di('[el órgano desafina a todo volumen]');
+          this.giba = max(this.giba, 0.5);
+          break;
         case 'trabaja':
           S.play('crujido' + Math.floor(random() * 7), { g: 0.5, at: [sin(this.cy) * 0.6, -0.2, cos(this.cy) * 0.6] });
           break;
@@ -753,6 +781,7 @@ export class Local {
     if (who === 'quinto') this.gritoQuinto();
     else this.snd.scream(who);
     this.world.newBlood();
+    this.world.uCo.value = 0;
     this.el.classList.add('agarra');
     this.giba = 1.4;
     this.flash = 0.18;
@@ -885,29 +914,51 @@ export class Local {
       ),
     );
     const c = this.fase === 'juega' && T.cam == null ? T.cerca() : null;
-    put('u', c ? c.t + (c.dur ? 1 : 0) + (c.juego || '') : '', (v) => {
-      this.q('.t-usa').hidden = !v;
-      if (v)
-        this.q('.t-usa span').textContent = c.dur
-          ? `${c.t} (mantén)`
-          : c.juego
-            ? `${c.t}: ${JUEGO[c.juego]}`
-            : c.punto
-              ? `${c.t}: ${c.e.corte ? 'pulsa justo encima de «adiós»' : 'pulsa en la marca'}`
-              : c.t;
-    });
-    put('ag', c?.punto ? c.e.z0 + ' ' + c.e.p : c?.juego ? c.juego + Math.round(c.e.p * 10) + c.e.z0 : '', (v) => {
-      this.q('.t-agu').hidden = !v;
-      if (!v) return;
-      this.q('.t-agu b').style.left = (c.e.z0 - 0.12) * 100 + '%';
-      this.q('.t-agu b').hidden = c.juego === 'oido'; // aquí la marca se oye, no se ve
-      this.q('.t-agu').classList.toggle('corte', !!c.e.corte);
-      this.q('.t-agu').dataset.n = c.juego === 'presion' ? Math.round(c.e.p * 100) + ' %' : Math.min(3, Math.round(c.e.p * 3)) + ' de 3';
-    });
+    put(
+      'u',
+      c ? c.t + (c.dur ? 1 : 0) + (c.juego || '') + (c.e?.mira > 0 ? 'm' : c.e?.avisa > 0 ? 'a' : c.e?.suena ? 's' : '') : '',
+      (v) => {
+        this.q('.t-usa').hidden = !v;
+        if (v)
+          this.q('.t-usa span').textContent = c.dur
+            ? `${c.t} (mantén)`
+            : c.juego
+              ? c.e.mira > 0
+                ? 'Te está mirando. No toques nada'
+                : c.e.avisa > 0
+                  ? 'Suelta'
+                  : c.e.suena
+                    ? 'El órgano está tocando. Escucha'
+                    : `${c.t}: ${JUEGO[c.juego]}`
+              : c.punto
+                ? `${c.t}: ${c.e.corte ? 'pulsa justo encima de «adiós»' : 'pulsa en la marca'}`
+                : c.t;
+      },
+    );
+    put(
+      'ag',
+      c?.punto ? c.e.z0 + ' ' + c.e.p : c?.juego ? c.juego + Math.round(c.e.p * 10) + c.e.z0 + (c.e.i || 0) + (c.e.sec || []).length : '',
+      (v) => {
+        this.q('.t-agu').hidden = !v;
+        if (!v) return;
+        this.q('.t-agu b').style.left = (c.e.z0 - 0.12) * 100 + '%';
+        this.q('.t-agu b').hidden = !!c.juego && c.juego !== 'presion'; // aquí la marca se oye, no se ve
+        this.q('.t-agu').classList.toggle('corte', !!c.e.corte);
+        this.q('.t-agu').dataset.n =
+          c.juego === 'presion' || c.juego === 'quieto'
+            ? Math.round(c.e.p * 100) + ' %'
+            : c.juego === 'ritmo'
+              ? `${c.e.i || 0} de ${c.e.sec?.length || 0}`
+              : Math.min(3, Math.round(c.e.p * 3)) + ' de 3';
+      },
+    );
     if (c?.punto || c?.juego) {
       const u = this.q('.t-agu u'),
         cal = c.juego === 'oido' && c.e.a ? max(0, 1 - abs(c.e.a - c.e.z0) / 0.3) : 0;
-      u.style.left = (c.juego ? min(1, c.e.a || 0) : T.aguja()) * 100 + '%';
+      u.style.left =
+        (c.juego === 'quieto' ? c.e.p : c.juego === 'ritmo' ? min(1, (c.e.hold || 0) / 0.7) : c.juego ? min(1, c.e.a || 0) : T.aguja()) *
+          100 +
+        '%';
       // quien juega sin sonido lo ve temblar y crecer
       u.style.transform = cal ? `translateX(${((random() - 0.5) * 7 * cal).toFixed(1)}px) scale(${1 + cal * 1.4},${1 + cal * 0.5})` : '';
     }
@@ -1248,7 +1299,7 @@ export class Local {
     // asomarse: la cabeza sale por la esquina y el cuerpo se queda detrás
     const asX =
       !p.esc && !G && !p.corre && this.fase === 'juega'
-        ? (this.teclas.has('x') ? 1 : 0) - (this.teclas.has('z') ? 1 : 0) || this.asM || 0
+        ? (this.teclas.has('x') ? 1 : 0) - (this.teclas.has('z') ? 1 : 0) || this.asM || this.tac.aso || 0
         : 0;
     let as = 0.52;
     while (as > 0.05 && !vista(p.x, p.z, p.x - cos(this.cy) * asX * (as + 0.18), p.z + sin(this.cy) * asX * (as + 0.18), T.door))
@@ -1266,7 +1317,7 @@ export class Local {
     let yaw = this.cy,
       pit = this.cp,
       rol = -this.lad * 0.016 - cos(this.paso) * bo * 0.12 - this.asoma * 0.24,
-      fov = 72 + (p.corre ? 6 : 0) - (p.calla ? 5 : 0);
+      fov = (this.save.fov || 72) + (p.corre ? 6 : 0) - (p.calla ? 5 : 0);
     if (G) {
       G.t += dt;
       const B = this.bi[G.who],
@@ -1366,6 +1417,7 @@ export class Local {
     for (const b of Object.values(this.bi)) b.suelta();
     this.E.quita();
     this.s = null;
+    if (this.world.uCo) this.world.uCo.value = 0;
     this.world.cam = this.camVieja;
     this.world.resize();
     this.el.replaceChildren();

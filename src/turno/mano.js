@@ -1,6 +1,7 @@
 // La mano izquierda con la linterna, siempre a la vista: da peso al cuerpo y deja claro si va encendida.
 import * as THREE from 'three';
 import { Piezas, T } from '../abierto/escena.js';
+import { esculpe, une, bola, hueso } from './esculpe.js';
 const { sin, cos, exp, PI } = Math;
 export class Mano {
   constructor(mat, escena) {
@@ -25,30 +26,70 @@ export class Mano {
     palo([0, 0, -0.17], [0, 0, -0.178], 0.0345, 0.0345, T.metal, '#777068');
     palo([0, 0, 0.1], [0, 0, 0.113], 0.02, 0.017, T.metal, '#2a2b2e');
     P.esf(0, 0.0185, -0.072, 0.0065, T.goma, '#8a1c12', { s: [1, 0.6, 1.4] });
-    // puño: palma, cuatro dedos que abrazan el tubo y el pulgar sobre el botón
-    const piel = '#a87456',
-      osc = '#8d5c42';
-    P.esf(0.018, -0.022, 0.012, 0.034, T.liso, piel, { s: [0.95, 0.95, 1.55] });
-    for (let i = 0; i < 4; i++) {
-      const z = -0.034 + i * 0.0235,
-        r = i === 3 ? 0.0088 : 0.0102;
-      palo([0.034, -0.014, z], [0.012, -0.0305, z - 0.003], r * 1.08, r, T.liso, piel);
-      P.esf(0.034, -0.012, z, r * 1.16, T.liso, osc);
-      palo([0.012, -0.0305, z - 0.003], [-0.0165, -0.0225, z - 0.004], r, r * 0.95, T.liso, piel);
-      P.esf(0.012, -0.0305, z - 0.003, r * 1.04, T.liso, osc);
-      palo([-0.0165, -0.0225, z - 0.004], [-0.0265, -0.002, z - 0.004], r * 0.95, r * 0.8, T.liso, piel);
-      P.esf(-0.0268, 0.0005, z - 0.004, r * 0.82, T.liso, piel);
-      P.esf(-0.0318, 0.0005, z - 0.004, r * 0.5, T.liso, '#c79a80', { s: [0.45, 1.1, 0.85] });
-    }
-    palo([0.026, 0.002, 0.032], [0.024, 0.0215, -0.012], 0.0135, 0.0115, T.liso, piel);
-    P.esf(0.024, 0.0215, -0.012, 0.0118, T.liso, osc);
-    palo([0.024, 0.0215, -0.012], [0.004, 0.0285, -0.05], 0.0112, 0.0092, T.liso, piel);
-    P.esf(0.0035, 0.0286, -0.052, 0.0094, T.liso, piel);
-    P.esf(0.003, 0.0345, -0.054, 0.0062, T.liso, '#c79a80', { s: [0.95, 0.35, 1.2] });
-    // muñeca y manga del uniforme, con el puño manchado
-    palo([0.022, -0.028, 0.045], [0.045, -0.072, 0.15], 0.026, 0.029, T.liso, piel);
-    palo([0.04, -0.062, 0.128], [0.075, -0.13, 0.32], 0.041, 0.056, T.tela, '#1f2836');
-    palo([0.038, -0.058, 0.118], [0.0425, -0.067, 0.142], 0.044, 0.044, T.tela, '#141b26');
+    // guante de trabajo de una pieza: la palma abraza el tubo y el pulgar descansa sobre el botón
+    const D = [0, 1, 2, 3].map((i) => {
+      const z = -0.037 + i * 0.0225,
+        r = i === 3 ? 0.0098 : 0.0112;
+      return [
+        [[0.037, -0.012, z + 0.002], [0.014, -0.0335, z - 0.002], r * 1.12, r * 1.05],
+        [[0.014, -0.0335, z - 0.002], [-0.017, -0.026, z - 0.004], r * 1.05, r],
+        [[-0.017, -0.026, z - 0.004], [-0.0285, -0.001, z - 0.004], r, r * 0.84],
+      ];
+    });
+    P.mete(
+      esculpe(
+        (p) => {
+          let d = bola(p, 0.026, -0.02, 0.008, 0.03, 0.72, 0.95, 1.5);
+          d = une(d, hueso(p, [0.03, -0.024, 0.03], [0.046, -0.068, 0.13], 0.025, 0.03), 0.03);
+          for (const q of D) {
+            let f = hueso(p, ...q[0]);
+            f = une(f, hueso(p, ...q[1]), 0.006);
+            f = une(f, hueso(p, ...q[2]), 0.006);
+            d = une(d, f, 0.0065);
+          }
+          let t = hueso(p, [0.032, -0.006, 0.036], [0.028, 0.0225, -0.008], 0.0165, 0.0128);
+          t = une(t, hueso(p, [0.028, 0.0225, -0.008], [0.005, 0.03, -0.052], 0.0126, 0.0098), 0.007);
+          d = une(d, t, 0.014);
+          // arrugas del cuero donde dobla, y la costura del dorso
+          d += Math.sin(p[0] * 330 + p[1] * 240) * 0.00045 * Math.max(0, 1 - Math.abs(p[1] + 0.02) * 26);
+          d += 0.0011 * exp(-(((p[0] - 0.045 + (p[2] - 0.01) * 0.12) / 0.0013) ** 2));
+          return Math.max(d, 0.0185 - Math.hypot(p[0], p[1]));
+        },
+        [-0.045, -0.105, -0.075],
+        [0.085, 0.048, 0.145],
+        64,
+      ),
+      0,
+      0,
+      0,
+      T.liso,
+      '#4d3422',
+      { k: 0.4 },
+    );
+    // puño del guante, con ribete, y manga con pliegues
+    palo([0.04, -0.056, 0.108], [0.0475, -0.073, 0.142], 0.0365, 0.041, T.liso, '#3a2719');
+    palo([0.0395, -0.055, 0.106], [0.041, -0.0585, 0.112], 0.0385, 0.0385, T.liso, '#241710');
+    P.mete(
+      esculpe(
+        (p) => {
+          const t = (p[2] - 0.128) / 0.2;
+          return (
+            hueso(p, [0.045, -0.068, 0.135], [0.085, -0.15, 0.36], 0.043, 0.06) +
+            Math.sin(t * 34 + p[0] * 60 + Math.sin(p[1] * 70) * 1.4) * 0.0026 * (1 - Math.min(1, Math.max(0, t)) * 0.4) +
+            Math.sin(p[2] * 150 - p[1] * 90) * 0.0011
+          );
+        },
+        [-0.03, -0.23, 0.085],
+        [0.16, 0.0, 0.36],
+        44,
+      ),
+      0,
+      0,
+      0,
+      T.felpa,
+      '#26303f',
+      { k: 0.2 },
+    );
     const m = P.malla(mat);
     m.castShadow = false;
     m.frustumCulled = false;

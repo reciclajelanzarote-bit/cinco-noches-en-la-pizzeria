@@ -1,5 +1,5 @@
 // La mejor caída de la ronda, repetida a cámara lenta antes del podio. No guarda vídeo: guarda lo que mandó el servidor y lo vuelve a dibujar.
-const { sin, cos, max, min, atan2, exp, PI } = Math;
+const { sin, cos, max, min, atan2, exp, abs, PI } = Math;
 const ANTES = 1.1,
   DESPUES = 1.7,
   LENTO = 0.6;
@@ -148,14 +148,21 @@ export class Repeticion {
     const [x, y, z] = R.y;
     if (R.y1 == null) {
       // se busca un lado despejado
-      let m = -1;
+      let m = -99;
+      const at = C.ps[e.de];
+      if (at && e.de !== e.p) R.a = atan2(at.x - x, at.z - z) + PI / 2; // de lado: que se vea quién da y quién recibe
       for (let i = 0; i < 12; i++) {
         const a = R.a + (i * PI) / 6,
-          l = C.hueco(x, y + 1.2, z, sin(a), -0.22, cos(a), 5.4);
+          tapa = Object.values(C.ps).filter((q) => {
+            const u = (x - q.x) * sin(a) + (z - q.z) * cos(a);
+            return q !== o && u > 0.4 && u < 5.6 && abs((x - q.x) * cos(a) - (z - q.z) * sin(a)) < (q.bur?.visible ? 2.4 : 0.8);
+          }).length,
+          l = C.hueco(x, y + 1.2, z, sin(a), -0.22, cos(a), 5.4) - tapa * 2.5;
         if (l > m + 0.3) ((m = l), (R.y1 = a));
         if (l > 5.2) break;
       }
     }
+    for (const q of Object.values(C.ps)) if (q.bur && q !== o) q.bur.visible = false; // la burbuja de otro no tapa la jugada
     R.y1 += dt * 0.42;
     const dist = max(1.8, C.hueco(x, y + 1.2, z, sin(R.y1), -0.22, cos(R.y1), 5));
     R.d = R.d == null ? dist : R.d + (dist - R.d) * (1 - exp(-6 * dt));

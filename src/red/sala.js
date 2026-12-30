@@ -5,6 +5,9 @@ import { JUEGOS, ORDEN } from './juegos.js';
 export const CALLADO = 20000;
 export const MAX = 4,
   COLORES = ['#ffbf3f', '#4fd8ff', '#ff6a5e', '#9be86a'];
+// los mismos cuatro, separados también en claridad para quien confunde rojo y verde
+export const colores = (dal) =>
+  COLORES.splice(0, 4, ...(dal ? ['#f0e442', '#56b4e9', '#d55e00', '#f7b6dc'] : ['#ffbf3f', '#4fd8ff', '#ff6a5e', '#9be86a']));
 export const ASPECTO_N = 14;
 const limpio = (t) =>
   (typeof t === 'string' ? t : '')

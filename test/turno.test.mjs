@@ -420,3 +420,35 @@ test('repetir escondite se recuerda y avisa a la tercera', () => {
     T.pulsa();
   }
 });
+
+test('tapar el traje y callar el órgano: bien se cumplen y mal hacen ruido', () => {
+  const nuevo = (k) => {
+    const T = new Turno({ night: 1, dif: 'normal', seed: 3 });
+    T.bicho = () => {};
+    const q = ENCARGOS.find((e) => e.k === k),
+      e = { ...q, p: 0, h: 0, z0: 0.6 };
+    T.enc = [e];
+    Object.assign(T.p, { x: q.x, z: q.z });
+    return [T, e];
+  };
+  let [T, e] = nuevo('traje');
+  for (let i = 0; i < 900 && !T.stats.encargos; i++) T.tick(0.03, { usa: !(e.avisa > 0 || e.mira > 0) });
+  assert.equal(T.stats.encargos, 1, 'suelta a tiempo y lo tapa');
+  [T, e] = nuevo('traje');
+  for (let i = 0; i < 300 && !T.stats.encargos; i++) T.tick(0.03, { usa: true });
+  assert.ok(
+    T.drain().some((q) => q.type === 'falla'),
+    'si sigue mientras mira, hace ruido',
+  );
+  const toca = (bien) => {
+    [T, e] = nuevo('focos');
+    for (let i = 0; i < 1200 && !T.stats.encargos; i++) {
+      const l = e.sec?.[e.i];
+      T.tick(0.03, { usa: !!e.sec && !e.suena && !e.suelta && (e.hold || 0) < ((bien ? l : !l) ? 0.45 : 0.12) });
+    }
+    return T;
+  };
+  assert.equal(toca(true).stats.encargos, 1);
+  assert.equal(toca(false).stats.encargos, 0);
+  assert.ok(T.drain().some((q) => q.type === 'organo_mal'));
+});

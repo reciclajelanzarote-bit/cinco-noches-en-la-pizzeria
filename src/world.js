@@ -1391,6 +1391,7 @@ export class World {
     }
     const patch = (s) => {
       Object.assign(s.uniforms, {
+        uCo: (this.uCo ||= { value: 0 }), // contraluz frío: que no se pierdan contra la pared
         uG: c.uG,
         uE: c.uE,
         uR: c.uR,
@@ -1410,7 +1411,7 @@ export class World {
         )
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=q0;transformed=(uRestI*vec4(q1,1.)).xyz;');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uG,uR,uJ,uS,uB,uW;uniform vec3 uE[2];varying vec3 vR;' + DECAY)
+        .replace('#include <common>', '#include <common>\nuniform float uG,uR,uJ,uS,uB,uW,uCo;uniform vec3 uE[2];varying vec3 vR;' + DECAY)
         .replace('#include <map_fragment>', '#include <map_fragment>\ndecay(diffuseColor.rgb);')
         .replace(
           '#include <roughnessmap_fragment>',
@@ -1423,7 +1424,7 @@ export class World {
         )
         .replace(
           '#include <opaque_fragment>',
-          'if(uS<1.5){float fz=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight+=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*fz*1.6*(1.-torn)*(1.-wet);}\n#include <opaque_fragment>',
+          'if(uS<1.5){float fz=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight+=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*fz*1.6*(1.-torn)*(1.-wet);}\nif(uCo>0.){float cz=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);outgoingLight+=uCo*vec3(.34,.5,.82)*cz*(.35+.65*smoothstep(-.3,.8,normal.y))*smoothstep(1.2,3.,length(vViewPosition));}\n#include <opaque_fragment>',
         );
     };
     m.onBeforeCompile = patch;
@@ -2474,7 +2475,7 @@ export class World {
     f.shake = damp(f.shake, 0, 7, dt);
     for (const c of Object.values(this.chars))
       if (c.root.visible) {
-        c.eyeMat.emissiveIntensity = this.eyesOnly ? (Math.sin(t * 3.1) > -0.55 ? 6 : 0.2) : J ? 3 : this.isMenu ? 1.5 : 2.6;
+        c.eyeMat.emissiveIntensity = this.eyesOnly ? (Math.sin(t * 3.1) > -0.55 ? 6 : 0.2) : J ? 1.5 : this.isMenu ? 1.5 : 2.6;
         c.model.visible = true;
         this.animate(c, dt);
         this.peina(c);

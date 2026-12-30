@@ -150,7 +150,7 @@ else if(ty>23.5){c=vec3(0.);me=1.;ro=1.;}
 else if(ty>22.5){float n=n2(vec2(u.x*150.,u.y*34.)),m=n2(u*22.+s),q=f2(u*3.1+s*3.);c*=.3+.75*n+.5*m;c*=.55+.7*f2(u*9.);
 float cal=smoothstep(.56,.63,q),tr=.5+.5*sin(u.x*420.)*sin(u.y*420.);c=mix(c,vec3(.17,.13,.085)*(.45+.7*tr),cal);c*=1.-.6*smoothstep(.05,0.,abs(q-.565));
 float ma=smoothstep(.52,.68,f2(u*2.3+21.+s));c=mix(c,vec3(.045,.008,.005)*(.5+n),ma*.85);al=(n*1.3+m*1.2)*(1.-cal*.7);ro=mix(1.,.55,ma*.6);}
-else {float f=sin((an_.x>an_.z?vW.z:vW.x)*21.+sin(vW.y*1.7+s*9.)*1.2);al=f*3.;c*=.55+.32*f+.18*d;c*=1.-.45*smoothstep(.55,.8,g);ro=.95;}
+else {float qx=an_.x>an_.z?vW.z:vW.x,gr=n2(vec2(qx*1.3+s*7.,3.)),fa=qx*(15.+9.*gr)+(n2(vec2(qx*2.1,vW.y*.55+s))-.5)*3.4;float f=1.-pow(abs(sin(fa*.5)),.55)*1.5;f=f*.75+.25*sin(fa*2.3+vW.y*.9)*n2(vec2(qx*3.,vW.y*1.3));f*=.65+.5*gr;al=f*2.2+n2(u*170.)*.35;c*=.5+.27*f+.16*d;c*=1.-.45*smoothstep(.55,.8,g);ro=.95;}
 `;
 // el mismo local recién estrenado: sin óxido, sin papel arrancado y con todos los azulejos (k de 0 a 1)
 const estrena = (k) =>

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Piezas, T, materialEscena } from '../abierto/escena.js';
 import { quinto } from './quinto.js';
+import { esculpe, une, quita, bola, hueso, dado } from './esculpe.js';
 import { ALTO, SALAS, TRAMOS, HUECOS, MUEBLES, ENCARGOS, BOTELLAS, CAMARAS, sala } from './plano.js';
 import { AGUA } from './sucesos.js';
 import { seededRng } from '../engine.js';
@@ -103,12 +104,44 @@ const HACE = {
     const c = ['#7a1420', '#12406a', '#4a1a6a'][Math.floor(R() * 3)];
     P.caja(0, 0, -0.05, w, h, d - 0.1, T.pintura, c, { k: R(), r: 0.03 });
     P.caja(0, 0.78, d / 2 - 0.02, w - 0.04, 0.1, 0.34, T.liso, '#141416', { rx: 0.25 });
-    P.caja(0, 1.05, d / 2 - 0.08, w - 0.14, 0.5, 0.04, T.luz, ['#ff5a3a', '#4ad8a0', '#8a6aff'][Math.floor(R() * 3)], {
-      rx: -0.2,
-      ex: 1.1,
-      r: 0,
-    });
-    P.caja(0, 1.66, d / 2 - 0.08, w - 0.06, 0.2, 0.05, T.luz, '#ffb040', { ex: 0.9, r: 0 });
+    // tubo hundido en su marco; dentro, un juego que se ha quedado colgado
+    P.caja(0, 1.02, d / 2 - 0.12, w - 0.08, 0.58, 0.04, T.liso, '#08080a', { rx: -0.2, r: 0 });
+    for (const a of [-1, 1]) P.caja(a * (w / 2 - 0.05), 0.98, d / 2 - 0.04, 0.05, 0.92, 0.2, T.pintura, c, { k: R(), r: 0.012 });
+    const tono = ['#ff5a3a', '#4ad8a0', '#8a6aff'][Math.floor(R() * 3)],
+      en = (x, y, a, b, col, ex) => P.caja(x, 1.31 + y - b / 2, d / 2 - 0.075 - y * 0.2, a, b, 0.008, T.luz, col, { rx: -0.2, ex, r: 0 });
+    en(0, 0, w - 0.17, 0.44, tono, 0.05);
+    for (let i = 0; i < 26; i++)
+      en((Math.floor(R() * 15) - 7) * ((w - 0.2) / 15), (Math.floor(R() * 14) - 7) * 0.029, (w - 0.2) / 15, 0.027, tono, 0.35 + R() * 0.5);
+    // la cara que se ha quedado quemada en la pantalla
+    for (const [a, b] of [
+      [-3, 3],
+      [-2, 3],
+      [2, 3],
+      [3, 3],
+      [-3, 2],
+      [3, 2],
+      [-4, -2],
+      [-3, -3],
+      [-2, -2],
+      [-1, -3],
+      [0, -2],
+      [1, -3],
+      [2, -2],
+      [3, -3],
+      [4, -2],
+    ])
+      en(a * 0.03, b * 0.03, 0.029, 0.029, '#fff0d8', 1.1);
+    P.caja(0, 1.66, d / 2 - 0.08, w - 0.06, 0.2, 0.05, T.liso, '#1a0f08', { r: 0 });
+    for (let i = 0; i < 6; i++)
+      if (i !== 2)
+        P.caja((i - 2.5) * ((w - 0.16) / 6), 1.7, d / 2 - 0.05, (w - 0.22) / 7, 0.12, 0.012, T.luz, '#ffb040', {
+          ex: i === 4 ? 0.12 : 0.75,
+          r: 0,
+        });
+    P.caja(0, 0.3, d / 2 - 0.08, 0.24, 0.3, 0.02, T.metal, '#2c2c30', { r: 0 });
+    for (const a of [-0.05, 0.05]) P.caja(a, 0.44, d / 2 - 0.065, 0.035, 0.05, 0.012, T.luz, '#ff3a18', { ex: 0.5, r: 0 });
+    P.cil(-w / 2 + 0.16, 0.89, d / 2 + 0.05, 0.009, 0.1, T.metal, '#777', { rz: 0.2, n: 8 });
+    P.esf(-w / 2 + 0.14, 1.0, d / 2 + 0.05, 0.026, T.liso, '#b01810', { n: 12, n2: 8 });
     for (const a of [-0.15, 0.02, 0.17]) P.esf(a, 0.93, d / 2 + 0.06, 0.03, T.liso, a ? '#d8382a' : '#e8c83a', { n: 8, n2: 6 });
   },
   cajas(P, w, d, h, R) {
@@ -383,17 +416,64 @@ const HACE = {
     // mascarón: calavera con mandíbula y dientes
     const z = d / 2 - 0.02,
       y = 1.72;
-    P.esf(0, y, z, 0.27, T.liso, '#cfc6ae', { s: [0.95, 1.05, 1] });
+    P.mete(
+      esculpe(
+        (p) => {
+          const x = abs(p[0]);
+          let c = bola(p, 0, 0.05, -0.05, 0.25, 0.86, 0.92, 1.06);
+          c = une(c, dado([x, p[1], p[2]], 0, -0.13, 0.1, 0.095, 0.1, 0.09, 0.04), 0.1); // hocico
+          c = une(c, hueso([x, p[1], p[2]], [0.05, 0.055, 0.2], [0.15, 0.035, 0.15], 0.035, 0.03), 0.04); // ceño
+          c = une(c, hueso([x, p[1], p[2]], [0.1, -0.09, 0.16], [0.2, -0.05, 0.02], 0.03, 0.026), 0.04); // pómulo
+          c = quita(c, bola([x, p[1], p[2]], 0.088, -0.018, 0.2, 0.062, 1.05, 0.95, 1.5), 0.02);
+          c = quita(c, hueso([x, p[1], p[2]], [0.006, -0.07, 0.24], [0.026, -0.125, 0.23], 0.012, 0.024), 0.012);
+          c = quita(c, bola([x, p[1], p[2]], 0.21, -0.12, 0.08, 0.07, 1, 1.2, 1.4), 0.04); // sien hundida
+          // mandíbula descolgada
+          let m = hueso([x, p[1], p[2]], [0.15, -0.14, -0.02], [0.115, -0.34, 0.06], 0.026, 0.034);
+          m = une(m, hueso([x, p[1], p[2]], [0.115, -0.34, 0.06], [0, -0.375, 0.17], 0.034, 0.045), 0.03);
+          c = une(c, m, 0.02);
+          // grietas y poros
+          c += 0.006 * Math.exp(-(((p[0] - 0.05 - sin(p[1] * 40) * 0.012) / 0.006) ** 2)) * (p[1] > 0.09 && p[2] > 0 ? 1 : 0);
+          return c + sin(p[0] * 70) * sin(p[1] * 63) * sin(p[2] * 58) * 0.0022;
+        },
+        [-0.27, -0.46, -0.34],
+        [0.27, 0.32, 0.27],
+        58,
+      ),
+      0,
+      y,
+      z,
+      T.hormigon,
+      '#b3a684',
+      { k: 0.3 },
+    );
     for (const a of [-1, 1]) {
-      P.esf(a * 0.105, y + 0.03, z + 0.2, 0.082, T.liso, '#060404', { n: 12, n2: 10 });
-      P.esf(a * 0.105, y + 0.03, z + 0.27, 0.03, T.luz, '#ff3018', { ex: 2.4, n: 8, n2: 6 });
-      P.esf(a * 0.17, y - 0.1, z + 0.14, 0.075, T.liso, '#c0b69c', { n: 10, n2: 8 });
+      P.esf(a * 0.088, y - 0.02, z + 0.125, 0.05, T.liso, '#050303', { n: 12, n2: 10 });
+      P.esf(a * 0.088, y - 0.018, z + 0.168, 0.0115, T.luz, '#ff3018', { ex: 2.6, n: 8, n2: 6 });
     }
-    P.mete(new THREE.ConeGeometry(0.035, 0.09, 6), 0, y - 0.09, z + 0.26, T.liso, '#0a0605');
-    P.caja(0, y - 0.38, z + 0.06, 0.24, 0.09, 0.26, T.liso, '#b8ae94', { rx: 0.25, r: 0.03 });
-    for (let i = 0; i < 6; i++) {
-      P.caja(-0.09 + i * 0.036, y - 0.22, z + 0.2, 0.03, 0.055, 0.03, T.liso, '#ddd2b4', { r: 0 });
-      if (i !== 2) P.caja(-0.09 + i * 0.036, y - 0.31, z + 0.18, 0.028, 0.05, 0.03, T.liso, '#c8b890', { r: 0 });
+    // dientes: raíz en el hueso, cada uno a su aire; faltan dos
+    for (let i = 0; i < 10; i++) {
+      const u = (i - 4.5) / 4.5,
+        fz = z + 0.185 - u * u * 0.05;
+      if (i !== 6)
+        P.mete(
+          new THREE.CylinderGeometry(0.0125, 0.0085, 0.058 + (i % 3) * 0.008, 7),
+          u * 0.092,
+          y - 0.245,
+          fz,
+          T.liso,
+          i % 4 ? '#b8a878' : '#7d6a40',
+          { rz: u * 0.12, rx: -0.08 },
+        );
+      if (i !== 3)
+        P.mete(
+          new THREE.CylinderGeometry(0.008, 0.0125, 0.052 + (i % 2) * 0.01, 7),
+          u * 0.095,
+          y - 0.325,
+          fz - 0.01,
+          T.liso,
+          i % 3 ? '#a8986a' : '#6d5a34',
+          { rz: -u * 0.1, rx: 0.1 },
+        );
     }
     // cañones con aro y portas
     for (const a of [-1, 1])
@@ -606,21 +686,15 @@ const HACE = {
       P.caja(-1 + i * 0.38, h + 0.6, -d / 2 + 0.08, 0.05, 0.45 - (i % 3) * 0.1, 0.03, T.metal, '#8a8f94', { rz: (i % 2) * 0.12 });
   },
   traje(P) {
-    // el quinto traje: sentado, sin acabar, de la talla de quien mira
-    const c = '#8a7a58';
-    P.caja(0, 0, 0, 0.7, 0.45, 0.6, T.tablas, '#4a3626');
-    P.caja(0, 0.45, -0.28, 0.7, 0.75, 0.08, T.tablas, '#4a3626');
-    P.esf(0, 0.82, -0.02, 0.3, T.tela, c, { s: [1, 1.25, 0.8] });
-    P.esf(0, 1.36, 0.04, 0.25, T.tela, c);
+    // la silla del quinto traje; el traje va aparte porque gira la cabeza
+    P.caja(0, 0.4, 0, 0.7, 0.06, 0.6, T.tablas, '#4a3626', { r: 0.015 });
+    P.caja(0, 0.46, -0.28, 0.66, 0.16, 0.05, T.tablas, '#4a3626', { r: 0.01 });
+    P.caja(0, 1.0, -0.3, 0.66, 0.2, 0.05, T.tablas, '#4a3626', { r: 0.01 });
     for (const a of [-1, 1]) {
-      P.esf(a * 0.09, 1.4, 0.25, 0.055, T.liso, '#060404', { n: 12, n2: 8 });
-      P.esf(a * 0.2, 1.58, 0.02, 0.09, T.tela, c);
-      P.caja(a * 0.33, 0.55, 0.12, 0.15, 0.5, 0.16, T.tela, c, { rx: -0.6, r: 0.06 });
-      P.caja(a * 0.17, 0.05, 0.4, 0.17, 0.5, 0.18, T.tela, c, { r: 0.06 });
-      P.caja(a * 0.17, 0, 0.5, 0.18, 0.09, 0.32, T.tela, '#6a5c40', { r: 0.04 });
+      P.caja(a * 0.31, 0, 0.25, 0.06, 0.42, 0.06, T.tablas, '#3e2c1e', { r: 0 });
+      P.caja(a * 0.31, 0, -0.29, 0.06, 1.24, 0.06, T.tablas, '#3e2c1e', { r: 0 });
     }
-    P.caja(0, 1.24, 0.22, 0.22, 0.05, 0.1, T.liso, '#1a0504', { rx: 0.2 });
-    for (let i = 0; i < 6; i++) P.caja(0.02, 0.6 + i * 0.09, 0.23, 0.1, 0.014, 0.02, T.liso, '#5a0a08', { rz: 0.3, r: 0 });
+    P.caja(0, 0.16, 0, 0.62, 0.05, 0.04, T.tablas, '#3e2c1e', { r: 0 });
   },
   cubos(P, w) {
     for (let i = 0; i < 2; i++) {
@@ -709,6 +783,7 @@ export class Edificio {
     s.background = new THREE.Color(tn.fondo || '#010102');
     s.fog = new THREE.FogExp2(tn.fondo || '#020203', tn.niebla ?? 0.052);
     this.U = { uT: { value: 0 }, uV: { value: 0 }, uNieve: { value: 0 }, uMojado: { value: 0.12 } };
+    this.sin = tn.sin;
     this.mat = materialEscena(this.U, tn.nuevo);
     s.add((this.hemi = new THREE.HemisphereLight('#7f8fb0', tn.suelo || '#241a16', 0.2)));
     const Z = {},
@@ -878,6 +953,30 @@ export class Edificio {
       this.s.add(m);
       return m;
     });
+    // el quinto traje, sentado en el taller: gira la cabeza para mirar, y entonces se le encienden los ojos
+    this.sentado = quinto(this.mat);
+    const tr = MUEBLES.find((m) => m.t === 'traje'),
+      { g: gs, H } = this.sentado;
+    gs.position.set(tr.x, -0.36, tr.z);
+    gs.rotation.y = (tr.g * PI) / 2;
+    gs.visible = !this.sin?.includes('traje');
+    H.tronco.rotation.set(0.12, 0, -0.05);
+    for (const a of ['I', 'D']) {
+      H['muslo' + a].rotation.set(-1.42, 0, a === 'I' ? -0.1 : 0.12);
+      H['pierna' + a].rotation.x = 1.36;
+      H['brazo' + a].rotation.set(-0.42, 0, a === 'I' ? -0.1 : 0.1);
+    }
+    H.faldon.rotation.x = -0.5;
+    this.mira = new THREE.Group();
+    for (const a of [-1, 1]) {
+      const o = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff3a18' }));
+      o.material.color.multiplyScalar(5);
+      o.position.set(0.04 + a * 0.1, 0.34 - a * 0.025, 0.3);
+      this.mira.add(o);
+    }
+    this.mira.visible = false;
+    H.cabeza.add(this.mira);
+    this.s.add(gs);
     this.muerto = quinto(this.mat).g;
     this.muerto.visible = false;
     this.s.add(this.muerto);
@@ -1433,7 +1532,10 @@ export class Edificio {
         continue;
       }
       a.g.material.color.setRGB(1.6 * q + 0.3, 0.25 * q, 0.1 * q);
-      a.g.children[0].material.opacity = 0.35 + 0.5 * q;
+      // de cerca se apaga: que no tape lo que estás tocando
+      const ce = max(0, min(1, (hypot(a.g.position.x - T.p.x, a.g.position.z - T.p.z) - 1.3) / 2));
+      a.g.scale.setScalar(max(0.001, ce));
+      a.g.children[0].material.opacity = (0.35 + 0.5 * q) * ce;
     }
     const S = T.su;
     for (const m of this.agua) {
@@ -1441,6 +1543,19 @@ export class Edificio {
       m.material.normalMap.offset.set(sin(t * 0.13) * 0.2, t * 0.02);
     }
     this.muerto.visible = !!S.traje;
+    if (this.sentado.g.visible || S.traje) {
+      const e = T.enc?.find((q) => q.juego === 'quieto'),
+        ve = e && (e.mira > 0 || e.avisa > 0) ? 1 : 0,
+        g = this.sentado.g,
+        h = this.sentado.H.cabeza,
+        a = Math.atan2(T.p.x - g.position.x, T.p.z - g.position.z) - g.rotation.y,
+        k = 1 - Math.exp(-(e?.mira > 0 ? 22 : 5) * dt);
+      g.visible = !S.traje;
+      this.mira.visible = e?.mira > 0;
+      h.rotation.y += (ve * max(-1.3, min(1.3, Math.atan2(sin(a), cos(a)))) * (e?.mira > 0 ? 1 : 0.25) - h.rotation.y) * k;
+      h.rotation.x += (ve ? -0.05 : 0.42) * k - h.rotation.x * k;
+      h.rotation.z += (ve ? 0.05 : -0.24) * k - h.rotation.z * k;
+    }
     if (S.traje) {
       this.muerto.position.set(S.traje.x, 0, S.traje.z);
       this.muerto.rotation.y = S.traje.r;

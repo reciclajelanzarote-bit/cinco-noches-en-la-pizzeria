@@ -7,6 +7,7 @@ import { guia } from './guia.js';
 import { mando } from './mando.js';
 import { Local } from './turno/local.js';
 import { oreja } from './turno/oreja.js';
+import { colores } from './red/sala.js';
 import { PIE_T, PIE_N, pieOk, traduce } from './turno/teclas.js';
 import { CAPITULOS, RECUERDOS } from './turno/relato.js';
 import { Cuento, voces } from './turno/historia.js';
@@ -30,6 +31,9 @@ const fresh = () => ({
   volume: 0.7,
   bright: 1,
   sens: 1,
+  inv: false,
+  fov: 72,
+  dal: false,
   muted: false,
   quality: 'auto',
   captions: true,
@@ -66,6 +70,7 @@ function clean(s) {
     volume: num(s.volume, 0, 1, d.volume),
     bright: num(s.bright, 0.7, 1.8, 1),
     sens: num(s.sens, 0.3, 2.5, 1),
+    fov: num(s.fov, 60, 95, 72),
     unlocked: Math.round(num(s.unlocked, 1, 6, 1)),
     deaths: Math.round(num(s.deaths, 0, 1e6, 0)),
     wins: Math.round(num(s.wins, 0, 1e6, 0)),
@@ -98,7 +103,8 @@ function clean(s) {
   for (const k in PIE_T) pt[k] ??= [...(PIE_T[k] + 'zxqrtyvbn')].find((l) => !Object.values(pt).includes(l));
   o.pieT = pieOk(pt) ? Object.fromEntries(Object.keys(PIE_T).map((k) => [k, pt[k]])) : { ...PIE_T };
   o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
-  for (const k of ['muted', 'captions', 'gore', 'oye', 'reduced', 'fps', 'guia', 'grande']) o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
+  for (const k of ['muted', 'captions', 'gore', 'oye', 'reduced', 'fps', 'guia', 'grande', 'inv', 'dal'])
+    o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
   for (const k of KINDS) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));
   return o;
 }
@@ -244,6 +250,7 @@ function applySettings() {
   snd.set(save.volume, save.muted);
   world.reduced = save.reduced;
   world.bright = save.bright;
+  colores(save.dal);
   world.gore = save.gore;
   if (game) world.stains(night);
   if (!save.gore) world.clearBlood();
@@ -309,12 +316,16 @@ function toMenu() {
   show('menu');
   focus('m-play');
 }
+$('o-fov').oninput = () => ($('o-fovv').textContent = $('o-fov').value);
 function options() {
   $('o-vol').value = Math.round(save.volume * 100);
   $('o-volv').textContent = $('o-vol').value;
   $('o-mute').checked = save.muted;
   $('o-bri').value = Math.round(save.bright * 100);
   $('o-sens').value = Math.round(save.sens * 100);
+  $('o-inv').checked = save.inv;
+  $('o-fov').value = $('o-fovv').textContent = save.fov;
+  $('o-dal').checked = save.dal;
   $('o-q').value = save.quality;
   $('o-cap').checked = save.captions;
   $('o-red').checked = save.reduced;
@@ -332,6 +343,10 @@ function options() {
     save.muted = $('o-mute').checked;
     save.bright = Number($('o-bri').value) / 100;
     save.sens = Number($('o-sens').value) / 100;
+    save.inv = $('o-inv').checked;
+    save.fov = Number($('o-fov').value);
+    save.dal = $('o-dal').checked;
+    colores(save.dal);
     save.quality = $('o-q').value;
     save.captions = $('o-cap').checked;
     save.reduced = $('o-red').checked;

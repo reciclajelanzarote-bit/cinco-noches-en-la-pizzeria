@@ -14,7 +14,9 @@ export function noche(night, seed, dif = 'normal', levels = null, lista = true, 
   let c0 = 0;
   for (let q = 0; q < 9000 && !T.result; q++) {
     const p = T.p;
-    const caz = T.bi.filter((b) => b.e === 'caza' || (b.e !== 'casa' && !b.pose && H(b.x - p.x, b.z - p.z) < 8 && vista(b.x, b.z, p.x, p.z, T.door)));
+    const caz = T.bi.filter(
+      (b) => b.e === 'caza' || (b.e !== 'casa' && !b.pose && H(b.x - p.x, b.z - p.z) < 8 && vista(b.x, b.z, p.x, p.z, T.door)),
+    );
     const deV = caz.some((b) => b.e === 'caza');
     const I = { r: p.r };
     if (T.su.roja && !p.esc) {
@@ -79,7 +81,9 @@ export function noche(night, seed, dif = 'normal', levels = null, lista = true, 
       if (c?.juego && H(obj[0] - p.x, obj[1] - p.z) < 1.7) {
         if (c.juego === 'presion') {
           if (c.e.a < c.e.z0 - 0.05) T.pulsa();
-        } else I.usa = !(c.e.a >= c.e.z0);
+        } else if (c.juego === 'quieto') I.usa = !(c.e.avisa > 0 || c.e.mira > 0);
+        else if (c.juego === 'ritmo') I.usa = !!c.e.sec && !c.e.suena && !c.e.suelta && (c.e.hold || 0) < (c.e.sec[c.e.i] ? 0.45 : 0.12);
+        else I.usa = !(c.e.a >= c.e.z0);
         tic(I);
         continue;
       }

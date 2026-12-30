@@ -278,7 +278,7 @@ export function columna(color, r = 1.6, h = 14) {
     blending: THREE.AdditiveBlending,
     uniforms: { c: { value: new THREE.Color(color) }, uT: { value: 0 }, k: { value: 1 } },
     vertexShader:
-      'varying vec2 u;varying float q;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);q=.25+.75*smoothstep(4.,16.,-m.z);gl_Position=projectionMatrix*m;}',
+      'varying vec2 u;varying float q;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);q=.06+.8*smoothstep(5.,22.,-m.z);gl_Position=projectionMatrix*m;}',
     fragmentShader:
       'varying vec2 u;varying float q;uniform vec3 c;uniform float uT,k;void main(){float a=pow(1.-u.y,2.2)*(.55+.25*sin(u.x*50.+uT*2.))+.8*smoothstep(.03,0.,abs(fract(u.y*2.-uT*.35)-.5)*.25)*pow(1.-u.y,1.5);gl_FragColor=vec4(c*a*k*q,a*q);}',
   });

@@ -268,6 +268,14 @@ export class Turno {
         }
         continue;
       }
+      if (e.juego === 'quieto') {
+        if (this.quieto(e, aqui, dt, I)) return this.cumple(e);
+        continue;
+      }
+      if (e.juego === 'ritmo') {
+        if (this.ritmo(e, aqui, dt, I)) return this.cumple(e);
+        continue;
+      }
       // la cerradura: se gira manteniendo y se suelta donde el clic suena más fuerte
       if (aqui && I.usa && !e.pasa) {
         e.a = (e.a || 0) + dt * 0.34;
@@ -292,6 +300,79 @@ export class Turno {
       e.a = 0;
       if (e.p >= 1) return this.cumple(e);
     }
+  }
+  // tapar el traje: solo mientras no mira. Cruje medio segundo antes de volverse
+  quieto(e, aqui, dt, I) {
+    if (!aqui) return void (e.mira = e.avisa = 0);
+    e.sig ??= this.t + 1.4 + this.R() * 1.4;
+    if (e.mira > 0) {
+      e.mira -= dt;
+      if (I.usa && !e.visto) {
+        e.visto = true;
+        e.p = max(0, e.p - 0.3);
+        this.ruido(this.p.x, this.p.z, 14);
+        this.emit('falla', { k: e.k });
+      }
+      if (e.mira <= 0) e.sig = this.t + 1.2 + this.R() * 2;
+      return;
+    }
+    if (e.avisa > 0) {
+      if ((e.avisa -= dt) <= 0) {
+        e.mira = 1.1 + this.R() * 0.6;
+        e.visto = false;
+        this.emit('mira');
+      }
+    } else if (this.t > e.sig) {
+      e.avisa = 0.65;
+      this.emit('cruje');
+    }
+    if (I.usa) e.p += dt / 4.2;
+    return e.p >= 1;
+  }
+  // el órgano toca unas notas, cortas o largas, y hay que devolvérselas igual: primero tres y luego cuatro
+  ritmo(e, aqui, dt, I) {
+    if (!aqui) return void Object.assign(e, { sec: null, hold: 0, suena: false });
+    if (!e.sec) {
+      Object.assign(e, {
+        sec: Array.from({ length: e.p ? 4 : 3 }, () => (this.R() < 0.5 ? 1 : 0)),
+        i: 0,
+        n: 0,
+        hold: 0,
+        suena: true,
+        no: this.t + 0.5,
+      });
+      if (e.sec.every((x) => x === e.sec[0])) e.sec[1] = 1 - e.sec[1];
+    }
+    if (e.suena) {
+      if (this.t < e.no) return;
+      if (e.n >= e.sec.length) return void (e.suena = false);
+      const l = e.sec[e.n];
+      this.emit('organo', { i: e.n, l, sec: e.sec });
+      this.ruido(this.p.x, this.p.z, 4);
+      e.n++;
+      e.no = this.t + (l ? 0.95 : 0.5);
+      e.suelta = true; // si ya venía pulsando, que suelte antes
+      return;
+    }
+    if (I.usa) {
+      if (!e.suelta) e.hold += dt;
+      return;
+    }
+    e.suelta = false;
+    if (!e.hold) return;
+    const l = e.hold > 0.32 ? 1 : 0;
+    e.hold = 0;
+    if (l !== e.sec[e.i]) {
+      this.ruido(this.p.x, this.p.z, 14);
+      this.emit('organo_mal');
+      e.sec = null;
+      return;
+    }
+    this.emit('organo', { i: e.i, l, yo: 1 });
+    if (++e.i < e.sec.length) return;
+    e.p += 0.5;
+    e.sec = null;
+    return e.p >= 1;
   }
   // lo que se lleva en las manos ahora mismo
   get lleva() {

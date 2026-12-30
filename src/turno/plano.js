@@ -230,7 +230,7 @@ export const ENCARGOS = [
     lleva: { k: 'fusible2', s: 'maquinas', x: 0, z: 3.2, t: 'Pon el fusible en el cuarto de máquinas' },
   },
   { k: 'cortinas', s: 'rincon', x: -14.4, z: -6.4, t: 'Echa la lona del barco en el Rincón Marino' },
-  { k: 'focos', punto: true, s: 'escenario', x: 5.4, z: -14.5, t: 'Apaga el órgano del escenario' },
+  { k: 'focos', juego: 'ritmo', s: 'escenario', x: 5.4, z: -14.5, t: 'Calla el órgano del escenario' },
   {
     k: 'espejo',
     s: 'camerinos',
@@ -239,7 +239,7 @@ export const ENCARGOS = [
     t: 'Coge la cabeza de repuesto en los camerinos',
     lleva: { k: 'espejo2', s: 'taller', x: 9.6, z: -13, t: 'Deja la cabeza en el taller' },
   },
-  { k: 'traje', s: 'taller', x: 10.6, z: -14.6, t: 'Tapa el traje del taller' },
+  { k: 'traje', juego: 'quieto', s: 'taller', x: 10.6, z: -14.6, t: 'Tapa el traje del taller' },
   { k: 'camara', punto: true, s: 'almacen', x: 19.1, z: -2, t: 'Baja el diferencial del almacén' },
   { k: 'cerrojo', juego: 'oido', s: 'trasero', x: 19.6, z: -18, t: 'Echa el cerrojo de la puerta de atrás' },
   {

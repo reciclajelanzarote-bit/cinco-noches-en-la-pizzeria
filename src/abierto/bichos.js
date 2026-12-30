@@ -1,5 +1,6 @@
 // Los animatrónicos en el recinto: andan, corren con los brazos por delante, agarran, se tambalean y se desploman.
 import * as THREE from 'three';
+import { seededRng } from '../engine.js';
 const { sin, cos, max, min, abs, PI, exp } = Math;
 const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt));
 const sv = (a, b, x) => {
@@ -15,6 +16,59 @@ const ANDAR = {
   otto: { ritmo: 0.3, coj: 0.18, vai: 0.03, peso: 0.035, inc: 0.16, zan: 0.5 },
   tiko: { ritmo: 0.2, coj: 0.34, vai: 0.095, peso: 0.06, inc: 0.18, zan: 0.58 },
 };
+// ojo de ciego: velo lechoso con venas, una pupila que apenas se adivina y el borde podrido
+function catarata() {
+  const mk = (em) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d'),
+      R = seededRng(77),
+      gr = g.createRadialGradient(128, 128, 6, 128, 128, 128);
+    for (const [u, a, b] of [
+      [0, '#5a6468', '#101a20'],
+      [0.13, '#6e7a7c', '#1c2c34'],
+      [0.2, '#c2ccc4', '#6a98a4'],
+      [0.44, '#a9b4aa', '#3f6470'],
+      [0.5, '#5c5a4c', '#0a1418'],
+      [0.56, '#b8a890', '#080a0a'],
+      [0.8, '#7a4634', '#020101'],
+      [1, '#2a0c08', '#000'],
+    ])
+      gr.addColorStop(u, em ? b : a);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 256, 256);
+    // velo a manchas y estrías hacia el centro
+    for (let i = 0; i < 150; i++) {
+      const a = R() * 6.283,
+        l = 16 + R() * 42;
+      g.strokeStyle = em ? `rgba(120,190,205,${R() * 0.16})` : `rgba(235,240,228,${R() * 0.3})`;
+      g.lineWidth = 0.6 + R() * 2.4;
+      g.beginPath();
+      g.moveTo(128 + Math.cos(a) * l, 128 + Math.sin(a) * l);
+      g.lineTo(128 + Math.cos(a + 0.1) * (l + 14), 128 + Math.sin(a + 0.1) * (l + 14));
+      g.stroke();
+    }
+    if (!em)
+      for (let i = 0; i < 30; i++) {
+        let a = R() * 6.283,
+          l = 126;
+        g.strokeStyle = `rgba(140,18,12,${0.4 + R() * 0.4})`;
+        g.lineWidth = 0.8 + R() * 1.8;
+        g.beginPath();
+        g.moveTo(128 + Math.cos(a) * l, 128 + Math.sin(a) * l);
+        while (l > 60 + R() * 20) {
+          l -= 9;
+          a += (R() - 0.5) * 0.22;
+          g.lineTo(128 + Math.cos(a) * l, 128 + Math.sin(a) * l);
+        }
+        g.stroke();
+      }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  return [mk(false), mk(true)];
+}
 export class Bicho {
   constructor(world, k, s) {
     this.w = world;
@@ -326,12 +380,14 @@ export class Bicho {
       // ciego: ojos blancos sin pupila, que laten en azul con el sonar
       if (this.mapa === undefined) {
         this.mapa = [c.eyeMat.map, c.eyeMat.emissiveMap];
-        c.eyeMat.map = c.eyeMat.emissiveMap = null;
+        [c.eyeMat.map, c.eyeMat.emissiveMap] = this.w.nublado || (this.w.nublado = catarata());
         c.eyeMat.needsUpdate = true;
       }
       c.eyeMat.emissive.set('#8fe9ff');
       c.eyeMat.emissiveIntensity = e === 1 || e === 3 ? 2.2 : 0.45 + 0.3 * sin(T * 2.2);
     }
+    // pegado a la cara, el brillo no puede comerse el ojo
+    if (this.morder) c.eyeMat.emissiveIntensity = this.k === 'otto' ? 0.9 : 1.6;
     if (cerca) this.w.peina(c);
     else if (c.pelos)
       for (const m of c.pelos) {
