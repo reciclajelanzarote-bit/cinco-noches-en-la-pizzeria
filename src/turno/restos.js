@@ -4,17 +4,17 @@ import { Piezas, T } from '../abierto/escena.js';
 import { ALTO } from './plano.js';
 const { sin, cos, PI } = Math;
 // barra entre dos puntos
-const palo = (P, a, b, r, t, c, o = {}) => {
+export const palo = (P, a, b, r, t, c, o = {}) => {
   const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
     g = new THREE.CylinderGeometry(o.r2 ?? r, r, v.length(), o.n || 8);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()));
   P.mete(g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, t, c, { k: o.k || 0, ex: o.ex || 0 });
 };
-const cable = (P, L, r, c) => {
+export const cable = (P, L, r, c) => {
   const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L.map((p) => new THREE.Vector3(...p))), L.length * 6, r, 6);
   P.mete(g, 0, 0, 0, T.goma, c);
 };
-const COSA = {
+export const COSA = {
   silla(P) {
     // volcada de lado
     P.caja(0, 0.2, 0, 0.05, 0.42, 0.42, T.tablas, '#6a3a22');

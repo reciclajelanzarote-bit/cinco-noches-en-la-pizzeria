@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Piezas, T, materialEscena } from '../abierto/escena.js';
 import { HACE } from './muebles.js';
+import { paredes } from './paredes.js';
 import { restos } from './restos.js';
 import { quinto } from './quinto.js';
 import { esculpe, une, quita, bola, hueso, dado } from './esculpe.js';
@@ -243,7 +244,10 @@ export class Edificio {
       );
     }
     this.extras(zona, R);
-    if (!tn.sano) restos(zona, seededRng(31 + noche));
+    if (!tn.sano) {
+      restos(zona, seededRng(31 + noche));
+      paredes(zona, seededRng(53 + noche));
+    }
     for (const k in Z) {
       const m = Z[k].malla(this.mat);
       if (!m) continue;
