@@ -95,11 +95,23 @@ export const HACE = {
     while (y < h - 0.2) {
       const a = 0.32 + R() * 0.25,
         s = 0.75 + R() * 0.25;
-      P.caja((R() - 0.5) * 0.12, y, (R() - 0.5) * 0.12, w * s, a, d * s, T.paja, ['#8a6a44', '#7a5c3a', '#94744c'][Math.floor(R() * 3)], {
-        ry: (R() - 0.5) * 0.4,
-        k: R(),
-        r: 0.015,
-      });
+      const x = (R() - 0.5) * 0.12,
+        z = (R() - 0.5) * 0.12,
+        ry = (R() - 0.5) * 0.4,
+        c = ['#8a6a44', '#7a5c3a', '#94744c'][Math.floor(R() * 3)],
+        W = w * s,
+        D = d * s,
+        pon = (u, v, q, b, h, f, t, col, o) =>
+          P.caja(x + u * cos(ry) + q * sin(ry), y + v, z - u * sin(ry) + q * cos(ry), b, h, f, t, col, { ry, r: 0, ...o });
+      pon(0, 0, 0, W, a, D, T.carton, c, { k: R(), r: 0.012 });
+      // la cinta de embalar, y arriba del todo las solapas abiertas
+      for (const q of [-1, 1]) pon(0, a * 0.62, q * (D / 2 + 0.001), 0.07, a * 0.38, 0.003, T.liso, '#5e4826');
+      if (y + a < h - 0.2) pon(0, -0.001 + a, 0, 0.07, 0.003, D, T.liso, '#5e4826');
+      else {
+        pon(0, a - 0.02, 0, W * 0.94, 0.022, D * 0.94, T.vacio, '#000');
+        pon(-W / 2 - 0.09, a - 0.05, 0, 0.24, 0.008, D * 0.96, T.carton, c, { rz: 0.55 });
+        pon(W / 2 + 0.07, a - 0.02, 0, 0.22, 0.008, D * 0.96, T.carton, c, { rz: -0.2 });
+      }
       y += a;
     }
   },
@@ -127,7 +139,7 @@ export const HACE = {
         const q = R(),
           g = 0.22 + R() * 0.3;
         if (q < 0.45)
-          c(a + g / 2, y + 0.04, 0, g, 0.18 + R() * 0.22, f * 0.75, T.paja, ['#8a6a44', '#6f5638'][q < 0.2 ? 0 : 1], { k: R(), r: 0.01 });
+          c(a + g / 2, y + 0.04, 0, g, 0.18 + R() * 0.22, f * 0.75, T.carton, ['#8a6a44', '#6f5638'][q < 0.2 ? 0 : 1], { k: R(), r: 0.01 });
         else if (q < 0.7)
           P.cil(
             lar ? a + 0.12 : 0,

@@ -657,6 +657,11 @@ for (const n of [1, 2, 3, 4, 5, 6])
     });
     await p.waitForFunction(() => !__noche.pie);
     await p.waitForSelector('#won:not([hidden]), #ending:not([hidden])');
+    // la taquilla: tres cosas, se coge una y ya no deja coger otra
+    assert.equal(await p.locator('#w-l button').count(), 3);
+    await p.locator('#w-l button').nth(1).click();
+    assert.equal(await p.locator('#w-l button:disabled').count(), 3);
+    assert.equal(await ev(p, () => __noche.save.mejoras.length), 1);
     clean(p);
   });
 await test('modos', 'cada noche deja elegir entre modo libre y modo normal, y lo recuerda', async () => {

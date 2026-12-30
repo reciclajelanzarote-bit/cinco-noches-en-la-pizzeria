@@ -10,6 +10,7 @@ import { oreja } from './turno/oreja.js';
 import { colores } from './red/sala.js';
 import { PIE_T, PIE_N, pieOk, traduce, MUN_T, MUN_N, munOk } from './turno/teclas.js';
 import { CAPITULOS, RECUERDOS } from './turno/relato.js';
+import { TAQUILLA, ofrece } from './turno/taquilla.js';
 import { Cuento, voces } from './turno/historia.js';
 import { CALLS as LLAMADAS, CALLS_PIE, PIE, WHY_PIE, TIP_PIE, BIO, HOW, WHY, TIP, MEDALS, END, NOTES } from './story.js';
 const CALLS = { ...LLAMADAS, ...CALLS_PIE };
@@ -54,6 +55,7 @@ const fresh = () => ({
   medals: [],
   endings: [],
   pie: [], // noches superadas en modo libre
+  mejoras: [], // lo que has cogido de la taquilla
   sustos: [], // sustos vistos en Extras
   historia: { hechos: [], paso: {}, hitos: {}, notas: [], finales: [] },
   deaths: 0,
@@ -83,6 +85,7 @@ function clean(s) {
     medals: arr(s.medals, (m) => m in MEDALS),
     endings: arr(s.endings, (e) => e === 'off' || e === 'stay'),
     pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
+    mejoras: arr(s.mejoras, (k) => typeof k === 'string' && Object.hasOwn(TAQUILLA, k)),
     sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko)[01]$/.test(v)),
     historia: {
       hechos: arr(s.historia?.hechos, (n) => n >= 1 && n <= CAPITULOS.length && Number.isInteger(n)),
@@ -1608,9 +1611,40 @@ function win(T = null) {
       `Energía: ${Math.ceil(g.power)} %. Rechazados: ${g.stats.repelled}. Desviados con el señuelo: ${g.stats.lured}.`;
   $('w-next').textContent = night === 5 ? 'Continuar' : night < 5 ? `Ir a la noche ${night + 1}` : 'Repetir la noche';
   $('w-menu').hidden = night === 5;
+  const L = T ? ofrece(save.mejoras, night) : [];
+  taquilla(L);
   show('won');
   world.fx.fadeT = 0.35;
-  focus('w-next');
+  if (!L.length) focus('w-next');
+  else $('w-l').firstChild.focus();
+}
+// la taquilla: al acabar una noche a pie se elige una cosa de tres
+function taquilla(L) {
+  $('w-taq').hidden = !L.length;
+  $('w-tt').textContent = 'Han dejado algo en tu taquilla. Coge solo una cosa.';
+  $('w-l').replaceChildren(
+    ...L.map((k) => {
+      const q = TAQUILLA[k],
+        b = document.createElement('button');
+      b.type = 'button';
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${q.v}"/></svg><b>${q.n}</b><span>${q.d}</span><i>${q.c}</i>`;
+      b.onclick = () => {
+        if (save.mejoras.includes(k) || $('w-l').dataset.ya) return;
+        $('w-l').dataset.ya = '1';
+        save.mejoras.push(k);
+        persist();
+        snd.click();
+        for (const o of $('w-l').children) {
+          o.disabled = true;
+          o.classList.toggle('si', o === b);
+        }
+        $('w-tt').textContent = `Te llevas: ${q.n}. Ya la tendrás puesta en las próximas noches a pie.`;
+        focus('w-next');
+      };
+      return b;
+    }),
+  );
+  delete $('w-l').dataset.ya;
 }
 $('l-again').onclick = () => startNight(night, clasica);
 $('l-menu').onclick = $('w-menu').onclick = () => {

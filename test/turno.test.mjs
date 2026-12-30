@@ -1,7 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Turno } from '../src/turno/reglas.js';
-import { camino, pisable, vista, RONDA, ESCONDITES, ENCARGOS, BOTELLAS, GENERADOR, LAVABO, MESA, INICIO } from '../src/turno/plano.js';
+import {
+  camino,
+  choca,
+  sala,
+  pisable,
+  vista,
+  RONDA,
+  ESCONDITES,
+  ENCARGOS,
+  BOTELLAS,
+  GENERADOR,
+  LAVABO,
+  MESA,
+  INICIO,
+} from '../src/turno/plano.js';
 import { medidor } from '../src/turno/oreja.js';
 import { CALLS_PIE, PIE, WHY_PIE } from '../src/story.js';
 import { existsSync } from 'node:fs';
@@ -451,4 +465,49 @@ test('tapar el traje y callar el órgano: bien se cumplen y mal hacen ruido', ()
   assert.equal(toca(true).stats.encargos, 1);
   assert.equal(toca(false).stats.encargos, 0);
   assert.ok(T.drain().some((q) => q.type === 'organo_mal'));
+});
+
+test('la taquilla: cada cosa hace lo que dice y la pulsera salva una sola vez por noche', async () => {
+  const { TAQUILLA, ofrece } = await import('../src/turno/taquilla.js');
+  const a = new Turno({ night: 3, seed: 4 }),
+    b = new Turno({ night: 3, seed: 4, mejoras: Object.keys(TAQUILLA) });
+  assert.equal(b.bot, a.bot + 1);
+  assert.ok(b.fuelleM > a.fuelleM && b.aireM > a.aireM && b.gasto < a.gasto);
+  for (const T of [a, b]) T.energia(1);
+  assert.ok(b.pila > a.pila && b.power > a.power);
+  const R = [a, b].map((T) => {
+    let r = 0;
+    T.ruido = (x, z, q) => (r = Math.max(r, q));
+    for (let i = 0; i < 60; i++) T.muevo(0.05, { mx: 0, mz: -1 });
+    return r;
+  });
+  assert.ok(R[0] > 0 && R[1] < R[0]);
+  b.bot = 0;
+  b.atrapa(b.bi[0]);
+  assert.equal(b.result, null);
+  b.atrapa(b.bi[0]);
+  assert.equal(b.result, 'lose');
+  // se ofrecen tres que no tienes, y al tenerlas todas no se ofrece nada
+  assert.equal(new Set(ofrece(['pila'], 3)).size, 3);
+  assert.ok(!ofrece(['pila'], 3).includes('pila'));
+  assert.deepEqual(ofrece(Object.keys(TAQUILLA), 5), []);
+});
+
+test('el peluche solo tiene sitios donde se puede estar, y se muda sin que lo vean', async () => {
+  const { PELUCHE, muda } = await import('../src/turno/peluche.js');
+  for (const [x, z] of PELUCHE) {
+    assert.ok(sala(x, z), `${x},${z} fuera`);
+    const q = { x, z };
+    choca(q, 0.18, {});
+    assert.ok(Math.hypot(q.x - x, q.z - z) < 0.02, `${x},${z} dentro de algo`);
+  }
+  const p = { x: 0, z: 12 };
+  for (let i = 0; i < 40; i++) {
+    const n = muda(0, p, (q) => q[0] < 0);
+    assert.ok(n !== 0 && PELUCHE[n][0] >= 0);
+  }
+  assert.equal(
+    muda(4, p, () => true),
+    4,
+  );
 });

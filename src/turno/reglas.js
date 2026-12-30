@@ -45,7 +45,7 @@ export const PLANTILLA = {
   6: { bruno: 0.2, tima: 0.1, otto: 0.6, tiko: 1.5 },
 };
 export class Turno {
-  constructor({ night = 1, dif = 'normal', levels = null, seed = (Math.random() * 1e9) | 0 } = {}) {
+  constructor({ night = 1, dif = 'normal', levels = null, seed = (Math.random() * 1e9) | 0, mejoras = [] } = {}) {
     this.R = seededRng(seed);
     this.night = night;
     this.t = 0;
@@ -53,7 +53,10 @@ export class Turno {
     this.ev = [];
     this.result = null;
     this.quien = null;
-    this.p = { ...INICIO, fuelle: FUELLE, aire: AIRE, sin: false, agacha: false, corre: false, esc: null, v: 0, visto: 0 };
+    const M = (this.mj = new Set(mejoras)); // lo que llevas de la taquilla
+    this.fuelleM = FUELLE + (M.has('zapas') ? 3 : 0);
+    this.aireM = AIRE + (M.has('pulmones') ? 3.5 : 0);
+    this.p = { ...INICIO, fuelle: this.fuelleM, aire: this.aireM, sin: false, agacha: false, corre: false, esc: null, v: 0, visto: 0 };
     this.luz = true; // linterna
     this.pila = 100;
     this.power = 100;
@@ -62,7 +65,7 @@ export class Turno {
     this.rearme = 0;
     this.door = { L: false, R: false };
     this.cam = null; // cámara abierta en el monitor
-    this.bot = 1;
+    this.bot = M.has('botella') ? 2 : 1;
     this.suelo = BOTELLAS.map((b) => ({ ...b, hay: true }));
     this.vuelo = [];
     this.olor = []; // rastro: por dónde ha pasado la persona y cuándo
@@ -77,7 +80,7 @@ export class Turno {
     this.stats = { encargos: 0, fallos: 0, sustos: 0, escondido: 0, cerca: 99, botellas: 0, corrio: 0 };
     const q = night > 6 ? 3 : night;
     this.f = (0.9 + q * 0.022) * { ayuda: 0.86, normal: 1, experto: 1.12 }[dif];
-    this.gasto = { ayuda: 0.72, normal: 1, experto: 1.2 }[dif];
+    this.gasto = { ayuda: 0.72, normal: 1, experto: 1.2 }[dif] * (M.has('fusible') ? 0.72 : 1);
     this.porHora = q >= 4 ? 2 : 1;
     const E = [...ENCARGOS];
     for (let i = E.length - 1; i > 0; i--) {
@@ -557,7 +560,7 @@ export class Turno {
       }
     }
     if (this.luz) {
-      this.pila = max(0, this.pila - dt * 0.75);
+      this.pila = max(0, this.pila - dt * (this.mj.has('pila') ? 0.5 : 0.75));
       if (!this.pila) {
         this.luz = false;
         this.emit('linterna', { on: false, sola: true });
@@ -581,14 +584,14 @@ export class Turno {
         this.emit('ahogo');
       }
     } else {
-      p.fuelle = min(FUELLE, p.fuelle + dt * (l ? 0.7 : 1.15));
+      p.fuelle = min(this.fuelleM, p.fuelle + dt * (l ? 0.7 : 1.15));
       if (p.sin && p.fuelle > 2.4) p.sin = false;
     }
     const v = l ? (p.agacha ? AGACHA : p.corre ? CORRE * (this.lleva ? 0.88 : 1) : p.sin ? ANDA * 0.8 : ANDA) * min(1, l) : 0;
     p.v = v;
     // dentro del escondite, la tecla de correr contiene la respiración
     p.calla = !!p.esc && !!I.corre && p.aire > 0 && !p.boquea;
-    p.aire = p.calla ? p.aire - dt : min(AIRE, p.aire + dt * 0.8);
+    p.aire = p.calla ? p.aire - dt : min(this.aireM, p.aire + dt * 0.8);
     if (p.aire > 1.5) p.boquea = false;
     if (p.calla && p.aire <= 0) {
       p.boquea = true;
@@ -612,7 +615,11 @@ export class Turno {
     p.zan = (p.zan || 0) + v * dt;
     if (p.zan > (p.corre ? 1.5 : 0.95)) {
       p.zan = 0;
-      this.ruido(p.x, p.z, (p.agacha ? 1.1 : p.corre ? 10.5 : 4.2) * (agua ? 1.7 : 1) * (this.lleva ? 1.2 : 1));
+      this.ruido(
+        p.x,
+        p.z,
+        (p.agacha ? 1.1 : p.corre ? 10.5 : 4.2) * (agua ? 1.7 : 1) * (this.lleva ? 1.2 : 1) * (this.mj.has('suelas') ? 0.7 : 1),
+      );
       this.emit('paso', { corre: p.corre, agacha: p.agacha, agua });
     }
   }
@@ -898,7 +905,9 @@ export class Turno {
       if (hypot(s.x - b.x, s.z - b.z) < 1.2) return true;
       f = [s.x, s.z];
     } else if (this.t > this.limpio && this.t > this.paz) {
-      const q = this.olor.filter((o) => this.t - o.t < (fino ? 28 : 7) && hypot(o.x - b.x, o.z - b.z) < (fino ? 3.4 : 2.2));
+      const q = this.olor.filter(
+        (o) => this.t - o.t < (fino ? 28 : 7) * (this.mj.has('jabon') ? 0.5 : 1) && hypot(o.x - b.x, o.z - b.z) < (fino ? 3.4 : 2.2),
+      );
       if (d < (fino ? 4.6 : 3) && !p.esc) f = [p.x, p.z];
       else if (q.length) {
         const i = this.olor.indexOf(q.at(-1)),
@@ -1020,8 +1029,9 @@ export class Turno {
   }
   atrapa(b) {
     // con una botella en la mano aún hay una salida: se la rompes en la cara
-    if (this.bot > 0) {
-      this.bot--;
+    const pul = this.bot < 1 && this.mj.delete('pulsera'); // la pulsera solo sirve una vez por noche
+    if (this.bot > 0 || pul) {
+      if (!pul) this.bot--;
       const p = this.p;
       if (p.esc) {
         p.x = p.esc.sx;
@@ -1044,7 +1054,7 @@ export class Turno {
       if (sala(q.x, q.z)) ((b.x = q.x), (b.z = q.z));
       b.ruta = null;
       this.paz = this.t + 12;
-      this.emit('zafa', { who: b.k, r: a });
+      this.emit('zafa', { who: b.k, r: a, pul });
       return;
     }
     this.result = 'lose';

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Piezas, T, materialEscena } from '../abierto/escena.js';
 import { HACE } from './muebles.js';
+import { restos } from './restos.js';
 import { quinto } from './quinto.js';
 import { esculpe, une, quita, bola, hueso, dado } from './esculpe.js';
 import { ALTO, SALAS, TRAMOS, HUECOS, MUEBLES, ENCARGOS, BOTELLAS, CAMARAS, sala } from './plano.js';
@@ -242,6 +243,7 @@ export class Edificio {
       );
     }
     this.extras(zona, R);
+    if (!tn.sano) restos(zona, seededRng(31 + noche));
     for (const k in Z) {
       const m = Z[k].malla(this.mat);
       if (!m) continue;
@@ -434,7 +436,7 @@ export class Edificio {
     D.caja(19.75, 2.35, -18, 0.08, 0.26, 0.7, T.luz, '#3aff7a', { ex: 1.6 });
     // cristalera tapiada del comedor
     const B = zona('oficina');
-    B.caja(3.84, 1.2, 11.2, 0.06, 1, 1.1, T.paja, '#8a6a40', { r: 0 });
+    B.caja(3.84, 1.2, 11.2, 0.06, 1, 1.1, T.carton, '#8a6a40', { r: 0 });
     B.cil(-1.9, 0.8, 15.2, 0.03, 0.35, T.metal, '#666', { n: 8 });
     B.mete(new THREE.ConeGeometry(0.14, 0.16, 18, 1, true), -1.55, 1.12, 15.1, T.luz, '#ffcf80', { ex: 1.4 });
     // cadenas del trastero y ganchos de la cámara

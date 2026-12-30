@@ -1,7 +1,9 @@
 // La noche a pie, vista por los ojos de quien juega: cámara, linterna, mandos, sonido alrededor y los cuatro muñecos.
 import * as THREE from 'three';
-import { Turno, FUELLE, AIRE } from './reglas.js';
+import { Turno } from './reglas.js';
 import { SALAS, TRAMOS, MUEBLES, ESCONDITES, CAMARAS, sala, vista, camino } from './plano.js';
+import { peluche } from './restos.js';
+import { muda, PELUCHE } from './peluche.js';
 import { Edificio } from './edificio.js';
 import { Bicho } from '../abierto/bichos.js';
 import { Quinto } from './quinto.js';
@@ -131,8 +133,15 @@ export class Local {
   }
   // el modo historia pone aquí sus reglas y su decorado
   crea(A) {
-    this.T = new Turno({ night: A.night, dif: A.save.dif, levels: A.levels, seed: A.seed });
+    this.T = new Turno({ night: A.night, dif: A.save.dif, levels: A.levels, seed: A.seed, mejoras: A.save.mejoras });
     this.E = new Edificio(this.world.quality, min(6, A.night), !!A.save.gore);
+    if (A.night > 1) {
+      this.pel = peluche(this.E.mat);
+      this.pel.sitio = 0;
+      this.pel.t = 14;
+      this.pel.position.set(PELUCHE[0][0], 0, PELUCHE[0][1]);
+      this.E.s.add(this.pel);
+    }
   }
   q(s) {
     return this.el.querySelector(s);
@@ -736,6 +745,7 @@ export class Local {
           break;
         case 'zafa':
           this.muerde(e.who, true);
+          this.ag.pul = e.pul;
           break;
         case 'pilla':
           this.muerde(e.who, false, e.esc);
@@ -822,8 +832,15 @@ export class Local {
       return this.pierde(G.who, T.hour, G.esc);
     }
     this.fase = 'juega';
-    this.cristal(T.p.x + sin(G.a), T.p.z + cos(G.a));
-    this.aviso('Te has zafado con la botella. ¡Corre!', 'mal');
+    if (G.pul) {
+      // la suelta: se oye a la niña y la pulsera se parte
+      this.snd.play('risa_nina', { g: 0.8, rate: 0.8, at: [sin(G.a), 0, cos(G.a)] });
+      this.di('[una risa de niña, y te suelta]');
+      this.aviso('La pulsera de Nela se ha roto. Te ha soltado. ¡Corre!', 'mal');
+    } else {
+      this.cristal(T.p.x + sin(G.a), T.p.z + cos(G.a));
+      this.aviso('Te has zafado con la botella. ¡Corre!', 'mal');
+    }
     const b = T.bi.find((q) => q.k === G.who);
     if (this.bi[G.who]) this.bi[G.who].nuevo = true;
     void b;
@@ -979,7 +996,7 @@ export class Local {
       this.q('.t-usa i').hidden = !v;
       this.q('.t-usa em').style.width = v + '%';
     });
-    const fu = p.esc ? p.aire / AIRE : p.fuelle / FUELLE;
+    const fu = p.esc ? p.aire / T.aireM : p.fuelle / T.fuelleM;
     put('f', Math.round(fu * 50), (v) => {
       this.q('.t-fuelle').hidden = v >= 50;
       this.q('.t-fuelle em').style.width = v * 2 + '%';
@@ -995,6 +1012,39 @@ export class Local {
     o.style.opacity = (p.esc ? 0 : p.visto * 0.85).toFixed(2);
     o.classList.toggle('caza', p.visto >= 1);
     void I;
+  }
+  // el peluche: si no lo ves, se mueve. Nunca hace daño y nunca se le ve moverse
+  osito(dt) {
+    const o = this.pel,
+      T = this.T,
+      p = T.p,
+      ve = ([x, z]) => {
+        const d = hypot(x - p.x, z - p.z);
+        return d < 1.2 || (abs(giro(atan2(x - p.x, z - p.z), this.cy)) < T.campo + 0.25 && d < 22 && vista(p.x, p.z, x, z, T.door));
+      },
+      yo = [o.position.x, o.position.z],
+      d = hypot(yo[0] - p.x, yo[1] - p.z),
+      a = atan2(p.x - yo[0], p.z - yo[1]);
+    if (ve(yo) || T.cam != null) {
+      if (d < 7 && this.t - (o.v ?? -99) > 6 && T.luz && T.cam == null) {
+        // volver a encontrárselo: un crujido de tela y, si ya van varias, la risa
+        o.n = (o.n || 0) + 1;
+        if (o.n > 1)
+          this.son(o.n % 3 ? 'crujido3' : 'risa_nina', yo[0], 0.4, yo[1], { g: o.n % 3 ? 0.5 : 0.4, rate: o.n % 3 ? 1.6 : 0.85 });
+        if (o.n === 3) this.di('[ese peluche no estaba ahí]');
+      }
+      o.v = this.t;
+      return;
+    }
+    // fuera de la vista gira hasta tenerte de frente
+    o.rotation.y = a;
+    o.cabeza.rotation.set(-0.12, 0, o.n > 3 ? 0.5 : 0.12);
+    if ((o.t -= dt) > 0 || this.fase !== 'juega') return;
+    o.t = 12 + random() * 16;
+    o.sitio = muda(o.sitio, p, ve);
+    const [x, z] = PELUCHE[o.sitio];
+    o.position.set(x, 0, z);
+    o.rotation.y = atan2(p.x - x, p.z - z);
   }
   sustos(dt) {
     // cosas que pasan al azar cuando nadie te persigue
@@ -1284,6 +1334,7 @@ export class Local {
     }
     this.vuelan = this.vuelan.filter((v) => v.t < v.d);
     this.sustos(dt);
+    if (this.pel) this.osito(dt);
     if (this.guia.length && this.fase === 'juega') {
       const [t, ok] = this.guia[0];
       if (!this.tg) this.aviso(t, 'guia');
