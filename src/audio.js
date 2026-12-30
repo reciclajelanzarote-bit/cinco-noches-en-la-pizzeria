@@ -238,19 +238,10 @@ export class Sound {
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       // reverberación de local vacío
-      const rl = Math.floor(c.sampleRate * 2.4),
-        ir = c.createBuffer(2, rl, c.sampleRate);
-      for (let ch = 0; ch < 2; ch++) {
-        const q = ir.getChannelData(ch);
-        let lp = 0;
-        for (let i = 0; i < rl; i++) {
-          lp += (Math.random() * 2 - 1 - lp) * (0.55 - 0.45 * (i / rl));
-          q[i] = lp * Math.pow(1 - i / rl, 3.2);
-        }
-      }
+      this.ecos = {};
       this.rev = c.createConvolver();
-      this.rev.buffer = ir;
-      const rg = c.createGain();
+      this.rev.buffer = this.eco('local');
+      const rg = (this.revG = c.createGain());
       rg.gain.value = 0.9;
       this.rev.connect(rg).connect(this.master);
       this.newBus();
@@ -265,6 +256,60 @@ export class Sound {
     } catch {
       this.ctx = null;
     }
+  }
+  // el clic de una cerradura, más claro y más fuerte cuanto más cerca
+  tic(v) {
+    if (!this.ctx) return;
+    const c = this.ctx,
+      t = c.currentTime,
+      o = c.createOscillator(),
+      g = c.createGain();
+    o.type = 'square';
+    o.frequency.setValueAtTime(900 + 1500 * v, t);
+    o.frequency.exponentialRampToValueAtTime(220, t + 0.03);
+    g.gain.setValueAtTime(0.02 + 0.2 * v * v, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.035 + 0.05 * Math.min(1, v));
+    o.connect(g).connect(this.fx);
+    o.start(t);
+    o.stop(t + 0.12);
+  }
+  // Una sala: segundos de cola, brillo al empezar y al acabar, caída, primeros rebotes (en milisegundos) y fuerza
+  eco(k) {
+    if (this.ecos[k]) return this.ecos[k];
+    const c = this.ctx,
+      [seg, a, b, cae, reb] = {
+        local: [2.4, 0.55, 0.1, 3.2, []],
+        seco: [0.7, 0.3, 0.06, 4.5, [7, 13]],
+        azulejo: [2.6, 0.95, 0.5, 2.6, [9, 17, 23, 31, 44]],
+        chapa: [1.7, 0.8, 0.28, 3, [6, 12, 18, 24, 30, 36]],
+        nave: [3.4, 0.45, 0.07, 2.7, [34, 58, 91]],
+      }[k],
+      n = Math.floor(c.sampleRate * seg),
+      ir = c.createBuffer(2, n, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const q = ir.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < n; i++) {
+        lp += (Math.random() * 2 - 1 - lp) * (a + (b - a) * (i / n));
+        q[i] = lp * Math.pow(1 - i / n, cae);
+      }
+      reb.forEach((ms, i) => (q[Math.floor(((ms + ch * 1.7) / 1000) * c.sampleRate)] += 1.6 * 0.8 ** i * (i % 2 ? -1 : 1)));
+    }
+    return (this.ecos[k] = ir);
+  }
+  // Al cambiar de sala la cola se apaga un instante, se cambia y vuelve: sin chasquidos
+  acustica(k) {
+    if (!this.ctx || this.ecoK === k) return;
+    this.ecoK = k;
+    const g = this.revG.gain,
+      t = this.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0, t, 0.04);
+    clearTimeout(this.ecoT);
+    this.ecoT = setTimeout(() => {
+      this.rev.buffer = this.eco(k);
+      g.setTargetAtTime({ seco: 0.6, azulejo: 1.35, chapa: 1.15, nave: 1.2 }[k] || 0.9, this.ctx.currentTime, 0.08);
+    }, 180);
   }
   // Los efectos puntuales van por un canal que se puede cortar de golpe (susto, fin de noche, menú).
   newBus() {

@@ -76,6 +76,13 @@ export function noche(night, seed, dif = 'normal', levels = null, lista = true, 
         tic(I);
         continue;
       }
+      if (c?.juego && H(obj[0] - p.x, obj[1] - p.z) < 1.7) {
+        if (c.juego === 'presion') {
+          if (c.e.a < c.e.z0 - 0.05) T.pulsa();
+        } else I.usa = !(c.e.a >= c.e.z0);
+        tic(I);
+        continue;
+      }
       if (c?.dur && H(obj[0] - p.x, obj[1] - p.z) < 1.7) {
         I.usa = true;
         tic(I);

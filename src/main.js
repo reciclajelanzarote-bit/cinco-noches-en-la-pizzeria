@@ -7,6 +7,7 @@ import { guia } from './guia.js';
 import { mando } from './mando.js';
 import { Local } from './turno/local.js';
 import { oreja } from './turno/oreja.js';
+import { PIE_T, PIE_N, pieOk, traduce } from './turno/teclas.js';
 import { CALLS as LLAMADAS, CALLS_PIE, PIE, WHY_PIE, TIP_PIE, BIO, HOW, WHY, TIP, MEDALS, END, NOTES } from './story.js';
 const CALLS = { ...LLAMADAS, ...CALLS_PIE };
 
@@ -39,6 +40,7 @@ const fresh = () => ({
   grande: false,
   dif: 'normal',
   teclas: { ...TECLAS },
+  pieT: { ...PIE_T },
   unlocked: 1,
   beaten: [],
   custom: { bruno: 4, tima: 4, otto: 4, tiko: 4 },
@@ -77,6 +79,7 @@ function clean(s) {
     voz: num(s.voz, 0, 1, 1),
     micro: typeof s.micro === 'string' ? s.micro.slice(0, 200) : '',
   };
+  o.pieT = pieOk(s.pieT) ? Object.fromEntries(Object.keys(PIE_T).map((k) => [k, s.pieT[k]])) : { ...PIE_T };
   o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
   for (const k of ['muted', 'captions', 'gore', 'oye', 'reduced', 'fps', 'guia', 'grande']) o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
   for (const k of KINDS) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));
@@ -220,6 +223,7 @@ function applySettings() {
     const e = $(id)?.querySelector('kbd');
     if (e) e.textContent = save.teclas[k].toUpperCase();
   }
+  for (const e of document.querySelectorAll('kbd[data-p]')) e.textContent = save.pieT[e.dataset.p].toUpperCase();
   snd.set(save.volume, save.muted);
   world.reduced = save.reduced;
   world.bright = save.bright;
@@ -300,7 +304,8 @@ function options() {
   $('o-big').checked = save.grande;
   $('o-dif').value = save.dif;
   for (const k in TECLAS) $('k-' + k).value = save.teclas[k].toUpperCase();
-  $('o-kerr').hidden = true;
+  for (const k in PIE_T) $('p-' + k).value = save.pieT[k].toUpperCase();
+  $('o-kerr').hidden = $('o-perr').hidden = true;
   $('o-reset').hidden = phase !== 'menu' || M.on;
   open('d-options', () => {
     save.volume = Number($('o-vol').value) / 100;
@@ -322,6 +327,8 @@ function options() {
     save.dif = $('o-dif').value;
     const t = leeTeclas();
     if (teclasOk(t)) save.teclas = t;
+    const tp = leePie();
+    if (pieOk(tp)) save.pieT = tp;
     persist();
     applySettings();
   });
@@ -335,6 +342,33 @@ const leeTeclas = () =>
         .toLowerCase(),
     ]),
   );
+$('pie-tks').innerHTML = Object.keys(PIE_T)
+  .map(
+    (k) =>
+      `<label>${PIE_N[k]}<input id="p-${k}" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`,
+  )
+  .join('');
+const leePie = () =>
+  Object.fromEntries(
+    Object.keys(PIE_T).map((k) => [
+      k,
+      $('p-' + k)
+        .value.trim()
+        .toLowerCase(),
+    ]),
+  );
+for (const k in PIE_T) {
+  const e = $('p-' + k);
+  e.onfocus = () => e.select();
+  e.oninput = () => {
+    e.value = e.value.slice(-1).toUpperCase();
+    $('o-perr').hidden = pieOk(leePie());
+  };
+}
+$('p-reset').onclick = () => {
+  for (const k in PIE_T) $('p-' + k).value = PIE_T[k].toUpperCase();
+  $('o-perr').hidden = true;
+};
 for (const k in TECLAS) {
   const e = $('k-' + k);
   e.onfocus = () => e.select();
@@ -366,7 +400,22 @@ $('o-reset').onclick = () => open('d-reset');
 $('r-yes').onclick = () => {
   const k = save;
   save = fresh();
-  for (const p of ['volume', 'bright', 'sens', 'muted', 'quality', 'captions', 'gore', 'oye', 'reduced', 'fps', 'grande', 'dif', 'teclas'])
+  for (const p of [
+    'volume',
+    'bright',
+    'sens',
+    'muted',
+    'quality',
+    'captions',
+    'gore',
+    'oye',
+    'reduced',
+    'fps',
+    'grande',
+    'dif',
+    'teclas',
+    'pieT',
+  ])
     save[p] = k[p];
   persist();
   $('d-reset').close();
@@ -1456,7 +1505,7 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (!anyDialog() && M.key(e, k)) return;
-  if (phase === 'turno' && !paused && !anyDialog()) return L3.tecla(e, k);
+  if (phase === 'turno' && !paused && !anyDialog()) return L3.tecla(e, traduce(save.pieT, k));
   if (phase !== 'play' || paused || anyDialog()) return;
   if (k === ' ') e.preventDefault();
   if (k === 'arrowleft' || k === 'arrowright') {
@@ -1483,7 +1532,7 @@ addEventListener('blur', () => {
 });
 addEventListener('keyup', (e) => {
   M.keyup(e.key.toLowerCase());
-  L3?.sube(e.key.toLowerCase());
+  L3?.sube(traduce(save.pieT, e.key.toLowerCase()));
   keys.delete(e.key.toLowerCase());
   if (e.key === ' ' && phase === 'play' && !paused) e.preventDefault();
 }); // Espacio nunca pulsa además el botón enfocado

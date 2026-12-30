@@ -39,9 +39,9 @@ export const PLANTILLA = {
   1: { tima: 0.35, otto: 2 },
   2: { tima: 0.2, otto: 0.9, tiko: 1.6 },
   3: { tima: 0.2, bruno: 0.6, otto: 1, tiko: 2 },
-  4: { bruno: 0.2, tima: 0.2, otto: 0.6, tiko: 1.4 },
-  5: { bruno: 0.2, tima: 0.1, otto: 0.4, tiko: 1.2 },
-  6: { bruno: 0.1, tima: 0.05, otto: 0.2, tiko: 0.7 },
+  4: { bruno: 0.5, tima: 0.2, otto: 1.1, tiko: 2.3 },
+  5: { bruno: 0.3, tima: 0.15, otto: 0.9, tiko: 2 },
+  6: { bruno: 0.2, tima: 0.1, otto: 0.6, tiko: 1.5 },
 };
 export class Turno {
   constructor({ night = 1, dif = 'normal', levels = null, seed = (Math.random() * 1e9) | 0 } = {}) {
@@ -167,7 +167,12 @@ export class Turno {
       esc = es && { k: 'esc', e: es, t: es.t === 'mesa' ? 'Meterse bajo la mesa' : 'Esconderse dentro' };
     if (esc && this.bi.some((b) => ['caza', 'busca', 'oye'].includes(b.e) && d(b) < 16)) return esc;
     for (const e of this.enc)
-      if (d(e) < 1.45) return e.punto ? { k: 'encargo', e, t: e.t, punto: true } : { k: 'encargo', e, t: e.t, dur: 3 };
+      if (d(e) < 1.45)
+        return e.juego
+          ? { k: 'encargo', e, t: e.t, juego: e.juego }
+          : e.punto
+            ? { k: 'encargo', e, t: e.t, punto: true }
+            : { k: 'encargo', e, t: e.t, dur: 3 };
     if (d(LAVABO) < 1.3 && this.limpio - this.t < 25 && this.bi[3].sale != null)
       return { k: 'lava', t: 'Lavarte para quitarte el olor', dur: 2.5 };
     if (this.apagon && d(GENERADOR) < 1.5) return { k: 'gen', t: 'Rearmar la luz', dur: 4 };
@@ -187,6 +192,7 @@ export class Turno {
       p = this.p;
     if (!c || this.result) return;
     if (c.punto) return this.apunta(c.e);
+    if (c.juego) return c.juego === 'presion' ? this.bombea(c.e) : null;
     if (c.k === 'puerta') this.puerta(c.s);
     else if (c.k === 'bote') {
       if (this.bot >= 3) return this.emit('nada');
@@ -231,6 +237,56 @@ export class Turno {
       this.emit('falla', { k: e.k });
     }
   }
+  // la presión de los grifos: a toques, sin que baje de la marca ni reviente
+  bombea(e) {
+    if (this.t < (e.no || 0)) return;
+    e.no = this.t + 0.1;
+    e.a = (e.a || 0) + 0.15;
+    this.ruido(this.p.x, this.p.z, 3.5);
+    if (e.a < 1) return this.emit('bomba', { v: e.a });
+    e.a = 0.2;
+    e.p = max(0, e.p - 0.25);
+    this.ruido(this.p.x, this.p.z, 13);
+    this.emit('falla', { k: e.k });
+  }
+  manos(dt, I) {
+    const c = this.cerca();
+    for (const e of this.enc.filter((e) => e.juego)) {
+      const aqui = c?.e === e;
+      if (e.juego === 'presion') {
+        e.z0 = 0.66;
+        e.a = max(0, (e.a || 0) - 0.3 * dt);
+        if (aqui && abs(e.a - e.z0) < 0.14) {
+          e.p += dt / 3.2;
+          if (e.p >= 1) return this.cumple(e);
+        }
+        continue;
+      }
+      // la cerradura: se gira manteniendo y se suelta donde el clic suena más fuerte
+      if (aqui && I.usa && !e.pasa) {
+        e.a = (e.a || 0) + dt * 0.34;
+        if (this.t > (e.no || 0)) {
+          e.no = this.t + 0.16;
+          this.emit('tic', { v: max(0, 1 - abs(e.a - e.z0) / 0.3) });
+        }
+        if (e.a < 1) continue;
+      } else if (!I.usa) e.pasa = false;
+      if (!e.a) continue;
+      const bien = abs(e.a - e.z0) < 0.1;
+      if (bien) {
+        e.p += 0.34;
+        e.z0 = 0.3 + this.R() * 0.55;
+        this.ruido(this.p.x, this.p.z, 4);
+        this.emit('pin', { k: e.k });
+      } else if (e.a > 0.12) {
+        this.ruido(this.p.x, this.p.z, 10);
+        this.emit('falla', { k: e.k });
+      }
+      if (e.a >= 1) e.pasa = true; // se ha pasado: hay que soltar y volver a empezar
+      e.a = 0;
+      if (e.p >= 1) return this.cumple(e);
+    }
+  }
   // lo que se lleva en las manos ahora mismo
   get lleva() {
     return this.enc.find((e) => e.enMano) || null;
@@ -238,7 +294,7 @@ export class Turno {
   cumple(e) {
     if (e.lleva) {
       // primera mitad: se coge; la segunda es llevarlo a su sitio
-      Object.assign(e, e.lleva, { lleva: null, enMano: true, punto: false, p: 0 });
+      Object.assign(e, e.lleva, { lleva: null, enMano: true, punto: false, juego: null, a: 0, p: 0 });
       return this.emit('recoge', { e });
     }
     this.enc.splice(this.enc.indexOf(e), 1);
@@ -439,6 +495,7 @@ export class Turno {
     }
   }
   uso(dt, I) {
+    this.manos(dt, I);
     const c = I.usa ? this.cerca() : null;
     if (!c?.dur) {
       if (this.usa) this.emit('suelta');

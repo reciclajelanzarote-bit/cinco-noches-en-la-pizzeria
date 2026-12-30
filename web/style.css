@@ -4515,7 +4515,7 @@ body:has(.w.bailando) #toast {
   background: #fff3da;
 }
 .t-agu::after {
-  content: attr(data-n) ' de 3';
+  content: attr(data-n);
   position: absolute;
   top: 26px;
   left: 0;

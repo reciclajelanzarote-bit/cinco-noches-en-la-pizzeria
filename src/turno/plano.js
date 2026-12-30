@@ -219,7 +219,7 @@ export const ESCONDITES = MUEBLES.filter((m) => m.esc).map((m) => {
 // Encargos: qué se arregla, dónde se pone la persona y hacia dónde queda la cosa
 export const ENCARGOS = [
   { k: 'horno', s: 'cocina', x: 14, z: 14.4, t: 'Apaga el horno de la cocina' },
-  { k: 'grifos', punto: true, s: 'banos', x: -15, z: 6, t: 'Cierra los grifos de los baños' },
+  { k: 'grifos', juego: 'presion', s: 'banos', x: -15, z: 6, t: 'Cierra los grifos de los baños' },
   {
     k: 'fusible',
     punto: true,
@@ -241,9 +241,10 @@ export const ENCARGOS = [
   },
   { k: 'traje', s: 'taller', x: 10.6, z: -14.6, t: 'Tapa el traje del taller' },
   { k: 'camara', punto: true, s: 'almacen', x: 19.1, z: -2, t: 'Baja el diferencial del almacén' },
-  { k: 'cerrojo', s: 'trasero', x: 19.6, z: -18, t: 'Echa el cerrojo de la puerta de atrás' },
+  { k: 'cerrojo', juego: 'oido', s: 'trasero', x: 19.6, z: -18, t: 'Echa el cerrojo de la puerta de atrás' },
   {
     k: 'caja',
+    juego: 'oido',
     s: 'comedor',
     x: 9,
     z: -2,

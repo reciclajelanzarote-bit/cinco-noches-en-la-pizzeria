@@ -297,7 +297,7 @@ test('la linterna en los ojos espanta a Tima y a Otto le da igual', () => {
 test('los encargos de llevar tienen dos mitades y solo cuentan al entregar', () => {
   const T = nuevo(),
     f = ENCARGOS.find((e) => e.k === 'caja'),
-    e = Object.assign(T.enc[0], { p: 0 }, f);
+    e = Object.assign(T.enc[0], { p: 0 }, f, { juego: null });
   cerca(T, e.x, e.z);
   corre(T, 3.2, { usa: true });
   assert.equal(T.stats.encargos, 0);
@@ -343,4 +343,47 @@ test('acudir a la voz falsa es caer en la trampa', () => {
   T.tick(0.05, {});
   assert.equal(T.su.trampa, null);
   assert.ok(T.drain().some((e) => e.type === 'voz_trampa'));
+});
+
+test('teclas del modo libre: se cambian, no se repiten y la vieja deja de mandar', async () => {
+  const { PIE_T, pieOk, traduce } = await import('../src/turno/teclas.js');
+  assert.ok(pieOk(PIE_T));
+  assert.ok(!pieOk({ ...PIE_T, f: 'e' }));
+  assert.ok(!pieOk({ ...PIE_T, f: 'p' }));
+  const t = { ...PIE_T, f: 'x', w: 'z' };
+  assert.ok(pieOk(t));
+  assert.deepEqual(
+    ['x', 'f', 'z', 'w', 'e', 'shift', 'arrowup', '3', 'q'].map((k) => traduce(t, k)),
+    ['f', '', 'w', '', 'e', 'shift', 'arrowup', '3', 'g'],
+  );
+});
+
+test('los grifos piden presión y la cerradura, oído: bien se cumplen y mal hacen ruido', () => {
+  for (const [k, juega] of [
+    ['grifos', (T, e) => (e.a < e.z0 - 0.05 && T.pulsa(), {})],
+    ['cerrojo', (T, e) => ({ usa: !(e.a >= e.z0) })],
+  ]) {
+    const nuevo = () => {
+      const T = new Turno({ night: 1, dif: 'normal', seed: 3 });
+      T.bicho = () => {};
+      const q = ENCARGOS.find((e) => e.k === k),
+        e = { ...q, p: 0, h: 0, z0: 0.6 };
+      T.enc = [e];
+      Object.assign(T.p, { x: q.x, z: q.z });
+      return [T, e];
+    };
+    const [T, e] = nuevo();
+    let n = 0;
+    while (T.enc.includes(e) && n++ < 400) T.tick(0.05, juega(T, e));
+    assert.ok(!T.enc.includes(e), k + ' se cumple');
+    assert.ok(!T.drain().some((v) => v.type === 'falla'));
+    // a lo loco: sin parar de pulsar, o sin soltar nunca
+    const [B, b] = nuevo();
+    for (let i = 0; i < 160; i++) {
+      B.pulsa();
+      B.tick(0.05, { usa: true });
+    }
+    assert.ok(B.enc.includes(b));
+    assert.ok(B.drain().some((v) => v.type === 'falla'));
+  }
 });
