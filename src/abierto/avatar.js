@@ -228,7 +228,9 @@ export class Avatar {
           q.mt === 'cabeza'
             ? (cache.cabeza ||= [2, 4, 11].includes(A.est)
                 ? tejido(A.est, [A.cab], true)
-                : new THREE.MeshStandardMaterial({ color: A.cab, roughness: A.est === 5 ? 0.3 : 0.55, metalness: A.est === 5 ? 0.9 : 0 }))
+                : A.est === 5
+                  ? new THREE.MeshStandardMaterial({ color: A.cab, roughness: 0.3, metalness: 0.9 })
+                  : tejido(14, [A.cab], true))
             : (cache[q.mt] ||= materialDe(k, q.mt)),
         o = new THREE.Mesh(q.geo, mt);
       o.castShadow = !mt.transparent;
@@ -246,7 +248,7 @@ export class Avatar {
       this.ojos = [1, -1].map((s) => {
         const o = new THREE.Mesh(ojoGeo, this.ojoM);
         o.position.set(s * x - H.x, y - H.y, z - H.z);
-        o.scale.set(r * 0.84, r * 0.95, r * 0.56);
+        o.scale.set(r * 0.76, r * 0.78, r * 0.54);
         o.rotation.y = s * 0.2;
         if (s < 0) o.userData.espejo = 1;
         this.h.head.add(o);
@@ -357,7 +359,8 @@ void main(){vec2 p=(u-.5)*vec2(2.,1.1);p.x=abs(p.x);float d=9.;vec2 q=p-vec2(.38
     this.par -= dt;
     if (this.par < -0.13) this.par = 1.5 + Math.random() * 3.5;
     const p = this.pose,
-      ce = Math.max(p.oj[2], this.par < 0 ? 1 : 0, (1 - BRILLO.value) * 0.42); // de servicio, ojos cansados
+      ce = Math.max(p.oj[2], this.par < 0 ? 1 : 0, (1 - BRILLO.value) * 0.48), // de servicio, ojos cansados
+      sr = Math.min(1, Math.max(0, (1 - BRILLO.value) * 1.7)); // y a nadie le da por sonreír
     this.late += (late - this.late) * (1 - Math.exp(-14 * dt));
     if (this.ojos) {
       const u = this.ojoM.uniforms;
@@ -366,7 +369,7 @@ void main(){vec2 p=(u-.5)*vec2(2.,1.1);p.x=abs(p.x);float d=9.;vec2 q=p-vec2(.38
       for (const o of this.ojos) o.rotation.z = (o.userData.espejo ? 1 : -1) * p.oj[3];
     }
     if (this.boca) {
-      this.bocaM.uniforms.b.value.set(p.bo[0], p.bo[1]);
+      this.bocaM.uniforms.b.value.set(p.bo[0] + 0.05 * sr, p.bo[1] > 0 ? p.bo[1] * (1 - sr) - 0.4 * sr : p.bo[1]);
       if (luz) this.bocaM.uniforms.luz.value.copy(luz);
     }
     if (this.visor) {

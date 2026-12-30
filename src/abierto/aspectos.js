@@ -160,6 +160,17 @@ const EST = [
   // 12 camisa de flores
   `ro=.85;al=an(p*230.)*.4;if(re==1.||re==2.){vec3 q=p*11.;vec2 k=cel(q);vec3 i=floor(q);float an_=atan(fract(q.x)-.5,fract(q.y)-.5);float fl=smoothstep(.42+.1*sin(an_*5.),.34+.1*sin(an_*5.),k.x);vec3 w=mix(vec3(1.,.25,.4),vec3(1.,.85,.2),step(.5,ah(i+5.)));c=mix(c,w,fl);c=mix(c,vec3(1.),smoothstep(.12,.08,k.x));}if(re==2.&&ar>.2){c=vec3(.8,.46,.27);ro=.5;}if(re==3.&&p.y<.44){c=vec3(.8,.46,.27);ro=.5;}`,
 ];
+// Ropa de verdad: pliegues donde dobla el cuerpo, costuras con su hilo, un bolsillo y sangre seca que ha chorreado
+const ROPA = [0, 6, 7, 9, 12];
+const TELA = `{float w=an(p*21.)*7.,pl=0.;
+if(re==2.)pl=exp(-pow((ar-.26)/.06,2.))*sin(ar*140.+w)+.7*exp(-pow((ar-.46)/.04,2.))*sin(ar*170.+w)+.5*exp(-pow((ar-.08)/.03,2.))*sin(ar*150.+w);
+else if(re==3.)pl=exp(-pow((p.y-.47)/.07,2.))*sin(p.y*135.+w)+.9*exp(-pow((p.y-.18)/.05,2.))*sin(p.y*150.+w)+.6*exp(-pow((p.y-.84)/.05,2.))*sin(p.y*90.+abs(p.x)*80.+w);
+else if(re==1.)pl=exp(-pow((p.y-1.)/.07,2.))*sin(p.y*115.+abs(p.x)*34.+w)+.55*smoothstep(1.05,1.25,p.y)*sin((p.y+abs(p.x)*1.3)*62.+w);
+al+=pl*2.6;c*=1.+.2*pl;
+float se=9.,ta=p.y;if(re==1.){se=min(abs(p.z+.01),abs(p.y-1.262+p.x*p.x*.8)+step(0.,p.z));ta=se==abs(p.z+.01)?p.y:p.x;vec2 b=abs(vec2(p.x-.075,p.y-1.17))-vec2(.036,.04);float d=max(b.x,b.y);if(p.z>0.){se=min(se,abs(d));if(d<0.)c*=.9;if(abs(d)<.02)ta=b.x>b.y?p.y:p.x;}}
+else if(re==3.){se=min(abs(p.z+.005)+step(abs(p.x),.12)*9.,abs(p.y-.145));ta=p.y;}else if(re==2.){se=min(abs(ar-.075),abs(ar-.485));ta=p.z;}
+float li=smoothstep(.0032,.0012,se);al-=li*2.4;c*=1.-.55*li;c=mix(c,c*1.9+.05,smoothstep(.0014,.0006,abs(se-.0065))*step(.45,fract(ta*62.))*.7);
+float su=1.-smoothstep(.45,1.,uLz),sa=af(vec3(p.x*11.,p.y*2.6,p.z*11.)+vec3(11.,3.,5.));sa=smoothstep(.655,.7,sa+.05*an(p*60.))*su;c=mix(c,vec3(.085,.007,.005)*(.7+.6*an(p*30.)),sa*.9);ro=mix(ro,.42,sa);}`;
 const cuerpoFrag = (est, plano) => `
 vec3 c=diffuseColor.rgb,em=vec3(0.),fr=vec3(0.);float ro=roughness,me=metalness,al=0.;vec3 p=vR;float ar=dot(vec2(abs(p.x)-.19,1.3-p.y),vec2(.7071)),re=-1.;
 ${
@@ -169,6 +180,7 @@ ${
 c=re==1.?uC[0]:re==2.?uC[1]:re==3.?uC[2]:re==4.?uC[3]:re==0.?uC[4]:uC[5];`
 }
 ${EST[est]}
+${!plano && ROPA.includes(est) ? TELA : ''}
 {float su=1.-smoothstep(.45,1.,uLz),mu=smoothstep(.42,.72,af(p*5.3+2.)+.22*an(p*31.)-.1);mu=max(mu,.75*smoothstep(.55,.05,p.y)*step(re,4.));float go=smoothstep(.66,.7,af(vec3(p.x*13.,p.y*4.6,p.z*13.)+5.));c=mix(c,c*vec3(.36,.3,.25),mu*su*.85);c=mix(c,vec3(.045,.03,.022),go*su*.8);ro=mix(ro,.95,mu*su*(1.-me));em*=1.-.5*su*mu;}
 diffuseColor.rgb=c;
 `;
@@ -271,3 +283,10 @@ export function materialDe(k, mt) {
 }
 // 13: queso fundido, para la porción
 EST[13] = `float n=af(p*16.);ro=.32;al=n*2.2;c=mix(vec3(.95,.42,.05),vec3(1.,.72,.24),smoothstep(.3,.7,n));em=c*.1;`;
+// 14: piel de alguien que lleva muchas noches sin dormir
+EST[14] = `float n=af(p*26.);vec3 q=vec3(abs(p.x),p.y,p.z);float fr_=step(0.,p.z);al=an(p*330.)*.5+n*.5;ro=.5+.2*n;c*=.78+.34*n;
+float oj=length((q.xy-vec2(.06,1.572))*vec2(1.,1.25));c=mix(c,c*vec3(.45,.3,.34),smoothstep(.075,.035,oj)*fr_*.85);
+c=mix(c,c*vec3(1.,.62,.56),smoothstep(.05,.0,length(q.xy-vec2(.085,1.53)))*fr_*.5+smoothstep(.03,.0,length(q.xy-vec2(0.,1.55)))*fr_*.6);
+float ba=smoothstep(1.535,1.495,p.y)*smoothstep(-.03,.05,p.z);c*=1.-ba*(.22+.3*step(.55,an(p*420.)));
+float he=smoothstep(.004,.0012,abs(p.y-1.56+(p.x+.1)*.7+.004*sin(p.x*300.)))*step(abs(p.x+.1),.03)*fr_;c=mix(c,vec3(.16,.01,.01),he);al-=he*2.;
+float su2=1.-smoothstep(.45,1.,uLz),sa=smoothstep(.66,.7,af(vec3(p.x*15.,p.y*4.,p.z*15.)+21.))*su2;c=mix(c,vec3(.12,.008,.006),sa*.8);ro=mix(ro,.35,sa);`;
