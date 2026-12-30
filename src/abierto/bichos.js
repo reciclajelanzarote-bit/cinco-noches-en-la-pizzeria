@@ -7,6 +7,14 @@ const sv = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 export const TAM = 1.42;
+// Cómo pisa cada uno en las noches a pie. ritmo: cuánto se queda en el apoyo; coj: pierna mala; vai: vaivén de cadera;
+// peso: cuánto se hunde al plantar; inc: cuánto se echa encima al correr
+const ANDAR = {
+  bruno: { ritmo: 0.42, coj: 0.1, vai: 0.075, peso: 0.085, inc: 0.04, zan: 0.62 },
+  tima: { ritmo: 0.12, coj: 0.62, vai: 0.05, peso: 0.05, inc: 0.12, zan: 0.7 },
+  otto: { ritmo: 0.3, coj: 0.18, vai: 0.03, peso: 0.035, inc: 0.16, zan: 0.5 },
+  tiko: { ritmo: 0.2, coj: 0.34, vai: 0.095, peso: 0.06, inc: 0.18, zan: 0.58 },
+};
 export class Bicho {
   constructor(world, k, s) {
     this.w = world;
@@ -33,6 +41,7 @@ export class Bicho {
     this.eu = new THREE.Euler();
     this.cur = { b: [0, 0, 0], h: [0, 0, 0], j: 0, L: [0, 0, 0], R: [0, 0, 0], l: 0, r: 0 };
     this.sus = { x: 0, v: 0 };
+    this.col = { x: 0, dx: 0, z: 0, dz: 0, v: 0, r: 0, gi: 0 };
     this.nuevo = true;
   }
   hueso(n, e) {
@@ -77,7 +86,10 @@ export class Bicho {
     const v = min(this.v, 9),
       t = T + c.seed,
       u = this.t;
-    this.f += e === 4 ? (u < 1.5 ? dt * 21 : 0) : v * dt * (v > 4 ? 2.05 : 2.9);
+    const W = this.carne && e < 2 ? ANDAR[this.k] : null;
+    // el paso no es un reloj: se demora en el pie que carga y sale rápido del malo
+    const comp = W ? (1 + W.ritmo * cos(2 * this.f + 0.6)) * (1 + W.coj * 0.7 * sin(this.f)) : 1;
+    this.f += e === 4 ? (u < 1.5 ? dt * 21 : 0) : v * dt * (v > 4 ? 2.05 : 2.9) * comp;
     const s = sin(this.f),
       cf = cos(this.f),
       an = sv(0.2, 1.4, v),
@@ -118,11 +130,12 @@ export class Bicho {
           res = sin(t * 1.7);
         if (this.k === 'bruno') {
           // hombros caídos y cabeza gacha; al correr embiste con los cuernos por delante
-          p.b = [0.3 + 0.42 * co, 0.2 * s * an, 0.06 * res * q];
-          p.h = [-0.02 + 0.2 * co + ta * 0.6, tb * 0.5, 0.2 * q + tc * 0.4];
-          p.L = [-0.25 - 0.5 * s * an + 0.5 * co, 0, 0.42];
-          p.R = [-0.25 + 0.5 * s * an + 0.5 * co, 0, -0.42];
-          p.l = p.r = -0.85;
+          p.b = [0.3 + 0.26 * co, 0.2 * s * an, 0.06 * res * q];
+          p.h = [-0.02 - 0.06 * co + ta * 0.6, tb * 0.5, 0.2 * q + tc * 0.4];
+          p.L = [-0.12 - 0.42 * s * an - 0.35 * co, 0, 0.16 - 0.06 * co];
+          p.R = [-0.2 + 0.42 * s * an + 0.45 * co, 0, -0.14];
+          p.l = -0.55 - 0.5 * co;
+          p.r = -0.4 - 0.2 * max(0, s) * an;
         } else if (this.k === 'tima') {
           // la cabeza descolgada sobre un hombro y un brazo que ya te busca
           p.b = [0.18 + 0.2 * co, 0.3 * q, -0.16 * q];
@@ -132,24 +145,44 @@ export class Bicho {
           p.l = -0.15;
           p.r = -0.5 - 0.5 * co;
         } else if (this.k === 'otto') {
-          // gira la cabeza casi entera sin mover el cuerpo; corriendo abre los brazos como alas
+          // gira la cabeza casi entera sin mover el cuerpo; corriendo palpa el aire por delante, primero una mano y luego la otra
           p.b = [0.08 + 0.3 * co, 0, 0.05 * res];
           p.h = [-0.1 + ta * 0.4, q * (g ? 0.2 : 1.9 * sin(t * 0.55) ** 3) + tb * 0.3, 0.3 * q * sin(t * 0.31)];
-          p.L = [-0.2 - 0.6 * co, 0, 0.35 + co * (0.95 + 0.35 * s)];
-          p.R = [-0.2 - 0.6 * co, 0, -0.35 - co * (0.95 - 0.35 * s)];
-          p.l = p.r = -0.3;
+          const pa = sin(t * 3.1),
+            pb = sin(t * 2.3 + 1.7);
+          p.L = [-0.15 - co * (1.25 + 0.3 * pa) - 0.12 * q * (1 + res), 0, 0.12 + co * 0.22 * pb];
+          p.R = [-0.55 - co * (0.55 - 0.45 * pb) + 0.15 * q * pa, 0, -0.1 + co * 0.2 * pa];
+          p.l = -0.3 - 0.25 * co * (1 + pb);
+          p.r = -0.95 + 0.5 * co * pa;
         } else {
-          // husmea el suelo, barriendo con el morro; corriendo, la boca abierta y los brazos hacia atrás
+          // husmea el suelo, barriendo con el morro; corriendo, la boca abierta, un brazo que ya engancha y el otro a rastras
           const hu = d[5] === 3 ? 1 : 0.55;
           p.b = [0.34 + 0.3 * hu * q + 0.3 * co, 0.35 * sin(t * 1.3) * hu * q, 0];
           p.h = [0.3 * hu * q - 0.5 * co + ta * 0.4, 0.55 * sin(t * 1.3 + 0.6) * hu * q, tc * 0.3];
-          p.L = [0.15 + 0.75 * co + 0.2 * s * an, 0, 0.3];
-          p.R = [0.15 + 0.75 * co - 0.2 * s * an, 0, -0.3];
-          p.l = p.r = -0.7;
+          p.L = [0.05 - co * (1.05 + 0.45 * s) - 0.2 * s * an * q, 0, 0.08];
+          p.R = [0.12 + 0.55 * co + 0.25 * s * an, 0, -0.12];
+          p.l = -0.35 - 0.7 * co;
+          p.r = -0.25;
           p.j = max(p.j, 0.3 + 0.6 * co);
         }
         if (fijo) p.j = 0.62;
         y += 0.02 * res * q;
+        if (W) {
+          // el cuerpo va por encima del pie que apoya, se hunde al plantar y se tumba en las curvas
+          const C = this.col,
+            pl = max(0, cos(2 * this.f + 0.6)) ** 2,
+            gi = max(-3, min(3, Math.atan2(sin(this.r - C.r), cos(this.r - C.r)) / max(dt, 0.004)));
+          C.gi = am(C.gi, gi, 7, dt);
+          C.r = this.r;
+          const lat = -s * W.vai * an * (1 - 0.35 * co);
+          ox1 = cos(this.r) * lat;
+          oz1 = -sin(this.r) * lat;
+          y -= pl * W.peso * an + max(0, s) * W.coj * 0.07 * an;
+          rx = W.inc * co + 0.05 * an * q * pl;
+          rz = -s * 0.055 * an - max(0, s) * W.coj * 0.12 * an * (1 - 0.6 * co) - C.gi * 0.045 * v * 0.4;
+          p.b[2] += s * 0.1 * an;
+          p.h[2] -= s * 0.08 * an;
+        }
       }
     } else if (e === 3) {
       // zarandea a la presa
@@ -218,6 +251,30 @@ export class Bicho {
       cab = u < 5.4 ? 0.85 * exp(-u * 1.25) * abs(sin(u * 7.5)) + 0.05 : 0.05 * (1 - re);
       rot = 30;
     }
+    if (W && !fijo) {
+      // los brazos y la cabeza llegan tarde: muelle con la aceleración del cuerpo
+      const C = this.col,
+        ac = max(-30, min(30, (v - C.v) / max(dt, 0.004))),
+        n = Math.ceil(dt / 0.012),
+        h = dt / max(1, n);
+      C.v = v;
+      for (let i = 0; i < n; i++) {
+        C.dx += (ac * 0.5 - 70 * C.x - 4.5 * C.dx) * h;
+        C.x += C.dx * h;
+        C.dz += (-C.gi * 6 - 70 * C.z - 4.5 * C.dz) * h;
+        C.z += C.dz * h;
+      }
+      const X = max(-0.5, min(0.5, C.x)),
+        Z = max(-0.35, min(0.35, C.z));
+      p.L[0] += X;
+      p.R[0] += X * 0.8;
+      p.L[2] += Z;
+      p.R[2] += Z;
+      p.h[0] -= X * 0.4;
+      p.h[2] += Z * 0.5;
+      p.l += X * 0.6;
+      p.r += X * 0.6;
+    }
     for (const n of ['b', 'h', 'L', 'R']) for (let i = 0; i < 3; i++) this.cur[n][i] = am(this.cur[n][i], p[n][i], rot, dt);
     this.cur.j = am(this.cur.j, p.j, 14, dt);
     this.cur.l = am(this.cur.l, p.l, rot, dt);
@@ -236,13 +293,14 @@ export class Bicho {
       c.cuello.position.set(c.headPos.x, y0, c.headPos.z);
       c.cuello.scale.set(1, c.bones.head.position.y + 0.07 - y0, 1);
     }
-    const A = e === 4 ? (u < 1.5 ? 0.9 : 0) : (0.55 + 0.5 * co) * an,
+    const A = e === 4 ? (u < 1.5 ? 0.9 : 0) : (W ? W.zan + 0.42 * co : 0.55 + 0.5 * co) * an,
+      mala = W ? 1 - W.coj * 0.45 * (1 - 0.5 * co) : 1, // la pierna mala da medio paso y casi no se dobla
       ko = e === 4 ? sv(0.1, 0.6, u) * (1 - sv(5.5, 6.2, u)) : 0;
     c.uL.value.set(
       -s * A - 0.06 - ko * (0.7 + 0.12 * sin(u * 9) * exp(-u)),
-      s * A - 0.06 - ko * 0.25,
+      s * A * mala - 0.06 - ko * 0.25,
       max(0, cf) * A * 1.3 + 0.08 + ko * 0.9,
-      max(0, -cf) * A * 1.3 + 0.08 + ko * 0.2,
+      max(0, -cf) * A * 1.3 * mala + 0.08 + ko * 0.2,
     );
     c.root.position.set(this.x + ox1, y, this.z + oz1);
     c.root.rotation.set(rx, this.r + ry, rz);
