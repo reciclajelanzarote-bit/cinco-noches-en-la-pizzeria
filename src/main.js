@@ -12,6 +12,7 @@ import { PIE_T, PIE_N, pieOk, traduce, MUN_T, MUN_N, munOk } from './turno/tecla
 import { CAPITULOS, RECUERDOS } from './turno/relato.js';
 import { TAQUILLA, ofrece } from './turno/taquilla.js';
 import { MANIAS } from './turno/memoria.js';
+import { CINTAS, cartucho } from './cartucho.js';
 import { Cuento, voces } from './turno/historia.js';
 import { CALLS as LLAMADAS, CALLS_PIE, PIE, WHY_PIE, TIP_PIE, BIO, HOW, WHY, TIP, MEDALS, END, NOTES } from './story.js';
 const CALLS = { ...LLAMADAS, ...CALLS_PIE };
@@ -58,6 +59,7 @@ const fresh = () => ({
   pie: [], // noches superadas en modo libre
   sabe: [], // lo que los muñecos recuerdan de la última noche a pie
   mejoras: [], // lo que has cogido de la taquilla
+  cintas: [], // juegos antiguos ya vistos, uno por muñeco
   sustos: [], // sustos vistos en Extras
   historia: { hechos: [], paso: {}, hitos: {}, notas: [], finales: [] },
   deaths: 0,
@@ -89,6 +91,7 @@ function clean(s) {
     pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
     mejoras: arr(s.mejoras, (k) => typeof k === 'string' && Object.hasOwn(TAQUILLA, k)),
     sabe: arr(s.sabe, (k) => typeof k === 'string' && Object.hasOwn(MANIAS, k)).slice(0, 1),
+    cintas: arr(s.cintas, (k) => typeof k === 'string' && Object.hasOwn(CINTAS, k)),
     sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko)[01]$/.test(v)),
     historia: {
       hechos: arr(s.historia?.hechos, (n) => n >= 1 && n <= CAPITULOS.length && Number.isInteger(n)),
@@ -1556,6 +1559,24 @@ function lose(k) {
   scare(k, () => finNoche(k, `${dark ? WHY.dark : WHY[k]} Eran las ${HOURS[hour].replace(' AM', '')}.`, dark ? TIP.dark : TIP[k]));
 }
 function finNoche(k, why, tip) {
+  // la primera vez que te coge cada uno, la recreativa se enciende sola
+  if (CINTAS[k] && !save.cintas.includes(k) && !window.__sinCinta) {
+    save.cintas.push(k);
+    persist();
+    phase = 'cinta';
+    show();
+    snd.hush(0.3);
+    snd.level('ambient', 0);
+    return void cartucho({
+      k,
+      snd,
+      reduced: save.reduced,
+      fin() {
+        if (save.cintas.length === 4) medal('trajes');
+        finNoche(k, why, tip);
+      },
+    });
+  }
   phase = 'lost';
   world.endJump();
   world.fx.fadeT = 1;
@@ -2583,6 +2604,7 @@ function bootFail(msg, retry) {
 }
 if (TEST)
   window.__noche = {
+    cinta: (k) => (window.__noche.C0 = cartucho({ k, snd, reduced: true, fin() {} })),
     M,
     frozen: null,
     freeze(k, t, v = 1) {

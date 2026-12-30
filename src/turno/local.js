@@ -57,7 +57,7 @@ const HTML = `
 <div class="t-top"><div class="t-hora"><b></b><span></span></div><ul class="t-enc"></ul></div>
 <div class="t-sys"><button type="button" class="ic t-plano" aria-label="Plano"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></button><button type="button" class="ic t-pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></div>
 <div class="t-usa" hidden><kbd data-p="e">E</kbd><span></span><i><em></em></i><div class="t-agu" hidden><b></b><u></u></div></div>
-<div class="t-inf"><div class="t-m luz"><span>Linterna</span><i><em></em></i></div><div class="t-m corr"><span>Luz del local</span><i><em></em></i></div><div class="t-m bot"><span>Botellas</span><b></b></div></div>
+<div class="t-inf"><div class="t-m luz"><span>Linterna</span><i><em></em></i></div><div class="t-m corr"><span>Energía</span><i><em></em></i></div><div class="t-m bot"><span>Botellas</span><b></b></div></div>
 <div class="t-fuelle" hidden><em></em></div>
 <div class="t-voz" hidden>Te están oyendo hablar</div>
 <div class="t-aviso" role="status" aria-live="polite"></div>
@@ -943,6 +943,7 @@ export class Local {
       H = (this.h ||= {}),
       put = (k, v, f) => H[k] !== v && ((H[k] = v), f(v));
     put('t', T.hour, (v) => (this.q('.t-hora b').textContent = HOURS[v]));
+    put('lg', !!T.guion, (v) => (this.q('.t-m.luz').hidden = !v)); // en las noches, una sola barra
     put('l', Math.round(T.pila), (v) => (this.q('.luz em').style.width = v + '%'));
     put('g', Math.round(T.power), (v) => {
       this.q('.corr em').style.width = v + '%';
@@ -1492,7 +1493,7 @@ export class Local {
     this.ly = this.ly == null ? yaw : this.ly + giro(yaw, this.ly) * (1 - exp(-11 * dt));
     this.lp = am(this.lp ?? pit, pit, 11, dt);
     const on = T.luz && !G ? 1 : 0,
-      fl = T.pila < 18 && sin(this.t * 31) * sin(this.t * 7) > 0.3 ? 0.25 : 1,
+      fl = (T.apagon && !T.guion ? 0.3 : 1) * (T.pila < 18 && sin(this.t * 31) * sin(this.t * 7) > 0.3 ? 0.25 : 1),
       tem = this.miedo > 0.6 && sin(this.t * 23) * sin(this.t * 5.1) > 0.75 ? 0.3 : 1;
     // el ojo se adapta: con una pared delante la linterna no la quema
     const libre = (a, m) => {

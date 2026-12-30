@@ -53,6 +53,7 @@ async function page(opt = {}, save, test = true) {
   p.on('pageerror', (e) => p.errs.push(e.message));
   p.on('response', (r) => r.status() >= 400 && p.errs.push(r.status() + ' ' + r.url()));
   await p.addInitScript(() => {
+    window.__sinCinta = true;
     Element.prototype.requestFullscreen = () => Promise.reject(new Error('sin pantalla completa'));
   });
   if (save)

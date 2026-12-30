@@ -136,7 +136,7 @@ export class Turno {
   // ---------- lo que hace la persona ----------
   linterna() {
     if (this.result) return;
-    if (!this.luz && this.pila < 4) return this.emit('nada');
+    if (!this.luz && this.guion && this.pila < 4) return this.emit('nada');
     this.luz = !this.luz;
     this.emit('linterna', { on: this.luz });
   }
@@ -562,7 +562,8 @@ export class Turno {
   energia(dt) {
     const n = (this.door.L ? 1 : 0) + (this.door.R ? 1 : 0);
     if (!this.apagon && !this.guion) {
-      this.power -= dt * this.gasto * (0.16 + n * 0.75 + (this.cam != null ? 0.4 : 0));
+      this.power -=
+        dt * this.gasto * (0.1 + (this.luz ? (this.mj.has('pila') ? 0.07 : 0.14) : 0) + n * 0.75 + (this.cam != null ? 0.4 : 0));
       if (this.power <= 0) {
         this.power = 0;
         this.apagon = true;
@@ -571,7 +572,10 @@ export class Turno {
         this.emit('apagon');
       }
     }
-    if (this.luz) {
+    // una sola energía para todo: linterna, puertas y cámaras. Sin luz en el local, la linterna solo da un hilo
+    if (!this.guion) {
+      this.pila = this.apagon ? 6 : max(20, this.power);
+    } else if (this.luz) {
       this.pila = max(0, this.pila - dt * (this.mj.has('pila') ? 0.5 : 0.75));
       if (!this.pila) {
         this.luz = false;

@@ -2,7 +2,7 @@
 export const TAQUILLA = {
   pila: {
     n: 'Pilas nuevas',
-    d: 'La linterna gasta un tercio menos.',
+    d: 'La linterna gasta la mitad de energía.',
     c: 'Alguien ha arañado una cara en el envoltorio.',
     v: 'M8 3h8v3h2v15H6V6h2zM12 9v6M9 12h6',
   },

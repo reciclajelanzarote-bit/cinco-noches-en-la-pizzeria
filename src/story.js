@@ -133,6 +133,7 @@ export const MEDALS = {
   apie: ['Suelas gastadas', 'Supera las cinco noches en modo libre'],
   historia: ['Quién los hizo', 'Termina los cinco capítulos del modo historia'],
   recuerdos: ['Caja de zapatos', 'Lee los quince papeles del modo historia'],
+  trajes: ['Cuatro trajes llenos', 'Juega las cuatro cintas de la recreativa. Se encienden cuando te cogen'],
   nervios: ['Nervios de acero', 'Mira los ocho sustos en Extras'],
 };
 export const END = {
