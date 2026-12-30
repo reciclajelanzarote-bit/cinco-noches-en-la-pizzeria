@@ -219,13 +219,13 @@ export const ESCONDITES = MUEBLES.filter((m) => m.esc).map((m) => {
 // Encargos: qué se arregla, dónde se pone la persona y hacia dónde queda la cosa
 export const ENCARGOS = [
   { k: 'horno', s: 'cocina', x: 14, z: 14.4, t: 'Apaga el horno de la cocina' },
-  { k: 'grifos', s: 'banos', x: -15, z: 6, t: 'Cierra los grifos de los baños' },
-  { k: 'fusible', s: 'trastero', x: -10.6, z: 15.2, t: 'Cambia el fusible del trastero' },
+  { k: 'grifos', punto: true, s: 'banos', x: -15, z: 6, t: 'Cierra los grifos de los baños' },
+  { k: 'fusible', punto: true, s: 'trastero', x: -10.6, z: 15.2, t: 'Cambia el fusible del trastero' },
   { k: 'cortinas', s: 'rincon', x: -14.4, z: -6.4, t: 'Echa la lona del barco en el Rincón Marino' },
-  { k: 'focos', s: 'escenario', x: 5.4, z: -14.5, t: 'Apaga el órgano del escenario' },
+  { k: 'focos', punto: true, s: 'escenario', x: 5.4, z: -14.5, t: 'Apaga el órgano del escenario' },
   { k: 'espejo', s: 'camerinos', x: -10.5, z: -11, t: 'Apaga el espejo de los camerinos' },
   { k: 'traje', s: 'taller', x: 10.6, z: -14.6, t: 'Tapa el traje del taller' },
-  { k: 'camara', s: 'almacen', x: 19.1, z: -2, t: 'Baja el diferencial del almacén' },
+  { k: 'camara', punto: true, s: 'almacen', x: 19.1, z: -2, t: 'Baja el diferencial del almacén' },
   { k: 'cerrojo', s: 'trasero', x: 19.6, z: -18, t: 'Echa el cerrojo de la puerta de atrás' },
   { k: 'caja', s: 'comedor', x: 9, z: -2, t: 'Cierra la caja del comedor' },
 ];
@@ -242,7 +242,7 @@ export const BOTELLAS = [
 export const GENERADOR = { x: 0, z: 2.6 };
 export const LAVABO = { x: -14.9, z: 7.9 };
 export const MESA = { x: 0, z: 14.3 };
-export const INICIO = { x: 0, z: 13, r: Math.PI };
+export const INICIO = { x: -1.4, z: 13, r: Math.PI / 2 };
 // Puntos de ronda: uno o más por sala, siempre pisables
 export const RONDA = [
   [-6, 6],

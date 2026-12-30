@@ -18,7 +18,7 @@ const HTML = `
 <div class="t-mira" aria-hidden="true"></div>
 <div class="t-top"><div class="t-hora"><b></b><span></span></div><ul class="t-enc"></ul></div>
 <div class="t-sys"><button type="button" class="ic t-plano" aria-label="Plano"><svg viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></button><button type="button" class="ic t-pausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></div>
-<div class="t-usa" hidden><kbd>E</kbd><span></span><i><em></em></i></div>
+<div class="t-usa" hidden><kbd>E</kbd><span></span><i><em></em></i><div class="t-agu" hidden><b></b><u></u></div></div>
 <div class="t-inf"><div class="t-m luz"><span>Linterna</span><i><em></em></i></div><div class="t-m corr"><span>Luz del local</span><i><em></em></i></div><div class="t-m bot"><span>Botellas</span><b></b></div></div>
 <div class="t-fuelle" hidden><em></em></div>
 <div class="t-voz" hidden>Te están oyendo hablar</div>
@@ -340,6 +340,27 @@ export class Local {
           this.pinta = true;
           this.vib(40);
           break;
+        case 'falla':
+          S.denied();
+          S.play('golpes', { g: 0.5, at: [sin(this.cy) * 0.6, -0.2, cos(this.cy) * 0.6] });
+          this.di('[un golpe metálico que se oye en todo el pasillo]');
+          this.giba = max(this.giba, 0.4);
+          this.vib(60);
+          break;
+        case 'sonar':
+          if (e.d < 22) this.onda(e);
+          break;
+        case 'eco':
+          S.tone({ f: 2900, to: 700, d: 0.5, g: 0.09, wet: 0.7 });
+          this.giba = max(this.giba, 0.25);
+          this.vib([20, 40, 20]);
+          this.di('[el sonar de Otto te ha tocado mientras te movías]');
+          break;
+        case 'acorrala':
+          S.riser();
+          this.aviso('Llevas demasiado aquí. Saben dónde estás: sal', 'mal');
+          this.di(`[pasos que vienen derechos hacia ti, ${this.donde(e.x, e.z)}]`);
+          break;
         case 'trabaja':
           S.play('crujido' + Math.floor(random() * 7), { g: 0.5, at: [sin(this.cy) * 0.6, -0.2, cos(this.cy) * 0.6] });
           break;
@@ -455,14 +476,14 @@ export class Local {
           this.stat = max(this.stat, 0.45);
           this.E.corte = 0.35;
           this.vib([60, 40, 160]);
-          this.di(`[${NOMBRE[e.who]} te ha visto]`);
+          this.di(e.who === 'otto' ? '[Otto te ha localizado]' : `[${NOMBRE[e.who]} te ha visto]`);
           break;
         case 'pierde':
           this.di(`[${NOMBRE[e.who]} te ha perdido y te busca]`);
           break;
         case 'huye':
-          this.son('grito_otto', e.x, 1.8, e.z, { g: 0.55, rate: 1.3 });
-          this.di('[la luz en los ojos espanta a Otto]');
+          this.son('grito_tima', e.x, 1.8, e.z, { g: 0.55, rate: 1.3 });
+          this.di('[la luz en los ojos espanta a Tima]');
           break;
         case 'golpe': {
           const x = e.s === 'L' ? -4 : 4;
@@ -647,8 +668,15 @@ export class Local {
     const c = this.fase === 'juega' && T.cam == null ? T.cerca() : null;
     put('u', c ? c.t + (c.dur ? 1 : 0) : '', (v) => {
       this.q('.t-usa').hidden = !v;
-      if (v) this.q('.t-usa span').textContent = c.dur ? `${c.t} (mantén)` : c.t;
+      if (v) this.q('.t-usa span').textContent = c.dur ? `${c.t} (mantén)` : c.punto ? `${c.t}: pulsa en la marca` : c.t;
     });
+    put('ag', c?.punto ? c.e.z0 + ' ' + c.e.p : '', (v) => {
+      this.q('.t-agu').hidden = !v;
+      if (!v) return;
+      this.q('.t-agu b').style.left = (c.e.z0 - 0.12) * 100 + '%';
+      this.q('.t-agu').dataset.n = Math.round(c.e.p * 3);
+    });
+    if (c?.punto) this.q('.t-agu u').style.left = T.aguja() * 100 + '%';
     put('up', T.usa ? Math.round(T.usa.p * 100) : 0, (v) => {
       this.q('.t-usa i').hidden = !v;
       this.q('.t-usa em').style.width = v + '%';
@@ -778,7 +806,54 @@ export class Local {
   nace(b) {
     const B = new Bicho(this.world, b.k, this.s);
     B.c.root.scale.setScalar(ESCALA[b.k]);
+    B.carne = true; // a pie cada uno tiene su postura y corre a su manera
     return B;
+  }
+  // el sonar de Otto: chasquido desde su sitio y una cortina de luz que crece por la sala
+  onda(e) {
+    const g = max(0.12, 1 - e.d / 22);
+    for (const t of [0, 0.09, 0.18])
+      this.snd.tone({
+        f: 3400,
+        to: 1500,
+        type: 'triangle',
+        t,
+        d: 0.05,
+        g: 0.11 * g,
+        wet: 0.8,
+        pan: -sin(giro(atan2(e.x - this.T.p.x, e.z - this.T.p.z), this.cy)),
+      });
+    if (e.d < 12) this.di(`[chasquido de sonar, ${this.donde(e.x, e.z)}: no te muevas]`);
+    const m = new THREE.Mesh(
+      (this.geoOnda ||= new THREE.CylinderGeometry(1, 1, 1, 72, 1, true)),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        uniforms: { a: { value: 1 } },
+        vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:
+          'varying vec2 u;uniform float a;void main(){float s=.55+.45*sin(u.y*70.);float b=pow(1.-u.y,6.)*.85+pow(1.-u.y,1.5)*.22*s;gl_FragColor=vec4(vec3(.25,.95,1.)*b*a,1.);}',
+      }),
+    );
+    m.position.set(e.x, 1.27, e.z);
+    m.userData.t = 0;
+    this.s.add(m);
+    (this.ondas ||= []).push(m);
+  }
+  mueveOndas(dt) {
+    if (!this.ondas) return;
+    this.ondas = this.ondas.filter((m) => {
+      const t = (m.userData.t += dt),
+        r = 0.3 + t * 9;
+      m.scale.set(r, 2.5, r);
+      m.material.uniforms.a.value = max(0, 1 - t);
+      if (t < 1) return true;
+      this.s.remove(m);
+      m.material.dispose();
+      return false;
+    });
   }
   frame(dt) {
     const T = this.T,
@@ -809,6 +884,7 @@ export class Local {
     const cam = T.cam != null ? this.camV : this.cam;
     this.oido = { x: cam.position.x, y: cam.position.y, z: cam.position.z };
     const malos = this.bichos(dt);
+    this.mueveOndas(dt);
     this.snd.turn(PI - this.cy);
     this.E.paso(dt, cam, T, malos);
     for (const s of ['L', 'R'])
@@ -928,6 +1004,7 @@ export class Local {
       c.fov = this.fv;
     }
     c.aspect = innerWidth / innerHeight;
+    T.campo = max(0.45, min(1.15, Math.atan(Math.tan((c.fov * PI) / 360) * c.aspect)));
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
     // la linterna va en la mano: llega un pelo tarde a donde miras
@@ -973,6 +1050,7 @@ export class Local {
   }
   quita() {
     this.ac.abort();
+    this.geoOnda?.dispose();
     this.el.classList.remove('agarra');
     clearTimeout(this.avT);
     this.sueltaRaton();

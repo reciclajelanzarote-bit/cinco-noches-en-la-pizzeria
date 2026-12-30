@@ -645,7 +645,7 @@ for (const n of [2, 5])
     clean(p);
   });
 await test('pieV', 'a pie: el micrófono de verdad hace que te oiga Tima y no el tiburón', async () => {
-  const p = await pie(2, { oye: true });
+  const p = await pie(2, { oye: true }, { quality: '0' }); // ligera: el pitido de prueba es corto y hay que leer el micrófono a menudo
   const r = await ev(p, async () => {
     const T = __noche.pie.T;
     const V = [];
@@ -662,6 +662,32 @@ await test('pieV', 'a pie: el micrófono de verdad hace que te oiga Tima y no el
   assert.equal(r.e.tiko, 'ronda');
   clean(p);
 });
+await test('pieP', 'noche personalizada: se elige modo libre o normal en su pantalla, y a pie respeta los niveles', async () => {
+  const p = await page(
+    { viewport: { width: 1280, height: 720 } },
+    { noche_sistema_v2: JSON.stringify({ v: 2, unlocked: 6, beaten: [1, 2, 3, 4, 5], endings: ['off'], reduced: true }) },
+    true,
+  );
+  await enter(p);
+  await ready(p);
+  await p.click('#m-custom');
+  const n = [20, 0, 7, 0];
+  for (const [i, e] of (await p.locator('#cu-list input').all()).entries()) await e.fill(String(n[i]));
+  if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO + '/personal.png' });
+  assert.equal(
+    await ev(p, () => {
+      const d = document.getElementById('d-custom');
+      return d.scrollHeight <= d.clientHeight + 1;
+    }),
+    true,
+    'cabe sin desplazarse',
+  );
+  await p.click('#cu-libre');
+  await p.waitForFunction(() => __noche.pie);
+  const r = await ev(p, () => ({ n: __noche.pie.T.night, b: Object.fromEntries(__noche.pie.T.bi.map((b) => [b.k, b.sale != null])) }));
+  assert.deepEqual(r, { n: 7, b: { bruno: true, tima: false, otto: true, tiko: false } });
+  clean(p);
+});
 for (const [n, d] of [
   ['pieT', 'Pixel 7 landscape'],
   ['pieT', 'iPhone 13 landscape'],
@@ -673,14 +699,15 @@ for (const [n, d] of [
     await ev(p, () => (document.getElementById('phone').hidden = true));
     const v = p.viewportSize(),
       c = await p.context().newCDPSession(p),
-      z = await ev(p, () => __noche.pie.T.p.z);
+      de = await ev(p, () => [__noche.pie.T.p.x, __noche.pie.T.p.z]);
     const x = v.width * 0.18,
       y = v.height * 0.6;
     await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + 50 }] });
     await p.waitForTimeout(1800);
     await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    assert.ok(Math.abs((await ev(p, () => __noche.pie.T.p.z)) - z) > 0.2, 'anda');
+    const a = await ev(p, () => [__noche.pie.T.p.x, __noche.pie.T.p.z]);
+    assert.ok(Math.hypot(a[0] - de[0], a[1] - de[1]) > 0.2, 'anda');
     const mal = await ev(p, () => {
       const L = [
           ...document.querySelectorAll(

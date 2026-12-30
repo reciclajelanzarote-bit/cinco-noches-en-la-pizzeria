@@ -58,7 +58,7 @@ test('sin muñecos la noche se gana a las seis y dejar encargos cuesta luz', () 
 });
 test('un encargo se hace manteniendo la tecla y desde cerca', () => {
   const T = nuevo(),
-    e = T.enc[0];
+    e = Object.assign(T.enc[0], { punto: false });
   cerca(T, e.x, e.z);
   assert.equal(T.cerca()?.k, 'encargo');
   corre(T, 1.5, { usa: true });
@@ -206,8 +206,90 @@ test('el medidor de voz ignora el ruido de fondo y los clics, y nota a alguien h
   for (let i = 0; i < 10; i++) v = m(0.09, 0.05);
   assert.ok(v > 0.3);
 });
+test('un encargo de puntería pide tres aciertos y fallar se oye lejos', () => {
+  const T = nuevo(),
+    e = Object.assign(T.enc[0], { punto: true });
+  cerca(T, e.x, e.z);
+  const pulsa = (bien) => {
+    for (let i = 0; i < 400; i++) {
+      T.tick(0.02);
+      if (T.t > (e.no || 0) && Math.abs(T.aguja() - e.z0) < 0.1 === bien) return T.pulsa();
+    }
+  };
+  pulsa(false);
+  assert.ok(T.drain().some((q) => q.type === 'falla'));
+  for (let i = 0; i < 3; i++) pulsa(true);
+  assert.equal(T.stats.encargos, 1);
+});
+test('quedarse en un escondite no sirve para ganar ninguna noche', () => {
+  for (let n = 1; n <= 6; n++) {
+    let w = 0;
+    for (let s = 1; s <= 10; s++) {
+      const T = new Turno({ night: n, seed: s });
+      const e = ESCONDITES[s % ESCONDITES.length];
+      cerca(T, e.sx, e.sz);
+      T.p.esc = e;
+      Object.assign(T.p, { x: e.x, z: e.z, desde: 0 });
+      for (let i = 0; i < 5600 && !T.result; i++) {
+        // vuelve a meterse si lo sacan, y contiene la respiración cuando registran
+        if (!T.p.esc && T.cerca()?.k === 'esc') T.pulsa();
+        T.tick(0.05, { corre: T.bi.some((b) => b.hu > 0) });
+      }
+      w += T.result === 'win';
+    }
+    assert.ok(w <= 1, `noche ${n}: gana ${w} de 10 sin salir`);
+  }
+});
+test('Bruno no se mueve mientras está en pantalla, aunque sea en una esquina y sin linterna', () => {
+  const T = nuevo();
+  cerca(T, 1, 1.4);
+  T.luz = false;
+  const b = saca(T, 'bruno', 1, -4, 0, 'caza');
+  b.ult = [1, 1.4];
+  corre(T, 2, { r: Math.PI - 0.8 });
+  assert.ok(Math.hypot(b.x - 1, b.z + 4) < 0.05);
+});
 test('cada llamada de Marga tiene su voz grabada', () => {
   for (const [k, L] of Object.entries(CALLS_PIE))
     L.forEach((_, i) => assert.ok(existsSync(new URL(`../web/assets/sfx/voz_${k}_${i}.mp3`, import.meta.url)), k + i));
   assert.deepEqual(Object.keys(PIE).sort(), Object.keys(WHY_PIE).sort());
+});
+
+test('Otto es ciego: quieto y a unos pasos no te encuentra; moviéndote o de cerca, sí', () => {
+  const caza = (dist, I, luz) => {
+    // I nulo: nadie toca nada
+    const T = nuevo();
+    cerca(T, 4, 0);
+    const b = saca(T, 'otto', 4 - dist, 0, Math.PI / 2);
+    let hubo = false;
+    for (let t = 0; t < 6 && !T.result; t += 0.05) {
+      if (!hubo) Object.assign(b, { x: 4 - dist, z: 0, r: Math.PI / 2 });
+      T.luz = luz;
+      // vaivén, para moverse sin cambiar de sitio
+      T.tick(0.05, I ? { mz: Math.sin(t * 6) > 0 ? 1 : -1, mx: 0, r: -Math.PI / 2 } : { r: -Math.PI / 2 });
+      hubo ||= b.e === 'caza';
+    }
+    return hubo;
+  };
+  assert.equal(caza(5, null, true), false, 'quieto y con la linterna encendida');
+  assert.equal(caza(5, {}, false), true, 'andando');
+  assert.equal(caza(2, null, false), true, 'pegado, por el olor');
+});
+test('la linterna en los ojos espanta a Tima y a Otto le da igual', () => {
+  for (const [k, va] of [
+    ['tima', true],
+    ['otto', false],
+  ]) {
+    const T = nuevo();
+    cerca(T, 4, 0);
+    const b = saca(T, k, 0, 0, Math.PI / 2);
+    let huye = false;
+    for (let t = 0; t < 3 && !T.result; t += 0.05) {
+      if (!huye) Object.assign(b, { x: 0, z: 0, r: Math.PI / 2 });
+      T.luz = true;
+      T.tick(0.05, { r: -Math.PI / 2 });
+      huye ||= T.drain().some((e) => e.type === 'huye');
+    }
+    assert.equal(huye, va, k);
+  }
 });

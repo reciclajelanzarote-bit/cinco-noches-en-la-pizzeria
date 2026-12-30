@@ -81,7 +81,7 @@ export class Bicho {
     const s = sin(this.f),
       cf = cos(this.f),
       an = sv(0.2, 1.4, v),
-      co = sv(3.5, 6, v);
+      co = this.carne ? sv(2.3, 3.4, v) : sv(3.5, 6, v);
     const p = { b: [0, 0, 0], h: [0, 0, 0], j: 0.05, L: [0, 0, 0.1], R: [0, 0, -0.1], l: -0.3, r: -0.3 };
     let y = 0,
       rx = 0,
@@ -113,6 +113,44 @@ export class Bicho {
       y = abs(cf) * (0.03 + 0.07 * co) * an;
       rz = -s * 0.07 * an * (1 - co * 0.4);
       y -= max(0, s) * 0.05 * an * (1 - co); // cojea
+      if (this.carne) {
+        const q = 1 - co,
+          res = sin(t * 1.7);
+        if (this.k === 'bruno') {
+          // hombros caídos y cabeza gacha; al correr embiste con los cuernos por delante
+          p.b = [0.3 + 0.42 * co, 0.2 * s * an, 0.06 * res * q];
+          p.h = [-0.02 + 0.2 * co + ta * 0.6, tb * 0.5, 0.2 * q + tc * 0.4];
+          p.L = [-0.25 - 0.5 * s * an + 0.5 * co, 0, 0.42];
+          p.R = [-0.25 + 0.5 * s * an + 0.5 * co, 0, -0.42];
+          p.l = p.r = -0.85;
+        } else if (this.k === 'tima') {
+          // la cabeza descolgada sobre un hombro y un brazo que ya te busca
+          p.b = [0.18 + 0.2 * co, 0.3 * q, -0.16 * q];
+          p.h = [-0.12 + ta, 0.25 * q + tb * 0.6, -0.72 * q - 0.2 + tc * 0.5];
+          p.L = [-1.25 - 0.3 * s * an, 0, 0.12];
+          p.R = [0.1 - co * (1.3 - 0.4 * s), 0, -0.1];
+          p.l = -0.15;
+          p.r = -0.5 - 0.5 * co;
+        } else if (this.k === 'otto') {
+          // gira la cabeza casi entera sin mover el cuerpo; corriendo abre los brazos como alas
+          p.b = [0.08 + 0.3 * co, 0, 0.05 * res];
+          p.h = [-0.1 + ta * 0.4, q * (g ? 0.2 : 1.9 * sin(t * 0.55) ** 3) + tb * 0.3, 0.3 * q * sin(t * 0.31)];
+          p.L = [-0.2 - 0.6 * co, 0, 0.35 + co * (0.95 + 0.35 * s)];
+          p.R = [-0.2 - 0.6 * co, 0, -0.35 - co * (0.95 - 0.35 * s)];
+          p.l = p.r = -0.3;
+        } else {
+          // husmea el suelo, barriendo con el morro; corriendo, la boca abierta y los brazos hacia atrás
+          const hu = d[5] === 3 ? 1 : 0.55;
+          p.b = [0.34 + 0.3 * hu * q + 0.3 * co, 0.35 * sin(t * 1.3) * hu * q, 0];
+          p.h = [0.3 * hu * q - 0.5 * co + ta * 0.4, 0.55 * sin(t * 1.3 + 0.6) * hu * q, tc * 0.3];
+          p.L = [0.15 + 0.75 * co + 0.2 * s * an, 0, 0.3];
+          p.R = [0.15 + 0.75 * co - 0.2 * s * an, 0, -0.3];
+          p.l = p.r = -0.7;
+          p.j = max(p.j, 0.3 + 0.6 * co);
+        }
+        if (fijo) p.j = 0.62;
+        y += 0.02 * res * q;
+      }
     } else if (e === 3) {
       // zarandea a la presa
       const z = sin(u * 15);
@@ -226,6 +264,16 @@ export class Bicho {
                   ? 0.1
                   : 4;
     c.eyeMat.emissive.set(e === 1 || e === 3 || ace || fijo ? '#ff5a3c' : '#ffffff');
+    if (this.carne && this.k === 'otto') {
+      // ciego: ojos blancos sin pupila, que laten en azul con el sonar
+      if (this.mapa === undefined) {
+        this.mapa = [c.eyeMat.map, c.eyeMat.emissiveMap];
+        c.eyeMat.map = c.eyeMat.emissiveMap = null;
+        c.eyeMat.needsUpdate = true;
+      }
+      c.eyeMat.emissive.set('#8fe9ff');
+      c.eyeMat.emissiveIntensity = e === 1 || e === 3 ? 2.2 : 0.45 + 0.3 * sin(T * 2.2);
+    }
     if (cerca) this.w.peina(c);
     else if (c.pelos)
       for (const m of c.pelos) {
@@ -237,6 +285,10 @@ export class Bicho {
     c.root.visible = false;
     c.uB.value = 0;
     c.eyeMat.emissive.set('#ffffff');
+    if (this.mapa) {
+      [c.eyeMat.map, c.eyeMat.emissiveMap] = this.mapa;
+      c.eyeMat.needsUpdate = true;
+    }
     c.root.scale.setScalar(1);
     c.root.rotation.set(0, 0, 0);
     c.root.rotation.order = 'XYZ';

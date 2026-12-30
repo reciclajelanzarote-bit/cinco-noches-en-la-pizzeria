@@ -264,7 +264,12 @@ if (lista[0] === 'cortes') {
     console.log('ok    sale de la sala y juega una noche de una persona');
     // cierra la página del todo: con un corte breve vuelve a tiempo y sigue eligiendo ella
     await a.context().close();
-    await L.waitForFunction(() => __noche.M.dbg.S.p.filter((q) => q.on).length === 2);
+    // el relevo tiene que haber llegado a las dos pantallas que quedan
+    for (const p of [L, P[3]])
+      await p.waitForFunction(() => {
+        const S = __noche.M.dbg.S;
+        return S.p.filter((q) => q.on).length === 2 && S.p.some((q) => q.on && q.id === S.jefe);
+      });
     // elige quien entró antes de los que quedan, sea quien sea
     const ma = [];
     for (const p of [L, P[3]]) if (await ev(p, () => __noche.M.dbg.S.jefe === __noche.M.dbg.S.yo)) ma.push(p);

@@ -26,11 +26,11 @@ export const HORA = 45,
   AIRE = 4.5; // segundos sin respirar
 const giro = (a, b) => atan2(sin(a - b), cos(a - b));
 // carácter de cada uno: ronda, persecución, oído, vista
-// (Tiko, el tiburón, es sordo: sigue el olor que vas dejando)
+// (Tiko, el tiburón, es sordo: sigue el olor que vas dejando. Otto, el búho, es ciego: olor de cerca, oído y sonar)
 export const GENIO = {
   bruno: { v: 1.25, c: 3.05, oye: 1, ve: 9, casa: [-1, -13] },
-  tima: { v: 1.35, c: 3.2, oye: 1.6, ve: 8, casa: [3, -13] },
-  otto: { v: 1.5, c: 3.45, oye: 1, ve: 10.5, casa: [1, -14] },
+  tima: { v: 1.35, c: 3.2, oye: 1.3, ve: 8, casa: [3, -13] },
+  otto: { v: 1.5, c: 3.45, oye: 1.6, ve: 0, casa: [1, -14] },
   tiko: { v: 1.5, c: 4.5, oye: 0, ve: 8, casa: [-12.6, -4] },
 };
 // a qué hora sale cada uno (0 = desde el principio); null, esa noche no sale
@@ -56,6 +56,7 @@ export class Turno {
     this.pila = 100;
     this.power = 100;
     this.apagon = false;
+    this.campo = 0.9; // medio ancho de lo que se ve; la pantalla pone el suyo
     this.rearme = 0;
     this.door = { L: false, R: false };
     this.cam = null; // cámara abierta en el monitor
@@ -119,7 +120,7 @@ export class Turno {
       const e = this.cola.shift();
       if (!e) break;
       this.cola.push(e);
-      const n = { ...e, p: 0, h: this.hour };
+      const n = { ...e, p: 0, h: this.hour, z0: 0.3 + this.R() * 0.4 };
       this.enc.push(n);
       this.emit('encargo', { e: n });
     }
@@ -163,7 +164,8 @@ export class Turno {
     const es = ESCONDITES.find((e) => d(e, e.sx, e.sz) < 0.95),
       esc = es && { k: 'esc', e: es, t: es.t === 'mesa' ? 'Meterse bajo la mesa' : 'Esconderse dentro' };
     if (esc && this.bi.some((b) => ['caza', 'busca', 'oye'].includes(b.e) && d(b) < 16)) return esc;
-    for (const e of this.enc) if (d(e) < 1.45) return { k: 'encargo', e, t: e.t, dur: 3 };
+    for (const e of this.enc)
+      if (d(e) < 1.45) return e.punto ? { k: 'encargo', e, t: e.t, punto: true } : { k: 'encargo', e, t: e.t, dur: 3 };
     if (d(LAVABO) < 1.3 && this.limpio - this.t < 25 && this.bi[3].sale != null)
       return { k: 'lava', t: 'Lavarte para quitarte el olor', dur: 2.5 };
     if (this.apagon && d(GENERADOR) < 1.5) return { k: 'gen', t: 'Rearmar la luz', dur: 4 };
@@ -173,7 +175,8 @@ export class Turno {
       if (b.hay && d(b) < (esc ? d(es, es.sx, es.sz) : 1.4))
         return { k: 'bote', b, t: this.bot >= 3 ? 'Llevas tres botellas' : 'Coger la botella' };
     if (esc) return esc;
-    if (d(MESA) < 1.5 && !this.apagon) return { k: 'cam', t: 'Mirar las cámaras' };
+    if (d(MESA) < 1.5 && !this.apagon && abs(giro(atan2(MESA.x - p.x, MESA.z - p.z), p.r)) < 1.1)
+      return { k: 'cam', t: 'Mirar las cámaras' };
     return null;
   }
   pulsa() {
@@ -181,6 +184,7 @@ export class Turno {
     const c = this.cerca(),
       p = this.p;
     if (!c || this.result) return;
+    if (c.punto) return this.apunta(c.e);
     if (c.k === 'puerta') this.puerta(c.s);
     else if (c.k === 'bote') {
       if (this.bot >= 3) return this.emit('nada');
@@ -201,9 +205,35 @@ export class Turno {
       p.z = p.esc.sz;
       p.esc = null;
       this.regi = null;
+      for (const b of this.bi) b.saca = null;
       this.emit('sale');
     } else if (c.k === 'cam') this.pon(0);
     else if (c.k === 'baja') this.pon(null);
+  }
+  // encargos de puntería: la aguja va y viene y hay que pulsar dentro de la marca, tres veces; fallar hace ruido
+  aguja() {
+    const u = (this.t * 0.85) % 2;
+    return u > 1 ? 2 - u : u;
+  }
+  apunta(e) {
+    if (this.t < (e.no || 0)) return;
+    e.no = this.t + 0.25;
+    if (abs(this.aguja() - e.z0) < 0.12) {
+      e.p += 0.34;
+      e.z0 = 0.15 + this.R() * 0.7;
+      this.ruido(this.p.x, this.p.z, 5);
+      this.emit('trabaja', { k: e.k });
+      if (e.p >= 1) this.cumple(e);
+    } else {
+      this.ruido(this.p.x, this.p.z, 13);
+      this.emit('falla', { k: e.k });
+    }
+  }
+  cumple(e) {
+    this.enc.splice(this.enc.indexOf(e), 1);
+    this.stats.encargos++;
+    this.power = min(100, this.power + 12);
+    this.emit('hecho', { e });
   }
   pon(i) {
     this.cam = i;
@@ -220,6 +250,17 @@ export class Turno {
   }
   ruido(x, z, rad) {
     for (const b of this.bi) {
+      // lo que suena donde está la persona le dice a Otto dónde está; una botella lejos, no
+      if (b.k === 'otto' && b.e !== 'casa' && hypot(x - this.p.x, z - this.p.z) < 1) {
+        const d = hypot(b.x - x, b.z - z);
+        if (d < min(9, rad * 1.6 * (vista(b.x, b.z, x, z, this.door) ? 1 : 0.6))) b.oyoT = this.t + 0.75;
+      }
+      // y si ya te perseguía, un cristal roto lejos se la lleva
+      if (b.k === 'otto' && b.e === 'caza' && rad === 15 && hypot(x - this.p.x, z - this.p.z) > 3) {
+        Object.assign(b, { e: 'oye', t: 0.3, ruta: null, fin: [x, z], ve: 0, oyoT: 0 });
+        this.emit('pierde', { who: b.k });
+        continue;
+      }
       if (b.e === 'casa' || b.e === 'caza' || b.e === 'huye' || b.e === 'aturdido' || b.e === 'puerta') continue;
       const d = hypot(b.x - x, b.z - z),
         r = rad * GENIO[b.k].oye * (vista(b.x, b.z, x, z, this.door) ? 1 : 0.72);
@@ -268,6 +309,7 @@ export class Turno {
       for (const b of this.suelo) if (!b.hay && hypot(b.x - p.x, b.z - p.z) > 9 && this.R() < 0.6) b.hay = true;
     }
     this.energia(dt);
+    this.refugio(dt);
     this.muevo(dt, I);
     this.uso(dt, I);
     for (const v of this.vuelo) {
@@ -285,6 +327,26 @@ export class Turno {
       this.bicho(b, dt, I);
       if (this.result) return;
     }
+  }
+  // ningún escondite es para siempre: a la larga saben dónde estás y vienen a sacarte
+  refugio(dt) {
+    const p = this.p;
+    if (!p.esc) {
+      p.harta = max(0, (p.harta || 0) - dt * 1.2);
+      p.avisa = false;
+      return;
+    }
+    // con uno rondando al lado no corre el tiempo: esperar ahí es lo que toca
+    if (!this.bi.some((b) => b.e !== 'casa' && hypot(b.x - p.x, b.z - p.z) < 6)) p.harta = (p.harta || 0) + dt;
+    if (p.harta < 24 - min(6, this.night) || this.t < (p.viene || 0)) return;
+    const b = this.bi
+      .filter((b) => ['ronda', 'oye', 'busca'].includes(b.e) && !(b.hu > 0))
+      .sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0];
+    if (!b) return;
+    p.viene = this.t + 11;
+    Object.assign(b, { e: 'oye', t: 0, ruta: null, fin: [p.esc.sx, p.esc.sz], saca: p.esc });
+    if (!p.avisa) this.emit('acorrala', { who: b.k, x: b.x, z: b.z });
+    p.avisa = true;
   }
   energia(dt) {
     const n = (this.door.L ? 1 : 0) + (this.door.R ? 1 : 0);
@@ -388,10 +450,7 @@ export class Turno {
       this.ruido(this.p.x, this.p.z, 12);
       return this.emit('rearma');
     }
-    this.enc.splice(this.enc.indexOf(c.e), 1);
-    this.stats.encargos++;
-    this.power = min(100, this.power + 12);
-    this.emit('hecho', { e: c.e });
+    this.cumple(c.e);
   }
   // ---------- los muñecos ----------
   husmea(n = 1) {
@@ -412,7 +471,9 @@ export class Turno {
     const dx = b.x - p.x,
       dz = b.z - p.z,
       d = hypot(dx, dz);
-    if (d > (this.luz ? 15 : 4.5) || abs(giro(atan2(dx, dz), p.r)) > 0.62) return false;
+    // a Bruno lo para tenerlo en pantalla, aunque sea en una esquina o a oscuras
+    const br = b.k === 'bruno';
+    if (d > (br ? 17 : this.luz ? 15 : 4.5) || abs(giro(atan2(dx, dz), p.r)) > (br ? this.campo : 0.62)) return false;
     return vista(p.x, p.z, b.x, b.z, this.door);
   }
   puedeVer(b) {
@@ -422,6 +483,12 @@ export class Turno {
       dz = p.z - b.z,
       d = hypot(dx, dz);
     if (p.esc) return 0;
+    if (b.k === 'otto') {
+      // ciego: ni la linterna ni estar delante le dicen nada; te huele de cerca y te sitúa por lo que suena
+      const olor = this.t < this.limpio ? 1.3 : 3,
+        q = max(d < olor ? 1 - d / (olor * 1.3) : 0, b.oyoT > this.t ? 0.45 : 0);
+      return q && (d < 1.5 || b.oyoT > this.t || vista(b.x, b.z, p.x, p.z, this.door)) ? q : 0;
+    }
     let al = g.ve * (p.agacha ? 0.62 : 1) + (this.luz ? 1.5 : 0) - (this.apagon ? 2 : 0);
     if (this.cam != null) al = min(al, 7);
     if (d > al) return 0;
@@ -512,7 +579,7 @@ export class Turno {
       }
       return;
     }
-    // Bruno no se mueve mientras lo miras; Otto huye de la linterna en la cara
+    // Bruno no se mueve mientras lo miras; Tima huye de la linterna en la cara
     const mira = this.miran(b);
     if (b.k === 'bruno' && mira && d > 1.05) {
       b.fijo = true;
@@ -520,7 +587,7 @@ export class Turno {
       p.visto = max(p.visto, 0.5);
       return;
     }
-    if (b.k === 'otto' && this.luz && mira && d < 8 && b.e !== 'huye' && b.cie <= 0 && abs(giro(atan2(b.x - p.x, b.z - p.z), p.r)) < 0.24) {
+    if (b.k === 'tima' && this.luz && mira && d < 8 && b.e !== 'huye' && b.cie <= 0 && abs(giro(atan2(b.x - p.x, b.z - p.z), p.r)) < 0.24) {
       b.luz = (b.luz || 0) + dt;
       if (b.luz > 1.15) {
         b.luz = 0;
@@ -538,6 +605,19 @@ export class Turno {
       b.t -= dt;
       if (this.anda(b, 4.6 * m, dt) || b.t <= 0) this.ronda(b);
       return;
+    }
+    // el sonar de Otto: un chasquido que barre la sala; solo delata a quien se mueve
+    if (b.k === 'otto' && b.e !== 'puerta' && (b.son = (b.son ?? 2) - dt) <= 0) {
+      b.son = b.e === 'caza' ? 2.4 : 4.6 + this.R() * 1.5;
+      this.emit('sonar', { x: b.x, z: b.z, d });
+      b.eco = this.t + min(1, d / 9); // la onda tarda en llegar
+    }
+    if (b.eco && this.t >= b.eco) {
+      b.eco = 0;
+      if (d < 9 && !p.esc && p.v > 0.2 && vista(b.x, b.z, p.x, p.z, this.door)) {
+        b.oyoT = this.t + (p.agacha ? 0.7 : 1.5);
+        this.emit('eco', { who: b.k });
+      }
     }
     // vista: tarda un instante en darse cuenta, menos cuanto más cerca
     const q = this.puedeVer(b);
@@ -595,7 +675,7 @@ export class Turno {
       if (this.anda(b, g.v * 1.35 * m, dt)) this.alrededor(b);
       return;
     }
-    if (b.k === 'tiko' && this.huele(b, d, m, dt)) return;
+    if ((b.k === 'tiko' || b.k === 'otto') && this.huele(b, d, m, dt)) return;
     const pr = b.e === 'oye' ? (b.k === 'tiko' ? 2.6 : 1.6) : 1;
     if (this.anda(b, g.v * pr * m, dt)) {
       if (b.e === 'oye') {
@@ -615,12 +695,13 @@ export class Turno {
     const p = this.p,
       s = this.salsa;
     let f = null;
-    if (s && this.t < s.t && hypot(s.x - b.x, s.z - b.z) < 13) {
+    const fino = b.k === 'tiko'; // Otto también sigue el rastro, pero solo si es reciente
+    if (fino && s && this.t < s.t && hypot(s.x - b.x, s.z - b.z) < 13) {
       if (hypot(s.x - b.x, s.z - b.z) < 1.2) return true;
       f = [s.x, s.z];
     } else if (this.t > this.limpio && this.t > this.paz) {
-      const q = this.olor.filter((o) => this.t - o.t < 28 && hypot(o.x - b.x, o.z - b.z) < 3.4);
-      if (d < 4.6 && !p.esc) f = [p.x, p.z];
+      const q = this.olor.filter((o) => this.t - o.t < (fino ? 28 : 7) && hypot(o.x - b.x, o.z - b.z) < (fino ? 3.4 : 2.2));
+      if (d < (fino ? 4.6 : 3) && !p.esc) f = [p.x, p.z];
       else if (q.length) {
         const i = this.olor.indexOf(q.at(-1)),
           o = this.olor[min(this.olor.length - 1, i + 2)];
@@ -635,7 +716,7 @@ export class Turno {
       b.rastro = 1;
       this.emit('rastrea', { who: b.k, x: b.x, z: b.z });
     }
-    if (p.esc && d < 2.6 && this.regi !== p.esc) {
+    if (p.esc && d < 2.6 && (this.regi !== p.esc || this.t > this.regiT)) {
       b.e = 'busca';
       b.t = 6;
       b.ult = [b.x, b.z];
@@ -680,6 +761,7 @@ export class Turno {
       if (b.k === 'tiko') {
         if (b.hu < 1 && this.t > this.limpio && this.t - p.desde < 9) b.oido = 1;
       } else if (!p.calla && b.hu < 2.1) b.oido += dt;
+      if (b.saca === p.esc && b.hu < 1) b.oido = 1; // viene a por ti: no vale callarse
       if (b.oido > 0.75) {
         this.atrapa(b);
         return true;
@@ -690,8 +772,9 @@ export class Turno {
       }
       return true;
     }
-    if (!p.esc || d > 2.6 || this.regi === p.esc) return false;
+    if (!p.esc || d > 2.6 || (this.regi === p.esc && this.t < this.regiT && b.saca !== p.esc)) return false;
     this.regi = p.esc;
+    this.regiT = this.t + 15;
     b.hu = 3;
     b.oido = 0;
     this.emit('olisquea', { who: b.k });

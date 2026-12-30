@@ -46,6 +46,7 @@ export const CALLS_PIE = {
     'Hola, soy Marga, de mantenimiento. Esto es La Luna de Queso.',
     'Esta noche no te vas a quedar en la silla. Cada hora habrá algo que arreglar, y hay que ir andando.',
     'Los muñecos se mueven y te oyen, también si hablas. Si oyes pasos que no son tuyos, para, agáchate y apaga la linterna.',
+    'Otto, el búho, es ciego. Te busca por el olfato y el oído. Si no te mueves, pasa de largo.',
     'Y si te ven, corre hasta perderlos y escóndete. No respires hasta que se vayan. Suerte.',
   ],
   t2: [
@@ -61,7 +62,7 @@ export const CALLS_PIE = {
   t4: [
     'Marga otra vez. ¿Has mirado la fecha de mi contrato en el corcho?',
     'Qué tontería. Da igual. Hoy hay dos encargos cada hora y ellos salen antes.',
-    'Otto odia la luz. Apúntale a los ojos y se irá, pero solo un rato.',
+    'Tima odia la luz. Apúntale a los ojos y se irá, pero solo un rato.',
   ],
   t5: [
     'Última noche. Quería decirte la verdad.',
@@ -72,20 +73,20 @@ export const CALLS_PIE = {
 };
 export const PIE = {
   bruno: 'Quieto mientras lo miras. Avanza en cuanto te giras.',
-  tima: 'Oye mejor que nadie. Va detrás de cualquier ruido: usa las botellas.',
-  otto: 'El que más lejos ve. Si le apuntas a los ojos con la linterna, huye un rato.',
+  tima: 'Ve y oye bien, pero odia la luz: apúntale a los ojos con la linterna y huye un rato.',
+  otto: 'Es ciego: ni te ve ni nota la linterna. Caza por el olor, el oído y un sonar. Si no te mueves, no te encuentra.',
   tiko: 'El tiburón es sordo: te sigue por el olor. Lávate en los baños o rompe una botella lejos.',
 };
 export const WHY_PIE = {
   bruno: 'Dejaste de mirar a Bruno.',
-  tima: 'Tima te oyó.',
-  otto: 'Otto te vio primero.',
+  tima: 'Tima te descubrió.',
+  otto: 'Otto no te vio: te oyó, te olió o te cazó con el sonar.',
   tiko: 'Tiko siguió tu olor.',
 };
 export const TIP_PIE = {
   bruno: 'Camina hacia atrás sin perderlo de vista y pon una esquina de por medio.',
-  tima: 'Tira una botella lejos y se irá detrás del ruido.',
-  otto: 'Apúntale a la cara con la linterna un segundo largo.',
+  tima: 'Apúntale a los ojos con la linterna hasta que huya, o tira una botella lejos.',
+  otto: 'Es ciego. Cuando oigas su chasquido, no te muevas. Una botella lejos también se lo lleva.',
   tiko: 'No oye nada, pero huele tu rastro. Lávate en los baños y se pierde.',
   esc: 'Cuando uno se pare ante tu escondite, mantén la respiración hasta que se vaya.',
 };

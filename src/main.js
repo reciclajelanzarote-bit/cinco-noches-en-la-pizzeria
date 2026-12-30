@@ -435,11 +435,17 @@ for (const b of document.querySelectorAll('#d-custom .chip'))
     }
     snd.click();
   };
-$('cu-go').onclick = () => {
-  readCustom();
-  $('d-custom').close();
-  elige(7);
-};
+for (const [id, m] of [
+  ['cu-libre', 'libre'],
+  ['cu-go', 'normal'],
+])
+  $(id).onclick = () => {
+    readCustom();
+    save.modo = m;
+    persist();
+    $('d-custom').close();
+    startNight(7, m === 'normal');
+  };
 
 let xk = 'bruno';
 function extras(k = 'bruno') {

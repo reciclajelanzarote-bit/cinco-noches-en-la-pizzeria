@@ -66,6 +66,11 @@ export function noche(night, seed, dif = 'normal', levels = null, lista = true, 
       obj = T.apagon ? [0, 3.2] : lava && (!e || T.t % 45 < 18) ? [LAVABO.x, LAVABO.z] : e ? [e.x, e.z] : [0, 13];
       const c = T.cerca();
       if (c?.k === 'bote' && T.bot < 3) T.pulsa();
+      if (c?.punto && H(obj[0] - p.x, obj[1] - p.z) < 1.7) {
+        if (Math.abs(T.aguja() - c.e.z0) < 0.08) T.pulsa();
+        tic(I);
+        continue;
+      }
       if (c?.dur && H(obj[0] - p.x, obj[1] - p.z) < 1.7) {
         I.usa = true;
         tic(I);

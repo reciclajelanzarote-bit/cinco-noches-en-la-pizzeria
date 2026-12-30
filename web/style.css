@@ -1020,14 +1020,23 @@ dialog .acts {
   padding: 0 14px;
   line-height: 1.35;
 }
+.modos.chicos {
+  margin-top: 14px;
+}
+.modos.chicos img {
+  aspect-ratio: 16 / 6;
+}
 @media (max-width: 520px) and (orientation: portrait) {
-  .modos {
+  .modos:not(.chicos) {
     grid-template-columns: 1fr;
   }
 }
 @media (max-height: 460px) {
   .modos img {
     aspect-ratio: 16 / 6;
+  }
+  .modos.chicos img {
+    display: none;
   }
 }
 .stack {
@@ -1095,6 +1104,7 @@ dd {
   }
   .phone p {
     font-size: 16px;
+    min-width: 0;
   }
   dialog {
     padding: 16px 20px;
@@ -4303,6 +4313,45 @@ body:has(.w.bailando) #toast {
   height: 5px;
   background: rgba(0, 0, 0, 0.7);
   border-radius: 3px;
+}
+.t-agu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 10px);
+  height: 22px;
+  background: rgba(8, 5, 4, 0.85);
+  border-radius: 4px;
+}
+.t-agu[hidden] {
+  display: none;
+}
+.t-agu b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24%;
+  background: #b98a3a;
+}
+.t-agu u {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 4px;
+  margin-left: -2px;
+  background: #fff3da;
+}
+.t-agu::after {
+  content: attr(data-n) ' de 3';
+  position: absolute;
+  top: 26px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 15px;
+}
+#turno:has(.t-cam:not([hidden])) .t-tactil {
+  display: none;
 }
 .t-usa em,
 .t-m em,

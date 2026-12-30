@@ -441,6 +441,15 @@ export class Abierto extends Juego {
       }
     }
     if (this.ap > 0 && (this.ap -= dt) <= 0) this.vuelveLuz();
+    // quien deja de mandar su sitio (pestaña dormida o cliente trucado) también se cae y también sale volando
+    for (const p of this.ids) {
+      const c = this.c[p];
+      if (c.fuera || c.preso || c.disf != null || this.time - c.at < 1.5) continue;
+      mueve(this.M, c, { dx: 0, dz: 0, corre: false, salta: false, lanza: false, k: 1, ks: 1 }, dt);
+      if (this.lim && this.fase === 'ronda') this.dentro(c);
+      c.vh = hyp(c.vx, c.vz);
+      c.s = c.caido ? 4 : c.suelo ? 0 : 1;
+    }
     this.contactos();
     this.recoge(dt);
     this.vuelan(dt);
@@ -1891,6 +1900,7 @@ export class Abierto extends Juego {
           this.usa(p);
       }
     }
+    c.at = this.time;
     mueve(this.M, c, e, dt);
     if (this.lim && this.fase === 'ronda') this.dentro(c);
     c.vh = hyp(c.vx, c.vz);
