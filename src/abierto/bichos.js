@@ -69,6 +69,21 @@ function catarata() {
   };
   return [mk(false), mk(true)];
 }
+let RESP = null;
+const resplandor = () => {
+  if (RESP) return RESP;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d'),
+    r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)');
+  r.addColorStop(0.16, 'rgba(255,255,255,.42)');
+  r.addColorStop(0.5, 'rgba(255,255,255,.08)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  return (RESP = new THREE.CanvasTexture(c));
+};
 export class Bicho {
   constructor(world, k, s) {
     this.w = world;
@@ -284,8 +299,9 @@ export class Bicho {
           p.h = [0.1 * a, 0.04 * sin(tie * 47) * q + 0.16 * sin(m * 27) * a, 1.15 * q + 0.22 * sin(m * 19) * a];
           p.j = 0.12 * q + a * (0.45 + 0.5 * sin(m * 34));
           p.l = p.r = -1 * q + 0.5 * a * sin(m * 40);
-          p.L = [-0.5 * q - 1.6 * a, 0, 0.1];
-          p.R = [-0.5 * q - 1.6 * a, 0, -0.1];
+          const m2 = 0.25 * sin(m * 30) * a;
+          p.L = [-0.5 * q - (2.1 + m2) * a, 0, 0.1 - 0.35 * a];
+          p.R = [-0.5 * q - (2.1 - m2) * a, 0, -0.1 + 0.35 * a];
         } else if (this.k === 'otto') {
           // está de espaldas y la cabeza da la vuelta entera, como un búho
           const g = 1 - sv(-0.42, 0, m) ** 2,
@@ -293,8 +309,8 @@ export class Bicho {
           p.b = [0.12 * a + 0.3 * pi, 0, 0];
           p.h = [-0.1 * a + 0.35 * pi, 3.05 * g, 0.5 * sin(min(1, max(0, m / 0.5)) * PI) + 0.3 * a * sin(m * 2.4)];
           p.j = 0.08 + a * (0.85 - 0.7 * pi);
-          p.L = [-1.2 * a, 0, 1.2 * a];
-          p.R = [-1.2 * a, 0, -1.2 * a];
+          p.L = [-1.9 * a - 0.3 * pi, 0, 0.5 * a];
+          p.R = [-1.9 * a - 0.3 * pi, 0, -0.5 * a];
         } else if (this.k === 'tiko') {
           // sube del suelo con la boca abierta y se te cierra encima
           y -= 1.5 * (1 - sv(-0.12, 0.16, m));
@@ -518,6 +534,27 @@ export class Bicho {
       c.eyeMat.emissive.set('#8fe9ff');
       c.eyeMat.emissiveIntensity = e === 1 || e === 3 ? 2.2 : 0.45 + 0.3 * sin(T * 2.2);
     }
+    // te ha visto: los ojos se encienden de golpe y tiran un resplandor rojo que se ve desde lejos
+    const ala = e === 1 && this.e0 === 0 && u < 1.1 ? sv(0, 0.08, u) * (1 - sv(0.6, 1.1, u)) : 0;
+    if (ala > 0.01 || this.halo) {
+      if (!this.halo) {
+        this.halo = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: resplandor(),
+            color: '#ff2a12',
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            transparent: true,
+          }),
+        );
+        c.root.add(this.halo);
+      }
+      this.halo.visible = ala > 0.01;
+      this.halo.material.opacity = ala * 0.85;
+      this.halo.position.set(c.headPos.x, c.headPos.y + 0.12, c.headPos.z + 0.35);
+      this.halo.scale.set(2.5 * ala + 0.4, 0.75 * ala + 0.2, 1);
+      if (ala > 0.01) c.eyeMat.emissiveIntensity = max(c.eyeMat.emissiveIntensity, 26 * ala);
+    }
     // pegado a la cara, el brillo no puede comerse el ojo
     if (this.morder) c.eyeMat.emissiveIntensity = this.k === 'otto' ? 0.9 : 1.6;
     if (cerca) this.w.peina(c);
@@ -528,6 +565,11 @@ export class Bicho {
   }
   suelta() {
     const c = this.c;
+    if (this.halo) {
+      this.halo.removeFromParent();
+      this.halo.material.dispose();
+      this.halo = null;
+    }
     c.root.visible = false;
     c.uB.value = 0;
     c.eyeMat.emissive.set('#ffffff');

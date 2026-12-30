@@ -135,7 +135,7 @@ const PATRON = `
 vec3 c=vC;float ro=.85,me=0.,al=0.;vec3 em=vec3(0.);float ty=floor(vT.x+.5),s=vT.y;vec3 an_=abs(vN);vec2 u=an_.y>.7?vW.xz:an_.x>an_.z?vW.zy:vW.xy;u+=s*13.7;
 float g=f2(u*.7+s*5.),d=f2(u*6.);
 if(ty<.5){ro=.6;c*=.9+.15*d;}
-else if(ty<1.5){vec2 b=u*vec2(3.4,8.2);b.x+=.5*mod(floor(b.y),2.);vec2 f=abs(fract(b)-.5);float m=smoothstep(.43,.48,max(f.x+.03,f.y-.0));float r=h2(floor(b));vec3 la=mix((vT.z>.5?vec3(.32,.13,.09):c)*(.62+.5*r),vec3(.42,.39,.35)*.55,m);al=-m*1.2+d*.3;if(vT.z>.5&&an_.y<.5){float y=vW.y,ro2=smoothstep(.66,.69,g*.8+d*.28+.1*smoothstep(1.7,1.2,y));vec3 en=c*(.82+.22*d);en*=1.-.35*smoothstep(.55,.8,n2(u*vec2(7.,.5)))*smoothstep(.8,3.4,y);vec2 az=u*vec2(3.2,3.2);az.y=y*3.2;vec2 fa=abs(fract(az)-.5);float ju=smoothstep(.45,.485,max(fa.x,fa.y)),aj=mod(floor(az.x)+floor(az.y),2.);vec3 zo=mix(mix(vec3(.62,.56,.45),c*c*.9+vec3(.03,.01,.01),aj)*(.85+.25*h2(floor(az))),vec3(.12),ju);float za=step(y,1.25),fr=step(abs(y-1.31),.06);c=mix(en,la,ro2);al=mix(d*.4,al-1.5,ro2);c=mix(c,zo,za);al=mix(al,-ju*2.,za);ro=mix(.88,.3,za);c=mix(c,c*.28,fr);al+=fr*2.;c*=1.-.5*smoothstep(.25,0.,y);}else{float ye=smoothstep(.66,.7,g*.85+.2*d);c=mix(la,la*.6+vec3(.09,.08,.07),ye);}c*=.55+.6*smoothstep(-.3,2.2,vW.y);}
+else if(ty<1.5){vec2 b=u*vec2(3.4,8.2);b.x+=.5*mod(floor(b.y),2.);vec2 f=abs(fract(b)-.5);float lj=1.-smoothstep(.25,.8,fwidth(b.y));float m=smoothstep(.43,.48,max(f.x+.03,f.y-.0))*lj;float r=mix(.5,h2(floor(b)),.35+.65*lj);vec3 la=mix((vT.z>.5?vec3(.32,.13,.09):c)*(.62+.5*r),vec3(.42,.39,.35)*.55,m);al=-m*1.2+d*.3;if(vT.z>.5&&an_.y<.5){float y=vW.y,ro2=smoothstep(.66,.69,g*.8+d*.28+.1*smoothstep(1.7,1.2,y));vec3 en=c*(.82+.22*d);en*=1.-.35*smoothstep(.55,.8,n2(u*vec2(7.,.5)))*smoothstep(.8,3.4,y);vec2 az=u*vec2(3.2,3.2);az.y=y*3.2;vec2 fa=abs(fract(az)-.5);float ju=smoothstep(.45,.485,max(fa.x,fa.y)),aj=mod(floor(az.x)+floor(az.y),2.);vec3 zo=mix(mix(vec3(.62,.56,.45),c*c*.9+vec3(.03,.01,.01),aj)*(.85+.25*h2(floor(az))),vec3(.12),ju);float za=step(y,1.25),fr=step(abs(y-1.31),.06);c=mix(en,la,ro2);al=mix(d*.4,al-1.5,ro2);c=mix(c,zo,za);al=mix(al,-ju*2.,za);ro=mix(.88,.3,za);c=mix(c,c*.28,fr);al+=fr*2.;c*=1.-.5*smoothstep(.25,0.,y);}else{float ye=smoothstep(.66,.7,g*.85+.2*d);c=mix(la,la*.6+vec3(.09,.08,.07),ye);}c*=.55+.6*smoothstep(-.3,2.2,vW.y);}
 else if(ty<2.5){float b=(an_.y>.7?u.x:u.y)*4.6;float f=abs(fract(b)-.5),m=smoothstep(.44,.49,f),r=h2(vec2(floor(b),s));float v=n2(vec2(floor(b)*7.+(an_.y>.7?u.y:u.x)*1.3,b*7.));c*=.6+.42*r+.3*(v-.5);c*=1.-.72*m;al=-m*2.+v*.8;ro=.82;}
 else if(ty<3.5){float w=an_.y>.7?u.x:u.x;float o=sin(w*24.);al=o*2.2;c*=.8+.16*o;float ox=smoothstep(.55,.75,g*.75+.35*d);c=mix(c,vec3(.29,.12,.05)*(.6+.8*d),ox);ro=mix(.42,.95,ox);me=.35*(1.-ox);c*=.75+.35*smoothstep(0.,1.6,vW.y);}
 else if(ty<4.5){vec2 b=u*vec2(3.2,3.4);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float r=h2(floor(b));al=(1.-f.y)*2.+sin(f.x*3.14)*1.2;c*=(.55+.5*r)*(.55+.55*f.y);ro=.7;}
@@ -1383,24 +1383,47 @@ void bolas(vec2 p){float b=9.;bN=vec3(0.,1.,0.);bC=vec3(.02);bA=0.;for(int k=0;k
         for (const h of [y + 3, y + 10]) {
           const q = -14 + i * 7,
             on = R();
-          for (const f of [0, 1])
-            P.caja(
-              f ? s * (MURO - 0.06) : q,
-              h,
-              f ? q : s * (MURO - 0.06),
-              f ? 0.1 : 1.8,
-              2.2,
-              f ? 1.8 : 0.1,
-              T.luz,
-              on > 0.8 ? '#8a4a1c' : '#12181c',
-              {
-                ex: on > 0.8 ? 0.5 : 0.15,
-                r: 0,
-              },
-            );
+          for (const f of [0, 1]) {
+            // ventanuco con marco, barrotes y, a veces, luz y alguien de pie detrás
+            const b = on > 0.8,
+              pon = (u, v, k, an, al, fo, t, c, o = {}) =>
+                P.caja(f ? s * (MURO - k) : q + u, h + v, f ? q + u : s * (MURO - k), f ? fo : an, al, f ? an : fo, t, c, { r: 0, ...o });
+            pon(0, 0, 0.02, 1.5, 2.1, 0.06, T.luz, b ? '#7a4418' : '#06080a', { ex: b ? 0.45 : 0.1 });
+            for (const e of [-1, 1]) pon(e * 0.82, -0.12, 0.08, 0.16, 2.34, 0.2, T.tablas, '#2e1e14');
+            pon(0, -0.14, 0.12, 1.9, 0.14, 0.34, T.piedra, '#5a5048');
+            pon(0, 2.08, 0.08, 1.8, 0.16, 0.2, T.tablas, '#2e1e14');
+            for (const e of [-0.36, 0, 0.36]) pon(e, 0, 0.1, 0.045, 2.1, 0.05, T.metal, '#1a1614');
+            pon(0, 1.05, 0.1, 1.5, 0.05, 0.05, T.metal, '#1a1614');
+            if (b) {
+              pon(0.1, 0, 0.055, 0.62, 1.15, 0.02, T.vacio, '#000');
+              pon(0.1, 1.15, 0.055, 0.4, 0.42, 0.02, T.vacio, '#000');
+              for (const e of [-1, 1]) pon(0.1 + e * 0.15, 1.55, 0.055, 0.09, 0.2, 0.02, T.vacio, '#000');
+            }
+          }
           if (on < 0.16)
             for (const e of [-0.14, 0.14]) P.esf(q + e, h + 1.3, s * (MURO - 0.14), 0.05, T.luz, '#ff3a20', { ex: 3, n: 8, n2: 6 }); // alguien mira
         }
+      // el público: muñecos viejos apoyados en la barandilla de las pasarelas, unos con los ojos encendidos
+      for (const h of [y + 0.28, y + 7.18])
+        for (let i = 0; i < 5; i++)
+          for (const f of [0, 1]) {
+            const q = -13.5 + i * 6.6 + R() * 2.4,
+              c = ['#3a2a1c', '#2c2a34', '#3c1c18', '#2a3230'][Math.floor(R() * 4)],
+              w = s * (MURO - 0.72),
+              cae = (R() - 0.5) * 0.5,
+              pon = (u, v, k, r, t, col, o) => P.esf(f ? w - s * k : q + u, h + v, f ? q + u : w - s * k, r, t, col, o);
+            pon(0, 0.62, 0, 0.34, T.felpa, c, { s: [0.9, 1.5, 0.9], k: R(), n: 12, n2: 9 });
+            pon(cae * 0.5, 1.34, 0.12, 0.27, T.felpa, c, { k: R(), n: 14, n2: 10 });
+            for (const e of [-1, 1]) {
+              pon(cae * 0.5 + e * 0.2, 1.58, 0.1, 0.1, T.felpa, c, { s: [1, R() > 0.5 ? 1 : 2.6, 0.7], n: 8, n2: 6 });
+              pon(e * 0.36, 0.86, 0.22, 0.09, T.felpa, c, { s: [1, 2.6, 1], n: 8, n2: 6 });
+              pon(cae * 0.5 + e * 0.1, 1.39, 0.345, 0.045, i % 3 ? T.vacio : T.luz, i % 3 ? '#000' : '#ff7a3a', {
+                ex: i % 3 ? 0 : 1.7,
+                n: 8,
+                n2: 6,
+              });
+            }
+          }
     }
     for (const u of [-9, 0, 9]) {
       P.caja(u, ALTO_P - 1.6, 0, 0.5, 0.9, MURO * 2, T.metal, '#5a3a28', { r: 0 });

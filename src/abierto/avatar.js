@@ -192,7 +192,8 @@ export class Avatar {
       this.ik['a' + s] = this.cadena('arm' + s, 'fore' + s, 'hand' + s, new V3(0, 0, -1));
       this.ik['p' + s] = this.cadena('leg' + s, 'shin' + s, 'foot' + s, new V3(0, 0, 1));
     }
-    this.h.head.scale.setScalar(1.16);
+    this.h.head.scale.setScalar(1.26);
+    for (const s of ['L', 'R']) this.h['hand' + s]?.scale.setScalar(1.22);
     this.viste(aspecto, color);
   }
   cadena(a, b, c, polo) {

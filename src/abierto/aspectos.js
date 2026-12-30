@@ -198,7 +198,7 @@ export function tejido(est, col, plano, o = {}) {
       )
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uLz*gE+uLz*gF*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uLz*gE+uLz*gF*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)+vec3(.12,.155,.22)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.4);',
       );
   };
   m.customProgramCacheKey = () => `asp${est}${plano ? 1 : 0}`;

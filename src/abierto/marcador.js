@@ -756,6 +756,8 @@ export class Marcador {
     if (X < 270 * an && Y < 236 * an) Y = 236 * an;
     if (abs(X - W / 2) < 230 * an && Y < 158 * an) Y = 158 * an;
     if ((abs(X - W / 2) < 200 * an || X > W - 420 * an) && Y > H - 132 * an) Y = H - 132 * an;
+    // ni encima de la lista de teclas mientras se ve
+    if (!this.pista.classList.contains('no') && Y > H * 0.36) X = max(X, 210 * an);
     const an2 = 14 + t.length * 3.4;
     for (let i = 0; i < 8; i++) {
       const o = this.pl.find((q) => abs(q[0] - X) < q[2] + an2 && abs(q[1] - Y) < 19);

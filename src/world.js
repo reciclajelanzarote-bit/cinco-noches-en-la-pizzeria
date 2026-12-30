@@ -420,11 +420,11 @@ void decay(inout vec3 c){
   if(uB>.01){
     float my=uE[0].y-uR*2.4-vR.y,fr=smoothstep(-.12,.1,vR.z),ho=dn(vec3(vR.x*24.,vR.y*1.5,vR.z*24.)),gr=dn(vR*7.+9.)*.6+dn(vR*21.)*.4;
     float ch=smoothstep(-.03,.05,my)*smoothstep(.2+1.05*ho*ho,.02,my-.05)*smoothstep(.34+.12*gr,.1,abs(vR.x))*fr*smoothstep(.22,.42,ho);
-    float an=uW*smoothstep(.3,.46,gr),pi=smoothstep(.95,.35,vR.y)*smoothstep(.56,.62,gr),sp=smoothstep(.69,.72,dn(vR*31.))*smoothstep(.4,.6,dn(vR*4.+3.));
-    bz=clamp(max(max(ch,an),max(max(pi*.9,sp),uJ*smoothstep(.2,.4,gr))),0.,1.)*uB;
+    float an=uW*smoothstep(.43,.58,gr),pi=smoothstep(.95,.35,vR.y)*smoothstep(.56,.62,gr),sp=smoothstep(.69,.72,dn(vR*31.))*smoothstep(.4,.6,dn(vR*4.+3.));
+    bz=clamp(max(max(ch,an),max(max(pi*.9,sp),uJ*smoothstep(.36,.54,gr))),0.,1.)*uB;
   }
   wet=clamp(max(max(tear,drip*.8),mouth*.75),0.,1.)*g; c=mix(c,mix(vec3(.012,.008,.006),vec3(.17,.004,.003),max(max(mouth,tear*.85),drip*.7*step(.5,g))),wet*.93);
-  c=mix(c,mix(vec3(.26,.006,.004),vec3(.07,.002,.002),dn(vR*11.)),bz*.94); wet=max(wet,bz);
+  float vi=smoothstep(.36,.6,dn(vR*4.3+31.)*.7+dn(vR*17.)*.3); c=mix(c,mix(mix(vec3(.24,.006,.004),vec3(.07,.002,.002),dn(vR*11.)),vec3(.055,.014,.008)*(.5+dn(vR*60.)),vi),bz*mix(.94,.8,vi)); wet=max(wet,bz*(1.-vi)*.8);
 }`;
 const LEGS = `
 uniform mat4 uRest;uniform mat4 uRestI;uniform vec4 uL;varying vec3 vR;

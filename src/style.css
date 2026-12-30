@@ -821,6 +821,10 @@ h1 {
 #w-l i {
   opacity: 0.72;
 }
+/* sitio para el aviso de los logros */
+#won:has(#w-taq:not([hidden])) {
+  padding-top: calc(76px + var(--st));
+}
 #won:has(#w-taq:not([hidden])) .clock {
   font-size: clamp(44px, 11vh, 96px);
 }
@@ -4287,13 +4291,14 @@ body:has(.w.bailando) #toast {
 .w-subt {
   position: absolute;
   left: 50%;
-  bottom: calc(84px + var(--sb));
+  top: calc(clamp(84px, 17vh, 126px) + var(--st));
   transform: translateX(-50%);
-  max-width: min(620px, 60vw);
+  width: max-content;
+  max-width: min(760px, 56vw);
   padding: 4px 12px !important;
   background: rgba(8, 6, 12, 0.82);
   border-radius: 6px;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   text-align: center;
   opacity: 0;

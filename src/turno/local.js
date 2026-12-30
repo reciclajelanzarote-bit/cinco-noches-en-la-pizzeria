@@ -62,6 +62,8 @@ const HTML = `
 <div class="t-cam" hidden><b></b><div><button type="button" class="ctrl t-ant">Anterior</button><button type="button" class="ctrl t-sig">Siguiente</button><button type="button" class="ctrl t-baja">Dejar las cámaras</button></div></div>
 <div class="t-mapa" hidden><canvas width="1200" height="1080"></canvas></div>
 <div class="t-tactil" hidden><div class="t-palo"><i></i></div><div class="t-aso"><button type="button" data-a="-1" aria-label="Asomarte a la izquierda">&#8249;</button><button type="button" data-a="1" aria-label="Asomarte a la derecha">&#8250;</button><span>Asomarte</span></div><div class="t-bts"><button type="button" data-k="bote">Botella</button><button type="button" data-k="luz">Linterna</button><button type="button" data-k="agacha">Agacharse</button><button type="button" data-k="corre">Correr</button><button type="button" data-k="usa" class="g">Usar</button></div></div>`;
+// a qué distancia de la cabeza se queda la cámara cuando te cogen (depende de lo largo que sea el morro)
+const CARA = { bruno: 1.0, tima: 1.02, otto: 0.86, tiko: 1.0, quinto: 0.9 };
 export class Local {
   // A: { world, snd, save, caption, toast, vib, night, levels, tactil, pausa(), pierde(quien, hora, escondido), gana(turno), hora(h), el }
   constructor(A) {
@@ -1430,8 +1432,17 @@ export class Local {
       const B = this.bi[G.who],
         q = min(1, G.t * 7),
         f = q * q * (3 - 2 * q);
-      const h = B ? B.c.bones.head.getWorldPosition((this.hv ||= new THREE.Vector3())) : c.position,
-        dx = h.x - c.position.x,
+      const h = B ? B.c.bones.head.getWorldPosition((this.hv ||= new THREE.Vector3())) : c.position;
+      // la cámara no se mete dentro: guarda la distancia justa para que se vean los ojos y la boca
+      const lej = hypot(h.x - c.position.x, h.z - c.position.z) || 1,
+        m = G.t - (G.pre || 0),
+        quiere = (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1) - (G.who === 'tiko' && !G.vive ? 0.28 * max(0, min(1, (m - 1.7) / 0.5)) : 0);
+      if (B && lej < quiere) {
+        const k = quiere / lej;
+        c.position.x = h.x - (h.x - c.position.x) * k;
+        c.position.z = h.z - (h.z - c.position.z) * k;
+      }
+      const dx = h.x - c.position.x,
         dz = h.z - c.position.z,
         dy = h.y + 0.12 - c.position.y;
       yaw = G.r + giro(atan2(dx, dz), G.r) * f;

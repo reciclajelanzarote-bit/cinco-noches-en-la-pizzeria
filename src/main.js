@@ -1598,7 +1598,7 @@ function win(T = null) {
     world.showStage();
     $('won-t').textContent = 'Son las 6. Has sobrevivido.';
     $('won-s').textContent =
-      `Encargos hechos: ${T.stats.encargos}. Sin hacer: ${T.stats.fallos}. Veces que te vieron: ${T.stats.sustos}. Lo más cerca que estuvieron: ${T.stats.cerca.toFixed(1).replace('.', ',')} m.`;
+      `Encargos hechos: ${T.stats.encargos}. Sin hacer: ${T.stats.fallos}. Veces que te vieron: ${T.stats.sustos}. ${T.stats.cerca < 30 ? `Lo más cerca que estuvieron: ${T.stats.cerca.toFixed(1).replace('.', ',')} m.` : 'Ninguno llegó a acercarse.'}`;
   } else {
     if (g.blackout) medal('apagon');
     if (night <= 6 && g.power >= 45) medal('ahorro');

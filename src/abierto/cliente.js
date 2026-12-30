@@ -1208,8 +1208,8 @@ export class Cliente {
       V = this.V,
       c = this.cam;
     if (!q) return;
-    let dist = 4.4,
-      alto = 1.75,
+    let dist = V.f === 'ronda' ? 3.55 : 4.4,
+      alto = V.f === 'ronda' ? 1.62 : 1.75,
       lado = 0.72,
       yaw = this.cy,
       pit = this.cp,
