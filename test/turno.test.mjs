@@ -419,22 +419,69 @@ test('director: tras un pico de tensión los muñecos se alejan, y si no pasa na
   assert.ok(d > 4 && d < 11.5, 'cerca, pero nunca encima');
 });
 
-test('repetir escondite se recuerda y avisa a la tercera', () => {
+test('memoria: a la tercera taquilla lo aprenden, y lo más repetido se sabe la noche siguiente', async () => {
+  const { MANIAS } = await import('../src/turno/memoria.js');
   const T = new Turno({ night: 2, dif: 'normal', seed: 4 });
   T.bicho = () => {};
-  const e = ESCONDITES[0];
-  for (let i = 1; i <= 3; i++) {
-    cerca(T, e.sx, e.sz);
+  const L = ESCONDITES.filter((e) => e.t !== 'mesa');
+  for (let i = 0; i < 3; i++) {
+    cerca(T, L[i].sx, L[i].sz);
     T.pulsa();
-    assert.equal(T.p.usos, i);
-    assert.equal(
-      T.drain().some((q) => q.type === 'aprende'),
-      i === 3,
+    assert.deepEqual(
+      T.drain()
+        .filter((q) => q.type === 'aprende')
+        .map((q) => q.k),
+      i === 2 ? ['taquilla'] : [],
     );
     T.pulsa();
   }
+  assert.equal(T.me.mania(), 'taquilla');
+  const S = new Turno({ night: 3, seed: 4, sabe: [T.me.mania(), 'inventado'] });
+  assert.deepEqual([...S.me.sabe], ['taquilla']);
+  for (const m of Object.values(MANIAS)) assert.ok(m.d && m.f && m.n > 0);
 });
-
+test('un escondite que te salva dos veces queda reventado y no se puede volver a usar', () => {
+  const T = new Turno({ night: 2, seed: 4 });
+  T.bicho = () => {};
+  const e = ESCONDITES[1];
+  cerca(T, e.sx, e.sz);
+  T.pulsa();
+  const b = T.bi[0];
+  for (let i = 0; i < 2; i++) {
+    Object.assign(b, { e: 'busca', hu: 0.02, oido: 0, x: e.sx, z: e.sz });
+    T.registra(b, 1, 0.05);
+  }
+  assert.deepEqual(
+    T.drain()
+      .filter((q) => q.type === 'marca')
+      .map((q) => q.n),
+    [1, 2],
+  );
+  T.pulsa();
+  assert.ok(T.drain().some((q) => q.type === 'revienta'));
+  assert.equal(T.cerca()?.k, 'roto');
+  T.pulsa();
+  assert.equal(T.p.esc, null);
+});
+test('si siempre corres, alguno espera quieto donde no lo ves, y al final se va', () => {
+  let n = 0;
+  for (let seed = 1; seed < 14; seed++) {
+    const T = new Turno({ night: 4, seed, sabe: ['carrera'] });
+    Object.assign(T.p, { x: 18, z: -18 });
+    T.atrapa = () => {};
+    T.puedeVer = () => 0;
+    for (let i = 0; i < 1500; i++) {
+      T.tick(0.05, {});
+      for (const b of T.bi)
+        if (b.e === 'acecho') {
+          assert.equal(b.vel, 0);
+          assert.ok(b.t <= 22);
+        }
+    }
+    n += T.drain().filter((q) => q.type === 'acecha').length;
+  }
+  assert.ok(n > 5, String(n));
+});
 test('tapar el traje y callar el órgano: bien se cumplen y mal hacen ruido', () => {
   const nuevo = (k) => {
     const T = new Turno({ night: 1, dif: 'normal', seed: 3 });

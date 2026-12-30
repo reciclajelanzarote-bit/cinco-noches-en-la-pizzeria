@@ -11,6 +11,7 @@ import { colores } from './red/sala.js';
 import { PIE_T, PIE_N, pieOk, traduce, MUN_T, MUN_N, munOk } from './turno/teclas.js';
 import { CAPITULOS, RECUERDOS } from './turno/relato.js';
 import { TAQUILLA, ofrece } from './turno/taquilla.js';
+import { MANIAS } from './turno/memoria.js';
 import { Cuento, voces } from './turno/historia.js';
 import { CALLS as LLAMADAS, CALLS_PIE, PIE, WHY_PIE, TIP_PIE, BIO, HOW, WHY, TIP, MEDALS, END, NOTES } from './story.js';
 const CALLS = { ...LLAMADAS, ...CALLS_PIE };
@@ -55,6 +56,7 @@ const fresh = () => ({
   medals: [],
   endings: [],
   pie: [], // noches superadas en modo libre
+  sabe: [], // lo que los muñecos recuerdan de la última noche a pie
   mejoras: [], // lo que has cogido de la taquilla
   sustos: [], // sustos vistos en Extras
   historia: { hechos: [], paso: {}, hitos: {}, notas: [], finales: [] },
@@ -86,6 +88,7 @@ function clean(s) {
     endings: arr(s.endings, (e) => e === 'off' || e === 'stay'),
     pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
     mejoras: arr(s.mejoras, (k) => typeof k === 'string' && Object.hasOwn(TAQUILLA, k)),
+    sabe: arr(s.sabe, (k) => typeof k === 'string' && Object.hasOwn(MANIAS, k)).slice(0, 1),
     sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko)[01]$/.test(v)),
     historia: {
       hechos: arr(s.historia?.hechos, (n) => n >= 1 && n <= CAPITULOS.length && Number.isInteger(n)),
@@ -923,6 +926,7 @@ function beginTurno() {
     toast,
     vib: (p) => vib(p),
     seed: window.__semilla,
+    sabe: save.sabe,
     pausa: () => pause(),
     hora(h) {
       caption(`Son las ${HOURS[h].replace(' AM', '')}`);
@@ -1599,6 +1603,10 @@ function win(T = null) {
     $('won-t').textContent = 'Son las 6. Has sobrevivido.';
     $('won-s').textContent =
       `Encargos hechos: ${T.stats.encargos}. Sin hacer: ${T.stats.fallos}. Veces que te vieron: ${T.stats.sustos}. ${T.stats.cerca < 30 ? `Lo más cerca que estuvieron: ${T.stats.cerca.toFixed(1).replace('.', ',')} m.` : 'Ninguno llegó a acercarse.'}`;
+    const ma = T.me.mania();
+    save.sabe = ma ? [ma] : [];
+    if (ma) $('won-s').textContent += ` Han aprendido ${MANIAS[ma].f}. Mañana ya lo sabrán.`;
+    persist();
   } else {
     if (g.blackout) medal('apagon');
     if (night <= 6 && g.power >= 45) medal('ahorro');

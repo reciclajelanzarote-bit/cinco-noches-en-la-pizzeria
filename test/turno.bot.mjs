@@ -45,7 +45,7 @@ export function noche(night, seed, dif = 'normal', levels = null, lista = true, 
       if (!meta || tm < 0 || H(meta[0] - p.x, meta[1] - p.z) < 0.7) {
         tm = 2;
         let b = -1e9;
-        for (const [x, z, es] of [...ESCONDITES.map((e) => [e.sx, e.sz, 1]), ...RONDA].filter((_, i) => i < 13 || i % 2)) {
+        for (const [x, z, es] of [...ESCONDITES.filter((e) => !T.me.roto(e)).map((e) => [e.sx, e.sz, 1]), ...RONDA].filter((_, i) => i < 13 || i % 2)) {
           const c = camino(p.x, p.z, x, z);
           if (!c || c.largo < 2) continue;
           const m = Math.min(...caz.map((k) => camino(k.x, k.z, x, z)?.largo ?? 0));

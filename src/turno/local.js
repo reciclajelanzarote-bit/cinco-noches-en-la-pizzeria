@@ -1,4 +1,6 @@
 // La noche a pie, vista por los ojos de quien juega: cámara, linterna, mandos, sonido alrededor y los cuatro muñecos.
+import { MANIAS } from './memoria.js';
+import { destrozo } from './destrozo.js';
 import * as THREE from 'three';
 import { Turno } from './reglas.js';
 import { SALAS, TRAMOS, MUEBLES, ESCONDITES, CAMARAS, sala, vista, camino } from './plano.js';
@@ -135,7 +137,7 @@ export class Local {
   }
   // el modo historia pone aquí sus reglas y su decorado
   crea(A) {
-    this.T = new Turno({ night: A.night, dif: A.save.dif, levels: A.levels, seed: A.seed, mejoras: A.save.mejoras });
+    this.T = new Turno({ night: A.night, dif: A.save.dif, levels: A.levels, seed: A.seed, mejoras: A.save.mejoras, sabe: A.sabe });
     this.E = new Edificio(this.world.quality, min(6, A.night), !!A.save.gore);
     if (A.night > 1) {
       this.pel = peluche(this.E.mat);
@@ -732,7 +734,24 @@ export class Local {
           this.di('[se alejan]');
           break;
         case 'aprende':
-          this.aviso('Ya te han visto usar ese escondite. No aguantará mucho', 'mal');
+          this.aviso(MANIAS[e.k].d, 'mal');
+          this.snd.tone({ f: 61, to: 55, type: 'sine', d: 2.4, a: 0.05, g: 0.2, wet: 0.7 });
+          break;
+        case 'marca': // te has salvado: lo dejan arañado, y la segunda vez ya no sirve
+          this.son('golpe_susto', p.x, 1.3, p.z, { g: 0.6, rate: e.n > 1 ? 0.55 : 0.9 });
+          this.giba = max(this.giba, 0.4);
+          if (e.n > 1) this.di('[han reventado la puerta. No volverá a cerrar]');
+          else {
+            this.di('[unas uñas arañan por fuera]');
+            this.rompe(e.i, 1);
+          }
+          break;
+        case 'revienta':
+          this.rompe(e.i, 2);
+          this.aviso('Ese escondite ya no sirve. Quedan menos', 'mal');
+          break;
+        case 'acecha':
+          if (hypot(e.x - p.x, e.z - p.z) < 14) this.di('[unos pasos se paran. Alguien espera]');
           break;
         case 'semarcha':
           this.di('[deja de golpear y se va]');
@@ -1116,6 +1135,13 @@ export class Local {
       this.di('[pasos detrás de ti, que se paran]');
     }
   }
+  // deja el escondite como lo han dejado ellos
+  rompe(i, n) {
+    this.rotos ||= {};
+    this.rotos[i]?.removeFromParent();
+    this.rotos[i]?.traverse((o) => o.geometry?.dispose());
+    this.s.add((this.rotos[i] = destrozo(this.E.mat, i, n)));
+  }
   bichos(dt) {
     const T = this.T,
       c = this.oido;
@@ -1196,7 +1222,7 @@ export class Local {
     }
     // el que está más cerca trae su música
     for (const k of ['bruno', 'tima', 'otto', 'tiko']) {
-      const v = cerca?.k === k && this.fase === 'juega' ? max(0, 1 - cd / 13) : 0;
+      const v = cerca?.k === k && cerca.e !== 'acecho' && this.fase === 'juega' ? max(0, 1 - cd / 13) : 0;
       this.snd.level('tema_' + k, v * v * 0.34 * { bruno: 0.9, tima: 2, otto: 1.35, tiko: 1.05 }[k], 0.8);
     }
     const te = caza ? max(0.55, 1 - cd / 16) : cerca ? max(0, 0.75 * (1 - cd / 9)) : 0;

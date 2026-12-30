@@ -18,6 +18,7 @@ import {
   PUERTAS,
 } from './plano.js';
 import { crea, suceso, quietos, chapotea } from './sucesos.js';
+import { Memoria, sospecha, mania, esquina, encara } from './memoria.js';
 const { sin, cos, hypot, max, min, atan2, abs, PI } = Math;
 export const HORA = 45,
   ANDA = 2.8,
@@ -45,7 +46,7 @@ export const PLANTILLA = {
   6: { bruno: 0.2, tima: 0.1, otto: 0.6, tiko: 1.5 },
 };
 export class Turno {
-  constructor({ night = 1, dif = 'normal', levels = null, seed = (Math.random() * 1e9) | 0, mejoras = [] } = {}) {
+  constructor({ night = 1, dif = 'normal', levels = null, seed = (Math.random() * 1e9) | 0, mejoras = [], sabe = [] } = {}) {
     this.R = seededRng(seed);
     this.night = night;
     this.t = 0;
@@ -54,6 +55,7 @@ export class Turno {
     this.result = null;
     this.quien = null;
     const M = (this.mj = new Set(mejoras)); // lo que llevas de la taquilla
+    this.me = new Memoria(sabe, [1, 2, 3][night - 1] ?? 5); // lo que han aprendido de ti
     this.fuelleM = FUELLE + (M.has('zapas') ? 3 : 0);
     this.aireM = AIRE + (M.has('pulmones') ? 3.5 : 0);
     this.p = { ...INICIO, fuelle: this.fuelleM, aire: this.aireM, sin: false, agacha: false, corre: false, esc: null, v: 0, visto: 0 };
@@ -167,7 +169,7 @@ export class Turno {
     if (this.cam != null) return { k: 'baja', t: 'Dejar las cámaras' };
     if (p.esc) return { k: 'sal', t: 'Salir del escondite' };
     // con alguien detrás, lo primero es el escondite
-    const es = ESCONDITES.find((e) => d(e, e.sx, e.sz) < 0.95),
+    const es = ESCONDITES.find((e) => d(e, e.sx, e.sz) < 0.95 && !this.me.roto(e)),
       esc = es && { k: 'esc', e: es, t: es.t === 'mesa' ? 'Meterse bajo la mesa' : 'Esconderse dentro' };
     if (esc && this.bi.some((b) => ['caza', 'busca', 'oye'].includes(b.e) && d(b) < 16)) return esc;
     for (const e of this.enc)
@@ -188,6 +190,7 @@ export class Turno {
     if (esc) return esc;
     if (d(MESA) < 1.5 && !this.apagon && abs(giro(atan2(MESA.x - p.x, MESA.z - p.z), p.r)) < 1.1)
       return { k: 'cam', t: 'Mirar las cámaras' };
+    if (ESCONDITES.some((e) => d(e, e.sx, e.sz) < 0.95)) return { k: 'roto', t: 'Reventado. Aquí ya no te escondes' };
     return null;
   }
   pulsa() {
@@ -215,9 +218,11 @@ export class Turno {
       this.usos ||= new Map();
       p.usos = (this.usos.get(c.e) || 0) + 1;
       this.usos.set(c.e, p.usos);
-      if (p.usos === 3) this.emit('aprende', {});
+      this.repite(mania(c.e));
       this.emit('esconde', { e: c.e });
     } else if (c.k === 'sal') {
+      const e = p.esc;
+      if (this.me.roto(e)) this.emit('revienta', { i: ESCONDITES.indexOf(e), x: e.x, z: e.z });
       p.x = p.esc.sx;
       p.z = p.esc.sz;
       p.esc = null;
@@ -226,6 +231,10 @@ export class Turno {
       this.emit('sale');
     } else if (c.k === 'cam') this.pon(0);
     else if (c.k === 'baja') this.pon(null);
+  }
+  // el mismo truco otra vez: al repetirlo lo aprenden
+  repite(k) {
+    if (!this.guion && this.me.usa(k)) this.emit('aprende', { k });
   }
   // encargos de puntería: la aguja va y viene y hay que pulsar dentro de la marca, tres veces; fallar hace ruido
   aguja() {
@@ -475,6 +484,9 @@ export class Turno {
       v.t += dt;
       if (v.t >= v.d && !v.fin) {
         v.fin = true;
+        // si ya se saben el truco, el más cercano va a quien la ha tirado
+        if (this.me.sabe.has('cristal') && this.paz < this.t) this.husmea(1);
+        this.repite('cristal');
         this.ruido(v.x, v.z, 15);
         this.salsa = { x: v.x, z: v.z, t: this.t + 14 };
         this.emit('rompe', { x: v.x, z: v.z });
@@ -758,6 +770,16 @@ export class Turno {
     b.ruta = null;
     b.e = 'ronda';
     b.t = 0;
+    b.trama = null;
+    // si siempre sales corriendo, alguno se adelanta y espera quieto junto a lo que te queda por hacer
+    if (!this.guion && this.me.sabe.has('carrera') && b.k !== 'bruno' && !(this.calma > 0) && this.t > (this.sorpresa || 0)) {
+      const q = esquina(this, b);
+      if (q) {
+        this.sorpresa = this.t + 40;
+        b.fin = q.fin;
+        b.trama = q.mira;
+      }
+    }
     if (b.k === 'tiko' && this.regi) this.olor = []; // ya olió ese sitio
   }
   bicho(b, dt, I) {
@@ -794,8 +816,9 @@ export class Turno {
     }
     if (b.k === 'tima' && this.luz && mira && d < 8 && b.e !== 'huye' && b.cie <= 0 && abs(giro(atan2(b.x - p.x, b.z - p.z), p.r)) < 0.24) {
       b.luz = (b.luz || 0) + dt;
-      if (b.luz > 1.15) {
+      if (b.luz > (this.me.sabe.has('luz') ? 1.9 : 1.15)) {
         b.luz = 0;
+        this.repite('luz');
         b.cie = 15 - min(6, this.night);
         b.e = 'huye';
         b.t = 7;
@@ -832,10 +855,11 @@ export class Turno {
       p.visto = max(p.visto, b.ve);
       // como mucho te persiguen dos a la vez; el tercero se queda mirando
       if (b.ve >= 1 && this.bi.filter((o) => o.e === 'caza').length < (this.night > 2 ? 2 : 1)) {
+        b.e0 = b.e;
         b.e = 'caza';
         b.t = 0;
         b.can = 0;
-        b.gri = 1.15; // se planta y grita antes de correr
+        b.gri = b.e0 === 'acecho' ? 0.7 : 1.15; // se planta y grita antes de correr
         b.ruta = null;
         b.ult = [p.x, p.z];
         this.stats.sustos++;
@@ -867,6 +891,11 @@ export class Turno {
       }
       return;
     }
+    if (b.e === 'acecho') {
+      b.r += giro(b.mira, b.r) * min(1, dt * 3);
+      if ((b.t -= dt) <= 0 || this.calma > 0) this.ronda(b);
+      return;
+    }
     if (b.t > 0 && b.e !== 'busca') {
       // se para, escucha y gira la cabeza
       b.t -= dt;
@@ -888,6 +917,9 @@ export class Turno {
         b.t = 6 + this.R() * 4;
         b.ult = [b.x, b.z];
         this.alrededor(b);
+      } else if (b.trama) {
+        Object.assign(b, { e: 'acecho', vel: 0, t: 22, mira: encara(b, b.trama), trama: null });
+        this.emit('acecha', { who: b.k, x: b.x, z: b.z });
       } else {
         this.ronda(b);
         b.t = 0.8 + this.R() * 2.4;
@@ -975,6 +1007,7 @@ export class Turno {
       }
       if (b.hu <= 0) {
         this.emit('sevahu', { who: b.k });
+        if (!this.guion) this.emit('marca', { i: ESCONDITES.indexOf(p.esc), n: this.me.salva(p.esc) });
         this.ronda(b);
       }
       return true;
@@ -1022,7 +1055,10 @@ export class Turno {
       b.t = 7 + this.R() * 4 + min(4, this.night);
       b.ve = 0.35;
       b.ult = [b.x, b.z];
-      this.alrededor(b);
+      const e = sospecha(this, b);
+      if (e) Object.assign(b, { fin: [e.sx, e.sz], ruta: null });
+      else this.alrededor(b);
+      if (!p.esc) this.repite('carrera');
       this.paz = this.t + max(6, 16 - this.night * 1.5);
       this.emit('pierde', { who: b.k });
     }
