@@ -1589,7 +1589,7 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
       if (b) ((v.x = b.x), (v.y = b.z));
       v.z += (f - v.z) * Math.min(1, dt * (b?.e === 1 ? 22 : 4));
     });
-    this.linterna.intensity = 24 + (1 - this.osc) * 26 + this.ap * 34 + (this.foco || 0) * 40;
+    this.linterna.intensity = (24 + (1 - this.osc) * 26 + this.ap * 34 + (this.foco || 0) * 40) * (this.cerca ?? 1);
     // focos a las lámparas más cercanas
     if ((this.tl = (this.tl || 0) - dt) <= 0) {
       this.tl = 0.35;

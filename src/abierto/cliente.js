@@ -1,4 +1,5 @@
 // El recinto visto por una persona: su cuerpo se mueve aquí al instante; los demás, los muñecos y las cosas llegan del servidor.
+import { Doble } from './doble.js';
 import * as THREE from 'three';
 import { mapa, cerca, suelo, cierra, techo, ZONA_N } from '../red/mapa.js';
 import { cuerpo, mueve } from '../red/mov.js';
@@ -68,6 +69,7 @@ export class Cliente {
     this.miedo = 0;
     this.ultB = 1;
     this.hud = new Marcador(this);
+    this.doble = new Doble(this);
     this.vt = {};
     this.mu.carga().then(() => this.megafono('p_hola'));
   }
@@ -126,6 +128,7 @@ export class Cliente {
   }
   desmonta() {
     if (!this.E) return;
+    this.doble?.quita();
     for (const p of Object.values(this.ps)) p.av.quita();
     for (const b of Object.values(this.bi)) b.suelta();
     for (const d of Object.values(this.db)) d.av.quita();
@@ -1843,6 +1846,7 @@ export class Cliente {
         this.fx.echa(b.x, 1.3, b.z, 1, { col: ['#aef0ff'], tipo: 3, v: 0.5, up: 0.2, g: 0.5, tam: 0.18, vida: 0.7, luz: 1.8, ancho: 0.7 });
     }
     for (const k in this.bi) if (!hay.has(k)) (this.bi[k].suelta(), delete this.bi[k]);
+    this.doble.paso(dt, tension);
     this.miedo = am(this.miedo, tension, 3, dt);
     if (tension > 0.2 && (this.lat = (this.lat || 0) - dt) < 0) {
       this.lat = 1.05 - tension * 0.6;

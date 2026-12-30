@@ -791,8 +791,14 @@ export class Marcador {
       for (const id in C.ps) {
         const q = C.ps[id];
         if (id === C.yo || q.s === 5 || (oc && V.p[id][9] >= 0) || V.p[id][8] === 4) continue;
-        this.marca('p' + id, q.x, q.y + 2.15 * q.esc + 0.1, q.z, C.color(id), C.name(id), hypot(q.x - me.x, q.z - me.z) > 4 ? 'gente' : '');
+        // en los juegos de rivales no se sabe dónde está quien no se ve
+        const l = hypot(q.x - me.x, q.z - me.z),
+          junt = V.f !== 'ronda' || MODOS[V.m].coop;
+        if (!junt && l > 20) continue;
+        this.marca('p' + id, q.x, q.y + 2.15 * q.esc + 0.1, q.z, C.color(id), C.name(id), l > 4 && junt ? 'gente' : '');
       }
+    const fa = C.doble.rotulo();
+    if (fa) this.marca('doble', fa.x, fa.y, fa.z, fa.c, fa.t, '');
     this.objs().forEach((o, i) => {
       const d = Math.round(hypot(o.x - me.x, o.z - me.z));
       this.marca('o' + i, o.x, o.y, o.z, o.c, `${o.t}${o.t ? ' · ' : ''}${d} m`, 'obj');
