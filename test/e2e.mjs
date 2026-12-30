@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import assert from 'node:assert/strict';
 import { makeBot } from './bots.mjs';
+const { build } = createRequire(import.meta.url)('esbuild');
 const { chromium, devices } = createRequire(import.meta.url)('playwright'),
   root = new URL('../web/', import.meta.url).pathname,
   T = {
@@ -608,6 +609,41 @@ await test('pieM', 'a pie: te cogen, se cuenta quién y se puede reintentar; pau
   await p.waitForFunction(() => __noche.pie?.T.t < 5);
   clean(p);
 });
+for (const n of [2, 5])
+  await test('pieN' + n, `noche ${n} a pie entera, con quien juega solo: la pantalla no falla en ningún momento`, async () => {
+    const p = await pie(n);
+    const js = (
+      await build({ entryPoints: [new URL('turno.bot.mjs', import.meta.url).pathname], bundle: true, format: 'iife', write: false })
+    ).outputFiles[0].text;
+    await p.addScriptTag({ content: js });
+    const r = await ev(p, async () => {
+      __noche.frozen = true;
+      const L = __noche.pie,
+        T = L.T,
+        tick = T.tick.bind(T),
+        N = {},
+        ve = L.eventos.bind(L);
+      let sig = {};
+      T.tick = (d) => tick(d, sig);
+      L.eventos = (E) => {
+        for (const e of E) N[e.type] = (N[e.type] || 0) + 1;
+        ve(E);
+      };
+      L.world.pinta3d = () => {};
+      window.__bot(T.night, 1, 'normal', null, true, {
+        T,
+        tic: (I) => {
+          sig = I;
+          L.frame(0.05);
+        },
+      });
+      return { fin: T.result, N, mal: [T.p.x, T.p.z].some((v) => !Number.isFinite(v)) };
+    });
+    console.log('     ', r.fin, JSON.stringify(r.N));
+    assert.ok(r.fin && !r.mal);
+    assert.ok(r.N.sale_bicho && r.N.paso && r.N.hora);
+    clean(p);
+  });
 await test('pieV', 'a pie: el micrófono de verdad hace que te oiga Tima y no el tiburón', async () => {
   const p = await pie(2, { oye: true });
   const r = await ev(p, async () => {

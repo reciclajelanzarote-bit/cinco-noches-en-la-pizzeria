@@ -2,8 +2,9 @@
 import { Turno } from '../src/turno/reglas.js';
 import { vista, camino, ESCONDITES, RONDA, LAVABO } from '../src/turno/plano.js';
 const H = Math.hypot;
-export function noche(night, seed, dif = 'normal', levels = null, lista = true) {
-  const T = new Turno({ night, seed, dif, levels });
+export function noche(night, seed, dif = 'normal', levels = null, lista = true, ex = {}) {
+  const tic = (I) => (ex.tic ? ex.tic(I) : T.tick(0.05, I));
+  const T = ex.T || new Turno({ night, seed, dif, levels });
   let ruta = null,
     i = 0,
     des = null,
@@ -17,9 +18,14 @@ export function noche(night, seed, dif = 'normal', levels = null, lista = true) 
     const deV = caz.some((b) => b.e === 'caza');
     const I = { r: p.r };
     if (p.esc) {
-      if (!T.bi.some((b) => ['caza', 'busca', 'oye'].includes(b.e) && H(b.x - p.x, b.z - p.z) < 8)) T.pulsa();
+      if (
+        !T.bi.some(
+          (b) => b.e !== 'casa' && H(b.x - p.x, b.z - p.z) < (['caza', 'busca', 'oye'].includes(b.e) ? 9 : T.t - p.desde < 14 ? 7 : 3),
+        )
+      )
+        T.pulsa();
       I.corre = T.bi.some((b) => b.hu > 0) && Math.random() < 0.8;
-      T.tick(dt, I);
+      tic(I);
       T.dc = null;
       continue;
     }
@@ -51,7 +57,7 @@ export function noche(night, seed, dif = 'normal', levels = null, lista = true) 
       const c = T.cerca();
       if (c?.k === 'esc' && caz.every((b) => !b.veo && H(b.x - p.x, b.z - p.z) > 4)) {
         T.pulsa();
-        T.tick(dt, I);
+        tic(I);
         continue;
       }
     } else {
@@ -62,7 +68,7 @@ export function noche(night, seed, dif = 'normal', levels = null, lista = true) 
       if (c?.k === 'bote' && T.bot < 3) T.pulsa();
       if (c?.dur && H(obj[0] - p.x, obj[1] - p.z) < 1.7) {
         I.usa = true;
-        T.tick(dt, I);
+        tic(I);
         continue;
       }
     }
@@ -84,7 +90,7 @@ export function noche(night, seed, dif = 'normal', levels = null, lista = true) 
       }
     }
     I.corre = deV;
-    T.tick(dt, I);
+    tic(I);
     if (T.ev.length > 40)
       T.log = [
         ...(T.log || []),
@@ -95,3 +101,4 @@ export function noche(night, seed, dif = 'normal', levels = null, lista = true) 
   }
   return T;
 }
+if (typeof window !== 'undefined') window.__bot = noche;

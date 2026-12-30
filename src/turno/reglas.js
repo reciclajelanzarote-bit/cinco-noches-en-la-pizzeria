@@ -31,16 +31,16 @@ export const GENIO = {
   bruno: { v: 1.25, c: 3.05, oye: 1, ve: 9, casa: [-1, -13] },
   tima: { v: 1.35, c: 3.2, oye: 1.6, ve: 8, casa: [3, -13] },
   otto: { v: 1.5, c: 3.45, oye: 1, ve: 10.5, casa: [1, -14] },
-  tiko: { v: 1.6, c: 4.9, oye: 0, ve: 8, casa: [-12.6, -4] },
+  tiko: { v: 1.5, c: 4.5, oye: 0, ve: 8, casa: [-12.6, -4] },
 };
 // a qué hora sale cada uno (0 = desde el principio); null, esa noche no sale
 export const PLANTILLA = {
   1: { tima: 0.35, otto: 2 },
   2: { tima: 0.2, otto: 0.9, tiko: 1.6 },
   3: { tima: 0.2, bruno: 0.6, otto: 1, tiko: 2 },
-  4: { bruno: 0.2, tima: 0.2, otto: 0.4, tiko: 1 },
-  5: { bruno: 0.1, tima: 0.1, otto: 0.2, tiko: 0.5 },
-  6: { bruno: 0.05, tima: 0.05, otto: 0.05, tiko: 0.2 },
+  4: { bruno: 0.2, tima: 0.2, otto: 0.6, tiko: 1.4 },
+  5: { bruno: 0.2, tima: 0.1, otto: 0.4, tiko: 1.2 },
+  6: { bruno: 0.1, tima: 0.05, otto: 0.2, tiko: 0.7 },
 };
 export class Turno {
   constructor({ night = 1, dif = 'normal', levels = null, seed = (Math.random() * 1e9) | 0 } = {}) {
@@ -619,8 +619,8 @@ export class Turno {
       if (hypot(s.x - b.x, s.z - b.z) < 1.2) return true;
       f = [s.x, s.z];
     } else if (this.t > this.limpio && this.t > this.paz) {
-      const q = this.olor.filter((o) => this.t - o.t < 38 && hypot(o.x - b.x, o.z - b.z) < 3.4);
-      if (d < 6 && !p.esc) f = [p.x, p.z];
+      const q = this.olor.filter((o) => this.t - o.t < 28 && hypot(o.x - b.x, o.z - b.z) < 3.4);
+      if (d < 4.6 && !p.esc) f = [p.x, p.z];
       else if (q.length) {
         const i = this.olor.indexOf(q.at(-1)),
           o = this.olor[min(this.olor.length - 1, i + 2)];
@@ -678,7 +678,7 @@ export class Turno {
       b.r += giro(atan2(p.x - b.x, p.z - b.z), b.r) * min(1, dt * 5);
       // Tiko no oye: si acabas de meterte aún hueles; si llevas un rato quieto, no te encuentra
       if (b.k === 'tiko') {
-        if (b.hu < 1 && this.t > this.limpio && this.t - p.desde < 14) b.oido = 1;
+        if (b.hu < 1 && this.t > this.limpio && this.t - p.desde < 9) b.oido = 1;
       } else if (!p.calla && b.hu < 2.1) b.oido += dt;
       if (b.oido > 0.75) {
         this.atrapa(b);
