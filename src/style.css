@@ -4532,9 +4532,10 @@ body:has(.w.bailando) #toast {
   background: #7fae6a;
 }
 .t-enc small {
+  /* se lee de pie y con la sala a oscuras */
   display: block;
-  font-size: 14px;
-  opacity: 0.72;
+  font-size: 16px;
+  opacity: 0.9;
 }
 .t-sys {
   position: absolute;
@@ -4625,12 +4626,12 @@ body:has(.w.bailando) #toast {
   bottom: 20px;
   display: flex;
   gap: 22px;
-  font-size: 14px;
+  font-size: 16px;
   text-shadow: 0 1px 5px #000;
 }
 .t-m span {
   display: block;
-  opacity: 0.8;
+  opacity: 0.95;
   margin-bottom: 5px;
 }
 .t-m i {
@@ -5460,4 +5461,23 @@ body:has(.w.repite) #mp-voz {
 .w.tac .w-subt {
   bottom: auto;
   top: calc(clamp(84px, 17vh, 126px) + var(--st));
+}
+
+/* si algo se rompe, se dice */
+.roto {
+  position: fixed;
+  z-index: 90;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  max-width: min(92vw, 640px);
+  padding: 14px 20px;
+  border: 1px solid #a03020;
+  border-radius: 8px;
+  background: #140808;
+  color: #f3e7d0;
+  font-size: 18px;
 }

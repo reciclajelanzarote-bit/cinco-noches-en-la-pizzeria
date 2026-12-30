@@ -49,6 +49,17 @@ const REBOTE = {
   pasD: '#f0a890',
   trasero: '#e0b8a0',
 };
+// de qué es el suelo de cada sala: azulejo, tabla, chapa o moqueta
+const PISO = {
+  cocina: 'azu',
+  banos: 'azu',
+  rincon: 'tab',
+  escenario: 'tab',
+  camerinos: 'tab',
+  taller: 'cha',
+  trasero: 'cha',
+  almacen: 'cha',
+};
 const PESO = { bruno: 0.74, otto: 0.88, tima: 1.16, tiko: 0.97, quinto: 0.68 };
 const HTML = `
 <div class="t-ojo" aria-hidden="true"></div>
@@ -432,6 +443,17 @@ export class Local {
   di(t) {
     this.caption(t);
   }
+  // lo que añade el suelo a la pisada: el chasquido del azulejo, la tabla hueca, la chapa que canta, el roce de la moqueta
+  piso(m, c, o = {}) {
+    const S = this.snd,
+      a = random();
+    if (m === 'azu') S.hiss({ d: 0.025, g: c * 0.16, f: 3600 + a * 1400, ...o });
+    else if (m === 'tab') {
+      S.tone({ f: 118 + a * 30, to: 70, type: 'triangle', d: 0.1, g: c * 0.3, ...o });
+      if (a < 0.12) S.play('crujido' + Math.floor(random() * 7), { g: c * 0.5, rate: 1.3, at: [0, -1.4, 0.2] });
+    } else if (m === 'cha') S.tone({ f: 410 + a * 160, to: 330, type: 'triangle', d: 0.16, g: c * 0.09, ...o });
+    else S.hiss({ d: 0.07, g: c * 0.1, f: 520 + a * 200, type: 'lowpass', ...o });
+  }
   donde(x, z) {
     const a = giro(atan2(x - this.T.p.x, z - this.T.p.z), this.cy);
     return abs(a) < 0.7 ? 'delante' : abs(a) > 2.4 ? 'detrás' : a > 0 ? 'a tu izquierda' : 'a tu derecha';
@@ -609,13 +631,15 @@ export class Local {
           this.aviso(e.n > 1 ? 'Dejaste encargos sin hacer. Ellos lo saben.' : 'Dejaste un encargo sin hacer. Ellos lo saben.', 'mal');
           break;
         case 'paso': {
-          const c = e.agacha ? 0.12 : e.corre ? 0.75 : 0.34;
+          const c = e.agacha ? 0.12 : e.corre ? 0.75 : 0.34,
+            m = PISO[sala(p.x, p.z)];
           S.play('paso' + Math.floor(random() * 8), {
-            g: c,
-            rate: 1.25 + random() * 0.15,
+            g: c * (m ? 1 : 0.8),
+            rate: { azu: 1.5, tab: 1.05, cha: 1.32 }[m] || 1.15 + random() * 0.15,
             at: [0, -1.5, 0.01],
-            lpf: e.agacha ? 700 : 2400,
+            lpf: e.agacha ? 700 : { azu: 5200, tab: 1700, cha: 3400 }[m] || 1100,
           });
+          this.piso(m, c);
           if (e.agua) S.hiss({ d: 0.22, g: 0.1 + c * 0.25, f: 1800, to: 500 });
           break;
         }
@@ -1185,8 +1209,13 @@ export class Local {
       if ((B.pisa ?? n !== B.np) && B.v > 0.4 && b.e !== 'casa' && !G && d < 22) {
         this.son('paso' + Math.floor(random() * 8), x, 0.1, z, {
           g: b.e === 'caza' ? 1.5 : 1.05,
-          rate: PESO[b.k] * (0.92 + random() * 0.14),
+          rate: PESO[b.k] * (0.92 + random() * 0.14) * (PISO[sala(x, z)] === 'azu' ? 1.12 : 1),
         });
+        // y cada cuerpo deja su ruido encima: cascos, patas que arañan, garras, chapoteo
+        if (b.k === 'bruno') this.son('puerta_cierra', x, 0.1, z, { g: 0.2, rate: 1.9 });
+        else if (b.k === 'tima') this.son('crujido' + Math.floor(random() * 7), x, 0.1, z, { g: 0.22, rate: 2.2 });
+        else if (b.k === 'otto') this.son('toctoc', x, 0.1, z, { g: 0.13, rate: 2.9 });
+        else if (b.k === 'tiko') this.son('carne', x, 0.1, z, { g: 0.2, rate: 1.7 });
         if (b.e === 'caza' && d < 7) this.giba = max(this.giba, 0.16 * (1 - d / 7));
       }
       B.np = n;

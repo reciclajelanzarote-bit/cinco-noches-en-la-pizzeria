@@ -57,29 +57,42 @@ export class Doble {
     const N = new THREE.MeshBasicMaterial({ color: '#030102' }),
       P = new THREE.MeshBasicMaterial({ color: '#ffffff' });
     P.color.multiplyScalar(2.2);
-    for (const o of d.av.ojos || []) {
+    // cuencas hundidas y un punto de luz al fondo, uno más bajo que el otro
+    for (const [i, o] of (d.av.ojos || []).entries()) {
       o.material = N;
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), P);
-      p.position.set(0, 0, 1.02);
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), P);
+      p.position.set(0.12, i ? -0.2 : 0.1, 0.99);
       o.add(p);
-      o.scale.multiplyScalar(1.25);
+      o.scale.x *= 1.15;
+      o.scale.y *= i ? 1.75 : 1.4;
+      o.position.y -= i ? 0.012 : 0.004;
     }
-    // la boca se descuelga: un hueco con dientes, y la piel se queda sin color
+    // la mandíbula se ha soltado: la boca llega al pecho y solo la sujetan hilos de su propia piel
     const b = d.av.boca;
     if (b) {
-      const h = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), N),
-        D = new THREE.MeshStandardMaterial({ color: '#b8a67c', roughness: 0.5 }),
-        cn = new THREE.ConeGeometry(0.0085, 0.036, 5);
-      h.position.copy(b.position);
-      h.position.y -= 0.018;
-      h.position.z -= 0.012;
-      h.scale.set(0.05, 0.08, 0.03);
-      for (let i = 0; i < 14; i++) {
-        const a = ((i + 0.5) / 14) * PI * 2,
-          t = new THREE.Mesh(cn, D);
-        t.position.set(h.position.x + sin(a) * 0.032, h.position.y + cos(a) * 0.06, h.position.z + 0.022);
-        t.rotation.z = -a + PI + sin(i * 5.3) * 0.35;
-        t.scale.set(0.8 + 0.5 * abs(sin(i * 3.1)), 0.7 + 1.1 * abs(sin(i * 2.3)), 0.8);
+      const g = new THREE.SphereGeometry(1, 26, 20),
+        q = g.attributes.position;
+      for (let i = 0; i < q.count; i++) {
+        // ancha arriba, vencida y torcida abajo
+        const y = q.getY(i),
+          k = 1 - 0.3 * max(0, -y) + 0.08 * sin(q.getX(i) * 9 + y * 5);
+        q.setXYZ(i, q.getX(i) * k + 0.22 * max(0, -y) ** 2, y, q.getZ(i));
+      }
+      const h = new THREE.Mesh(g, N),
+        D = new THREE.MeshStandardMaterial({ color: '#8d6a5c', roughness: 0.35 }),
+        H = new THREE.CylinderGeometry(1, 0.45, 1, 5);
+      h.position.set(b.position.x, b.position.y - 0.075, b.position.z - 0.016);
+      h.scale.set(0.052, 0.13, 0.036);
+      for (let i = 0; i < 6; i++) {
+        const t = new THREE.Mesh(H, D),
+          u = (i / 5 - 0.5) * 2;
+        t.position.set(
+          h.position.x + u * 0.034 + 0.004 * sin(i * 7),
+          h.position.y - 0.012 * abs(u) + 0.01 * sin(i * 3),
+          h.position.z + 0.035 - 0.014 * u * u,
+        );
+        t.rotation.z = 0.12 * sin(i * 4.1);
+        t.scale.set(0.0012 + 0.0014 * abs(sin(i * 2.7)), 0.2 - 0.07 * u * u, 0.0014);
         d.av.h.head.add(t);
       }
       d.av.h.head.add(h);
@@ -165,6 +178,9 @@ export class Doble {
     d.r = atan2(ha.x - d.x, ha.z - d.z);
     // la cabeza se va doblando de lado mientras lo miras
     p.hd = d.va ? [-0.12, 0, 0.3 + sin(C.T * 60) * 0.05] : [0.12, 0, 0.12 + f * 0.75];
+    // cada poco, el cuello da un tirón que no es de persona
+    const te = d.malo && !d.va && sin(C.T * 2.3) > 0.86 ? 1 : 0;
+    p.hd = [p.hd[0] + te * 0.3 * sin(C.T * 71), te * 0.5 * sin(C.T * 53), p.hd[2] - te * 1.1];
     p.oj = [0, 0, 0, 0];
     p.bo = [0, 0];
     a.root.position.set(d.x, d.y, d.z);

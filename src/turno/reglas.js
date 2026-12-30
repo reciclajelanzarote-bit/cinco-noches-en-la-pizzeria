@@ -417,7 +417,10 @@ export class Turno {
   // Que te descubran cuesta: se te va de las manos lo que hacías y el grito llama a los que estén cerca
   grito(b) {
     for (const e of this.enc) if (e.juego && !e.enMano) e.p = max(0, e.p - 0.34);
-    if (this.guion || this.night < 2) return;
+    if (this.guion) return;
+    // y del respingo te dejas media carga: huir también se paga con luz
+    this.power = max(0, this.power - 5);
+    if (this.night < 2) return;
     for (const o of this.bi) {
       if (o === b || !['ronda', 'busca'].includes(o.e) || hypot(o.x - b.x, o.z - b.z) > 15) continue;
       Object.assign(o, { e: 'oye', t: 0.9 + this.R() * 0.6, ruta: null, fin: [b.x, b.z] });

@@ -91,14 +91,23 @@ export class Mano {
       { k: 0.2 },
     );
     // la luz sale por delante de la mano: su propio foco no puede quemarla
+    this.rebote = { value: new THREE.Color(0) };
     const suya = mat.clone(),
       antes = mat.onBeforeCompile;
     suya.onBeforeCompile = (s, r) => {
       antes?.call(mat, s, r);
-      s.fragmentShader = s.fragmentShader.replace(
-        '#include <lights_fragment_begin>',
-        THREE.ShaderChunk.lights_fragment_begin.replace('( NUM_SPOT_LIGHTS > 0 )', '( NUM_SPOT_LIGHTS < 0 )'),
-      );
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          '#include <lights_fragment_begin>',
+          THREE.ShaderChunk.lights_fragment_begin.replace('( NUM_SPOT_LIGHTS > 0 )', '( NUM_SPOT_LIGHTS < 0 )'),
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          // el rebote de su propia luz: lo justo para que se lean los dedos y el metal
+          'outgoingLight += diffuseColor.rgb * uRebote * (.35 + .65 * pow(clamp(dot(normal, normalize(vec3(-.45, .8, .25))), 0., 1.), 1.4));\n#include <opaque_fragment>',
+        )
+        .replace('#include <common>', '#include <common>\nuniform vec3 uRebote;');
+      s.uniforms.uRebote = this.rebote;
     };
     suya.customProgramCacheKey = () => 'mano' + mat.customProgramCacheKey();
     const m = P.malla(suya);
@@ -138,6 +147,7 @@ export class Mano {
     g.rotateY(0.13 + this.gx * 2.4 + this.co * 0.25 * sin(m.paso));
     g.rotateX(0.075 + this.gy * 2 - this.co * 0.35);
     g.rotateZ(-0.12 + cos(m.paso) * 0.03 * b);
+    this.rebote.value.set('#ffe2b4').multiplyScalar(m.on ? 0.42 : 0.03);
     this.luz.material.color.set(m.on ? '#fff2d2' : '#0a0a0a').multiplyScalar(m.on ? 4 : 1);
   }
 }

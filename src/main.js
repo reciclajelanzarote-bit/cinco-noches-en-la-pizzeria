@@ -1,3 +1,4 @@
+import './roto.js';
 import { gente } from './visitas.js';
 import { Night, modo, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN } from './engine.js';
 import { World, JUMP } from './world.js';
