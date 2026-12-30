@@ -1175,7 +1175,7 @@ export class Edificio {
       if (p)
         pon(
           'papel',
-          i % 7 === 6 ? 6 + (i % 2) : i % (this.tono?.sano ? 2 : 6),
+          this.tono?.sano ? i % 2 : i % 7 === 6 ? 6 + (i % 2) : i % 6,
           p[0],
           1.6 + R() * 0.35,
           p[1],
@@ -1387,7 +1387,8 @@ export class Edificio {
         a.g.material.color.setRGB(1.2 * q + 0.4, 0.8 * q + 0.2, 0.3 * q);
         a.g.children[0].material.color.set('#ffb040');
         a.g.children[0].material.opacity = 0.22 + 0.25 * q;
-        a.g.scale.setScalar(0.62);
+        // de cerca se encoge hasta desaparecer: ahí ya manda el objeto
+        a.g.scale.setScalar(0.62 * max(0.001, min(1, (hypot(a.g.position.x - T.p.x, a.g.position.z - T.p.z) - 1.5) / 2.5)));
         continue;
       }
       a.g.material.color.setRGB(1.6 * q + 0.3, 0.25 * q, 0.1 * q);

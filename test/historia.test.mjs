@@ -41,10 +41,54 @@ for (const c of CAPITULOS)
       if (cap === 5) assert.ok(['quemar', 'conectar'].includes(T.elige));
     }
   });
+test('al seguir en 2017 se conserva el final elegido, y cada final cambia la huida', () => {
+  for (const [h, luz] of [
+    ['quemar', true],
+    ['conectar', false],
+  ]) {
+    const T = new Relato({ cap: 5, desde: 4, seed: 3 });
+    T.cumple(T.enc.find((e) => e.elige === h));
+    assert.equal(T.elige, h);
+    assert.equal(T.apagon, luz);
+    const Q = new Relato({ cap: 5, desde: 5, seed: 4, hitos: [...T.hitos] });
+    assert.equal(Q.elige, h);
+    assert.equal(Q.apagon, luz);
+  }
+});
+test('1987: cada corazón va con su muñeco y equivocarse no lo gasta', () => {
+  const T = new Relato({ cap: 1, desde: 1, seed: 3 });
+  T.cumple(T.enc.find((e) => e.k === 'h_cascabel'));
+  assert.equal(T.enc.length, 4);
+  T.cumple(T.enc.find((e) => e.k === 'p_bruno'));
+  assert.ok(!T.ob.has('p_bruno') && T.mano);
+  T.cumple(T.enc.find((e) => e.k === 'p_otto'));
+  assert.ok(T.ob.has('p_otto') && !T.mano);
+  assert.deepEqual(T.enc.map((e) => e.k).sort(), ['h_cuchara', 'h_cuerda', 'h_oregano']);
+});
+test('1989: el teléfono deja de sonar; contestar o no queda guardado', () => {
+  const T = new Relato({ cap: 2, desde: 3, seed: 3 });
+  assert.equal(T.enc.length, 2);
+  T.cumple(T.enc.find((e) => e.k === 'tel3'));
+  assert.ok(T.hitos.has('contesto') && T.i === 3);
+  const Q = new Relato({ cap: 2, desde: 5, seed: 3 });
+  for (let i = 0; i < 1100 && Q.i === 5; i++) Q.tick(0.05, {});
+  assert.equal(Q.i, 6);
+  assert.ok(Q.drain().some((e) => e.type === 'tarde'));
+});
+test('2017: el Sistema dice dónde estás y acuden allí', () => {
+  const T = new Relato({ cap: 5, desde: 2, seed: 3 });
+  const L = [];
+  for (let i = 0; i < 400; i++) {
+    T.tick(0.05, {});
+    L.push(...T.drain().map((e) => e.type));
+  }
+  assert.ok(L.includes('chiva'));
+});
 test('todo está al alcance, en su sala, y se puede seguir desde cualquier paso', () => {
   CAPITULOS.forEach((c, i) => {
     const T = new Relato({ cap: i + 1, seed: 1 });
     for (const e of T.todos()) if (!e.va) assert.equal(sala(e.x, e.z), e.s, e.t);
+    for (const e of T.todos()) for (const [s, x, z] of e.sitios || []) assert.ok(sala(x, z) === s && pisable(x, z, 0.32), e.k);
     for (const n of c.notas) assert.ok(pisable(n[0], n[1], 0.3), n[2]);
     for (let d = 0; d < c.pasos.length; d++) {
       const Q = new Relato({ cap: i + 1, desde: d, seed: 1 });

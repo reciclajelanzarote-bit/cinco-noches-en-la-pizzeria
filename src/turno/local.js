@@ -640,8 +640,10 @@ export class Local {
           break;
         case 'caza':
           S.sting();
-          if (e.who === 'quinto') this.son('grito_otto', e.x, 1.9, e.z, { g: 0.8, rate: 0.55 });
-          else this.son('grito_' + e.who, e.x, 1.9, e.z, { g: 0.75 });
+          if (e.who === 'quinto') {
+            this.son('grito_bruno', e.x, 1.9, e.z, { g: 0.9, rate: 0.46 });
+            this.son('respira', e.x, 1.9, e.z, { g: 1.4, rate: 0.6 });
+          } else this.son('grito_' + e.who, e.x, 1.9, e.z, { g: 0.75 });
           this.giba = 0.8;
           this.stat = max(this.stat, 0.14); // el susto se tiene que ver
           this.E.corte = 0.35;
@@ -718,7 +720,7 @@ export class Local {
     if (this.T.cam != null) this.T.cam = null;
     this.q('.t-cam').hidden = true;
     this.q('.t-mapa').hidden = true;
-    if (who === 'quinto') this.snd.scream('otto');
+    if (who === 'quinto') this.gritoQuinto();
     else this.snd.scream(who);
     this.world.newBlood();
     this.el.classList.add('agarra');
@@ -727,6 +729,15 @@ export class Local {
     this.stat = 0.35;
     this.vib([250, 40, 400]);
     if (!vive) setTimeout(() => this.fase === 'agarra' && this.snd.play('carne', { g: 1.2, at: [0, -0.1, -0.5] }), 900);
+  }
+  // no es un muñeco: es una persona gritando dentro de un saco de felpa
+  gritoQuinto() {
+    const S = this.snd;
+    S.hush(0.02);
+    S.play('grito_tima', { g: 1, rate: 0.42, lpf: 1500 });
+    S.play('grito_bruno', { g: 0.8, rate: 0.5, lpf: 2400, t: 0.05 });
+    S.play('respira', { g: 1.6, rate: 0.55, at: [0, 0, -0.4], t: 0.6 });
+    S.play('golpe_susto', { g: 0.7, rate: 0.6 });
   }
   finAgarra() {
     const G = this.ag,
@@ -764,7 +775,7 @@ export class Local {
     g.textAlign = 'center';
     for (const q in SALAS) {
       const r = SALAS[q].r,
-        aq = this.T.enc.some((e) => e.s === q);
+        aq = this.T.enc.some((e) => e.s === q && !e.oculto);
       g.fillStyle = aq ? '#d98f6a' : q === 'oficina' ? '#b8bd94' : '#c4b892';
       g.fillRect(X(r[0]), Z(r[1]), (r[2] - r[0]) * k, (r[3] - r[1]) * k);
       g.fillStyle = '#2a2018';
@@ -788,6 +799,7 @@ export class Local {
     g.strokeStyle = '#a01810';
     g.lineWidth = 6;
     for (const e of this.T.enc) {
+      if (e.oculto) continue; // eso hay que encontrarlo
       g.beginPath();
       g.arc(X(e.x), Z(e.z), 20, 0, 7);
       g.stroke();
@@ -851,7 +863,7 @@ export class Local {
           : c.juego
             ? `${c.t}: ${JUEGO[c.juego]}`
             : c.punto
-              ? `${c.t}: pulsa en la marca`
+              ? `${c.t}: ${c.e.corte ? 'pulsa justo encima de «adiós»' : 'pulsa en la marca'}`
               : c.t;
     });
     put('ag', c?.punto ? c.e.z0 + ' ' + c.e.p : c?.juego ? c.juego + Math.round(c.e.p * 10) + c.e.z0 : '', (v) => {
@@ -859,6 +871,7 @@ export class Local {
       if (!v) return;
       this.q('.t-agu b').style.left = (c.e.z0 - 0.12) * 100 + '%';
       this.q('.t-agu b').hidden = c.juego === 'oido'; // aquí la marca se oye, no se ve
+      this.q('.t-agu').classList.toggle('corte', !!c.e.corte);
       this.q('.t-agu').dataset.n = c.juego === 'presion' ? Math.round(c.e.p * 100) + ' %' : Math.min(3, Math.round(c.e.p * 3)) + ' de 3';
     });
     if (c?.punto || c?.juego) {

@@ -129,6 +129,33 @@ const OBJETO = {
   d_tima: () => en(hoja(dibujo('tima'), 0.36, 0.45), 3.4, 0.835, -1.35, -PI / 2, -0.15),
   d_otto: () => en(hoja(dibujo('otto'), 0.36, 0.45), -7.02, 1.36, 10, -0.05, PI / 2, 0.06),
   d_tiko: () => en(hoja(dibujo('tiko'), 0.36, 0.45), -18.75, 0.9, 0.86, -PI / 2, 0.5),
+  h_cuchara: (m) => {
+    const P = new Piezas();
+    P.cil(0, 0, 0, 0.011, 0.3, T.tablas, '#a87a48', { n: 10 });
+    P.esf(0, 0.33, 0, 0.036, T.tablas, '#a87a48', { s: [1, 1.35, 0.35] });
+    return en(P.malla(m), 9, 0.965, -10.68, PI / 2, 0.5);
+  },
+  h_cuerda: (m) => {
+    const P = new Piezas();
+    for (let i = 0; i < 6; i++) P.toro(0, 0.004 + i * 0.004, 0, 0.062 + (i % 3) * 0.006, 0.0022, T.metal, '#e0c070', { rx: PI / 2 });
+    P.caja(0.07, 0.01, 0, 0.012, 0.02, 0.06, T.tela, '#c8281c', { r: 0 });
+    return en(P.malla(m), 9.7, 0.955, -10.7);
+  },
+  h_cascabel: (m) => {
+    const P = new Piezas();
+    P.esf(0, 0.05, 0, 0.05, T.metal, '#e8b030', { n: 22, n2: 16 });
+    P.toro(0, 0.05, 0, 0.05, 0.005, T.metal, '#a87818', { rx: PI / 2 });
+    P.toro(0, 0.108, 0, 0.012, 0.004, T.metal, '#e8b030');
+    P.caja(0, 0.1, 0, 0.13, 0.03, 0.008, T.tela, '#5a8ac8', { rz: 0.2, r: 0 });
+    return en(P.malla(m), 10.4, 0.955, -10.7, 0, 0.3);
+  },
+  h_oregano: (m) => {
+    const P = new Piezas();
+    P.cil(0, 0, 0, 0.045, 0.1, T.liso, '#5a7a3a', { n: 20 });
+    P.cil(0, 0.02, 0, 0.0465, 0.055, T.liso, '#efe6cc', { n: 20 });
+    P.cil(0, 0.1, 0, 0.047, 0.03, T.liso, '#c8281c', { n: 20 });
+    return en(P.malla(m), 11.1, 0.955, -10.7);
+  },
   p_bruno: (m) => caballete(m, 'bruno', -1.35, -12.1, 0.1),
   p_tima: (m) => caballete(m, 'tima', 2.6, -12.1, -0.05),
   p_otto: (m) => caballete(m, 'otto', 0.4, -13.5, 0.05),
@@ -327,6 +354,31 @@ export class Utileria {
       }
       this.g.add(P.malla(E.mat));
     }
+    // los papeles que se pueden leer, en el suelo
+    const t = lienzo(128, 170, (q) => {
+      q.fillStyle = '#efe6cc';
+      q.fillRect(0, 0, 128, 170);
+      q.strokeStyle = '#4a4038';
+      q.lineWidth = 3;
+      for (let i = 0; i < 10; i++) {
+        q.beginPath();
+        q.moveTo(14, 24 + i * 14);
+        q.lineTo(i % 4 === 3 ? 70 : 112, 24 + i * 14 + sin(i * 9) * 2);
+        q.stroke();
+      }
+    });
+    this.pa = T0.notas.map((n, i) => {
+      const m = en(
+        hoja(t, 0.24, 0.32, { emissive: '#fff0cc', emissiveMap: t, emissiveIntensity: 0.16 }),
+        n.x,
+        0.014,
+        n.z,
+        -PI / 2,
+        i * 2.3 + 0.4,
+      );
+      this.g.add(m);
+      return m;
+    });
     this.o = {};
     this.ve(T0);
   }
@@ -338,5 +390,6 @@ export class Utileria {
         this.g.add(m);
       }
     for (const k in this.o) this.o[k].visible = T0.ob.has(k);
+    T0.notas.forEach((n, i) => (this.pa[i].visible = !n.leida));
   }
 }

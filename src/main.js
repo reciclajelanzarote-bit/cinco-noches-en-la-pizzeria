@@ -50,7 +50,7 @@ const fresh = () => ({
   endings: [],
   pie: [], // noches superadas en modo libre
   sustos: [], // sustos vistos en Extras
-  historia: { hechos: [], paso: {}, notas: [], finales: [] },
+  historia: { hechos: [], paso: {}, hitos: {}, notas: [], finales: [] },
   deaths: 0,
   wins: 0,
   nombre: '',
@@ -82,6 +82,9 @@ function clean(s) {
       hechos: arr(s.historia?.hechos, (n) => n >= 1 && n <= CAPITULOS.length && Number.isInteger(n)),
       paso: Object.fromEntries(
         CAPITULOS.map((c, i) => [i + 1, Math.round(num(s.historia?.paso?.[i + 1], 0, c.pasos.length - 1, 0))]).filter((q) => q[1]),
+      ),
+      hitos: Object.fromEntries(
+        CAPITULOS.map((c, i) => [i + 1, arr(s.historia?.hitos?.[i + 1], (h) => ['quemar', 'conectar', 'contesto'].includes(h))]),
       ),
       notas: arr(s.historia?.notas, (n) => /^[1-5]_[0-2]$/.test(n)),
       finales: arr(s.historia?.finales, (f) => f === 'quemar' || f === 'conectar'),
@@ -989,6 +992,7 @@ async function empieza(n, desde) {
     cap: n,
     desde,
     notas: H.notas,
+    hitos: desde ? H.hitos?.[n] : [],
     tactil: coarse,
     el: $('turno'),
     lienzo: $('view'),
@@ -998,7 +1002,8 @@ async function empieza(n, desde) {
     seed: window.__semilla,
     pausa: () => pause(),
     hora() {},
-    alPaso(i) {
+    alPaso(i, hitos) {
+      (H.hitos ||= {})[n] = hitos;
       if (i) H.paso[n] = i;
       else delete H.paso[n];
       persist();
@@ -1040,10 +1045,16 @@ async function empieza(n, desde) {
       if (T.elige && !H.finales.includes(T.elige)) H.finales.push(T.elige);
       persist();
       const ultimo = n === CAPITULOS.length;
-      carta(C.ano, C.t, '', ultimo ? C.fin[T.elige || 'quemar'] : C.fin, [
-        ultimo ? act('Empezar la noche 1', () => elige(1), true) : act(`Seguir: ${CAPITULOS[n].ano}`, () => entradilla(n + 1), true),
-        act('Volver a los capítulos', cuentos),
-      ]);
+      carta(
+        C.ano,
+        C.t,
+        '',
+        ultimo ? C.fin[T.elige || 'quemar'] : [...(C.sino?.contesto.slice(...(T.hitos.has('contesto') ? [0, 1] : [1])) || []), ...C.fin],
+        [
+          ultimo ? act('Empezar la noche 1', () => elige(1), true) : act(`Seguir: ${CAPITULOS[n].ano}`, () => entradilla(n + 1), true),
+          act('Volver a los capítulos', cuentos),
+        ],
+      );
       if (ultimo) medal('historia');
     },
   });

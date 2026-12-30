@@ -202,8 +202,11 @@ await test('historia', 'modo historia: se juega, se guarda por capítulos y al p
   await p.waitForFunction(() => !__noche.pie.T.enc.some((e) => e.k === 'd_bruno'), null, { timeout: 30000 });
   await p.keyboard.up('e');
   await ev(p, () => {
-    const T = __noche.pie.T;
+    const L = __noche.pie,
+      T = L.T;
     while (T.enc.length) T.cumple(T.enc[0]);
+    L.eventos(T.drain());
+    L.dichos.splice(0, L.dichos.length - 1); // solo la última frase
   });
   await phase(p, 'cuento', 60000);
   assert.deepEqual(await ev(p, () => __noche.save.historia.hechos), [1]);

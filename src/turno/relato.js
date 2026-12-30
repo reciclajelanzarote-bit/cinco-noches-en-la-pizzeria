@@ -24,7 +24,7 @@ export const CAPITULOS = [
       'Has hecho muñecos toda la vida. Este sábado abres tu propia pizzería: La Luna de Queso.',
       'Tu hija Nela tiene ocho años y ha dibujado a los cuatro amigos que van a vivir en ella. Los ha repartido por el local para que los busques.',
     ],
-    ini: { x: 1, z: -6, r: Math.PI },
+    ini: { x: 1, z: -5.4, r: Math.PI },
     tono: {
       hemi: 1.15,
       cielo: '#ffd8a8',
@@ -47,6 +47,7 @@ export const CAPITULOS = [
           ['nela', '¡Papá! He escondido a los cuatro. ¿A que no los encuentras?'],
           ['anselmo', 'A ver si me acuerdo de cómo se busca.'],
         ],
+        ayuda: 'Fíjate en lo que cuenta Nela de cada uno: luego te hará falta.',
         enc: [
           E('d_bruno', 'cocina', 13.6, 7.6, 'El dibujo de Bruno', {
             dur: 0.8,
@@ -71,29 +72,68 @@ export const CAPITULOS = [
         ],
       },
       {
-        t: 'Pon cada dibujo a los pies de su muñeco',
+        t: 'Termina a los cuatro: lleva a cada muñeco su corazón. Están en el banco del taller',
         di: [
-          ['anselmo', 'Los cuatro. Ahora, cada uno con el suyo.'],
-          ['nela', 'Así ya saben quiénes son.'],
+          ['anselmo', 'Hierro de un tiovivo, madera de mi teatro y la tela de los abrigos de tu madre. De eso están hechos.'],
+          ['nela', 'Por eso huelen a mamá.'],
+          ['anselmo', 'Solo les falta el corazón. Una cosa suya dentro de cada uno.'],
         ],
         enc: [
-          E('p_bruno', 'escenario', -1, -11.7, 'El dibujo de Bruno, con Bruno', { dur: 1, pon: ['p_bruno'] }),
-          E('p_tima', 'escenario', 3, -11.7, 'El dibujo de Tima, con Tima', { dur: 1, pon: ['p_tima'] }),
-          E('p_otto', 'escenario', 1, -13, 'El dibujo de Otto, con Otto', { dur: 1, pon: ['p_otto'] }),
-          E('p_tiko', 'rincon', -11.6, -4.2, 'El dibujo de Tiko, con Tiko', { dur: 1, pon: ['p_tiko'] }),
+          E('h_cuchara', 'taller', 9, -11.6, 'La cuchara de madera', {
+            dur: 0.6,
+            quita: ['h_cuchara'],
+            da: E('p_bruno', 'escenario', -1, -11.7, 'Dáselo a Bruno', {
+              pon: ['p_bruno'],
+              di: [['anselmo', 'La cuchara de tu madre. Con ella me enseñó a hacer la masa.']],
+            }),
+          }),
+          E('h_cuerda', 'taller', 9.7, -11.6, 'La cuerda de timple', {
+            dur: 0.6,
+            quita: ['h_cuerda'],
+            da: E('p_tima', 'escenario', 3, -11.7, 'Dáselo a Tima', {
+              pon: ['p_tima'],
+              di: [['anselmo', 'Tu madre tocaba en las verbenas. Esta cuerda todavía afina.']],
+            }),
+          }),
+          E('h_cascabel', 'taller', 10.4, -11.6, 'El cascabel', {
+            dur: 0.6,
+            quita: ['h_cascabel'],
+            da: E('p_otto', 'escenario', 1, -13, 'Dáselo a Otto', {
+              pon: ['p_otto'],
+              di: [['nela', 'Era el de mi cuna. Así Otto sabrá cuándo vengo.']],
+            }),
+          }),
+          E('h_oregano', 'taller', 11.1, -11.6, 'El bote de orégano', {
+            dur: 0.6,
+            quita: ['h_oregano'],
+            da: E('p_tiko', 'rincon', -11.6, -4.2, 'Dáselo a Tiko', {
+              pon: ['p_tiko'],
+              di: [['anselmo', 'Para que siempre sepa volver a casa por el olor.']],
+            }),
+          }),
+        ],
+      },
+      {
+        t: 'Ponte junto al telón y cuenta hasta diez. Escucha hacia dónde corre',
+        di: [['nela', '¡Ahora me escondo yo! Cuenta hasta diez. ¡Sin mirar!']],
+        enc: [
+          E('cuenta', 'comedor', -3, -8.8, 'Tápate los ojos y cuenta', {
+            dur: 6,
+            di: [['anselmo', 'Nueve... y diez. Ya voy.']],
+          }),
         ],
       },
       {
         t: 'Nela se ha escondido. Sigue su risa',
-        di: [
-          ['nela', '¡Ahora me escondo yo! Cuenta hasta diez. ¡Sin mirar!'],
-          ['anselmo', 'Nueve... y diez. Ya voy.'],
-        ],
         enc: [
           E('e1', 'camerinos', -7, -14.4, 'Busca a Nela', {
             oculto: true,
             voz: 'risa_nina',
             dur: 0.6,
+            sitios: [
+              ['camerinos', -7, -14.4],
+              ['rincon', -17.5, -1],
+            ],
             di: [['nela', '¡Casi! Aquí estaba, pero ya no.']],
           }),
         ],
@@ -105,6 +145,10 @@ export const CAPITULOS = [
             oculto: true,
             voz: 'risa_nina',
             dur: 0.6,
+            sitios: [
+              ['cocina', 9.6, 7.6],
+              ['almacen', 17.6, -12.2],
+            ],
             di: [
               ['nela', '¡Siempre me encuentras!'],
               ['anselmo', 'Siempre.'],
@@ -222,6 +266,20 @@ export const CAPITULOS = [
             fx: 'nace_bruno',
             di: [['anselmo', 'Ya está. Pesa más de lo que pensaba.']],
           }),
+          E('tel3', 'oficina', 1, 14.2, 'Suena el teléfono. Puedes dejarlo sonar', {
+            voz: 'ring',
+            opc: true,
+            plazo: 45,
+            dur: 0.6,
+            hito: 'contesto',
+            di: [
+              ['nela', '¿Papá? Me han dejado llamar. ¿Vienes esta noche?'],
+              ['anselmo', 'En cuanto acabe a Bruno, hija.'],
+              ['nela', 'Bruno ya está acabado. Lo acabé yo, en el dibujo.'],
+              ['nela', 'Bueno. Hasta que me encuentres.'],
+            ],
+            tarde: [['anselmo', 'Ahora no. Me quedan cuatro puntadas.']],
+          }),
         ],
       },
       {
@@ -246,6 +304,11 @@ export const CAPITULOS = [
           E('tel2', 'oficina', 1, 14.2, 'Contesta al teléfono', {
             voz: 'ring',
             dur: 0.6,
+            plazo: 50,
+            tarde: [
+              ['anselmo', 'Han colgado.'],
+              ['anselmo', 'Será mañana. Mañana voy.'],
+            ],
             di: [
               ['hosp', 'Don Anselmo, tiene que venir. Ahora.'],
               ['anselmo', 'Es que Bruno ya habla. Póngamela, que lo oiga.'],
@@ -290,6 +353,12 @@ export const CAPITULOS = [
         'Una cama y cuatro muñecos alrededor. Detrás de la puerta, muy pequeño, un señor con bata de taller. «Papá trabajando.»',
       ],
     ],
+    sino: {
+      contesto: [
+        'La última vez que hablaron, ella le preguntó si iba esa noche. Él miró los hilos que quedaban por coser.',
+        'Esa noche el teléfono sonó tres veces. La segunda era Nela. Él estaba cosiendo.',
+      ],
+    },
     fin: [
       'Anselmo no llegó a tiempo. En el hospital le dieron una bolsa con un pijama, dos lápices rojos y una cinta sin etiqueta.',
       'No fue al entierro. Dijo que no podía cerrar la pizzería, que Nela estaba escondida y que alguien tenía que buscarla.',
@@ -304,7 +373,7 @@ export const CAPITULOS = [
       'Son las cintas. Tú mismo las escondiste para tener que buscarlas. Pero en todas, al final, dice una palabra que no quieres oír.',
     ],
     ini: { x: -15, z: -13.4, r: Math.PI / 2 },
-    tono: { hemi: 0.17, cielo: '#7f8fb0', suelo: '#1c1614', lamp: 0.75, niebla: 0.05, fondo: '#010102', exp: 1.6, nuevo: 0.12 },
+    tono: { hemi: 0.25, cielo: '#8a9ac0', suelo: '#221a17', lamp: 0.85, niebla: 0.05, fondo: '#010102', exp: 1.6, nuevo: 0.12 },
     decay: 0.45,
     apagon: true,
     bi: COROS,
@@ -354,6 +423,7 @@ export const CAPITULOS = [
         enc: [
           E('corta', 'taller', 10, -11.6, 'Corta el adiós de las cintas', {
             punto: true,
+            corte: true,
             pon: ['tiras'],
             di: [
               ['nelac', 'Hoy he visto la luna desde la cama. Papá. Papá. Papá.'],
@@ -486,7 +556,14 @@ export const CAPITULOS = [
           ['nelac', '¿Te vas? Aquí no se dice adiós.'],
         ],
       },
-      { t: '', fx: 'atrapa', fin: true },
+      {
+        t: '',
+        fx: 'atrapa',
+        di: [
+          ['ansc', 'Ocho. Nueve. Y diez.'],
+          ['ansc', 'Te encontré.'],
+        ],
+      },
     ],
     notas: [
       [
@@ -551,7 +628,8 @@ export const CAPITULOS = [
       },
       {
         t: 'Conecta el terminal del escenario',
-        ayuda: 'Se han despertado. Lo que sabes de ellos te sirve: a Tima le da miedo la luz y Otto no ve.',
+        ayuda: 'Se han despertado. El Sistema te sigue por las cámaras y les dice en qué sala estás: cuando lo oigas, cambia de sala.',
+        chiva: 42,
         enc: [
           E('s3', 'escenario', 5.4, -14.2, 'Conecta el terminal del órgano', {
             punto: true,
@@ -569,6 +647,7 @@ export const CAPITULOS = [
       },
       {
         t: 'Las cintas de Anselmo están en el taller',
+        chiva: 38,
         enc: [
           E('caja', 'taller', 10, -11.6, 'Coge la caja de cintas', {
             dur: 2,
@@ -583,6 +662,7 @@ export const CAPITULOS = [
       {
         t: 'Decide qué haces con las cintas',
         una: true,
+        chiva: 38,
         enc: [
           E('borra', 'maquinas', 0, 7.8, 'Quémalas en la caldera', {
             dur: 2.5,
@@ -605,6 +685,8 @@ export const CAPITULOS = [
       {
         t: 'Sal por la puerta de atrás. Ya no está tapiada',
         despierta: ['tiko'],
+        chiva: 24,
+        si: { quemar: { apagon: true, chiva: 0, eco: 15 } },
         di: [['sis', 'Marga. No has fichado la salida.']],
         enc: [
           E('sale', 'trasero', 19.4, -18, 'Sal a la calle', {
@@ -648,14 +730,50 @@ export const CAPITULOS = [
 export const RECUERDOS = CAPITULOS.reduce((n, c) => n + c.notas.length, 0);
 // frases sueltas que llevan las cintas escondidas del tercer capítulo
 export const NELA = ['Papá, ¿estás ahí?', '¿A que no me encuentras?', 'Frío, frío. Templado.'];
-// cada línea de diálogo, con el nombre de su archivo de voz: h<capítulo>_<número>
+// cada línea de diálogo, con el nombre de su archivo de voz: h<capítulo>_<huella del texto>, para poder añadir frases sin tocar las demás
+const nombre = (c, [q, t]) => {
+  let h = 5381;
+  for (const x of q + t) h = ((h * 33) ^ x.codePointAt(0)) >>> 0;
+  return `h${c}_${h.toString(36)}`;
+};
 export const VOCES = {};
 CAPITULOS.forEach((c, i) => {
-  let n = 0;
-  const pon = (L) => L?.forEach((l) => ((l[2] = `h${i + 1}_${n++}`), (VOCES[l[2]] = l)));
+  const pon = (L) => L?.forEach((l) => (VOCES[(l[2] = nombre(i + 1, l))] = l));
   for (const p of c.pasos) {
     pon(p.di);
-    for (const e of p.enc || []) pon(e.di);
+    for (const e of p.enc || []) for (const l of [e.di, e.tarde, e.da?.di]) pon(l);
   }
 });
+// lo que dice Nela si le das a un muñeco el corazón de otro, y su despedida
+export const NOES = [
+  ['nela', '¡Ese no! Piensa en lo que te conté.'],
+  ['nela', 'No, no. Ese es de otro.'],
+];
+export const DESPIDE = [['nela', 'Adiós, Marga.']];
+// el Sistema avisa a los muñecos de dónde estás, y también te imita
+const DONDE = {
+  oficina: 'en la oficina',
+  pasI: 'en el pasillo izquierdo',
+  pasD: 'en el pasillo derecho',
+  trastero: 'en el trastero',
+  banos: 'en los baños',
+  maquinas: 'en el cuarto de máquinas',
+  cocina: 'en la cocina',
+  comedor: 'en el comedor',
+  rincon: 'en el Rincón Marino',
+  escenario: 'en el escenario',
+  camerinos: 'en los camerinos',
+  taller: 'en el taller',
+  almacen: 'en el almacén',
+  trasero: 'en el pasillo de atrás',
+};
+export const CHIVA = Object.fromEntries(Object.entries(DONDE).map(([k, t]) => [k, ['sis', `Marga está ${t}.`]]));
+export const ECO = [['sis', 'Hola, soy Marga. ¿Dónde estáis?']];
+for (const [c, L] of [
+  [1, NOES],
+  [5, DESPIDE],
+  [5, Object.values(CHIVA)],
+  [5, ECO],
+])
+  for (const l of L) VOCES[(l[2] = nombre(c, l))] = l;
 NELA.forEach((t, i) => (VOCES['nela' + i] = ['nelac', t]));

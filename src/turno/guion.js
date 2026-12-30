@@ -1,12 +1,12 @@
 // Las reglas del modo historia: el mismo restaurante y las mismas manos, pero con pasos en vez de horas.
 import { Turno } from './reglas.js';
-import { camino, vista, pisable, choca, HUECOS } from './plano.js';
-import { CAPITULOS } from './relato.js';
+import { camino, vista, pisable, choca, sala, HUECOS } from './plano.js';
+import { CAPITULOS, NOES } from './relato.js';
 const { sin, cos, hypot, atan2, abs, PI, min } = Math;
 const giro = (a, b) => atan2(sin(a - b), cos(a - b));
 const OCULTAS = { levels: { bruno: 0, tima: 0, otto: 0, tiko: 0 }, night: 1 };
 export class Relato extends Turno {
-  constructor({ cap = 1, desde = 0, dif = 'normal', seed, notas = [] }) {
+  constructor({ cap = 1, desde = 0, dif = 'normal', seed, notas = [], hitos = [] }) {
     super({ ...OCULTAS, dif, seed });
     const C = (this.C = CAPITULOS[cap - 1]);
     this.cap = cap;
@@ -22,7 +22,10 @@ export class Relato extends Turno {
     this.bot = C.peligro ? 1 : 0;
     if (!C.peligro) for (const b of this.suelo) b.hay = false;
     this.notas = C.notas.map(([x, z, t, d], i) => ({ id: `${cap}_${i}`, x, z, t, d, leida: notas.includes(`${cap}_${i}`) }));
-    this.elige = '';
+    // lo decidido en este capítulo: qué final, si cogió el teléfono. Se guarda con el paso.
+    this.hitos = new Set(hitos);
+    this.mano = null;
+    this.osc = 0;
     for (const b of this.bi) if (C.bi[b.k]) this.posa(b, C.bi[b.k]);
     if (C.peligro && cap === 4)
       this.bi.push({
@@ -54,8 +57,11 @@ export class Relato extends Turno {
     for (let i = 0; i < desde; i++) {
       const p = C.pasos[i];
       this.abre(p);
-      for (const e of p.enc || [])
-        for (const q of [e, e.lleva])
+      if (p.fx === 'tapiada') this.ob.add('muro');
+      const L = p.enc || [];
+      const hechos = p.una ? [L.find((e) => this.hitos.has(e.elige)) || L[0]] : L.filter((e) => !e.opc);
+      for (const e of hechos)
+        for (const q of [e, e.lleva, e.da])
           if (q) {
             this.aplica(q);
             if (!q.va && pisable(q.x, q.z, 0.32)) Object.assign(this.p, { x: q.x, z: q.z });
@@ -66,13 +72,20 @@ export class Relato extends Turno {
     this.entra(desde);
   }
   todos() {
-    return this.C.pasos.flatMap((p) => (p.enc || []).flatMap((e) => (e.lleva ? [e, e.lleva] : [e])));
+    return this.C.pasos.flatMap((p) => (p.enc || []).flatMap((e) => [e, e.lleva, e.da].filter(Boolean)));
   }
   posa(b, [x, z, r = 0]) {
     Object.assign(b, { x, z, r, pose: true, e: 'casa', sale: null, tm: 2 });
   }
   get p0() {
     return this.C.pasos[this.i];
+  }
+  get elige() {
+    return ['quemar', 'conectar'].find((h) => this.hitos.has(h)) || '';
+  }
+  // dónde se ha escondido Nela esta vez: se decide una vez, antes de que eche a correr
+  sitio(e) {
+    return ((this.escon ||= {})[e.k] ||= e.sitios[Math.floor(this.R() * e.sitios.length)]);
   }
   abre(p) {
     for (const k of p.despierta || []) this.suelta(k);
@@ -91,7 +104,15 @@ export class Relato extends Turno {
       return this.emit('gana');
     }
     this.abre(p);
-    this.enc = (p.enc || []).map((e) => ({ ...e, p: 0, h: 0, z0: 0.3 + this.R() * 0.4 }));
+    // lo que cambia según lo que se decidió antes
+    this.modo = { chiva: p.chiva || 0, eco: 0, ...Object.entries(p.si || {}).find(([h]) => this.hitos.has(h))?.[1] };
+    if (this.modo.apagon) this.apagon = true;
+    this.tch = 9;
+    this.enc = (p.enc || []).map((e) => {
+      const q = { ...e, p: 0, h: 0, z0: 0.3 + this.R() * 0.4 };
+      if (e.sitios) [q.s, q.x, q.z] = this.sitio(e);
+      return q;
+    });
     this.sigueles();
     this.habla0 = !p.enc;
     this.desde = this.t;
@@ -105,7 +126,7 @@ export class Relato extends Turno {
     for (const o of e.quita || []) this.ob.delete(o);
     for (const o of e.pon || []) this.ob.add(o);
     for (const k of e.despierta || []) this.suelta(k);
-    if (e.elige) this.elige = e.elige;
+    for (const h of [e.elige, e.hito]) if (h) this.hitos.add(h);
     if (e.fx === 'nace_bruno') this.posa(this.bi[0], [9.4, -15.1, 0]);
     if (e.fx === 'suelta_quinto') this.suelta('quinto');
     if (e.fx === 'rearma') this.apagon = false;
@@ -113,14 +134,46 @@ export class Relato extends Turno {
     const n = Object.keys(e.pone || {});
     n.forEach((k, i) => this.rodea(k, e.pone[k], i, n.length));
   }
+  // los corazones: se coge uno y hay que acertar de quién es
+  coge(e) {
+    this.aplica(e);
+    this.enc.splice(this.enc.indexOf(e), 1);
+    this.resto = this.enc;
+    this.mano = e;
+    this.enc = [e, ...this.resto].map((q) => ({ ...q.da, p: 0, h: 0, z0: 0.5, dur: 0.7, para: true })).sort((a, b) => (a.k < b.k ? -1 : 1));
+    this.emit('recoge', { e });
+  }
+  entrega(e) {
+    if (e.k !== this.mano.da.k) {
+      this.enc.splice(this.enc.indexOf(e), 1); // descartado
+      return this.emit('nones', { di: [NOES[Math.floor(this.R() * NOES.length)]] });
+    }
+    this.aplica(e);
+    this.emit('hace', { e: { ...e } });
+    this.emit('hecho', { e });
+    this.mano = null;
+    this.enc = this.resto;
+    if (!this.enc.length) this.entra(this.i + 1);
+  }
+  vence(e) {
+    this.emit('tarde', { di: e.tarde });
+    if (e.opc) return this.enc.splice(this.enc.indexOf(e), 1);
+    this.enc = [];
+    this.entra(this.i + 1);
+  }
   cumple(e) {
+    if (e.da) return this.coge(e);
+    if (e.para) return this.entrega(e);
     const primera = e.lleva;
     this.aplica(e);
     this.emit('hace', { e: { ...e } });
     super.cumple(e);
     if (primera) return;
     if (this.p0.una) this.enc = [];
-    if (!this.enc.length) this.entra(this.i + 1);
+    if (this.enc.every((q) => q.opc)) {
+      for (const q of this.enc.slice()) this.vence(q);
+      this.entra(this.i + 1);
+    }
   }
   // detrás de la persona, o en corro alrededor
   rodea(k, como, i, n) {
@@ -145,7 +198,13 @@ export class Relato extends Turno {
       }
   }
   cerca() {
-    const c = super.cerca();
+    // con varias cosas al alcance, la más cercana
+    if (this.enc.length > 1) {
+      const d = (e) => (hypot(e.x - this.p.x, e.z - this.p.z) < 1.45 ? hypot(e.x - this.p.x, e.z - this.p.z) : 9);
+      this.enc.sort((a, b) => d(a) - d(b));
+    }
+    let c = super.cerca();
+    if (c && !this.C.peligro && (c.k === 'esc' || c.k === 'bote')) c = null; // nadie se esconde sin motivo
     if (c && c.k !== 'cam' && c.k !== 'puerta') return c;
     const n = this.notas.find((q) => !q.leida && hypot(q.x - this.p.x, q.z - this.p.z) < 1.2);
     if (n) return { k: 'nota', n, t: 'Leer: ' + n.t };
@@ -161,7 +220,35 @@ export class Relato extends Turno {
   paso(dt, I) {
     super.paso(dt, I);
     if (this.result) return;
-    if (this.p0.acecha) this.acecha(dt, this.p0.acecha);
+    for (const e of this.enc) if (e.plazo && !e.p && this.t - this.desde > e.plazo) return void this.vence(e);
+    if (this.p0.acecha) {
+      // la linterna falla un momento cuando alguno anda cerca, y a oscuras sí se mueven
+      this.osc -= dt;
+      if (
+        this.osc < -16 &&
+        this.luz &&
+        this.p0.acecha.some((k) => this.bi.some((b) => b.k === k && hypot(b.x - this.p.x, b.z - this.p.z) < 9))
+      ) {
+        this.osc = 1.1;
+        for (const b of this.bi) b.tm = min(b.tm, 0.5);
+        this.emit('parpa');
+      }
+      this.acecha(dt, this.p0.acecha);
+    }
+    const M = this.modo;
+    if ((M.chiva || M.eco) && !this.p.esc && (this.tch -= dt) < 0) {
+      this.tch = M.chiva || M.eco;
+      const { x, z } = this.p;
+      if (M.chiva) {
+        this.emit('chiva', { s: sala(x, z) || 'comedor' });
+        this.va = { t: this.t + 3.2, x, z };
+      } else this.emit('eco', {});
+    }
+    // avisa de dónde estabas; van hacia allí
+    if (this.va && this.t > this.va.t) {
+      this.ruido(this.va.x, this.va.z, 26);
+      this.va = null;
+    }
     // los muñecos parados ocupan sitio
     const p = this.p;
     if (!p.esc)
@@ -195,6 +282,7 @@ export class Relato extends Turno {
     if (!b.pose) super.bicho(b, dt, I);
   }
   enPantalla(x, z) {
+    if (this.osc > 0) return false;
     const p = this.p,
       d = hypot(x - p.x, z - p.z);
     return d < 1.2 || (d < 24 && abs(giro(atan2(x - p.x, z - p.z), p.r)) < min(1.3, this.campo + 0.2) && vista(p.x, p.z, x, z, this.door));

@@ -19,7 +19,7 @@ export function quinto(mat) {
   const Q = {};
   // el quinto traje, de pie: una piel vacía a medio coser sobre un armazón, con la mandíbula descolgada
   let P = (Q.tronco = new Piezas());
-  const c = '#241c13',
+  const c = '#2f2718',
     osc = '#0f0b08',
     hueso = '#6a5c3e',
     hierro = '#33302e',
@@ -30,9 +30,9 @@ export function quinto(mat) {
       P.mete(g, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, t, col, { k: o.k || 0 });
     };
   // tronco caído hacia delante, abierto por el pecho: dentro, costillas y nada más
-  P.esf(0, 1.38, 0.0, 0.3, T.tela, c, { s: [1.12, 0.85, 0.72], k: 0.2 });
-  P.esf(0, 1.02, -0.02, 0.27, T.tela, c, { s: [1, 1.15, 0.72], k: 0.6 });
-  P.esf(0, 1.2, 0.13, 0.17, T.tela, '#030101', { s: [0.75, 1.5, 0.6] });
+  P.esf(0, 1.38, 0.0, 0.3, T.felpa, c, { s: [1.12, 0.85, 0.72], k: 0.2 });
+  P.esf(0, 1.02, -0.02, 0.27, T.felpa, c, { s: [1, 1.15, 0.72], k: 0.6 });
+  P.esf(0, 1.2, 0.13, 0.17, T.vacio, '#000', { s: [0.75, 1.5, 0.6] });
   for (let i = 0; i < 6; i++)
     P.toro(0, 1.03 + i * 0.07, 0.12, 0.115 - abs(i - 3) * 0.008, 0.011, T.metal, i % 3 ? hierro : '#6a2418', { rx: PI / 2 + 0.2, n: 16 });
   palo(0, 0.9, 0.08, 0, 1.55, 0.06, 0.022, T.metal, hierro);
@@ -46,19 +46,19 @@ export function quinto(mat) {
     hy = 1.84,
     hz = 0.13;
   palo(0, 1.52, 0.03, hx, 1.74, 0.09, 0.05, T.metal, hierro);
-  P.esf(hx, hy, hz, 0.25, T.tela, c, { s: [0.98, 0.95, 0.95], k: 0.4, rz: -0.25 });
-  P.esf(hx + 0.01, hy - 0.05, hz + 0.18, 0.13, T.tela, '#2c2317', { s: [1.15, 0.7, 0.8], k: 0.1 });
+  P.esf(hx, hy, hz, 0.25, T.felpa, c, { s: [0.98, 0.95, 0.95], k: 0.4, rz: -0.25 });
+  P.esf(hx + 0.01, hy - 0.05, hz + 0.18, 0.13, T.felpa, '#392f1f', { s: [1.15, 0.7, 0.8], k: 0.1 });
   P.esf(hx + 0.01, hy + 0.0, hz + 0.29, 0.032, T.liso, '#0c0606', { s: [1.4, 0.9, 0.8] });
   for (const a of [-1, 1]) {
-    P.esf(hx + a * 0.1, hy + 0.06 - a * 0.025, hz + 0.18, 0.066, T.tela, '#010101', { s: [1, 1.15, 0.7], n: 14, n2: 10 });
-    P.toro(hx + a * 0.1, hy + 0.06 - a * 0.025, hz + 0.212, 0.058, 0.011, T.tela, osc, { n: 16 });
+    P.esf(hx + a * 0.1, hy + 0.06 - a * 0.025, hz + 0.18, 0.066, T.vacio, '#000', { s: [1, 1.15, 0.7], n: 14, n2: 10 });
+    P.toro(hx + a * 0.1, hy + 0.06 - a * 0.025, hz + 0.212, 0.058, 0.011, T.felpa, osc, { n: 16 });
     // lágrimas secas
-    P.caja(hx + a * 0.1, hy - 0.13 - a * 0.025, hz + 0.232, 0.02, 0.13, 0.012, T.tela, '#2a0403', { r: 0 });
+    P.caja(hx + a * 0.1, hy - 0.13 - a * 0.025, hz + 0.232, 0.02, 0.13, 0.012, T.felpa, '#2a0403', { r: 0 });
   }
   P.esf(hx + 0.1, hy + 0.035, hz + 0.215, 0.014, T.luz, '#fff2d0', { ex: 3, n: 8, n2: 6 });
   // mandíbula colgando de un tornillo, con dientes de persona
-  P.esf(hx, hy - 0.17, hz + 0.13, 0.11, T.tela, '#030101', { s: [1.1, 0.75, 0.9] });
-  P.esf(hx + 0.02, hy - 0.27, hz + 0.12, 0.12, T.tela, c, { s: [1.15, 0.42, 1], rz: -0.28 });
+  P.esf(hx, hy - 0.17, hz + 0.13, 0.11, T.vacio, '#000', { s: [1.1, 0.75, 0.9] });
+  P.esf(hx + 0.02, hy - 0.27, hz + 0.12, 0.12, T.felpa, c, { s: [1.15, 0.42, 1], rz: -0.28 });
   for (let i = 0; i < 9; i++) {
     const q = (i - 4) / 4,
       z = hz + 0.235 - q * q * 0.06;
@@ -66,8 +66,8 @@ export function quinto(mat) {
     if (i !== 2 && i !== 6) P.caja(hx + 0.02 + q * 0.1, hy - 0.25 - q * 0.03, z - 0.01, 0.02, 0.045, 0.018, T.liso, '#54482e', { r: 0 });
   }
   // una oreja entera y la otra arrancada
-  P.esf(hx - 0.21, hy + 0.2, hz - 0.02, 0.085, T.tela, c, { s: [1, 1.1, 0.45] });
-  P.esf(hx - 0.21, hy + 0.2, hz + 0.02, 0.05, T.tela, osc, { s: [1, 1.1, 0.4] });
+  P.esf(hx - 0.21, hy + 0.2, hz - 0.02, 0.085, T.felpa, c, { s: [1, 1.1, 0.45] });
+  P.esf(hx - 0.21, hy + 0.2, hz + 0.02, 0.05, T.felpa, osc, { s: [1, 1.1, 0.4] });
   for (let i = 0; i < 4; i++)
     palo(
       hx + 0.17 + i * 0.015,
@@ -83,7 +83,7 @@ export function quinto(mat) {
     );
   // brazo forrado que casi toca el suelo y brazo en el hierro, los dos con garras
   const mano = (x, y, z, a) => {
-    P.esf(x, y, z, 0.065, T.tela, '#4a1812', { s: [0.8, 1.1, 0.6] });
+    P.esf(x, y, z, 0.065, T.felpa, '#4a1812', { s: [0.8, 1.1, 0.6] });
     for (let i = 0; i < 4; i++) {
       const u = (i - 1.5) * 0.034;
       palo(x + u, y - 0.04, z + 0.01, x + u * 1.5, y - 0.15, z + 0.045, 0.013, T.metal, hierro, { n: 6 });
@@ -92,12 +92,12 @@ export function quinto(mat) {
     void a;
   };
   P = Q.brazoI = new Piezas();
-  palo(-0.3, 1.48, 0.02, -0.41, 1.06, 0.06, 0.075, T.tela, c, { r2: 0.095, n: 14, k: 0.3 });
-  palo(-0.41, 1.08, 0.06, -0.39, 0.66, 0.17, 0.062, T.tela, c, { r2: 0.075, n: 14, k: 0.7 });
-  P.esf(-0.41, 1.07, 0.06, 0.085, T.tela, osc);
+  palo(-0.3, 1.48, 0.02, -0.41, 1.06, 0.06, 0.075, T.felpa, c, { r2: 0.095, n: 14, k: 0.3 });
+  palo(-0.41, 1.08, 0.06, -0.39, 0.66, 0.17, 0.062, T.felpa, c, { r2: 0.075, n: 14, k: 0.7 });
+  P.esf(-0.41, 1.07, 0.06, 0.085, T.felpa, osc);
   mano(-0.385, 0.6, 0.18, -1);
   P = Q.brazoD = new Piezas();
-  P.esf(0.31, 1.47, 0.02, 0.1, T.tela, c, { s: [1, 0.9, 0.9] });
+  P.esf(0.31, 1.47, 0.02, 0.1, T.felpa, c, { s: [1, 0.9, 0.9] });
   for (const d of [-0.022, 0.022]) {
     palo(0.33 + d, 1.45, 0.02, 0.43 + d, 1.07, 0.03, 0.013, T.metal, hierro);
     palo(0.43 + d, 1.07, 0.03, 0.41 + d, 0.7, 0.2, 0.012, T.metal, hierro);
@@ -107,18 +107,18 @@ export function quinto(mat) {
   // piernas: una entera, otra rota por la rodilla
   for (const a of [-1, 1]) {
     P = a < 0 ? (Q.musloI = new Piezas()) : (Q.musloD = new Piezas());
-    palo(a * 0.13, 0.9, 0, a * 0.17, 0.48, 0.04, 0.1, T.tela, c, { r2: 0.115, n: 14, k: a });
+    palo(a * 0.13, 0.9, 0, a * 0.17, 0.48, 0.04, 0.1, T.felpa, c, { r2: 0.115, n: 14, k: a });
     P = a < 0 ? (Q.piernaI = new Piezas()) : (Q.piernaD = new Piezas());
-    if (a < 0) palo(a * 0.17, 0.5, 0.04, a * 0.18, 0.08, -0.02, 0.085, T.tela, c, { r2: 0.095, n: 14 });
+    if (a < 0) palo(a * 0.17, 0.5, 0.04, a * 0.18, 0.08, -0.02, 0.085, T.felpa, c, { r2: 0.095, n: 14 });
     else for (const d of [-0.025, 0.025]) palo(0.17 + d, 0.5, 0.04, 0.2 + d, 0.08, 0.0, 0.015, T.metal, hierro);
-    P.esf(a * 0.17, 0.49, 0.05, 0.09, T.tela, osc);
-    P.esf(a * 0.19, 0.07, 0.07, 0.12, T.tela, osc, { s: [0.85, 0.6, 1.4] });
+    P.esf(a * 0.17, 0.49, 0.05, 0.09, T.felpa, osc);
+    P.esf(a * 0.19, 0.07, 0.07, 0.12, T.felpa, osc, { s: [0.85, 0.6, 1.4] });
   }
   P = Q.faldon = new Piezas();
   // jirones
   for (let i = 0; i < 9; i++) {
     const a = i * 0.7 + 0.2;
-    P.caja(sin(a) * 0.24, 0.62 + (i % 3) * 0.05, cos(a) * 0.16, 0.07, 0.26, 0.012, T.tela, i % 2 ? osc : c, {
+    P.caja(sin(a) * 0.24, 0.62 + (i % 3) * 0.05, cos(a) * 0.16, 0.07, 0.26, 0.012, T.felpa, i % 2 ? osc : c, {
       ry: a,
       rz: (i % 3) * 0.1 - 0.1,
       r: 0,

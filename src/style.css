@@ -693,7 +693,7 @@ h1 {
   position: fixed;
   z-index: 9;
   left: 50%;
-  bottom: calc(104px + var(--sb));
+  bottom: calc(138px + var(--sb));
   transform: translateX(-50%);
   font-size: 19px;
   padding: 5px 14px;
@@ -4898,11 +4898,12 @@ body:has(.w.bailando) #toast {
   display: none;
 }
 .t-dice {
+  pointer-events: auto;
   position: absolute;
   left: 50%;
-  bottom: calc(150px + var(--sb));
+  bottom: calc(138px + var(--sb));
   transform: translateX(-50%);
-  width: min(760px, 86vw);
+  width: min(900px, 86vw);
   text-align: center;
   font-size: 24px;
   line-height: 1.32;
@@ -4972,18 +4973,58 @@ body:has(.w.bailando) #toast {
   background: #241a12;
   color: #f2ead2;
 }
-/* desde dentro del quinto traje solo se ve por dos agujeros mal cosidos */
+/* desde dentro del quinto traje solo se ve por dos agujeros mal cortados */
 .t-careta {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+}
+.t-careta svg {
+  position: absolute;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+}
+/* contar con los ojos tapados */
+.t-ojos {
+  position: absolute;
+  inset: 0;
+  background: #0a0403;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.t-ojos.si {
+  opacity: 0.985;
+}
+.t-dice small {
+  display: block;
+  margin-top: 5px;
+  font-size: 15px;
+  color: #cdbfa4;
+}
+/* la cinta que se corta: la onda de su voz y la palabra que sobra */
+.t-agu.corte {
+  height: 40px;
   background:
-    radial-gradient(ellipse 21vw 34vh at 58% 47%, transparent 88%, #0b0705 100%),
-    radial-gradient(ellipse 21vw 34vh at 42% 47%, transparent 88%, #0b0705 100%);
-  background-size: 50% 100%;
-  background-position:
-    left top,
-    right top;
-  background-repeat: no-repeat;
+    repeating-linear-gradient(90deg, transparent 0 5px, rgba(8, 5, 4, 0.9) 5px 8px),
+    radial-gradient(ellipse 9% 46% at 12% 50%, #c9b890 96%, transparent) no-repeat,
+    radial-gradient(ellipse 13% 34% at 36% 50%, #c9b890 96%, transparent) no-repeat,
+    radial-gradient(ellipse 10% 44% at 61% 50%, #c9b890 96%, transparent) no-repeat,
+    radial-gradient(ellipse 12% 28% at 86% 50%, #c9b890 96%, transparent) no-repeat,
+    #1a0f0a;
+}
+.t-agu.corte b {
+  display: grid;
+  place-items: center;
+  background: #a3231a;
+  color: #fff3da;
+  font-size: 18px;
+}
+.t-agu.corte b::after {
+  content: '«adiós»';
+}
+.t-agu.corte::after {
+  top: 44px;
 }
 @media (max-width: 760px), (max-height: 460px) {
   .t-dice {
