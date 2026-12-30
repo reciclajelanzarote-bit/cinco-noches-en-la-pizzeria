@@ -6,6 +6,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { seededRng } from '../engine.js';
 import { LADO, PASO, MURO, ALTO_S, ALTO_P, ZONA_N, libre } from '../red/mapa.js';
 import { HACE } from '../turno/muebles.js';
+import { esNavidad } from '../fecha.js';
+import { decoraSalas } from '../navidad.js';
 const { PI, sin, cos } = Math;
 // Dentro no hay sol: «sol» es la poca luz que cae del techo. Casi todo se ve por las lámparas y por la linterna de cada cual
 export const TEMA = {
@@ -143,7 +145,7 @@ else if(ty<4.5){vec2 b=u*vec2(3.2,3.4);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b
 else if(ty<5.5){c*=.72+.4*g;c*=1.-.3*smoothstep(.62,.7,n2(u*vec2(9.,.7)));vec2 j=abs(fract(u/2.4)-.5);float m=smoothstep(.485,.497,max(j.x,j.y));c*=1.-.5*m;al=d*.5-m*1.5;ro=.9;}
 else if(ty<6.5){float n=n2(u*7.),m=n2(u*19.);c*=.42+.6*n+.35*m;al=(n+m)*2.;ro=.9;c+=vec3(.06,.09,.02)*m;}
 else if(ty<7.5){float n=n2(vec2(atan(vN.x,vN.z)*5.,vW.y*1.6));float m=n2(vec2(atan(vN.x,vN.z)*17.,vW.y*4.));c*=.45+.6*n+.25*m;al=(n+m*.5)*3.;ro=.95;}
-else if(ty<8.5){em=c*(vT.z);ro=.4;c*=.3;}
+else if(ty<8.5){em=c*(vT.z);if(s>1.5){float q=uT*(.7+fract(s)*.6)+s*3.7;em*=.06+.94*step(.42,fract(q))*(1.-.7*step(.93,h2(vec2(floor(uT*14.),s))));}ro=.4;c*=.3;}
 else if(ty<9.5){float n=n2(u*vec2(4.,40.)),m=n2(u*vec2(50.,6.));c*=.55+.35*n+.35*m;al=(n+m)*1.5;float b=smoothstep(.03,.015,abs(abs(fract(u.x*.5)-.5)-.2));c=mix(c,vec3(.5,.2,.1),b*.8);ro=1.;}
 else if(ty<10.5){float ox=smoothstep(.6,.72,g*.7+.4*d);ro=mix(.18,.9,ox);me=.45*(1.-ox);c=mix(c,vec3(.25,.11,.05)*(.6+.7*d),ox);}
 else if(ty<11.5){float y=vW.y;c*=.75+.35*g;c*=1.-.4*smoothstep(.55,.72,n2(u*vec2(5.,.6)));al=d*.5;if(an_.y<.5){float zo=smoothstep(.55,.5,y);c=mix(c,vec3(.2,.19,.18),zo);vec2 w=vec2(u.x/2.3,(y-1.05)/2.5);vec2 f=fract(w);float r=h2(floor(w)+floor(s*50.));vec2 q=abs(f-vec2(.5,.3))-vec2(.21,.2);float in_=step(max(q.x,q.y),0.),ma=step(max(q.x,q.y),.045)-in_;float cr=step(min(abs(q.x+.21),abs(q.y+.2)),.017);if(in_>.5&&y>.6&&y<vT.z-.55){float on=step(.55,r);vec3 lu=mix(vec3(1.,.62,.22),vec3(.35,.85,1.),step(.93,r));c=vec3(.03,.04,.06);ro=.06;em=lu*on*(.75+.5*n2(w*9.))*(1.-cr)*.9;c=mix(c,vec3(.2),cr);if(on<.5)me=.6;}else if(ma>.5&&y>.5&&y<vT.z-.3){c=vec3(.6,.55,.47)*.8;al=2.;}}}
@@ -1000,7 +1002,7 @@ export class Escena {
     this.U = {
       uT: { value: 0 },
       uV: { value: M.tema === 'goteras' ? 3 : 1.2 },
-      uNieve: { value: te.nieve || 0 },
+      uNieve: { value: Math.max(te.nieve || 0, esNavidad() ? 0.42 : 0) },
       uMojado: { value: te.mojado },
       uLim: { value: new THREE.Vector3() },
       uLl: { value: M.tema === 'goteras' ? 1 : 0 },
@@ -1048,6 +1050,13 @@ export class Escena {
     for (const P of Object.values(Z)) {
       const m = P.malla(mat);
       if (m) s.add(m);
+    }
+    if (esNavidad()) {
+      const P = new Piezas();
+      decoraSalas(P, M.zonas, MURO, ALTO_S, ALTO_P, seededRng(M.seed + 24));
+      const m = P.malla(mat);
+      m.castShadow = false;
+      s.add(m);
     }
     this.techos(M, mat, R);
     this.persianas(M, mat);

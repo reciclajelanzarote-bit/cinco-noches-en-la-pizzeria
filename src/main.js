@@ -1,3 +1,5 @@
+import { esNavidad, modoNavidad, NAV_CLAVE } from './fecha.js';
+import { nieva, tocaMenu } from './nieve.js';
 import './roto.js';
 import { gente } from './visitas.js';
 import { Night, modo, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN } from './engine.js';
@@ -328,6 +330,8 @@ function toMenu() {
   );
   if (!TEST || window.__cuenta) gente($('m-gente'));
   show('menu');
+  document.body.classList.toggle('navidad', esNavidad());
+  if (esNavidad()) nieva($('menu'));
   focus('m-play');
 }
 $('o-fov').oninput = () => ($('o-fovv').textContent = $('o-fov').value);
@@ -335,6 +339,7 @@ function options() {
   $('o-vol').value = Math.round(save.volume * 100);
   $('o-volv').textContent = $('o-vol').value;
   $('o-mute').checked = save.muted;
+  $('o-nav').value = modoNavidad();
   $('o-bri').value = Math.round(save.bright * 100);
   $('o-sens').value = Math.round(save.sens * 100);
   $('o-inv').checked = save.inv;
@@ -373,6 +378,15 @@ function options() {
       if (L3) L3.oreja = null;
     }
     save.fps = $('o-fps').checked;
+    // cambia el decorado entero: se vuelve a cargar
+    if ($('o-nav').value !== modoNavidad()) {
+      try {
+        localStorage.setItem(NAV_CLAVE, $('o-nav').value);
+        if (phase === 'menu' && !M.on) setTimeout(() => location.reload(), 60);
+      } catch {
+        /* sin memoria, se queda como estaba */
+      }
+    }
     save.grande = $('o-big').checked;
     save.dif = $('o-dif').value;
     const t = leeTeclas();
@@ -2665,3 +2679,5 @@ if (TEST)
   };
 boot();
 instala({ toast });
+
+if (esNavidad()) setInterval(() => tocaMenu(snd, phase === 'menu' && !M.on && !document.hidden), 1000);

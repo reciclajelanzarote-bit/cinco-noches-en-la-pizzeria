@@ -1,4 +1,5 @@
 // El restaurante por dentro: salas, paredes con sus huecos, muebles y por dónde se puede andar. Sin gráficos, para poder probarlo.
+import { esNavidad } from '../fecha.js';
 export const ALTO = 3.4;
 export const SALAS = {
   oficina: { n: 'Oficina', r: [-4, 10, 4, 16] },
@@ -205,6 +206,8 @@ export const MUEBLES = [
   M('taquilla', 8.6, -19.5, 0.9, 0.7, 2.1, 0, { esc: 1 }),
   M('cubos', 12, -16.7, 1.6, 0.8, 1.2, 2),
   M('taquilla', -6.6, -16.5, 0.9, 0.7, 2.1, 2, { esc: 1 }),
+  // en Navidad, el abeto del escenario y el muñeco de nieve del fondo
+  ...(esNavidad() ? [M('abeto', 3.35, -14.95, 1.3, 1.3, 2.9), M('nieve', -19.2, -16.85, 1, 1, 1.7)] : []),
 ];
 // Escondites: dónde se mete el cuerpo y por dónde sale
 export const ESCONDITES = MUEBLES.filter((m) => m.esc).map((m) => {

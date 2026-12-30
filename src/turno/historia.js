@@ -7,6 +7,7 @@ import { QUIEN, VOCES, CHIVA, ECO, DESPIDE } from './relato.js';
 import { Nela } from './nela.js';
 import { vista } from './plano.js';
 import { seededRng } from '../engine.js';
+import { conAdornos } from '../navidad.js';
 const { sin, cos, hypot, atan2, max, random, PI } = Math;
 // desde dentro del traje: dos agujeros cortados a mano, felpa por el borde, puntadas y una rejilla rota
 const agujero = (cx, cy, rx, ry, k) => {
@@ -98,6 +99,7 @@ export class Cuento extends Local {
   }
   nace(b) {
     const B = super.nace(b);
+    conAdornos(B.c, false); // en su historia no es Navidad
     // la sangre llegó después: hasta 1993 están limpios
     if (this.T.cap < 4 && B.c.uB) B.c.uB.value = 0;
     return B;

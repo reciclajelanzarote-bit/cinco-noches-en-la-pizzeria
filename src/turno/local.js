@@ -13,6 +13,8 @@ import { Quinto } from './quinto.js';
 import { Mano } from './mano.js';
 import { FALSA } from '../story.js';
 import { HOURS } from '../engine.js';
+import { esNavidad } from '../fecha.js';
+import { ABETO } from '../navidad.js';
 const { sin, cos, PI, exp, max, min, hypot, abs, atan2, random } = Math;
 const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
   giro = (a, b) => atan2(sin(a - b), cos(a - b)),
@@ -151,6 +153,7 @@ export class Local {
   crea(A) {
     this.T = new Turno({ night: A.night, dif: A.save.dif, levels: A.levels, seed: A.seed, mejoras: A.save.mejoras, sabe: A.sabe });
     this.E = new Edificio(this.world.quality, min(6, A.night), !!A.save.gore);
+    if (esNavidad()) this.vi = { t: 9, o: 0, voz: 48 };
     if (A.night > 1) {
       this.pel = peluche(this.E.mat);
       this.pel.sitio = 0;
@@ -1115,9 +1118,20 @@ export class Local {
       a = this.cy + PI + (random() - 0.5),
       det = [sin(a) * 1.6, 0, cos(a) * 1.6],
       k = az(
-        ['susurro', 'risa', 'crujido', 'toc', 'luz', 'techo', 'nuca', 'pasos', 'puerta', 'golpes', 'cinta'].filter(
-          (q) => !this.usados.includes(q),
-        ),
+        [
+          'susurro',
+          'risa',
+          'crujido',
+          'toc',
+          'luz',
+          'techo',
+          'nuca',
+          'pasos',
+          'puerta',
+          'golpes',
+          'cinta',
+          ...(this.vi ? ['cascabel', 'papel'] : []),
+        ].filter((q) => !this.usados.includes(q)),
       );
     // ninguno se repite hasta que han pasado otros cinco
     this.usados = [k, ...this.usados].slice(0, 5);
@@ -1151,6 +1165,13 @@ export class Local {
     } else if (k === 'golpes') {
       S.play('golpes', { g: 0.8, rate: 0.8, lpf: 900, at: det.map((v) => v * 4) });
       this.di('[aporrean algo en otra sala]');
+    } else if (k === 'cascabel') {
+      for (let i = 0; i < 3; i++) S.play('cascabeles', { g: 0.8, rate: 0.72, t: i * 0.9, at: det.map((v) => v * (3.4 - i)) });
+      this.di('[unos cascabeles se acercan por detrás]');
+    } else if (k === 'papel') {
+      for (let i = 0; i < 4; i++)
+        S.play('crujido' + (i + 1), { g: 0.5, rate: 2.3, t: i * 0.33 + random() * 0.12, at: det.map((v) => v * 1.6) });
+      this.di('[alguien rompe un papel de regalo]');
     } else if (k === 'cinta') {
       S.play('risa_bruno', { g: 0.45, rate: 0.5, lpf: 1100, at: det.map((v) => v * 5) });
       this.di('[una risa grabada, a media velocidad]');
@@ -1212,6 +1233,7 @@ export class Local {
           rate: PESO[b.k] * (0.92 + random() * 0.14) * (PISO[sala(x, z)] === 'azu' ? 1.12 : 1),
         });
         // y cada cuerpo deja su ruido encima: cascos, patas que arañan, garras, chapoteo
+        if (this.vi && b.k !== 'tima' && n % 2) this.son('cascabeles', x, 1.2, z, { g: 0.13, rate: 0.8 + random() * 0.1 });
         if (b.k === 'bruno') this.son('puerta_cierra', x, 0.1, z, { g: 0.2, rate: 1.9 });
         else if (b.k === 'tima') this.son('crujido' + Math.floor(random() * 7), x, 0.1, z, { g: 0.22, rate: 2.2 });
         else if (b.k === 'otto') this.son('toctoc', x, 0.1, z, { g: 0.13, rate: 2.9 });
@@ -1337,6 +1359,32 @@ export class Local {
       return false;
     });
   }
+  // La caja de música del abeto: suena a ratos, a trozos para que siga en su sitio aunque andes. Si alguno ronda el árbol, se arrastra
+  villancico(dt) {
+    const V = this.vi;
+    if (!V) return;
+    if (V.voz > 0 && (V.voz -= dt) <= 0) {
+      this.snd.play('voz_navidad', { g: 0.8, at: [0, 2.4, 0.6] });
+      [
+        'Megafonía: Feliz Navidad, de parte de La Luna de Queso.',
+        'Hay un regalo con tu nombre debajo del árbol.',
+        'No lo abras. Ya se ha abierto solo.',
+      ].forEach((q, i) => setTimeout(() => this.s && this.fase === 'juega' && this.di(q), i * 3400));
+    }
+    if ((V.t -= dt) > 0) return;
+    const cerca = this.T.bi.some((b) => hypot(b.x - ABETO.x, b.z - ABETO.z) < 5.5 && b.e !== 'casa'),
+      rate = cerca ? 0.8 : 1,
+      d = this.snd.buf.villancico?.duration || 0;
+    if (!d || this.T.apagon || this.T.bi.some((b) => b.e === 'caza')) return void (V.t = 4);
+    if (!V.o) this.di('[una caja de música toca un villancico, a lo lejos]');
+    this.son('villancico', ABETO.x, 0.8, ABETO.z, { g: 0.85, rate, off: V.o, len: 2 });
+    V.o += 2;
+    V.t = 2 / rate;
+    if (V.o > d - 2) {
+      V.o = 0;
+      V.t = 35 + random() * 45;
+    }
+  }
   frame(dt) {
     const T = this.T,
       p = T.p;
@@ -1361,6 +1409,7 @@ export class Local {
       if (this.fase === 'gana') return;
     }
     this.oido ||= { x: p.x, y: 1.6, z: p.z };
+    if (this.fase === 'juega') this.villancico(dt);
     this.camara(dt, I);
     if (!this.s) return;
     const cam = T.cam != null ? this.camV : this.cam;

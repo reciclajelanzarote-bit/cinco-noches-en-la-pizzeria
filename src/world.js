@@ -1,5 +1,7 @@
 // Gráficos. Los decorados son panoramas renderizados con Blender y proyectados sobre geometría real:
 // calidad de película con el coste de una sola textura. Los personajes son 3D en tiempo real.
+import { esNavidad } from './fecha.js';
+import { viste, sala as salaNavidad } from './navidad.js';
 import * as THREE from 'three';
 import { LuzFina } from './luzfina.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -1099,6 +1101,10 @@ export class World {
     room.env = this.envOf(tx[0].image, v);
     if (off) this.officeExtras(room);
     if (ROTULO[k]) this.rotulo(room, ROTULO[k]);
+    if (esNavidad()) {
+      const a = salaNavidad(k);
+      if (a) group.add(a);
+    }
     this.scene.add(group);
     this.rooms[k] = room;
     for (const t of tx) this.r.initTexture(t);
@@ -1427,6 +1433,7 @@ export class World {
     root.visible = false;
     this.scene.add(root);
     this.chars[k] = c;
+    if (esNavidad()) viste(c);
     return c;
   }
   decay(o, c, scene) {

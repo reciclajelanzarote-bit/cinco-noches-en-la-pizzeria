@@ -1,3 +1,4 @@
+import { esNavidad } from './fecha.js';
 // Efectos propios sintetizados con blender/sonidos.py; si alguno no carga, se genera uno sencillo al vuelo.
 export const FILES = [
   'ambiente',
@@ -46,6 +47,7 @@ export const FILES = [
   'tema_tima',
   'toctoc',
   'victoria',
+  ...(esNavidad() ? ['villancico', 'cascabeles', 'voz_navidad'] : []),
 ];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -170,7 +172,7 @@ export class Sound {
       l.forwardZ.setTargetAtTime(z, c.currentTime, 0.03);
     } else l.setOrientation?.(x, 0, z, 0, 1, 0);
   }
-  play(n, { g = 1, pan = 0, rate = 1, t = 0, lpf = 0, at = null, path = null, dur = 0 } = {}) {
+  play(n, { g = 1, pan = 0, rate = 1, t = 0, lpf = 0, at = null, path = null, dur = 0, off = 0, len = 0 } = {}) {
     if (!this.ctx || !this.buf[n]) return false;
     const c = this.ctx,
       b = c.createBufferSource(),
@@ -203,7 +205,15 @@ export class Sound {
       w.gain.value = 0.16;
       x.connect(w).connect(this.fxWet);
     }
-    b.start(c.currentTime + t);
+    // un trozo suelto entra y sale sin chasquido
+    if (len) {
+      const q = c.currentTime + t;
+      v.gain.setValueAtTime(0, q);
+      v.gain.linearRampToValueAtTime(g, q + 0.03);
+      v.gain.setValueAtTime(g, q + len / rate - 0.03);
+      v.gain.linearRampToValueAtTime(0, q + len / rate + 0.02);
+      b.start(q, off, len + 0.03 * rate);
+    } else b.start(c.currentTime + t);
     return b;
   }
 

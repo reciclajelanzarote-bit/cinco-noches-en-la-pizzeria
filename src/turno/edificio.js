@@ -7,6 +7,8 @@ import { restos } from './restos.js';
 import { quinto } from './quinto.js';
 import { esculpe, une, quita, bola, hueso, dado } from './esculpe.js';
 import { ALTO, SALAS, TRAMOS, HUECOS, MUEBLES, ENCARGOS, BOTELLAS, CAMARAS, sala } from './plano.js';
+import { esNavidad } from '../fecha.js';
+import { decora } from '../navidad.js';
 import { AGUA } from './sucesos.js';
 import { seededRng } from '../engine.js';
 const { PI, sin, cos, max, min, abs, hypot } = Math;
@@ -221,7 +223,7 @@ export class Edificio {
     }
     // muebles
     for (const m of MUEBLES) {
-      if (tn.sin?.includes(m.t)) continue;
+      if (tn.sin?.includes(m.t) || !HACE[m.t]) continue; // el abeto y la nieve los pone navidad.js
       const P = zona(sala(m.x, m.z)),
         q = m.g % 2;
       // los largos (estantes, encimeras) ya vienen medidos en el mundo; el resto se gira
@@ -248,6 +250,7 @@ export class Edificio {
       restos(zona, seededRng(31 + noche));
       paredes(zona, seededRng(53 + noche));
     }
+    if (esNavidad()) decora(this, zona, noche, !!tono);
     for (const k in Z) {
       const m = Z[k].malla(this.mat);
       if (!m) continue;

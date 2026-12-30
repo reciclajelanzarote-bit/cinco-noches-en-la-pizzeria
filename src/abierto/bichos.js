@@ -1,4 +1,5 @@
 // Los animatrónicos en el recinto: andan, corren con los brazos por delante, agarran, se tambalean y se desploman.
+import { conAdornos } from '../navidad.js';
 import * as THREE from 'three';
 const { sin, cos, max, min, abs, PI, exp } = Math;
 const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt));
@@ -43,6 +44,7 @@ export class Bicho {
       if (o.isMesh && o.name !== 'pelo') o.castShadow = true;
     });
     this.c.root.visible = true;
+    conAdornos(this.c, true);
     this.c.root.scale.setScalar(TAM);
     this.c.root.rotation.order = 'YXZ';
     this.c.uB.value = world.gore ? 1 : 0;
@@ -595,6 +597,7 @@ export class Bicho {
   }
   suelta() {
     const c = this.c;
+    conAdornos(c, true);
     if (this.halo) {
       this.halo.removeFromParent();
       this.halo.material.dispose();

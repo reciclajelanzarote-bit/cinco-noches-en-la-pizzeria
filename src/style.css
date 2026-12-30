@@ -5502,3 +5502,31 @@ body:has(.w.repite) #mp-voz {
     padding-block: 6px;
   }
 }
+
+/* ---------- Navidad ---------- */
+.nieve {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.nieve i {
+  position: absolute;
+  top: -12px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: #dfe8f4;
+  filter: blur(0.6px);
+  animation: cae var(--d) linear var(--t) infinite;
+}
+@keyframes cae {
+  to {
+    transform: translate(var(--x), 105vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nieve {
+    display: none;
+  }
+}
