@@ -1,8 +1,8 @@
-// Arcos eléctricos: cintas quebradas que miran a la cámara y se rehacen veinte veces por segundo.
+// Arcos eléctricos: un tronco quebrado con ramas que salen de él, un golpe de luz y dos o tres réplicas que se apagan.
 import * as THREE from 'three';
 // interruptor de las muertes y averías con electricidad
 export const CORRIENTE = true;
-const SEG = 18,
+const SEG = 28,
   { random, min, sin } = Math;
 const A = new THREE.Vector3(),
   B = new THREE.Vector3(),
@@ -13,6 +13,8 @@ const A = new THREE.Vector3(),
 export class Rayos {
   constructor(s, n = 12) {
     this.n = n;
+    this.k = Array.from({ length: n }, () => ({ t: 0, a: 0 }));
+    n *= 3; // cada rayo, dos ramas
     const nv = n * (SEG + 1) * 2,
       g = (this.g = new THREE.BufferGeometry()),
       ix = [];
@@ -44,55 +46,83 @@ export class Rayos {
     this.o.visible = false;
     this.o.userData.ajeno = true;
     s.add(this.o);
-    this.t = 0;
-    this.j = 0;
   }
-  // L: [[ax, ay, az, bx, by, bz, grosor, fuerza]]. Entre rehechuras se quedan quietos, como los de verdad
+  // L: [[ax, ay, az, bx, by, bz, grosor, fuerza]]
   frame(dt, cam, L) {
     this.o.visible = L.length > 0;
-    if (!L.length || (this.t -= dt) > 0) return;
-    this.t = 0.035 + random() * 0.035;
-    const C = cam.position;
+    if (!L.length) return;
     for (let r = 0; r < this.n; r++) {
       const q = L[r],
-        base = r * (SEG + 1) * 2,
-        f = q && random() > 0.14 ? (q[7] ?? 1) * (0.55 + 0.45 * random()) : 0;
-      if (f) {
-        A.set(q[0], q[1], q[2]);
-        B.set(q[3], q[4], q[5]);
-        D.copy(B).sub(A);
-      }
-      const l = f ? D.length() : 0,
-        am = min(0.34, 0.05 + l * 0.17);
-      Q.set(0, 0, 0);
-      for (let i = 0; i <= SEG; i++) {
-        const k = base + i * 2;
-        this.u[k * 2 + 1] = this.u[k * 2 + 3] = f;
-        if (!f) {
-          this.p.fill(0, k * 3, k * 3 + 6);
-          continue;
+        k = this.k[r];
+      if ((k.t -= dt) < 0) {
+        // golpe nuevo: otro camino, a plena luz
+        k.t = 0.09 + random() * 0.13;
+        k.a = q && random() > 0.12 ? (q[7] ?? 1) * (0.75 + 0.45 * random()) : 0;
+        if (k.a) this.traza(r, q, cam.position);
+      } else k.a *= Math.exp(-13 * dt) * (random() < dt * 9 ? 1.9 : 1); // se apaga, con réplicas por el mismo camino
+      const f = q ? min(1.3, k.a) : 0;
+      for (let m = 0; m < 3; m++) {
+        const base = (r + m * this.n) * (SEG + 1) * 2;
+        for (let i = 0; i <= SEG; i++) {
+          const b = (base + i * 2) * 2;
+          this.u[b + 1] = this.u[b + 3] = m ? f * 0.6 * (1 - i / SEG) : f;
         }
-        const u = i / SEG,
-          libre = sin(u * Math.PI) ** 0.6;
-        // camina a saltos y siempre acaba en su sitio
-        Q.x = Q.x * 0.6 + (random() - 0.5) * am;
-        Q.y = Q.y * 0.6 + (random() - 0.5) * am;
-        Q.z = Q.z * 0.6 + (random() - 0.5) * am;
-        P.copy(A).addScaledVector(D, u).addScaledVector(Q, libre);
-        LADO.copy(P)
-          .sub(C)
-          .cross(D)
-          .normalize()
-          .multiplyScalar((q[6] || 0.05) * (1.1 - 0.5 * u));
-        this.p[k * 3] = P.x - LADO.x;
-        this.p[k * 3 + 1] = P.y - LADO.y;
-        this.p[k * 3 + 2] = P.z - LADO.z;
-        this.p[k * 3 + 3] = P.x + LADO.x;
-        this.p[k * 3 + 4] = P.y + LADO.y;
-        this.p[k * 3 + 5] = P.z + LADO.z;
       }
     }
     this.g.attributes.position.needsUpdate = this.g.attributes.q.needsUpdate = true;
+  }
+  traza(r, q, C) {
+    A.set(q[0], q[1], q[2]);
+    B.set(q[3], q[4], q[5]);
+    this.cinta(r, C, (q[6] || 0.05) * 0.8);
+    const tr = r * (SEG + 1) * 2,
+      l = D.length();
+    for (let m = 1; m < 3; m++) {
+      // la rama nace en un punto del tronco y se abre hacia delante
+      const k = (tr + Math.floor(SEG * (0.15 + 0.55 * random())) * 2) * 3;
+      A.set((this.p[k] + this.p[k + 3]) / 2, (this.p[k + 1] + this.p[k + 4]) / 2, (this.p[k + 2] + this.p[k + 5]) / 2);
+      D.set(q[3] - q[0], q[4] - q[1], q[5] - q[2]);
+      B.copy(A).addScaledVector(D, 0.2 + 0.25 * random());
+      const a = () => (random() - 0.5) * l * 0.55;
+      B.set(B.x + a(), B.y + a(), B.z + a());
+      this.cinta(r + m * this.n, C, (q[6] || 0.05) * 0.42);
+    }
+  }
+  // de A a B: se parte por la mitad una y otra vez y cada mitad se desvía menos
+  cinta(n, C, g) {
+    D.copy(B).sub(A);
+    const l = D.length(),
+      base = n * (SEG + 1) * 2,
+      am = min(0.3, 0.03 + l * 0.14);
+    const N = [8, 16, SEG + 1].map((c, o) => {
+      const e = am / 2 ** o;
+      return Array.from({ length: (o < 2 ? c / 2 : c) + 1 }, () => [
+        (random() - 0.5) * 2 * e,
+        (random() - 0.5) * 2 * e,
+        (random() - 0.5) * 2 * e,
+      ]);
+    });
+    for (let i = 0; i <= SEG; i++) {
+      const u = i / SEG,
+        libre = sin(u * Math.PI) ** 0.5,
+        k = (base + i * 2) * 3;
+      Q.set(0, 0, 0);
+      for (const c of N) {
+        const x = u * (c.length - 1),
+          a = min(c.length - 2, Math.floor(x)),
+          h = x - a;
+        Q.x += c[a][0] * (1 - h) + c[a + 1][0] * h;
+        Q.y += c[a][1] * (1 - h) + c[a + 1][1] * h;
+        Q.z += c[a][2] * (1 - h) + c[a + 1][2] * h;
+      }
+      P.copy(A).addScaledVector(D, u).addScaledVector(Q, libre);
+      LADO.copy(P)
+        .sub(C)
+        .cross(D)
+        .normalize()
+        .multiplyScalar(g * (1.1 - 0.6 * u));
+      this.p.set([P.x - LADO.x, P.y - LADO.y, P.z - LADO.z, P.x + LADO.x, P.y + LADO.y, P.z + LADO.z], k);
+    }
   }
   quita() {
     this.o.removeFromParent();

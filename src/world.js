@@ -320,6 +320,7 @@ void main(){
   float a = uAb*(.0007+.0045*r2);
   vec3 c = vec3(texture2D(tS,uv+vec2(a,0.)).r, texture2D(tS,uv).g, texture2D(tS,uv-vec2(a,0.)).b);
   if(uF>.5){ vec4 f=texture2D(tF,uv); c=c*mix(1.,f.a,.92)+f.rgb; }
+  if(uCam<.5){ vec2 px=1.3/uRes; vec3 v=(texture2D(tS,uv+vec2(px.x,0.)).rgb+texture2D(tS,uv-vec2(px.x,0.)).rgb+texture2D(tS,uv+vec2(0.,px.y)).rgb+texture2D(tS,uv-vec2(0.,px.y)).rgb)*.25; vec3 o=texture2D(tS,uv).rgb; c*=clamp(1.+.55*(dot(o-v,vec3(.33))/(dot(v,vec3(.33))+.02)),.75,1.3); } // detalle fino: resalta costuras, pelo y grietas sin tocar el brillo general
   c += texture2D(tB,uv).rgb*uBloom;
   c = aces(c*uExp);
   c = pow(c,vec3(1./2.2)); c = mix(c, pow(c,vec3(.74))*vec3(.94,.97,1.05), uLift*(1.-smoothstep(.0,.55,dot(c,vec3(.33))))); // abre solo las sombras, un punto frías
@@ -435,6 +436,8 @@ function eyeTexture(col, size, ciego) {
 }
 
 // Mugre, desgaste y aceite sobre los muñecos. Crece con las noches (uG) y se calcula en espacio del modelo en reposo.
+// bisagra de la mandíbula, vista desde la cabeza
+const BISAGRA = { bruno: [0, 0.03, 0.03], tima: [0, 0.06, 0.05], otto: [0, 0.05, 0.06], tiko: [0, 0.09, 0.02] };
 const DECAY = `
 float dh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float dn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(dh(i),dh(i+vec3(1,0,0)),f.x),mix(dh(i+vec3(0,1,0)),dh(i+vec3(1,1,0)),f.x),f.y),mix(mix(dh(i+vec3(0,0,1)),dh(i+vec3(1,0,1)),f.x),mix(dh(i+vec3(0,1,1)),dh(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -1373,6 +1376,21 @@ export class World {
         if (n === 'head') c.headPos = o.position.clone();
       }
     });
+    // al comprimir el modelo, el eje de antebrazos y mandíbula se quedó en el centro de la pieza: se devuelve al codo y a la bisagra
+    for (const n of ['foreL', 'foreR', 'jaw']) {
+      const o = c.bones[n];
+      if (!o?.isMesh) continue;
+      const e = new THREE.Group(),
+        [x, y, z] = n === 'jaw' ? BISAGRA[k] : [n === 'foreL' ? 0.07 : -0.07, -0.31, -0.015];
+      e.name = n;
+      e.position.set(x, y, z);
+      o.parent.add(e);
+      e.add(o);
+      o.position.sub(e.position);
+      e.quaternion.identity();
+      c.bones[n] = e;
+      c.rest[n] = e.quaternion.clone();
+    }
     const [map, em] = eyeTexture(...EYE[k], k === 'otto');
     c.eyeMat = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: '#fff', emissiveIntensity: 1.2, roughness: 0.08 });
     const geo = new THREE.SphereGeometry(1, 28, 20);
@@ -1406,8 +1424,14 @@ export class World {
     for (const s of ['L', 'R']) {
       const f = c.bones['fore' + s];
       if (f) {
-        f.geometry.computeBoundingBox();
-        const b = f.geometry.boundingBox;
+        const b = new THREE.Box3();
+        for (const o of f.children)
+          if (o.geometry && o.name !== 'pelo') {
+            o.geometry.computeBoundingBox();
+            o.updateMatrix();
+            b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix));
+          }
+        if (b.isEmpty()) b.set(new THREE.Vector3(-0.05, -0.4, 0), new THREE.Vector3(0.05, 0, 0.1));
         c.mano[s] = new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y + (b.max.y - b.min.y) * 0.16, (b.min.z + b.max.z) / 2);
       }
     }

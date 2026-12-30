@@ -101,7 +101,7 @@ export class Bicho {
     if (Math.hypot(d[1] - this.x, d[2] - this.z) > 6) [this.x, this.z] = [d[1], d[2]];
     this.x += (d[1] - this.x) * k;
     this.z += (d[2] - this.z) * k;
-    this.r += Math.atan2(sin(d[3] - this.r), cos(d[3] - this.r)) * k;
+    this.r += Math.atan2(sin(d[3] - this.r), cos(d[3] - this.r)) * (this.carne && e < 2 ? 1 - exp(-(e ? 10 : 6) * dt) : k); // pesa: gira con inercia
     this.v = am(this.v, Math.hypot(this.x - ox, this.z - oz) / max(dt, 1e-3), 9, dt);
     const v = min(this.v, 9),
       t = T + c.seed,
@@ -205,6 +205,14 @@ export class Bicho {
           rx = W.inc * co + 0.05 * an * q * pl;
           ry = 0.13 * s * an; // la cadera entera va con el pie que adelanta
           rz = -sl * 0.075 * an - max(0, sl) * W.coj * 0.12 * an * (1 - 0.6 * co) - C.gi * 0.045 * v * 0.4;
+          // se tumba hacia delante al arrancar y hacia atrás al frenar
+          C.ar = am(C.ar || 0, max(-9, min(9, (v - (C.v0 ?? v)) / max(dt, 0.004))), 5, dt);
+          C.v0 = v;
+          rx += C.ar * 0.022;
+          p.b[0] += C.ar * 0.018;
+          // al girar manda la cabeza, luego el pecho y al final la cadera
+          p.h[1] += C.gi * 0.17;
+          p.b[1] += C.gi * 0.1;
           p.b[2] += sl * 0.27 * an;
           p.h[2] -= sl * 0.3 * sin(this.f - 3.9) * sl * an;
           // la cadera gira con el pie que adelanta, el pecho al revés y la cabeza llega tarde y cabecea al plantar
