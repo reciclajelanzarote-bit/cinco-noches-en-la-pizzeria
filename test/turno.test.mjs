@@ -419,7 +419,7 @@ test('director: tras un pico de tensión los muñecos se alejan, y si no pasa na
   assert.ok(d > 4 && d < 11.5, 'cerca, pero nunca encima');
 });
 
-test('memoria: a la tercera taquilla lo aprenden, y lo más repetido se sabe la noche siguiente', async () => {
+test('memoria: a la segunda taquilla lo aprenden, y lo más repetido se sabe la noche siguiente', async () => {
   const { MANIAS } = await import('../src/turno/memoria.js');
   const T = new Turno({ night: 2, dif: 'normal', seed: 4 });
   T.bicho = () => {};
@@ -431,7 +431,7 @@ test('memoria: a la tercera taquilla lo aprenden, y lo más repetido se sabe la 
       T.drain()
         .filter((q) => q.type === 'aprende')
         .map((q) => q.k),
-      i === 2 ? ['taquilla'] : [],
+      i === 1 ? ['taquilla'] : [],
     );
     T.pulsa();
   }

@@ -252,8 +252,14 @@ export class Bicho {
           y -= pl * W.peso * an + max(0, sl) * W.coj * 0.07 * an;
           rx = W.inc * co + 0.05 * an * q * pl;
           rz = -sl * 0.055 * an - max(0, sl) * W.coj * 0.12 * an * (1 - 0.6 * co) - C.gi * 0.045 * v * 0.4;
-          p.b[2] += sl * 0.1 * an;
-          p.h[2] -= sl * 0.08 * an;
+          p.b[2] += sl * 0.19 * an;
+          p.h[2] -= sl * 0.14 * an;
+          // la cadera gira con el pie que adelanta, el pecho al revés y la cabeza llega tarde y cabecea al plantar
+          const re = sin(this.f - 0.9);
+          p.b[1] -= 0.2 * s * an * (1 - 0.5 * co);
+          p.b[0] += 0.13 * pl * an;
+          p.h[1] += 0.26 * re * an * (g ? 0.3 : 1);
+          p.h[0] += 0.24 * max(0, cos(2 * this.f - PI - 1.7)) ** 2 * an - 0.06 * an;
         }
       }
       if (g && u < 0.75 && this.e0 === 0) {

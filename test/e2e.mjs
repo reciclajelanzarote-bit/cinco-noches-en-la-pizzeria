@@ -706,7 +706,8 @@ await test('pieM', 'a pie: te cogen, se cuenta quién y se puede reintentar; pau
     T.bot = 0;
     Object.assign(b, { sale: 0, e: 'caza', x: T.p.x, z: T.p.z - 1.2, ruta: null, ult: [T.p.x, T.p.z] });
   });
-  await p.waitForSelector('#lost:not([hidden])');
+  // sin tarjeta gráfica la muerte entera tarda más de un minuto en pintarse
+  await p.waitForSelector('#lost:not([hidden])', { timeout: 240000 });
   assert.match(await p.textContent('#lost-why'), /Tima/);
   await p.click('#l-again');
   await p.waitForFunction(() => __noche.pie?.T.t < 5);
@@ -834,6 +835,7 @@ for (const [n, d] of [
 if (want.includes('real'))
   await test('real', 'una noche 1 entera a velocidad normal, sin trucos', async () => {
     const p = await page({}, null);
+    p.setDefaultTimeout(240000); // sin tarjeta gráfica, a calidad completa, cada imagen tarda segundos
     await enter(p);
     await ready(p);
     await p.click('#m-play');

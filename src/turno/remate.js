@@ -8,7 +8,7 @@ const sua = (a) => ((a = max(0, min(1, a))), a * a * (3 - 2 * a));
 // m: segundos desde el grito. Devuelve altura de los ojos, giro de la cabeza, desplazamiento y golpes en ese instante
 export function remate(who, m, y) {
   const t = m - ACTO,
-    r = { y, rol: 0, va: 0, traga: 0, sube: 0, baja: 0 };
+    r = { y, rol: 0, va: 0, traga: 0, cara: 0, baja: 0 };
   if (t < 0) return r;
   if (who === 'bruno') {
     const g = sua((t - 1.25) / 0.17);
@@ -19,11 +19,19 @@ export function remate(who, m, y) {
       (0.24 - y) * g +
       0.1 * g * exp(-(t - 1.42) * 9) * sin((t - 1.42) * 26);
     r.rol = 0.06 * sin(t * 9) * (1 - g) + 0.55 * g;
-    r.baja = 0.5 * sua((t - 1.75) / 0.8); // se agacha hacia ti
+    // se agacha hasta ponerte la cara encima y te remata de un cabezazo
+    r.baja = 1.05 * sua((t - 1.75) / 0.35) - 0.35 * sua((t - 2.2) / 0.12) + 0.55 * sua((t - 2.36) / 0.08);
+    r.rol += 0.5 * sua((t - 2.4) / 0.1);
   } else if (who === 'tima') {
     const k = sua(t / 0.38);
     r.y = y + (1.35 - y) * k + sin(t * 3.1) * 0.05 * k;
     r.rol = 2.95 * k + sin(t * 3.1 + 0.6) * 0.16 * k * exp(-t * 0.4);
+    // te sube de un tirón hasta su boca, muerde tres veces y te suelta de cabeza
+    r.cara = sua((t - 1.05) / 0.16) * (1 - sua((t - 2.1) / 0.1));
+    r.y += 0.34 * r.cara + (t > 1.2 && t < 2.1 ? 0.07 * sin(t * 21) : 0);
+    const s = sua((t - 2.12) / 0.26);
+    r.y += (0.2 - r.y) * s * s;
+    r.rol += 1.25 * s;
   } else if (who === 'otto') {
     // tres tirones, cada uno más allá de lo que da un cuello
     r.rol = -0.55 * sua(t / 0.07) - 0.65 * sua((t - 0.55) / 0.07) - 0.95 * sua((t - 1.15) / 0.06);
@@ -46,10 +54,16 @@ export const GOLPES = {
     [0.02, 'crujido1', 0.7, 0.4],
     [1.4, 'puerta_cierra', 0.55, 1.5],
     [1.42, 'carne', 0.7, 0],
+    [1.8, 'respira', 0.5, 0.2],
+    [2.38, 'crujido4', 0.6, 1.6],
   ],
   tima: [
     [0.02, 'crujido5', 1.3, 0.8],
     [0.4, 'puerta_cierra', 0.9, 0.6],
+    [1.2, 'carne', 1.2, 0.8],
+    [1.5, 'carne', 1.05, 0.8],
+    [1.8, 'carne', 0.9, 1],
+    [2.36, 'puerta_cierra', 0.55, 1.5],
   ],
   otto: [
     [0.02, 'crujido4', 0.8, 0.7],

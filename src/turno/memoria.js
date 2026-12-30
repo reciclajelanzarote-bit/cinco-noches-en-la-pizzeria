@@ -3,8 +3,8 @@ import { ESCONDITES, RONDA, vista, camino } from './plano.js';
 const { hypot, atan2 } = Math;
 // n: veces hasta que lo aprenden; d: lo que se cuenta en el momento; f: lo que se cuenta al acabar la noche
 export const MANIAS = {
-  taquilla: { n: 3, d: 'Han aprendido a mirar dentro de las taquillas', f: 'que te metes en las taquillas' },
-  mesa: { n: 3, d: 'Han aprendido a mirar bajo las mesas', f: 'que te escondes bajo las mesas' },
+  taquilla: { n: 2, d: 'Han aprendido a mirar dentro de las taquillas', f: 'que te metes en las taquillas' },
+  mesa: { n: 2, d: 'Han aprendido a mirar bajo las mesas', f: 'que te escondes bajo las mesas' },
   luz: { n: 3, d: 'Tima ya se tapa los ojos. Tardará más en huir de la luz', f: 'que alumbras a Tima a la cara' },
   cristal: { n: 3, d: 'Ya no van al ruido de la botella: van a quien la tira', f: 'que tiras botellas para despistar' },
   carrera: { n: 2, d: 'Saben por dónde huyes. Alguno te espera quieto, a oscuras', f: 'que siempre sales corriendo' },

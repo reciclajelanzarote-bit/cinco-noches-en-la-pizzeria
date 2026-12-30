@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Avatar } from './avatar.js';
 import { quieto, empujon } from './poses.js';
 import { suelo } from '../red/mapa.js';
-const { sin, cos, min, max, hypot, atan2, PI, random } = Math;
+const { abs, sin, cos, min, max, hypot, atan2, PI, random } = Math;
 const CERCA = 4.2,
   NO = ['suelo', 'molinillo', 'escondite'];
 export class Doble {
@@ -78,7 +78,8 @@ export class Doble {
         const a = ((i + 0.5) / 14) * PI * 2,
           t = new THREE.Mesh(cn, D);
         t.position.set(h.position.x + sin(a) * 0.032, h.position.y + cos(a) * 0.06, h.position.z + 0.022);
-        t.rotation.z = -a + PI;
+        t.rotation.z = -a + PI + sin(i * 5.3) * 0.35;
+        t.scale.set(0.8 + 0.5 * abs(sin(i * 3.1)), 0.7 + 1.1 * abs(sin(i * 2.3)), 0.8);
         d.av.h.head.add(t);
       }
       d.av.h.head.add(h);

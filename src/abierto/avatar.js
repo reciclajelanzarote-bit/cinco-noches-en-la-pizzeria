@@ -192,7 +192,7 @@ export class Avatar {
       this.ik['a' + s] = this.cadena('arm' + s, 'fore' + s, 'hand' + s, new V3(0, 0, -1));
       this.ik['p' + s] = this.cadena('leg' + s, 'shin' + s, 'foot' + s, new V3(0, 0, 1));
     }
-    this.h.head.scale.setScalar(1.04); // proporciones de persona
+    this.h.head.scale.setScalar(0.9); // proporciones de persona adulta
     this.viste(aspecto, color);
   }
   cadena(a, b, c, polo) {

@@ -66,7 +66,7 @@ const HTML = `
 <div class="t-mapa" hidden><canvas width="1200" height="1080"></canvas></div>
 <div class="t-tactil" hidden><div class="t-palo"><i></i></div><div class="t-aso"><button type="button" data-a="-1" aria-label="Asomarte a la izquierda">&#8249;</button><button type="button" data-a="1" aria-label="Asomarte a la derecha">&#8250;</button><span>Asomarte</span></div><div class="t-bts"><button type="button" data-k="bote">Botella</button><button type="button" data-k="luz">Linterna</button><button type="button" data-k="agacha">Agacharse</button><button type="button" data-k="corre">Correr</button><button type="button" data-k="usa" class="g">Usar</button></div></div>`;
 // a qué distancia de la cabeza se queda la cámara cuando te cogen (depende de lo largo que sea el morro)
-const CARA = { bruno: 1.0, tima: 1.02, otto: 0.86, tiko: 1.0, quinto: 0.9 };
+const CARA = { bruno: 1.0, tima: 1.02, otto: 1.08, tiko: 1.0, quinto: 0.9 };
 export class Local {
   // A: { world, snd, save, caption, toast, vib, night, levels, tactil, pausa(), pierde(quien, hora, escondido), gana(turno), hora(h), el }
   constructor(A) {
@@ -1481,7 +1481,10 @@ export class Local {
       // la cámara no se mete dentro: guarda la distancia justa para que se vean los ojos y la boca
       const lej = hypot(h.x - c.position.x, h.z - c.position.z) || 1,
         m = G.t - (G.pre || 0),
-        quiere = (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1) - (G.who === 'tiko' && !G.vive ? 0.28 * (G.rem?.traga || 0) : 0);
+        quiere =
+          (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1) -
+          (G.who === 'tiko' && !G.vive ? 0.28 * (G.rem?.traga || 0) : 0) -
+          0.3 * (G.rem?.cara || 0);
       if (B && lej < quiere) {
         const k = quiere / lej;
         c.position.x = h.x - (h.x - c.position.x) * k;

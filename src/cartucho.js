@@ -5,6 +5,13 @@ export const LADO = 8,
   AL = 120;
 const { hypot, abs, min, max, floor, sign, random } = Math;
 // # pared, S guardia, M muñeco, 1-9 lo que hay que ir a buscar, n niño, t mesa, c cable, a agua
+// pared, suelo, suelo y canto de cada año
+const TONO = {
+  1: ['#6a3c14', '#16100a', '#1e160e', '#40220a'],
+  2: ['#2c5a34', '#0c1410', '#121c16', '#16331c'],
+  3: ['#30407c', '#0c0e1a', '#121426', '#1a2450'],
+  4: ['#1c6070', '#08141a', '#0c1c24', '#0e3a46'],
+};
 export const CINTAS = {
   bruno: {
     n: 1,
@@ -357,10 +364,10 @@ export function pinta(g, G) {
     [...l].forEach((v, x) => {
       const X = x * LADO,
         Y = y * LADO + H;
-      g.fillStyle = v === '#' ? '#5a1622' : (x + y) % 2 ? '#141018' : '#1c1622';
+      g.fillStyle = v === '#' ? TONO[c.n][0] : (x + y) % 2 ? TONO[c.n][1] : TONO[c.n][2];
       g.fillRect(X, Y, LADO, LADO);
       if (v === '#') {
-        g.fillStyle = '#3a0c16';
+        g.fillStyle = TONO[c.n][3];
         g.fillRect(X, Y + 7, LADO, 1);
         g.fillRect(X + ((y * 4) % 8), Y, 1, LADO);
       } else if (v === 't') {

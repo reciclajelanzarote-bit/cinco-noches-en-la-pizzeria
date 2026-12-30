@@ -34,6 +34,59 @@ const KO = {
   cuerpo: ['¡Placaje!'],
 };
 const CONF = ['#ffd23a', '#ff4a6a', '#4fd8ff', '#9be86a', '#c77dff', '#ffffff'];
+// Losa vieja: canto comido, grietas y mugre en las juntas
+let BALD = null;
+function baldosa() {
+  if (BALD) return BALD;
+  const c = document.createElement('canvas'),
+    n = 256;
+  c.width = c.height = n;
+  const g = c.getContext('2d'),
+    R = Math.random;
+  g.fillStyle = '#e8e4dc';
+  g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = `rgba(${R() < 0.5 ? '30,20,14' : '255,250,240'},${R() * 0.1})`;
+    g.fillRect(R() * n, R() * n, 2 + R() * 16, 1 + R() * 4);
+  }
+  for (const [w, a] of [
+    [34, 0.16],
+    [18, 0.3],
+    [7, 0.75],
+  ]) {
+    g.strokeStyle = `rgba(16,9,7,${a})`;
+    g.lineWidth = w;
+    g.strokeRect(0, 0, n, n);
+  }
+  for (let k = 0; k < 4; k++) {
+    let x = R() < 0.5 ? 0 : n,
+      y = R() * n,
+      a = x ? PI : 0;
+    g.strokeStyle = 'rgba(10,6,5,.85)';
+    g.lineWidth = 1.5 + R() * 2;
+    g.beginPath();
+    g.moveTo(x, y);
+    for (let i = 0; i < 9; i++) {
+      a += (R() - 0.5) * 1.3;
+      g.lineTo((x += cos(a) * 17), (y += sin(a) * 17));
+    }
+    g.stroke();
+  }
+  for (let i = 0; i < 7; i++) {
+    g.fillStyle = 'rgba(14,8,6,.8)';
+    g.beginPath();
+    const e = R() * n,
+      q = 6 + R() * 13,
+      b = R() < 0.5 ? 0 : n;
+    if (i % 2) g.arc(e, b, q, 0, 7);
+    else g.arc(b, e, q, 0, 7);
+    g.fill();
+  }
+  BALD = new THREE.CanvasTexture(c);
+  BALD.colorSpace = THREE.SRGBColorSpace;
+  BALD.anisotropy = 4;
+  return BALD;
+}
 export class Cliente {
   // A: { world, snd, act, name, color, aspecto, yo, tactil, nombres() }
   static async crea(A) {
@@ -1639,10 +1692,10 @@ export class Cliente {
       e = this.V.d?.l || '';
     if (!this.losaM || this.losaM.count !== L.length || this.losaM.parent !== this.s) {
       this.losaM?.removeFromParent();
-      const g = cosa('losa', null).geometry;
+      const g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
       const m = (this.losaM = new THREE.InstancedMesh(
         g,
-        new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.1, emissive: '#ffffff', emissiveIntensity: 0.0 }),
+        new THREE.MeshStandardMaterial({ map: baldosa(), roughness: 0.82, metalness: 0.05, emissive: '#ffffff', emissiveIntensity: 0.0 }),
         L.length,
       ));
       m.castShadow = m.receiveShadow = true;
@@ -1672,7 +1725,7 @@ export class Cliente {
       m.setColorAt(
         i,
         k
-          ? CO.set('#ff3a1a')
+          ? CO.set('#d8301a')
           : CO.set(
               this.V.f === 'podio'
                 ? ['#ffc832', '#c9d3e0', '#d0824a', '#4a4452'][
@@ -1705,7 +1758,11 @@ export class Cliente {
     for (const b of Object.values(this.bi)) {
       const n = Math.floor(b.f / PI);
       if (n !== b.np && b.v > 1 && b.e < 2) {
-        this.paso1(b.x, 0, b.z, b.v > 4 ? 1.3 : 0.8, 0.55);
+        // cada uno pisa con su peso, y detrás suena su mecanismo
+        const [ra, me] = PISA[b.k] || PISA.bruno,
+          at = this.rel(b.x, 0.1, b.z);
+        this.snd.play('paso' + Math.floor(Math.random() * 8), { at, g: b.v > 4 ? 2 : 1.3, rate: ra * (0.93 + Math.random() * 0.14) });
+        if (n % 2) this.snd.play(me, { at, g: 0.4, rate: ra * 1.3 });
         const d = hypot(b.x - this.me.x, b.z - this.me.z);
         if (b.v > 4 && d < 9) this.giba = max(this.giba, 0.3 * (1 - d / 9));
       }
@@ -1888,6 +1945,15 @@ export class Cliente {
     this.lente = max(0, (this.lente || 0) - dt * (this.V.yo.fuera ? 0.09 : 0.6));
     BRILLO.value += ((this.V.f === 'ronda' ? 0.4 : 1) - BRILLO.value) * min(1, dt * 2);
     this.E.malos = Object.values(this.bi).filter((b) => b.e < 4);
+    // el ojo se adapta: a quien tienes cerca, la linterna no lo quema
+    let dc = 9;
+    for (const b of Object.values(this.bi)) {
+      const x = b.x - this.me.x,
+        z = b.z - this.me.z,
+        l = hypot(x, z);
+      if (l < dc && (sin(this.cy) * x + cos(this.cy) * z) / (l || 1) > 0.75) dc = l;
+    }
+    this.E.adapta = am(this.E.adapta ?? 1, max(0.22, min(1, dc / 9)), 5, dt);
     this.E.modo = this.V.f === 'ronda' || this.V.f === 'anuncio' ? this.V.m : null;
     this.E.alerta = am(this.E.alerta, this.world.reduced ? 0 : this.alarma(), 6, dt);
     this.E.paso(dt, this.cam, this.camS || this.me);
@@ -1925,6 +1991,7 @@ const CAMARA = {
   },
   V3 = V,
   LUZO = new THREE.Color(),
+  PISA = { bruno: [0.55, 'crujido1'], tima: [1.15, 'crujido3'], otto: [0.85, 'crujido2'], tiko: [0.7, 'crujido6'] },
   TV = V(),
   TW = V(),
   QA = new THREE.Quaternion(),

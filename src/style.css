@@ -5439,3 +5439,19 @@ body:has(.w.repite) #mp-voz {
   font-weight: 700;
   color: var(--hueso);
 }
+
+/* la megafonía, abajo: no tapa a quien viene de frente */
+.w .w-subt {
+  top: auto;
+  bottom: calc(84px + var(--sb));
+  background: none;
+  text-shadow:
+    0 0 6px #000,
+    0 1px 3px #000;
+  font-weight: 500;
+  color: #d8ccb6;
+}
+.w.tac .w-subt {
+  bottom: auto;
+  top: calc(clamp(84px, 17vh, 126px) + var(--st));
+}

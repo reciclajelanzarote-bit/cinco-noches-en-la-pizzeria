@@ -678,7 +678,7 @@ export class Marcador {
       this.C.M.placas.forEach(([x, z], i) => {
         const q = this.C.M.puertas[i];
         if (V.bi?.some((b) => b[4] !== 4 && hypot(b[1] - q.x, b[2] - q.z) < 11))
-          L.push({ x, y: 1.6, z, c: '#ff3a2a', t: d.pu[i] ? 'Cerrada' : '¡Cierra!' });
+          L.push({ x, y: 0.35, z, c: '#ff3a2a', t: d.pu[i] ? 'Cerrada' : '¡Cierra!' });
       });
       if (hypot(o.x - this.C.me.x, o.z - this.C.me.z) > 14) L.push({ x: o.x, y: 3.2, z: o.z, c: '#8ad0ff', t: 'Oficina' });
       return L;
@@ -794,7 +794,7 @@ export class Marcador {
         // en los juegos de rivales no se sabe dónde está quien no se ve
         const l = hypot(q.x - me.x, q.z - me.z),
           junt = V.f !== 'ronda' || MODOS[V.m].coop;
-        if (!junt && l > 20) continue;
+        if (!junt && l > 11) continue;
         this.marca('p' + id, q.x, q.y + 2.15 * q.esc + 0.1, q.z, C.color(id), C.name(id), l > 4 && junt ? 'gente' : '');
       }
     const fa = C.doble.rotulo();
