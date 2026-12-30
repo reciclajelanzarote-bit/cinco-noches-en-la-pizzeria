@@ -110,7 +110,9 @@ export class Sala {
     return this.entra(q);
   }
   entra(q) {
-    if (!this.host || !this.p.find((x) => x.id === this.host)?.on) this.host = q.id;
+    this.dueno ??= q.id;
+    // quien creó la sala recupera el mando al volver de un corte
+    if (q.id === this.dueno || !this.p.find((x) => x.id === this.host)?.on) this.host = q.id;
     this.empty = 0;
     this.sync();
     if (this.g) this.vista(q, true);
@@ -177,7 +179,7 @@ export class Sala {
       q.mudo = false;
       q.on = true;
       q.oido = t;
-      if (!this.p.find((x) => x.id === this.host)?.on) this.host = q.id;
+      if (q.id === this.dueno || !this.p.find((x) => x.id === this.host)?.on) this.host = q.id;
       this.sync();
       if (this.g) this.vista(q, true);
     }

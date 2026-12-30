@@ -832,3 +832,14 @@ test('las teclas del multijugador se cambian y las viejas se quedan mudas', asyn
   assert.equal(munOk({ ...MUN_T, g: 'm' }), false);
   assert.equal(munOk({ ...MUN_T, g: 'e' }), false);
 });
+test('quien creó la sala recupera el mando al volver de un corte', () => {
+  const M = mesa(3),
+    s = M.s,
+    [a, b] = s.p.map((q) => q.id);
+  assert.equal(s.host, a);
+  s.leave(a);
+  assert.equal(s.host, b);
+  const q = s.p.find((x) => x.id === a);
+  s.join(q.name, q.token, q.send);
+  assert.equal(s.host, a);
+});

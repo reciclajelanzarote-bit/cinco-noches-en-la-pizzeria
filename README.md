@@ -116,7 +116,7 @@ Bruno (toro pizzero), Tima (cabra del timple), Otto (búho batería) y Tiko (tib
 - Reglas del juego (`npm test`) y mil partidas por noche con jugadores automáticos. Quien vigila bien gana casi siempre las noches 1 a 4, el 92 % de las veces la 5 y el 87 % la 6; un jugador normal gana cerca del 84 % en la 1 y del 9 % en la 6.
 - En navegador (`npm run e2e`): todos los menús, el guardado, las noches 1 a 6 perdiendo por cada camino y ganando, los dos finales, la noche personalizada, la pausa, el apagón, los fallos de carga y dos tamaños de móvil simulados.
 - Una noche 1 entera a velocidad normal, sin trucos.
-- Los juegos del mundo compartido, cuando eran diez y al aire libre, con cuatro navegadores a la vez (`node test/cuatro.mjs URL mando,noche`), y los cortes de conexión, recargas y salidas (`cortes`).
+- «Turno de oficina» y «La corona de queso», ya dentro de la pizzería, con cuatro navegadores a la vez; los demás juegos, con cuatro navegadores a la vez (`node test/cuatro.mjs URL mando,noche`), y los cortes de conexión, recargas y salidas (`cortes`).
 - El chat de voz entre tres navegadores con sonido de prueba: se oyen, se silencian y vuelven.
 
 **Sin probar:** tres personas de verdad jugando a la vez, micrófonos y cascos Bluetooth reales, la voz entre casas distintas (puede no conectar), la fluidez con una tarjeta gráfica de verdad, móviles reales (sobre todo Safari en iPhone) y el sonido escuchado por una persona. El sonido solo se ha comprobado con mediciones.
