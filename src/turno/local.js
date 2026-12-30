@@ -705,16 +705,15 @@ export class Local {
           this.di(e.who === 'tiko' ? '[suena música en el Rincón Marino]' : '[algo baja del escenario]');
           break;
         case 'caza':
-          S.sting();
-          if (e.who === 'quinto') {
-            this.son('grito_bruno', e.x, 1.9, e.z, { g: 0.9, rate: 0.46 });
-            this.son('respira', e.x, 1.9, e.z, { g: 1.4, rate: 0.6 });
-          } else this.son('grito_' + e.who, e.x, 1.9, e.z, { g: 0.75 });
-          this.giba = 0.8;
-          this.stat = max(this.stat, 0.14); // el susto se tiene que ver
-          this.E.corte = 0.35;
-          this.vib([60, 40, 160]);
+          // primero nada: se va la luz, se calla todo y la vista se te clava. Luego, el grito
+          S.hush(0.05);
+          this.descubre = { t: 0, e };
+          this.E.corte = 0.3;
           this.di(e.who === 'otto' ? '[Otto te ha localizado]' : `[${NOMBRE[e.who]} te ha visto]`);
+          break;
+        case 'acude':
+          this.son('crujido' + Math.floor(random() * 7), e.x, 1.6, e.z, { g: 1.2, rate: 0.8 });
+          this.di('[el grito ha llamado a otro]');
           break;
         case 'pierde':
           this.di(`[${NOMBRE[e.who]} te ha perdido y te busca]`);
@@ -1231,7 +1230,7 @@ export class Local {
     const te = caza ? max(0.55, 1 - cd / 16) : cerca ? max(0, 0.75 * (1 - cd / 9)) : 0;
     this.miedo = am(this.miedo, te, 2.5, dt);
     this.snd.level('dread', T.apagon ? 0.12 : min(0.32, this.miedo * 0.4), 0.8);
-    this.snd.level('breath', T.p.esc || T.p.sin ? 0.13 : 0, 0.4);
+    this.snd.level('breath', T.p.esc || T.p.sin ? 0.13 : caza ? 0.09 : 0, 0.4);
     if (this.miedo > 0.18 && (this.lat -= dt) < 0) {
       this.lat = 1.05 - this.miedo * 0.6;
       this.snd.heart(0.45 + this.miedo * 0.6);
@@ -1400,7 +1399,29 @@ export class Local {
     });
     if (G && G.t >= G.dur) this.finAgarra();
   }
+  // El instante en que te ven: silencio, y al volver la luz ya viene gritando
+  susto(dt) {
+    const D = this.descubre;
+    if (!D) return;
+    if (this.ag) return void (this.descubre = null);
+    D.t += dt;
+    if (D.t > 0.3 && !D.ya) {
+      const { who } = (D.ya = D.e),
+        b = this.T.bi.find((b) => b.k === who) || D.e;
+      this.snd.sting();
+      this.snd.play('golpe_susto', { g: 0.8, rate: 0.5 });
+      if (who === 'quinto') {
+        this.son('grito_bruno', b.x, 1.9, b.z, { g: 1.1, rate: 0.46 });
+        this.son('respira', b.x, 1.9, b.z, { g: 1.4, rate: 0.6 });
+      } else this.son('grito_' + who, b.x, 1.9, b.z, { g: 1.1 });
+      this.giba = 1.1;
+      this.stat = max(this.stat, 0.2);
+      this.vib([60, 40, 200]);
+    }
+    if (D.t > 1.5) this.descubre = null;
+  }
   camara(dt, I) {
+    this.susto(dt);
     const T = this.T,
       p = T.p,
       c = this.cam,
@@ -1451,6 +1472,8 @@ export class Local {
       pit = this.cp,
       rol = -this.lad * 0.016 - cos(this.paso) * bo * 0.12 - this.asoma * 0.24,
       fov = (this.save.fov || 72) + (p.corre ? 6 : 0) - (p.calla ? 5 : 0);
+    // la vista se estrecha de golpe sobre lo que viene y se abre al echar a correr
+    if (this.descubre) fov -= 20 * rd * max(0, 1 - max(0, this.descubre.t - 0.45));
     if (G) {
       G.t += dt;
       if (G.t >= G.pre) this.zarpazo(G);
@@ -1503,7 +1526,7 @@ export class Local {
     }
     c.rotation.set(pit, yaw + PI, rol);
     if (abs((this.fv || 72) - fov) > 0.05 || !this.fv) {
-      this.fv = am(this.fv || 72, fov, G ? 14 : 5, dt);
+      this.fv = am(this.fv || 72, fov, G ? 14 : this.descubre ? 11 : 5, dt);
       c.fov = this.fv;
     }
     c.aspect = innerWidth / innerHeight;

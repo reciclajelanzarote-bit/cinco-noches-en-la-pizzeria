@@ -835,9 +835,10 @@ for (const [n, d] of [
 if (want.includes('real'))
   await test('real', 'una noche 1 entera a velocidad normal, sin trucos', async () => {
     const p = await page({}, null);
-    p.setDefaultTimeout(240000); // sin tarjeta gráfica, a calidad completa, cada imagen tarda segundos
+    p.setDefaultTimeout(120000); // sin tarjeta gráfica cada imagen tarda
     await enter(p);
     await ready(p);
+    await ev(p, () => (window.__elige = true)); // con #prueba, si no, se salta la pregunta
     await p.click('#m-play');
     await p.click('#mo-normal');
     await phase(p, 'play');

@@ -414,6 +414,16 @@ export class Turno {
     this.ruido(p.x, p.z, 5 + 13 * min(1, v));
     this.emit('voz', { v });
   }
+  // Que te descubran cuesta: se te va de las manos lo que hacías y el grito llama a los que estén cerca
+  grito(b) {
+    for (const e of this.enc) if (e.juego && !e.enMano) e.p = max(0, e.p - 0.34);
+    if (this.guion || this.night < 2) return;
+    for (const o of this.bi) {
+      if (o === b || !['ronda', 'busca'].includes(o.e) || hypot(o.x - b.x, o.z - b.z) > 15) continue;
+      Object.assign(o, { e: 'oye', t: 0.9 + this.R() * 0.6, ruta: null, fin: [b.x, b.z] });
+      this.emit('acude', { who: o.k, x: o.x, z: o.z });
+    }
+  }
   ruido(x, z, rad) {
     for (const b of this.bi) {
       // lo que suena donde está la persona le dice a Otto dónde está; una botella lejos, no
@@ -868,6 +878,7 @@ export class Turno {
         b.ult = [p.x, p.z];
         this.stats.sustos++;
         this.emit('caza', { who: b.k, x: b.x, z: b.z });
+        this.grito(b);
         return;
       }
     } else p.visto = 1;
