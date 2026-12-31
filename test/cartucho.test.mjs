@@ -141,3 +141,24 @@ test('el recuerdo del búho se gana con él en la sala si se respeta el sonar', 
   assert.equal(G.fase, 'gana', `capturas ${capturas}`);
   assert.equal(capturas, 0);
 });
+
+test('la huida del teléfono se puede ganar con ella detrás', () => {
+  let gana = false;
+  // desde el último objetivo, hasta la puerta, con ella saliendo de su sitio
+  for (const retraso of [0, 0.3]) {
+    const G = new Cinta('r2');
+    G.i = 3;
+    G.huida = true;
+    G.metas.push(G.ini);
+    Object.assign(G.p, G.metas[2]);
+    for (let i = 0; i < 1800 && G.fase === 'juega'; i++) {
+      const rodea = { solido: (x, y) => G.solido(x, y) || Math.hypot(x - G.b.x, y - G.b.y) < 10 },
+        q = guia(rodea, G.p, G.ini) || guia(G, G.p, G.ini),
+        v = [q[0] - G.p.x, q[1] - G.p.y],
+        l = Math.hypot(...v) || 1;
+      G.paso(1 / 30, i / 30 < retraso ? { x: 0, y: 0 } : { x: v[0] / l, y: v[1] / l });
+    }
+    gana ||= G.fase === 'gana';
+  }
+  assert.ok(gana);
+});

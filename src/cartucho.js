@@ -360,7 +360,7 @@ export class Cinta {
     if (this.k === 'bruno') {
       // quieto mientras el guardia mira hacia él
       if (-ux * p.dx - uy * p.dy < 0.35) b.v = 15 + this.i * 5;
-    } else if (this.k === 'tima') b.v = d > 58 - this.i * 17 ? 24 : 0;
+    } else if (this.k === 'tima') b.v = d > 58 - min(this.i, 2) * 17 ? 24 : 0;
     else if (this.k === 'otto') {
       const c = this.t % 3.4;
       this.oye = c > 2.5;
@@ -381,7 +381,7 @@ export class Cinta {
       }
     }
     if (this.c.rec && this.k === 'tima') b.v *= 1.3;
-    if (this.huida) b.v *= 1.25;
+    if (this.huida && this.k !== 'tima') b.v *= 1.25; // ella ya corre más: con el apretón no se le escapaba nadie
     if (b.v) {
       // los muñecos atraviesan las mesas; las paredes, no
       const lib = (x, y) => this.f[floor(y / LADO)]?.[floor(x / LADO)] !== '#';
@@ -877,8 +877,19 @@ export function pinta(g, G) {
       g.fillStyle = i % 3 ? '#7a1010' : '#a01814';
       g.fillRect(floor(u.x) - 1 + (i % 2) * 2, floor(u.y) + 2 + H, 2, 1);
     });
+  if (G.huida) {
+    // la puerta por la que se sale: marco, luz de fuera y la hoja entornada
+    const { x, y } = G.ini;
+    g.fillStyle = '#6a4a2a';
+    g.fillRect(x - 5, y - 9 + H, 10, 13);
+    g.fillStyle = '#e8f0c8';
+    g.fillRect(x - 4, y - 8 + H, 8, 12);
+    g.fillStyle = '#3a2414';
+    g.fillRect(x - 4, y - 8 + H, 3, 12);
+    brillo(g, x, y - 2 + H, 20, 'rgba(210,235,170,.45)');
+  }
   const m = G.metas[G.i];
-  if (m && floor(G.t * 4) % 2) {
+  if (m && !G.huida && floor(G.t * 4) % 2) {
     g.fillStyle = '#ffe060';
     g.fillRect(m.x - 2, m.y - 2 + H, 4, 4);
     g.fillStyle = '#a07010';
@@ -912,7 +923,7 @@ export function pinta(g, G) {
   if (p.y < b.y) (yo(), ella());
   else (ella(), yo());
   // solo se ve lo que alumbra la linterna del guardia; en la de Tima, cada cable arreglado deja menos luz
-  const R = (k === 'tima' ? 46 - G.i * 10 : 108) * (1 + (az(floor(G.t * 11), 3) - 0.5) * 0.05),
+  const R = (k === 'tima' ? 46 - min(G.i, 2) * 10 : 108) * (1 + (az(floor(G.t * 11), 3) - 0.5) * 0.05),
     q = g.createRadialGradient(p.x, p.y + H, R * 0.18, p.x, p.y + H, R),
     os = k === 'tima' ? 1 : 0.74;
   q.addColorStop(0, 'rgba(0,0,0,0)');

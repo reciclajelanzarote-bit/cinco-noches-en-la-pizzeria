@@ -675,9 +675,10 @@ function extras(k = xk, sec = xs) {
   world.isMenu = true;
   world.zoom = 1.35;
   world.setView('stage');
-  world.showOne(k);
+  // el quinto no está en el escenario: fuera de su ficha, el fondo lo pone Bruno
+  world.showOne(k === 'quinto' && sec !== 'munecos' ? 'bruno' : k);
   $('extras').dataset.sec = sec;
-  $('extras').classList.toggle('quinto', k === 'quinto');
+  $('extras').classList.toggle('quinto', k === 'quinto' && sec === 'munecos');
   for (const e of document.querySelectorAll('.ex-p')) e.hidden = e.dataset.s !== sec;
   $('ex-secs').replaceChildren(
     ...Object.entries(SECS).map(([id, t]) => {
@@ -703,7 +704,8 @@ const RELLENA = {
     const k = xk,
       q = k === 'quinto',
       // el quinto no está en el escenario ni en la oficina: sale su retrato y lo que se sabe de él
-      todos = [...KINDS, 'quinto'],
+      // no se destripa: su ficha aparece al llegar a la noche 5
+      todos = save.unlocked >= 5 ? [...KINDS, 'quinto'] : KINDS,
       nombre = (n) => CAST[n]?.name ?? 'El quinto traje';
     $('x-name').textContent = nombre(k);
     $('x-role').textContent = q ? 'El robot de Partes y Servicio' : CAST[k].role;
