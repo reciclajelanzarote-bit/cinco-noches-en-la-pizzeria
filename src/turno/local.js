@@ -1392,6 +1392,8 @@ export class Local {
     }
     const te = caza ? max(0.55, 1 - cd / 16) : cerca ? max(0, 0.75 * (1 - cd / 9)) : 0;
     this.miedo = am(this.miedo, te, 2.5, dt);
+    // cuando algo te caza, la pantalla se queda limpia: ni encargos ni botones que no sean de huir
+    this.el.classList.toggle('cazado', caza);
     this.snd.level('dread', T.apagon ? 0.12 : min(0.32, this.miedo * 0.4), 0.8);
     this.snd.level('breath', T.p.esc || T.p.sin ? 0.13 : caza ? 0.09 : 0, 0.4);
     if (this.miedo > 0.18 && (this.lat -= dt) < 0) {

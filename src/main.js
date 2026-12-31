@@ -43,7 +43,7 @@ const fresh = () => ({
   dal: false,
   muted: false,
   quality: 'auto',
-  captions: true,
+  captions: false,
   gore: true,
   oye: true,
   // en móviles el micrófono solo se abre si se pide: abrirlo corta la voz de una llamada (WhatsApp, teléfono)

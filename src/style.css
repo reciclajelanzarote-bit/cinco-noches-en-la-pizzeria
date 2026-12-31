@@ -5550,3 +5550,25 @@ body:has(.w.repite) #mp-voz {
     linear-gradient(90deg, rgba(7, 6, 10, 0.92), transparent 34%, transparent 52%, rgba(7, 6, 10, 0.96) 68%),
     url(assets/quinto.jpg) 50% 25% / cover;
 }
+
+/* Cuando algo te caza se quitan los carteles: queda lo que sirve para huir */
+.t-top,
+.t-sys,
+.t-aviso,
+.w-lista,
+.w-plano,
+.w-zona,
+.w-obj,
+.w-subt,
+.w-menu {
+  transition: opacity 0.4s;
+}
+.cazado .t-top,
+.cazado .t-aviso,
+.cazado .w-lista,
+.cazado .w-plano,
+.cazado .w-zona,
+.cazado .w-obj,
+.cazado .w-subt {
+  opacity: 0;
+}
