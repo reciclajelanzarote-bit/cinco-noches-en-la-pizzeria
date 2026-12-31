@@ -2023,7 +2023,7 @@ export class Cliente {
         if (b) {
           li.position.set(this.cam.position.x, this.cam.position.y + 0.1, this.cam.position.z);
           li.target.position.set(b.x, 1.75, b.z);
-          this.E.adapta = max(this.E.adapta ?? 1, 0.75);
+          this.E.adapta = max(this.E.adapta ?? 1, 0.5);
         }
       }
       // foco de teatro sobre quien sale volando
@@ -2046,9 +2046,9 @@ export class Cliente {
       const x = b.x - this.me.x,
         z = b.z - this.me.z,
         l = hypot(x, z);
-      if (l < dc && (sin(this.cy) * x + cos(this.cy) * z) / (l || 1) > 0.75) dc = l;
+      if (l < dc && (sin(this.cy) * x + cos(this.cy) * z) / (l || 1) > 0.6) dc = l;
     }
-    this.E.adapta = am(this.E.adapta ?? 1, this.visto?.ya ? 0.8 : max(0.22, min(1, dc / 9)), 5, dt);
+    this.E.adapta = am(this.E.adapta ?? 1, this.visto?.ya ? 0.55 : max(0.15, min(1, dc / 12)), 5, dt);
     this.E.modo = this.V.f === 'ronda' || this.V.f === 'anuncio' ? this.V.m : null;
     this.E.alerta = am(this.E.alerta, this.world.reduced ? 0 : this.alarma(), 6, dt);
     this.E.paso(dt, this.cam, this.camS || this.me);
