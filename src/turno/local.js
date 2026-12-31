@@ -1853,12 +1853,16 @@ export class Local {
       );
     }
     li.target.updateMatrixWorld();
+    // al morir las luces solo llegan hasta él: la pared de detrás se queda negra
+    li.distance = G && !G.vive ? 3 : 24;
+    if (G && !G.vive) li.intensity *= 1.7;
+    if (this.E.re) this.E.re.distance = G && !G.vive ? 2.2 : 7;
     // al morir se apaga el local: queda él, recortado sobre negro
     if (!G) this.encima = 0;
     // y mientras hay una aparición se van las luces: queda ella
     this.E.negro = G && !G.vive ? min(1, G.t / 0.25) : this.E.ente.visible ? 0.8 : 0;
     this.ambiente ??= this.s.environmentIntensity;
-    this.s.environmentIntensity = this.E.negro ? this.ambiente * 0.25 : this.ambiente;
+    this.s.environmentIntensity = this.E.negro ? this.ambiente * 0.1 : this.ambiente;
     if (dt)
       (this.mano ||= new Mano(this.E.mat, this.s)).frame(dt, c, {
         on: T.luz && li.intensity > 2,

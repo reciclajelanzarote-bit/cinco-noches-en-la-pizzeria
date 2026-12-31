@@ -437,10 +437,11 @@ export class Edificio {
         });
       }
     for (let i = 0; i < 34; i++) {
+      if (i % 5 === 3 || i % 11 === 6) continue;
       const u = i / 33,
         x = -9.6 + u * 21.2,
         y = 3.1 - 0.35 * abs(sin(u * PI * 4));
-      C.mete(new THREE.ConeGeometry(0.12, 0.26, 3), x, y, -4.2, T.liso, ['#8a1a16', '#a8862a', '#1c4a6a'][i % 3], {
+      C.mete(new THREE.ConeGeometry(0.12, 0.26, 3), x, y, -4.2, T.liso, ['#451210', '#4c4018', '#14242e'][i % 3], {
         rx: PI,
         s: [1, 1, 0.12],
       });
@@ -448,8 +449,8 @@ export class Edificio {
     for (let i = 0; i < 9; i++) {
       const x = -8.8 + R() * 19.5,
         z = -9.2 + R() * 10.4;
-      C.esf(x, 3.12, z, 0.17, T.pintura, ['#7a1412', '#123a5a', '#7a5a12'][i % 3], { s: [1, 1.2, 1] });
-      C.cil(x, 1.9 + R() * 0.4, z, 0.004, 1, T.liso, '#999', { n: 4 });
+      C.esf(x, i % 3 ? 0.09 : 3.12, z, 0.17, T.pintura, ['#3a0c0a', '#0c1c2a', '#342808'][i % 3], { s: i % 3 ? [1.15, 0.45, 1] : [0.8, 1, 0.8] });
+      C.cil(x, i % 3 ? 0.01 : 1.9 + R() * 0.4, z, 0.004, i % 3 ? 0.04 : 1, T.liso, '#555', { n: 4 });
     }
     // tubos por el techo de los pasillos y del cuarto de máquinas
     for (const [k, x, z, l, e] of [

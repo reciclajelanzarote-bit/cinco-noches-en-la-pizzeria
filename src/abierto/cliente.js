@@ -145,7 +145,8 @@ export class Cliente {
   }
   megafono(k, r = 0) {
     if (r && (this.vm || 0) > this.T) return;
-    const d = this.mu.voz(k, null, 0.62, 0.8, true);
+    // la megafonía suena como una cinta gastada, no a feria
+    const d = this.mu.voz(k, null, 0.55, 0.66, true);
     this.vm = this.T + max(d, 2) + r;
     if (TEXTO[k]) this.hud.sub(`Megafonía: ${TEXTO[k]}`);
   }
@@ -382,7 +383,6 @@ export class Cliente {
         setTimeout(() => {
           if (!this.E || this.V.f !== 'podio') return;
           this.megafono('p_gana');
-          this.dice(this.V.podio[0], 'yuju');
         }, 900);
         for (let i = 0; i < 5; i++)
           setTimeout(
@@ -418,7 +418,7 @@ export class Cliente {
         F.echa(e.x, e.y + 0.6, e.z, 8, { col: ['#b8b0a0'], tipo: 1, v: 2, tam: 0.6, g: -0.5, vida: 0.7 });
         if (q) q.cae = Math.random() < 0.5 ? 1 : -1;
         this.dice(e.p, az(['ay', 'uf', 'au']));
-        if (e.de && Math.random() < 0.5) setTimeout(() => this.E && this.dice(e.de, 'risa', 0.8), 450);
+        if (e.de && Math.random() < 0.5) setTimeout(() => this.E && this.dice(e.de, 'uf', 0.6), 450);
         if (mia && e.de) H.pop(`Te ha tirado ${nm(e.de)}`, 'mal');
         else if (e.de === yo) H.pop(az(['¡Empujón!', '¡A volar!', '¡Aparta!']), 'bien');
         break;
@@ -756,7 +756,7 @@ export class Cliente {
         h = 1;
       if (ko) {
         F.piezas(e.x, y, e.z, e.a, e.con === 'granada' ? 20 : 12);
-        if (q && Math.random() < 0.6) setTimeout(() => this.E && this.dice(e.p, az(['toma', 'risa', 'yuju'])), 350);
+        if (q && Math.random() < 0.6) setTimeout(() => this.E && this.dice(e.p, az(['ay', 'uf', 'au'])), 350);
         if (Math.random() < 0.55) setTimeout(() => this.E && this.megafono('p_ko' + Math.floor(Math.random() * 4), 5), 1300);
         else if (b) setTimeout(() => this.E && b.e === 4 && this.burla(b, 'k_', 4), 2100);
       }

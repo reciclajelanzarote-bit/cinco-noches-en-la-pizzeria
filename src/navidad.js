@@ -293,6 +293,20 @@ export function cartel(txt, ancho) {
     for (let j = 0; j < 9; j++)
       q.fillRect(i * 64 + 4 + ((j * 23 + i * 11) % 54), 4 + ((j * 37 + i * 7) % 60), 3 + (j % 4) * 3, 4 + ((j * 5) % 12));
   });
+  // la felicitación lleva años colgada: mugre, y algo que alguien arrastró por encima
+  if (txt.includes('NAVIDAD')) {
+    q.fillStyle = 'rgba(8,4,2,.5)';
+    q.fillRect(0, 0, c.width, c.height);
+    q.fillStyle = '#4a0302';
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 131) % c.width,
+        y = 18 + ((i * 47) % 30);
+      q.beginPath();
+      q.ellipse(x, y, 6 + (i % 5) * 5, 3 + (i % 3) * 3, 0.3, 0, 7);
+      q.fill();
+      if (i % 3 === 0) q.fillRect(x - 2, y, 3 + (i % 2) * 2, 22 + ((i * 13) % 34));
+    }
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide }),
@@ -447,14 +461,14 @@ export function decoraSalas(P, zonas, MURO, ALTO, POZO, R) {
       [a, a, -a, a],
       [-a, a, -a, -a],
     ])
-      guirnalda(P, [z.x + x0, y, z.z + z0], [z.x + x1, y, z.z + z1], R, { paso: 0.95, cae: 0.5, r: 0.11, vano: 5.4, ex: 1.5 });
+      guirnalda(P, [z.x + x0, y, z.z + z0], [z.x + x1, y, z.z + z1], R, { paso: 0.95, cae: 0.5, r: 0.11, vano: 5.4, ex: 0.85 });
     if (z.x === 0 && z.z === 0) continue; // en el pozo no se cuelga nada: tapaba la vista
     for (let i = 0; i < 5; i++) {
       // bolas y regalos colgados del techo
       const x = z.x + (R() - 0.5) * 26,
         w = z.z + (R() - 0.5) * 26,
         l = 0.7 + R() * 1.1,
-        c = ['#8a1410', '#a07a1c', '#1e4a2a', '#5a5e64'][floor(R() * 4)];
+        c = ['#3c0a08', '#44340c', '#0e2214', '#26282c'][floor(R() * 4)];
       P.cil(x, ALTO - l, w, 0.012, l, T.goma, '#0c0c0c', { n: 4 });
       if (i % 2) P.esf(x, ALTO - l - 0.34, w, 0.36, T.metal, c, { n: 18, n2: 12 });
       else regalo(P, x, w, 0.6, 0.5, c, '#b8902c', R, { y: ALTO - l - 0.5, ry: R() * 3 });

@@ -55,8 +55,8 @@ export function remate(who, m, y) {
       v = sua((t - 1.1) / 0.24);
     r.d = mez(1.3, 1.36, sua(m / 0.6)) + 0.7 * c;
     r.orb = 0.5 * sua(m / 0.85) - 0.9 * sua((t - 0.55) / 0.09) * (1 - c);
-    r.gy = 0.36 * sua(t / 0.06) + 0.1 * sua((t - 0.5) / 0.05) - 0.92 * sua((t - 0.55) / 0.06) + (0.46 + 2 * PI) * v;
-    r.rol = -0.38 * sua(t / 0.07) + 0.85 * sua((t - 0.55) / 0.07) - 1.35 * v + 0.55 * c;
+    r.gy = 0.36 * sua(t / 0.06) + 0.1 * sua((t - 0.5) / 0.05) - 0.92 * sua((t - 0.55) / 0.06) + 0.46 * v;
+    r.rol = -0.38 * sua(t / 0.07) + 0.85 * sua((t - 0.55) / 0.07) - 1.35 * v + 0.55 * c + 2 * PI * v; // la vuelta entera, sin perderlo de vista
     r.ax = 0.16 * c;
     r.libre = c;
     r.y = mez(y, 0.46, c * c);
