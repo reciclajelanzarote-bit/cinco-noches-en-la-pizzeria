@@ -46,6 +46,8 @@ const fresh = () => ({
   captions: true,
   gore: true,
   oye: true,
+  // en móviles el micrófono solo se abre si se pide: abrirlo corta la voz de una llamada (WhatsApp, teléfono)
+  oyeMovil: false,
   modo: 'libre',
   reduced: matchMedia('(prefers-reduced-motion:reduce)').matches,
   fps: false,
@@ -120,7 +122,7 @@ function clean(s) {
   o.pieT = pieOk(pt) ? Object.fromEntries(Object.keys(PIE_T).map((k) => [k, pt[k]])) : { ...PIE_T };
   o.munT = munOk(s.munT) ? Object.fromEntries(Object.keys(MUN_T).map((k) => [k, s.munT[k]])) : { ...MUN_T };
   o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
-  for (const k of ['muted', 'captions', 'gore', 'oye', 'reduced', 'fps', 'guia', 'grande', 'inv', 'dal'])
+  for (const k of ['muted', 'captions', 'gore', 'oye', 'oyeMovil', 'reduced', 'fps', 'guia', 'grande', 'inv', 'dal'])
     o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
   for (const k of [...KINDS, 'quinto']) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));
   return o;
@@ -374,7 +376,7 @@ function options() {
   $('o-cap').checked = save.captions;
   $('o-red').checked = save.reduced;
   $('o-gore').checked = save.gore;
-  $('o-oye').checked = save.oye;
+  $('o-oye').checked = coarse ? save.oyeMovil : save.oye;
   $('o-fps').checked = save.fps;
   $('o-big').checked = save.grande;
   $('o-dif').value = save.dif;
@@ -396,8 +398,8 @@ function options() {
     save.captions = $('o-cap').checked;
     save.reduced = $('o-red').checked;
     save.gore = $('o-gore').checked;
-    save.oye = $('o-oye').checked;
-    if (!save.oye) {
+    save[coarse ? 'oyeMovil' : 'oye'] = $('o-oye').checked;
+    if (!$('o-oye').checked) {
       oido?.quita();
       oido = null;
       if (L3) L3.oreja = null;
@@ -958,7 +960,7 @@ async function startNight(n, sentado) {
     $('intro-hour').textContent = '12:00 AM';
   }
   // a pie, los muñecos oyen la voz de verdad; sin permiso se juega igual
-  if (!clasica && save.oye && !oido && navigator.mediaDevices?.getUserMedia && (!TEST || window.__oye)) {
+  if (!clasica && (coarse ? save.oyeMovil : save.oye) && !oido && navigator.mediaDevices?.getUserMedia && (!TEST || window.__oye)) {
     $('intro-mic').hidden = false;
     try {
       oido = await oreja(snd, save.micro);

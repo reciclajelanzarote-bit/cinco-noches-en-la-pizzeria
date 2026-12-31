@@ -1,5 +1,6 @@
 // Escucha el micrófono para saber si la persona habla. Solo mide el volumen: no graba, no guarda y no envía nada.
 export async function oreja(snd, id) {
+  if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
   const pide = (x) =>
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, ...x } });
   const m = await pide(id ? { deviceId: { ideal: id } } : {}),
@@ -19,6 +20,7 @@ export async function oreja(snd, id) {
     quita() {
       f.disconnect();
       m.getTracks().forEach((t) => t.stop());
+      if (navigator.audioSession) navigator.audioSession.type = 'ambient';
     },
   };
 }

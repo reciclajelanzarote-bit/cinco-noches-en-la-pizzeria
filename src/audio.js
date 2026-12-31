@@ -228,6 +228,8 @@ export class Sound {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try {
+      // que suene junto a lo demás del móvil (una llamada, música) sin quitarle el sitio
+      if (navigator.audioSession) navigator.audioSession.type = 'ambient';
       const c = (this.ctx = new AC());
       this.master = c.createGain();
       // Techo de seguridad: por mucho que coincidan sonidos, la salida nunca pasa de -3 dB y los picos se frenan en un milisegundo.
