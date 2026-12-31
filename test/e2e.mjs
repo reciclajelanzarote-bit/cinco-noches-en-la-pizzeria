@@ -429,7 +429,7 @@ await test('final', 'noche personalizada con todo a 0 y con todo a 20', async ()
     for (const i of await p.locator('#cu-list input').all()) await i.fill(v);
     await p.click('#cu-go');
     await phase(p, 'play');
-    assert.deepEqual(await ev(p, () => Object.values(__noche.game.levels)), Array(4).fill(Number(v)));
+    assert.deepEqual(await ev(p, () => Object.values(__noche.game.levels)), Array(v === '0' ? 4 : 5).fill(Number(v))); // Remiendo solo entra si tiene nivel
     if (v === '0') {
       await ev(p, () => {
         __noche.speed = 0;
