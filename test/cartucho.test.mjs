@@ -83,33 +83,45 @@ test('quedarse quieto también acaba, salvo que nadie venga, y se puede dibujar 
   }
 });
 
+const FLECHA = [
+  { x: -1, y: 0 },
+  { x: 1, y: 0 },
+  { x: 0, y: -1 },
+  { x: 0, y: 1 },
+];
+// cómo se hace cada cosa, fotograma i
+const manos = (G, i) => {
+  const O = G.obra,
+    u = i % 4 < 2 ? 1 : -1;
+  return {
+    quieto: { x: 0, y: 0 },
+    lados: { x: u, y: 0 },
+    frota: { x: 0, y: u },
+    baila: G.oye ? { x: 0, y: 0 } : FLECHA[O.f],
+    memoria: O.ver > 0 || i % 4 < 2 ? { x: 0, y: 0 } : FLECHA[O.seq?.[O.k] ?? 0],
+  }[G.c.haz];
+};
+const hacia = (G, a) => {
+  const q = guia(G, G.p, a) || [a.x, a.y],
+    v = [q[0] - G.p.x, q[1] - G.p.y],
+    l = Math.hypot(...v) || 1;
+  return { x: v[0] / l, y: v[1] / l };
+};
 for (const k in RECUERDOS)
   test(`el recuerdo ${k}: se puede ganar y, si te encuentran, se vuelve a empezar sin perder lo hecho`, () => {
     const G = new Cinta(k);
     assert.ok(G.f.every((l) => l.length === 20));
     for (let i = 0; i < 9000 && G.fase !== 'gana'; i++) {
-      G.b.x = G.b.y = -999;
-      const m = G.metas[G.i],
-        q = guia(G, G.p, m);
-      assert.ok(q, `sin camino a ${G.i + 1}`);
-      if (G.obra) {
-        const O = G.obra,
-          u = i % 4 < 2 ? 1 : -1;
-        G.paso(1 / 30, {
-          quieto: { x: 0, y: 0 },
-          lados: { x: u, y: 0 },
-          frota: { x: 0, y: u },
-          baila: G.oye ? { x: 0, y: 0 } : { x: [-1, 1, 0, 0][O.f], y: [0, 0, -1, 1][O.f] },
-        }[G.c.haz]);
-        continue;
-      }
-      const v = [q[0] - G.p.x, q[1] - G.p.y],
-        l = Math.hypot(...v) || 1;
-      G.paso(1 / 30, { x: v[0] / l, y: v[1] / l });
+      // sin muñeco, salvo cuando es a él a quien hay que llegar
+      if (G.objetivo() !== G.b) G.b.x = G.b.y = -999;
+      else Object.assign(G.b, G.casa);
+      assert.ok(G.objetivo() === G.b || guia(G, G.p, G.objetivo()), `sin camino a ${G.i + 1}`);
+      G.paso(1 / 30, G.obra ? manos(G, i) : hacia(G, G.objetivo()));
     }
     assert.equal(G.fase, 'gana');
     const H = new Cinta(k);
     H.i = 1;
+    H.t = 2; // fuera de la llamada del apagón
     Object.assign(H.b, H.p);
     H.paso(1 / 30, { x: 0, y: 0 });
     assert.equal(H.fase, 'cae');
@@ -118,6 +130,38 @@ for (const k in RECUERDOS)
     assert.equal(H.i, 1);
     assert.deepEqual([H.p.x, H.p.y], [H.ini.x, H.ini.y]);
   });
+
+test('cada recuerdo tiene su truco', () => {
+  // r1: con el corazón en la mano hay que ir hasta él de frente
+  const a = new Cinta('r1');
+  Object.assign(a.p, a.metas[0]);
+  a.paso(1 / 30, { x: 0, y: 0 });
+  assert.ok(a.lleva && a.objetivo() === a.b);
+  // r2: mientras suena el teléfono ella no se mueve
+  const t = new Cinta('r2');
+  const antes = { ...t.b };
+  t.paso(1 / 30, { x: 0, y: 0 });
+  assert.ok(t.suena);
+  assert.deepEqual([t.b.x, t.b.y], [antes.x, antes.y]);
+  // r4: al contar diez, escondido se libra y al descubierto no
+  for (const [mesa, corre] of [
+    [true, false],
+    [false, true],
+  ]) {
+    const c = new Cinta('r4');
+    c.tapado = () => mesa;
+    c.t = 9.99;
+    c.paso(1 / 30, { x: 0, y: 0 });
+    assert.equal(!!c.corre, corre);
+  }
+  // r5: una flecha equivocada vuelve a empezar
+  const m = new Cinta('r5');
+  m.obra = m.nueva();
+  m.obra.ver = 0;
+  m.obra.u = 1;
+  m.haz(FLECHA[(m.obra.seq[0] + 1) % 4], 1 / 30);
+  assert.ok(m.obra.k === 0 && m.obra.ver > 0);
+});
 
 test('el recuerdo del búho se gana con él en la sala si se respeta el sonar', () => {
   const G = new Cinta('r3');

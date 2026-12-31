@@ -117,6 +117,7 @@ const R = (quien, mapa, o) => ({ rec: true, quien, n: CINTAS[mapa].n, ...o });
 export const RECUERDOS = {
   r1: R('bruno', 'bruno', {
     yo: 'anselmo',
+    cose: true, // hay que llevarle cada corazón a él
     titulo: 'Los corazones',
     ano: '1987',
     lema: 'DALES UN CORAZÓN',
@@ -142,6 +143,7 @@ export const RECUERDOS = {
   }),
   r2: R('tima', 'tima', {
     yo: 'anselmo',
+    apagon: true, // sin luz: solo se ve cuando suena el teléfono
     titulo: 'El teléfono',
     ano: '1989',
     lema: 'ES EL HOSPITAL',
@@ -192,6 +194,7 @@ export const RECUERDOS = {
   }),
   r4: R('tiko', 'tiko', {
     yo: 'ramon',
+    cuenta: true, // cada diez segundos hay que estar escondido
     titulo: 'El primer guardia',
     ano: '1993',
     lema: 'ALGUIEN CUENTA HASTA DIEZ',
@@ -220,8 +223,8 @@ export const RECUERDOS = {
     titulo: 'Marga',
     ano: '2017',
     lema: 'ENCIENDE EL SISTEMA',
-    haz: 'frota',
-    orden: 'ARRIBA Y ABAJO: CONECTA',
+    haz: 'memoria',
+    orden: 'MIRA LAS FLECHAS Y REPÍTELAS',
     pistas: ['LA OFICINA', 'LAS MÁQUINAS', 'EL ESCENARIO'],
     fin: ['EN EL DIBUJO HAY DOS NIÑAS.', 'UNA ES NELA. LA OTRA, TÚ.'],
     m: `
@@ -242,6 +245,7 @@ export const RECUERDOS = {
   }),
   r6: R('otto', 'bruno', {
     yo: 'marga',
+    despedida: true, // al final no se huye
     titulo: 'Adiós, Nela',
     ano: '2017',
     lema: 'DILE LO QUE NADIE DIJO',
@@ -294,6 +298,13 @@ const REGLA = {
   otto: 'Se acerca a tientas. Cuando suene el aro azul, no pulses nada.',
   tiko: 'Pisa donde has pisado: no vuelvas sobre tus pasos.',
 };
+const PROPIA = {
+  r1: 'Coge cada corazón y cóseselo a él. Se para mientras lo miras.',
+  r2: 'No hay luz. Cuando suena el teléfono lo ves todo y ella se para.',
+  r4: 'Cuenta hasta diez. Al llegar, quédate quieto junto a una mesa.',
+  r5: 'Mira las flechas de cada terminal y repítelas. Él sigue tus pasos.',
+  r6: 'Cuando suene el aro azul, no pulses nada. Al final no huyas.',
+};
 export class Cinta {
   constructor(k) {
     const C = (this.c = CINTAS[k] || RECUERDOS[k]);
@@ -319,6 +330,19 @@ export class Cinta {
   solido(x, y) {
     return '#tn'.includes(this.f[floor(y / LADO)]?.[floor(x / LADO)] ?? '#');
   }
+  // adónde hay que ir ahora
+  objetivo() {
+    return this.lleva || this.adios ? this.b : this.metas[this.i];
+  }
+  // junto a una mesa, en cualquiera de las ocho casillas
+  tapado() {
+    const x = floor(this.p.x / LADO),
+      y = floor(this.p.y / LADO);
+    return [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => this.f[y + j]?.[x + i] === 't'));
+  }
+  get suena() {
+    return !!this.c.apagon && this.t % 4.5 < 1.1;
+  }
   mueve(o, dx, dy, r = 2.6) {
     const ok = (x, y) => ![-r, r].some((a) => [-r, r].some((b) => this.solido(x + a, y + b)));
     if (ok(o.x + dx, o.y)) o.x += dx;
@@ -341,15 +365,36 @@ export class Cinta {
       return this.pon('juega');
     }
     if (this.fase !== 'juega') return;
-    const m = this.metas[this.i],
+    const m = this.objetivo(),
       obra = this.obra;
+    if (this.c.cuenta) {
+      this.corre = max(0, (this.corre || 0) - dt);
+      if (floor(this.t / 10) > floor((this.t - dt) / 10)) {
+        // ¡diez! Si estás escondido pasa de largo y vuelve a su sitio; si no, echa a correr
+        if (hypot(I.x, I.y) < 0.2 && this.tapado()) {
+          Object.assign(b, this.casa, { v: 0, i: 0 });
+          this.pasos.length = 0;
+          this.ev.push('libra');
+        } else {
+          this.corre = 3;
+          this.ev.push('huida');
+        }
+      }
+    }
     this.toca = false; // solo cuenta lo que se pulsa en este instante
     if (obra) {
       // con las manos ocupadas no se anda: o acabas, o te alcanza
       if (this.haz(I, dt)) {
         this.obra = null;
         this.ev.push('coge');
-        if (++this.i >= this.metas.length) {
+        if (this.adios) return this.pon('gana');
+        if (this.lleva) {
+          // cosido: se vuelve a su sitio con su corazón puesto
+          this.lleva = false;
+          Object.assign(b, this.casa);
+        }
+        if (++this.i >= this.metas.length && this.c.despedida) this.adios = true;
+        else if (this.i >= this.metas.length) {
           if (!this.c.rec) {
             this.detras();
             return this.pon('coge');
@@ -373,11 +418,23 @@ export class Cinta {
       if (!u || hypot(u.x - p.x, u.y - p.y) > 3) this.pasos.push({ x: p.x, y: p.y });
     }
     if (this.huida && hypot(this.ini.x - p.x, this.ini.y - p.y) < 6) return this.pon('gana');
-    if (!obra && !this.huida && hypot(m.x - p.x, m.y - p.y) < 6) this.obra = { p: 0, u: 0, f: floor(this.t * 7) % 4 };
+    if (!obra && !this.obra && !this.huida) {
+      const h = this.objetivo(),
+        cerca = hypot(h.x - p.x, h.y - p.y),
+        // a él solo se le puede coser o hablar de frente
+        mira = cerca < 1 || ((h.x - p.x) * p.dx + (h.y - p.y) * p.dy) / cerca >= 0.35;
+      if (h === b ? cerca < 11 && (this.adios || mira) : cerca < 6) {
+        if (this.c.cose && !this.lleva) {
+          this.lleva = true;
+          this.ev.push('coge');
+        } else this.obra = this.nueva();
+      }
+    }
     const d = hypot(p.x - b.x, p.y - b.y) || 1,
       ux = (p.x - b.x) / d,
       uy = (p.y - b.y) / d;
     b.v = 0;
+    if (this.adios) return; // ya no persigue: espera
     if (this.k === 'bruno') {
       // quieto mientras el guardia mira hacia él
       if (-ux * p.dx - uy * p.dy < 0.35) b.v = 15 + this.i * 5;
@@ -403,13 +460,25 @@ export class Cinta {
     }
     if (this.c.rec && this.k === 'tima') b.v *= 1.3;
     if (this.huida && this.k !== 'tima') b.v *= 1.25; // ella ya corre más: con el apretón no se le escapaba nadie
+    if (this.corre) b.v *= 1.8;
+    if (this.suena) b.v = 0;
     if (b.v) {
       // los muñecos atraviesan las mesas; las paredes, no
       const lib = (x, y) => this.f[floor(y / LADO)]?.[floor(x / LADO)] !== '#';
       if (lib(b.x + ux * 4, b.y)) b.x += ux * b.v * dt;
       if (lib(b.x, b.y + uy * 4)) b.y += uy * b.v * dt;
     }
-    if (d < 7) this.pon(this.c.rec ? 'cae' : 'coge');
+    // con el corazón en la mano y mirándolo, se puede llegar hasta él
+    if (d < 7 && !(this.lleva && !b.v)) this.pon(this.c.rec ? 'cae' : 'coge');
+  }
+  nueva() {
+    const O = { p: 0, u: 0, f: floor(this.t * 7) % 4 };
+    if (this.c.haz === 'memoria') {
+      O.seq = Array.from({ length: 3 + (this.i > 1) }, () => floor(random() * 4));
+      O.k = 0;
+      O.ver = O.seq.length * 0.55;
+    }
+    return O;
   }
   // Cada cinta pide otra cosa con las mismas cuatro flechas
   haz(I, dt) {
@@ -419,7 +488,22 @@ export class Cinta {
       pul = hypot(I.x, I.y) > 0.3;
     if (h === 'quieto') {
       // al teléfono hay que estarse quieto, aunque venga por detrás
-      O.p = pul ? max(0, O.p - dt) : O.p + dt / 1.7;
+      O.p = pul ? max(0, O.p - dt) : O.p + dt / (this.adios ? 3.5 : 1.7);
+    } else if (h === 'memoria') {
+      const d = pul ? (abs(I.x) > abs(I.y) ? (I.x < 0 ? 0 : 1) : I.y < 0 ? 2 : 3) : -1;
+      if (O.ver > 0) O.ver -= dt;
+      else if (d < 0) O.u = 1;
+      else if (O.u) {
+        O.u = 0;
+        if (d === O.seq[O.k]) O.k++;
+        else {
+          // fallo: se vuelven a enseñar
+          O.k = 0;
+          O.ver = O.seq.length * 0.55;
+          this.ev.push('mal');
+        }
+        O.p = O.k / O.seq.length;
+      }
     } else if (h === 'baila') {
       // la flecha que sale, y solo cuando no suena
       const d = pul ? (abs(I.x) > abs(I.y) ? (I.x < 0 ? 0 : 1) : I.y < 0 ? 2 : 3) : -1;
@@ -909,8 +993,8 @@ export function pinta(g, G) {
     g.fillRect(x - 4, y - 8 + H, 3, 12);
     brillo(g, x, y - 2 + H, 20, 'rgba(210,235,170,.45)');
   }
-  const m = G.metas[G.i];
-  if (m && !G.huida && floor(G.t * 4) % 2) {
+  const m = G.objetivo();
+  if (m && m !== b && !G.huida && floor(G.t * 4) % 2) {
     g.fillStyle = '#ffe060';
     g.fillRect(m.x - 2, m.y - 2 + H, 4, 4);
     g.fillStyle = '#a07010';
@@ -919,7 +1003,7 @@ export function pinta(g, G) {
   if (G.obra) {
     // la barra de lo que haces y la mano que lo hace
     const x = floor(m.x) - 9,
-      y = floor(m.y) + H + (m.y > 90 ? -16 : 9);
+      y = floor(m.y) + H + (m.y > 90 ? -26 : 9);
     if (c.haz === 'frota') {
       g.fillStyle = '#a01814';
       for (let i = 0; i < G.obra.p * 22; i++) g.fillRect(m.x - 8 + ((i * 7) % 17), m.y - 5 + H + ((i * 5) % 11), 2, 1);
@@ -943,10 +1027,13 @@ export function pinta(g, G) {
     ella = () => figura(g, BICHO[k], TINTA[k], b.x, b.y + 5 + H + al, p.x < b.x, 1.5);
   if (p.y < b.y) (yo(), ella());
   else (ella(), yo());
-  // solo se ve lo que alumbra la linterna del guardia; en la de Tima, cada cable arreglado deja menos luz
-  const R = (k === 'tima' ? 46 - min(G.i, 2) * 10 : 108) * (1 + (az(floor(G.t * 11), 3) - 0.5) * 0.05),
+  if (G.lleva) grande(g, COSAS.corazon, p.x, p.y + H - 19, 1);
+  // solo se ve lo que alumbra la linterna; en la de Tima cada cable arreglado deja menos luz, y en el apagón casi nada
+  const R =
+      (c.apagon ? (G.suena ? 190 : 24) : k === 'tima' ? 46 - min(G.i, 2) * 10 : 108) *
+      (1 + (az(floor(G.t * 11), 3) - 0.5) * 0.05),
     q = g.createRadialGradient(p.x, p.y + H, R * 0.18, p.x, p.y + H, R),
-    os = k === 'tima' ? 1 : 0.74;
+    os = G.suena ? 0.3 : k === 'tima' ? 1 : 0.74;
   q.addColorStop(0, 'rgba(0,0,0,0)');
   q.addColorStop(0.55, `rgba(0,0,0,${os * 0.3})`);
   q.addColorStop(1, `rgba(0,0,0,${os})`);
@@ -989,9 +1076,33 @@ export function pinta(g, G) {
   }
   g.fillStyle = '#000';
   g.fillRect(0, 0, AN, H);
-  const fl = G.obra && c.haz === 'baila' && !G.oye ? G.obra.f : -1;
-  if (G.obra)
-    letras(g, fl < 0 ? (c.haz === 'baila' ? 'QUIETO' : c.orden) : ['IZQUIERDA', 'DERECHA', 'ARRIBA', 'ABAJO'][fl], 3, 2, '#ffe060');
+  const fl = G.obra && c.haz === 'baila' && !G.oye ? G.obra.f : -1,
+    FL = ['IZQUIERDA', 'DERECHA', 'ARRIBA', 'ABAJO'],
+    O = G.obra;
+  if (c.cuenta && G.fase === 'juega') {
+    const n = 1 + floor(G.t % 10);
+    g.fillStyle = 'rgba(0,0,0,.7)';
+    g.fillRect(36, 12, 88, 9);
+    if (G.corre) letras(g, 'TE HA VISTO: CORRE', null, 14, '#ff3020');
+    else letras(g, n < 7 ? `CUENTA: ${n}` : `${n}. ESCÓNDETE`, null, 14, n < 7 ? '#8a8078' : floor(G.t * 6) % 2 ? '#ff3020' : '#ffe060');
+  }
+  if (O?.seq && G.fase === 'juega') {
+    // la flecha que toca mirar, grande; luego, cuántas llevas
+    const paso = O.seq.length * 0.55 - O.ver,
+      i = floor(paso / 0.55);
+    const Y = p.y > 60 ? 22 : 94; // que no tape a quien lo hace
+    g.fillStyle = 'rgba(0,0,0,.75)';
+    g.fillRect(30, Y, 100, 22);
+    letras(g, O.ver > 0 ? (paso % 0.55 < 0.4 ? FL[O.seq[min(i, O.seq.length - 1)]] : '') : 'AHORA TÚ', null, Y + 4, O.ver > 0 ? '#8fe9ff' : '#ffe060', 2);
+    for (let j = 0; j < O.seq.length; j++) {
+      g.fillStyle = j < O.k ? '#ffe060' : '#55555f';
+      g.fillRect(80 - O.seq.length * 4 + j * 8, Y + 17, 5, 3);
+    }
+  }
+  if (G.adios) letras(g, G.obra ? 'ADIÓS, NELA' : 'ACÉRCATE Y DILE ADIÓS', 3, 2, '#ffe060');
+  else if (G.lleva && !G.obra) letras(g, 'LLÉVASELO SIN DEJAR DE MIRARLO', 3, 2, '#ffe060');
+  else if (G.obra)
+    letras(g, fl < 0 ? (c.haz === 'baila' ? 'QUIETO' : c.orden) : FL[fl], 3, 2, '#ffe060');
   else if (k === 'otto' && G.oye) letras(g, 'SUENA: QUIETO', 3, 2, '#8fe9ff');
   else if (G.huida) letras(g, 'CORRE A LA PUERTA', 3, 2, floor(G.t * 5) % 2 ? '#ff3020' : '#ffe060');
   else letras(g, G.i ? c.pistas[G.i - 1] : c.lema, 3, 2, '#e8e0d0');
@@ -1016,7 +1127,7 @@ export function cartucho({ k, snd, reduced, fin }) {
   el.className = 'cart';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', `${G.c.rec ? 'Recuerdo' : 'Juego antiguo'} de ${G.c.ano}. ${G.c.lema}. Muévete con las flechas.`);
-  el.innerHTML = `<div><canvas width="${AN * 2}" height="${AL * 2}"></canvas><i aria-hidden="true"></i></div><p>${G.c.rec ? `${GENTE[G.c.yo].n} ${REGLA[G.k]}<br>` : ''}Flechas, W A S D o arrastra el dedo</p><button type="button" class="link">${G.c.rec ? 'Salir' : 'Saltar'}</button>`;
+  el.innerHTML = `<div><canvas width="${AN * 2}" height="${AL * 2}"></canvas><i aria-hidden="true"></i></div><p>${G.c.rec ? `${GENTE[G.c.yo].n} ${PROPIA[G.id] || REGLA[G.k]}<br>` : ''}Flechas, W A S D o arrastra el dedo</p><button type="button" class="link">${G.c.rec ? 'Salir' : 'Saltar'}</button>`;
   document.body.append(el);
   const g = el.querySelector('canvas').getContext('2d'),
     ac = new AbortController(),
@@ -1088,6 +1199,7 @@ export function cartucho({ k, snd, reduced, fin }) {
       if (!v[0]) v[0] = pul(15) - pul(14) || eje(0);
       if (!v[1]) v[1] = pul(13) - pul(12) || eje(1);
       if (pul(1)) return cierra();
+      if (antes > 0 && antes < 2.8 && pul(0)) antes = 0.001;
     }
     if (antes > 0) {
       antes -= dt;
@@ -1098,6 +1210,12 @@ export function cartucho({ k, snd, reduced, fin }) {
     const suena = G.k === 'otto' && G.oye && G.fase === 'juega';
     if (suena && !sonaba) pi(1800, 0.3, 0.06, 700);
     sonaba = suena;
+    if (G.suena && G.fase === 'juega' && floor(G.t * 12) % 2 && (np -= dt) < 0.1) pi(floor(G.t * 24) % 2 ? 880 : 700, 0.04, 0.035);
+    if (G.c.cuenta && G.fase === 'juega' && floor(G.t) !== floor(G.t - dt)) pi(1 + floor(G.t % 10) > 6 ? 520 : 260, 0.06, 0.05);
+    if (G.obra?.seq && G.obra.ver > 0) {
+      const i = floor((G.obra.seq.length * 0.55 - G.obra.ver) / 0.55);
+      if (i !== G.obra.dicho) pi([392, 523, 659, 784][G.obra.seq[(G.obra.dicho = i)] ?? 0], 0.25, 0.05);
+    }
     if (G.c.rec && G.fase === 'juega') {
       const d = hypot(G.b.x - G.p.x, G.b.y - G.p.y);
       if (d < 60 && (late -= dt) < 0) {
@@ -1113,6 +1231,8 @@ export function cartucho({ k, snd, reduced, fin }) {
     for (const e of G.ev.splice(0)) {
       if (e === 'gana') [523, 494, 392, 330].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.5, 0.05), i * 450));
       else if (e === 'cae') pi(220, 0.9, 0.09, 50);
+      else if (e === 'mal') pi(130, 0.3, 0.08, 90);
+      else if (e === 'libra') pi(196, 0.5, 0.05, 98);
       else if (e === 'coge' && G.fase === 'juega') [220, 208, 156].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.1), i * 110));
       else if (e === 'huida') [180, 190, 180, 240].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.18, 0.07), i * 120));
       else if (e === 'obra') pi(330 + G.obra?.p * 200 || 330, 0.05, 0.05);
