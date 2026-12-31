@@ -110,10 +110,77 @@ export const CINTAS = {
 ####################`,
   },
 };
+// Los recuerdos: un juego por cada noche superada, que cuenta la historia en orden. Estos sí se pueden ganar:
+// si te encuentran, vuelves a tu sitio y conservas lo que ya has hecho. Los planos son los de las cintas, dados la vuelta.
+const espejo = (m) => m.trim().split('\n').map((l) => [...l].reverse().join('')).join('\n');
+const vuelta = (m) => m.trim().split('\n').reverse().join('\n');
+const R = (quien, mapa, o) => ({ rec: true, quien, n: CINTAS[mapa].n, ...o });
+export const RECUERDOS = {
+  r1: R('bruno', 'bruno', {
+    titulo: 'Los corazones',
+    ano: '1987',
+    lema: 'DALES UN CORAZÓN',
+    haz: 'quieto',
+    orden: 'QUIETO: COSE EL CORAZÓN',
+    pistas: ['LA CUCHARA DE LA ABUELA', 'UNA CUERDA DE TIMPLE', 'ELLOS SE QUEDAN SIEMPRE'],
+    fin: ['NELA SALE SENTADA EN LAS FOTOS.', 'LLEVABA CANSADA TODO EL MES.'],
+    m: espejo(CINTAS.bruno.m),
+  }),
+  r2: R('tima', 'tima', {
+    titulo: 'El teléfono',
+    ano: '1989',
+    lema: 'ES EL HOSPITAL',
+    haz: 'lados',
+    orden: 'IZQUIERDA Y DERECHA: COSE',
+    pistas: ['¿VIENES ESTA NOCHE, PAPÁ?', 'CUATRO PUNTADAS MÁS', 'MAÑANA. MAÑANA VOY.'],
+    fin: ['NO LLEGASTE A TIEMPO.', 'ELLA SIGUE ESCONDIDA.'],
+    m: espejo(CINTAS.tima.m),
+  }),
+  r3: R('otto', 'otto', {
+    titulo: 'Las cintas',
+    ano: '1991',
+    lema: 'CORTA ESA PALABRA',
+    haz: 'baila',
+    orden: 'SIGUE LAS FLECHAS. SI SUENA, QUIETO',
+    pistas: ['AL FINAL DICE ADIÓS', 'NO LO DIGAS', 'ASÍ NADIE SE VA'],
+    fin: ['CUATRO AMIGOS QUE NO SE VAN.', 'FALTA UN TRAJE. EL TUYO.'],
+    m: vuelta(CINTAS.otto.m),
+  }),
+  r4: R('tiko', 'tiko', {
+    titulo: 'El primer guardia',
+    ano: '1993',
+    lema: 'ALGUIEN CUENTA HASTA DIEZ',
+    haz: 'frota',
+    orden: 'ARRIBA Y ABAJO: BUSCA',
+    pistas: ['LA PRIMERA CINTA', 'LA SEGUNDA CINTA', 'LA LLAVE ESTÁ EN LA CAJA'],
+    fin: ['A RAMÓN NO LO ENCONTRARON.', 'EL MUÑECO PESABA MÁS.'],
+    m: espejo(CINTAS.tiko.m),
+  }),
+  r5: R('bruno', 'tima', {
+    titulo: 'Marga',
+    ano: '2017',
+    lema: 'ENCIENDE EL SISTEMA',
+    haz: 'frota',
+    orden: 'ARRIBA Y ABAJO: CONECTA',
+    pistas: ['LA OFICINA', 'LAS MÁQUINAS', 'EL ESCENARIO'],
+    fin: ['EN EL DIBUJO HAY DOS NIÑAS.', 'UNA ES NELA. LA OTRA, TÚ.'],
+    m: vuelta(CINTAS.tima.m),
+  }),
+  r6: R('otto', 'bruno', {
+    titulo: 'Adiós, Nela',
+    ano: '2017',
+    lema: 'DILE LO QUE NADIE DIJO',
+    haz: 'quieto',
+    orden: 'QUIETO: ESCUCHA LA CINTA',
+    pistas: ['UNA CINTA SIN ETIQUETA', 'DOS LÁPICES ROJOS', 'PUEDES DEJAR DE BUSCAR'],
+    fin: ['ADIÓS, NELA.', 'POR FIN CONTESTA: ADIÓS.'],
+    m: vuelta(CINTAS.bruno.m),
+  }),
+};
 export class Cinta {
   constructor(k) {
-    this.k = k;
-    const C = (this.c = CINTAS[k]);
+    const C = (this.c = CINTAS[k] || RECUERDOS[k]);
+    this.k = C.quien || k;
     this.f = C.m.trim().split('\n');
     this.metas = [];
     this.t = this.q = 0;
@@ -124,7 +191,8 @@ export class Cinta {
     this.f.forEach((l, y) =>
       [...l].forEach((v, x) => {
         const p = { x: x * LADO + 4, y: y * LADO + 4 };
-        if (v === 'S') this.p = { ...p, dx: 0, dy: 1, v: 0 };
+        if (v === 'M') this.casa = p;
+        if (v === 'S') ((this.ini = p), (this.p = { ...p, dx: 0, dy: 1, v: 0 }));
         else if (v === 'M') this.b = { ...p, v: 0 };
         else if (v > '0' && v <= '9') this.metas[v - 1] = p;
       }),
@@ -145,6 +213,15 @@ export class Cinta {
     const { p, b } = this;
     if (this.fase === 'coge' && this.q > 1.1) return this.pon('traje');
     if (this.fase === 'traje' && this.q > 5.2) return this.pon('fin');
+    if (this.fase === 'cae' && this.q > 1.3) {
+      // a tu sitio; lo que ya habías hecho se queda hecho
+      Object.assign(p, this.ini, { v: 0 });
+      Object.assign(b, this.casa, { v: 0, i: 0 });
+      this.pasos.length = 0;
+      this.obra = null;
+      this.ira = 0;
+      return this.pon('juega');
+    }
     if (this.fase !== 'juega') return;
     const m = this.metas[this.i],
       obra = this.obra;
@@ -154,6 +231,7 @@ export class Cinta {
         this.obra = null;
         this.ev.push('coge');
         if (++this.i >= this.metas.length) {
+          if (this.c.rec) return this.pon('gana');
           this.detras();
           return this.pon('coge');
         }
@@ -203,7 +281,7 @@ export class Cinta {
       if (lib(b.x + ux * 4, b.y)) b.x += ux * b.v * dt;
       if (lib(b.x, b.y + uy * 4)) b.y += uy * b.v * dt;
     }
-    if (d < 7) this.pon('coge');
+    if (d < 7) this.pon(this.c.rec ? 'cae' : 'coge');
   }
   // Cada cinta pide otra cosa con las mismas cuatro flechas
   haz(I, dt) {
@@ -524,6 +602,13 @@ export function pinta(g, G) {
     H = 8; // la franja de arriba es para el texto
   g.fillStyle = '#000';
   g.fillRect(0, 0, AN, AL);
+  if (G.fase === 'gana') {
+    // lo que pasó, contado despacio
+    letras(g, c.ano, null, 26, '#8a8078');
+    c.fin.forEach((t, i) => G.q > 0.6 + i * 1.8 && letras(g, t, null, 48 + i * 14, i ? '#c02018' : '#e8e0d0'));
+    if (G.q > 4.5) letras(g, 'RECUERDO RECUPERADO', null, 96, '#ffe060');
+    return;
+  }
   if (G.fase === 'traje' || G.fase === 'fin') {
     const q = G.fase === 'fin' ? 9 : G.q;
     // el traje, abierto y vacío; luego, no
@@ -678,6 +763,11 @@ export function pinta(g, G) {
     letras(g, fl < 0 ? (c.haz === 'baila' ? 'QUIETO' : c.orden) : ['IZQUIERDA', 'DERECHA', 'ARRIBA', 'ABAJO'][fl], 3, 2, '#ffe060');
   else letras(g, G.i ? c.pistas[G.i - 1] : c.lema, 3, 2, '#e8e0d0');
   letras(g, c.ano, AN - 18, 2, '#8a8078');
+  if (G.fase === 'cae') {
+    g.fillStyle = 'rgba(90,0,0,.8)';
+    g.fillRect(0, H, AN, AL - H);
+    letras(g, 'TE HA ENCONTRADO', null, 56, '#e8e0d0');
+  }
   if (G.fase === 'coge') {
     g.globalCompositeOperation = 'multiply';
     g.fillStyle = floor(G.q * 14) % 2 ? '#c01010' : '#fff';
@@ -692,8 +782,8 @@ export function cartucho({ k, snd, reduced, fin }) {
   el.id = 'cart';
   el.className = 'cart';
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', `Juego antiguo de ${G.c.ano}. ${G.c.lema}. Muévete con las flechas.`);
-  el.innerHTML = `<div><canvas width="${AN * 2}" height="${AL * 2}"></canvas><i aria-hidden="true"></i></div><p>Flechas, W A S D o arrastra el dedo</p><button type="button" class="link">Saltar</button>`;
+  el.setAttribute('aria-label', `${G.c.rec ? 'Recuerdo' : 'Juego antiguo'} de ${G.c.ano}. ${G.c.lema}. Muévete con las flechas.`);
+  el.innerHTML = `<div><canvas width="${AN * 2}" height="${AL * 2}"></canvas><i aria-hidden="true"></i></div><p>Flechas, W A S D o arrastra el dedo</p><button type="button" class="link">${G.c.rec ? 'Salir' : 'Saltar'}</button>`;
   document.body.append(el);
   const g = el.querySelector('canvas').getContext('2d'),
     ac = new AbortController(),
@@ -709,10 +799,11 @@ export function cartucho({ k, snd, reduced, fin }) {
   const cierra = () => {
     if (ya) return;
     ya = true;
+    const gano = G.fase === 'gana';
     ac.abort();
     cancelAnimationFrame(raf);
     el.remove();
-    fin();
+    fin(gano);
   };
   const D = { arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0], arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1] };
   addEventListener(
@@ -751,12 +842,15 @@ export function cartucho({ k, snd, reduced, fin }) {
     ant = ms;
     const v = Object.keys(T).reduce((a, q) => [a[0] + D[q][0], a[1] + D[q][1]], [0, 0]);
     G.paso(dt, v[0] || v[1] ? { x: v[0], y: v[1] } : I);
+    if (G.fase === 'gana' && G.q > 8) return cierra();
     if (G.fase === 'juega' && G.p.v && (np -= dt) < 0) {
       np = 0.22;
       pi(90 + random() * 14, 0.03, 0.035);
     }
     for (const e of G.ev.splice(0)) {
-      if (e === 'coge' && G.fase === 'juega') [220, 208, 156].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.1), i * 110));
+      if (e === 'gana') [523, 494, 392, 330].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.5, 0.05), i * 450));
+      else if (e === 'cae') pi(220, 0.9, 0.09, 50);
+      else if (e === 'coge' && G.fase === 'juega') [220, 208, 156].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.1), i * 110));
       else if (e === 'obra') pi(330 + G.obra?.p * 200 || 330, 0.05, 0.05);
       else if (e === 'coge') pi(1400, 1, 0.09, 60);
       else if (e === 'traje') [130, 123, 116, 98, 65].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.5, 0.05), 500 + i * 620));

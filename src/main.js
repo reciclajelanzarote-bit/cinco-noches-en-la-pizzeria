@@ -16,7 +16,7 @@ import { PIE_T, PIE_N, pieOk, traduce, MUN_T, MUN_N, munOk } from './turno/tecla
 import { CAPITULOS, RECUERDOS } from './turno/relato.js';
 import { TAQUILLA, ofrece } from './turno/taquilla.js';
 import { MANIAS } from './turno/memoria.js';
-import { CINTAS, cartucho } from './cartucho.js';
+import { CINTAS, cartucho, RECUERDOS as NOCHES_REC } from './cartucho.js';
 import { Cuento, voces } from './turno/historia.js';
 import { CALLS as LLAMADAS, CALLS_PIE, PIE, WHY_PIE, TIP_PIE, BIO, HOW, WHY, TIP, MEDALS, END, NOTES } from './story.js';
 const CALLS = { ...LLAMADAS, ...CALLS_PIE };
@@ -599,7 +599,7 @@ for (const [id, m] of [
   };
 
 // ---------- extras ----------
-const SECS = { munecos: 'Muñecos', sustos: 'Sustos', trofeos: 'Trofeos', llamadas: 'Llamadas', finales: 'Finales' };
+const SECS = { munecos: 'Muñecos', recuerdos: 'Recuerdos', sustos: 'Sustos', trofeos: 'Trofeos', llamadas: 'Llamadas', finales: 'Finales' };
 const COPA =
   '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v5h7v5c0 6-4 10-9 11-1 3-3 5-6 6v5h7v5H15v-5h7v-5c-3-1-5-3-6-6-5-1-9-5-9-11v-5h7zm0 9h-3v1c0 3 1 5 3 6zm20 0v7c2-1 3-3 3-6v-1z"/></svg>';
 let xk = 'bruno',
@@ -763,6 +763,15 @@ const RELLENA = {
       }),
     );
     $('x-rec').textContent = `Noches superadas: ${save.wins}. Veces que te han cogido: ${save.deaths}.`;
+  },
+  recuerdos() {
+    $('x-recu').replaceChildren(
+      ...Object.entries(NOCHES_REC).map(([r, c], i) =>
+        save.beaten.includes(i + 1)
+          ? boton(`Noche ${i + 1} · ${c.ano} · ${c.titulo}`, () => recuerdo(r, 'extras', () => extras(xk, 'recuerdos')))
+          : cerrada(`Noche ${i + 1}`, `Supera la noche ${i + 1} para abrirlo.`),
+      ),
+    );
   },
   llamadas() {
     $('x-lla-s').textContent = 'Se abren al llegar a cada noche.';
@@ -1664,10 +1673,34 @@ function win(T = null) {
   $('w-menu').hidden = night === 5;
   const L = T ? ofrece(save.mejoras, night) : [];
   taquilla(L);
+  const r = night <= 6 ? 'r' + night : null;
+  $('w-rec').hidden = !r;
+  if (r) {
+    $('w-rec').textContent = `Jugar el recuerdo: ${NOCHES_REC[r].titulo}`;
+    $('w-rec').onclick = () => recuerdo(r, 'won', () => (show('won'), focus('w-next')));
+  }
   show('won');
   world.fx.fadeT = 0.35;
   if (!L.length) focus('w-next');
   else $('w-l').firstChild.focus();
+}
+// un recuerdo: el juego de historia que abre cada noche superada
+function recuerdo(r, antes, volver) {
+  snd.click();
+  calla();
+  phase = 'cinta';
+  show();
+  snd.level('ambient', 0);
+  cartucho({
+    k: r,
+    snd,
+    reduced: save.reduced,
+    fin() {
+      phase = antes;
+      snd.level('ambient', 0.5);
+      volver();
+    },
+  });
 }
 // la taquilla: al acabar una noche a pie se elige una cosa de tres
 function taquilla(L) {

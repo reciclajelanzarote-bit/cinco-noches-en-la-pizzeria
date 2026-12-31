@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CINTAS, Cinta, LADO, pinta } from '../src/cartucho.js';
+import { CINTAS, RECUERDOS, Cinta, LADO, pinta } from '../src/cartucho.js';
 // camino por casillas, para que un guardia de prueba llegue a cada sitio
 const guia = (G, a, b) => {
   const c = (p) => [Math.floor(p.x / LADO), Math.floor(p.y / LADO)],
@@ -82,3 +82,39 @@ test('quedarse quieto también acaba, salvo que nadie venga, y se puede dibujar 
     }
   }
 });
+
+for (const k in RECUERDOS)
+  test(`el recuerdo ${k}: se puede ganar y, si te encuentran, se vuelve a empezar sin perder lo hecho`, () => {
+    const G = new Cinta(k);
+    assert.ok(G.f.every((l) => l.length === 20));
+    for (let i = 0; i < 9000 && G.fase !== 'gana'; i++) {
+      G.b.x = G.b.y = -999;
+      const m = G.metas[G.i],
+        q = guia(G, G.p, m);
+      assert.ok(q, `sin camino a ${G.i + 1}`);
+      if (G.obra) {
+        const O = G.obra,
+          u = i % 4 < 2 ? 1 : -1;
+        G.paso(1 / 30, {
+          quieto: { x: 0, y: 0 },
+          lados: { x: u, y: 0 },
+          frota: { x: 0, y: u },
+          baila: G.oye ? { x: 0, y: 0 } : { x: [-1, 1, 0, 0][O.f], y: [0, 0, -1, 1][O.f] },
+        }[G.c.haz]);
+        continue;
+      }
+      const v = [q[0] - G.p.x, q[1] - G.p.y],
+        l = Math.hypot(...v) || 1;
+      G.paso(1 / 30, { x: v[0] / l, y: v[1] / l });
+    }
+    assert.equal(G.fase, 'gana');
+    const H = new Cinta(k);
+    H.i = 1;
+    Object.assign(H.b, H.p);
+    H.paso(1 / 30, { x: 0, y: 0 });
+    assert.equal(H.fase, 'cae');
+    for (let i = 0; i < 60 && H.fase === 'cae'; i++) H.paso(1 / 30, { x: 0, y: 0 });
+    assert.equal(H.fase, 'juega');
+    assert.equal(H.i, 1);
+    assert.deepEqual([H.p.x, H.p.y], [H.ini.x, H.ini.y]);
+  });
