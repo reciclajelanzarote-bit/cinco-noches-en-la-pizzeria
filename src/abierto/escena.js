@@ -10,7 +10,8 @@ import { esNavidad } from '../fecha.js';
 import { decoraSalas } from '../navidad.js';
 const { PI, sin, cos } = Math;
 // Dentro no hay sol: «sol» es la poca luz que cae del techo. Casi todo se ve por las lámparas y por la linterna de cada cual
-export const TEMA = {
+export const PENUMBRA = 0.72; // luz de relleno del multijugador: menos es más miedo
+const TEMA = {
   guardia: {
     cielo: ['#0a0806', '#16100c', '#2a1c12'],
     niebla: '#080605',
@@ -1002,7 +1003,7 @@ export class Escena {
     this.U = {
       uT: { value: 0 },
       uV: { value: M.tema === 'goteras' ? 3 : 1.2 },
-      uNieve: { value: Math.max(te.nieve || 0, esNavidad() ? 0.42 : 0) },
+      uNieve: { value: te.nieve || 0 }, // dentro del local no nieva
       uMojado: { value: te.mojado },
       uLim: { value: new THREE.Vector3() },
       uLl: { value: M.tema === 'goteras' ? 1 : 0 },
@@ -1013,7 +1014,7 @@ export class Escena {
     s.fog = new THREE.FogExp2(te.niebla, te.fd);
     s.background = new THREE.Color(te.niebla).multiplyScalar(0.4);
     this.cielo(r);
-    const hemi = new THREE.HemisphereLight(te.hemi[0], te.hemi[1], te.hemi[2]);
+    const hemi = new THREE.HemisphereLight(te.hemi[0], te.hemi[1], te.hemi[2] * PENUMBRA);
     const sol = (this.sol = new THREE.DirectionalLight(te.sol, te.si));
     this.dir = new THREE.Vector3(...te.dir).normalize();
     sol.castShadow = calidad > 0;
@@ -1601,7 +1602,7 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
         this.trueno?.();
       }
       const f = this.ra > 0.02 ? this.ra * (0.6 + 0.4 * sin(t * 70)) : 0;
-      this.hemi.intensity = this.te.hemi[2] + f * 3.2;
+      this.hemi.intensity = this.te.hemi[2] * PENUMBRA + f * 3.2;
     }
     // un corte breve: todo se apaga un instante
     this.corte = Math.max(0, (this.corte || 0) - dt);
@@ -1609,7 +1610,7 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
     const luz = (1 - this.ap) * (this.corte > 0 && sin(t * 60) < 0.4 ? 0.15 : 1);
     this.sol.intensity = this.te.si * (0.12 + 0.88 * luz) * this.osc;
     if (this.M.tema !== 'goteras' || !(this.ra > 0.02))
-      this.hemi.intensity = this.te.hemi[2] * (0.22 + 0.78 * luz) * (0.35 + 0.65 * this.osc);
+      this.hemi.intensity = this.te.hemi[2] * PENUMBRA * (0.22 + 0.78 * luz) * (0.35 + 0.65 * this.osc);
     this.halos.visible = luz > 0.5;
     this.U.uLu.value += (luz * this.osc - this.U.uLu.value) * Math.min(1, dt * 14);
     this.U.uMa.value.forEach((v, i) => {
@@ -1618,7 +1619,7 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
       if (b) ((v.x = b.x), (v.y = b.z));
       v.z += (f - v.z) * Math.min(1, dt * (b?.e === 1 ? 22 : 4));
     });
-    this.linterna.intensity = (24 + (1 - this.osc) * 26 + this.ap * 34 + (this.foco || 0) * 40) * (this.cerca ?? 1) * (this.adapta ?? 1);
+    this.linterna.intensity = (18 + (1 - this.osc) * 26 + this.ap * 34 + (this.foco || 0) * 40) * (this.cerca ?? 1) * (this.adapta ?? 1);
     // focos a las lámparas más cercanas
     if ((this.tl = (this.tl || 0) - dt) <= 0) {
       this.tl = 0.35;

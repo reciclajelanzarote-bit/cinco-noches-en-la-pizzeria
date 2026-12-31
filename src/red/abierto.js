@@ -11,16 +11,16 @@ const TAU = Math.PI * 2,
   dang = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // Las diez habilidades: nombre, qué hace, segundos de recarga y cuánto dura
 export const HAB = {
-  turbo: { n: 'Turbo', q: 'Corres muchísimo más', cd: 13, d: 5 },
-  salto: { n: 'Teletransporte', q: 'Apareces 13 metros más allá', cd: 8, d: 0 },
-  meteoro: { n: 'Meteoro', q: 'Salto enorme; al caer tumbas animatrónicos', cd: 11, d: 0 },
-  capa: { n: 'Invisible', q: 'Nadie te ve', cd: 16, d: 6 },
-  doble: { n: 'Doble bailón', q: 'Un doble tuyo baila y atrae a los animatrónicos', cd: 15, d: 7 },
-  gancho: { n: 'Gancho', q: 'Te lanza volando adonde miras', cd: 6, d: 0 },
-  gigante: { n: 'Gigante', q: 'Creces: un golpe tuyo tumba a cualquiera', cd: 20, d: 7 },
-  burbuja: { n: 'Burbuja', q: 'Nadie os toca a ti ni a quien esté al lado', cd: 17, d: 6 },
-  reloj: { n: 'Para el tiempo', q: 'Congela a los animatrónicos', cd: 19, d: 4.5 },
-  queso: { n: 'Suelo de queso', q: 'Dejas un charco: quien lo pise, patina', cd: 11, d: 0 },
+  turbo: { n: 'Pánico', q: 'El miedo te hace correr como nunca', cd: 13, d: 5 },
+  salto: { n: 'Apagón', q: 'Te traga la oscuridad y sales 13 metros más allá', cd: 8, d: 0 },
+  meteoro: { n: 'Embestida', q: 'Caes desde lo alto y revientas animatrónicos', cd: 11, d: 0 },
+  capa: { n: 'Sombra', q: 'Te funden las sombras: nadie te ve', cd: 16, d: 6 },
+  doble: { n: 'El otro', q: 'Algo con tu cara se retuerce y atrae a los animatrónicos', cd: 15, d: 7 },
+  gancho: { n: 'Gancho de carnicero', q: 'Te arranca del suelo adonde miras', cd: 6, d: 0 },
+  gigante: { n: 'Poseído', q: 'Algo entra en ti: creces y un golpe tumba a cualquiera', cd: 20, d: 7 },
+  burbuja: { n: 'Círculo de sal', q: 'Ni tú ni quien esté a tu lado podéis ser tocados', cd: 17, d: 6 },
+  reloj: { n: 'Cortocircuito', q: 'Deja a los animatrónicos agarrotados, chispeando', cd: 19, d: 4.5 },
+  queso: { n: 'Charco de aceite', q: 'Aceite negro de sus tripas: quien lo pise, resbala', cd: 11, d: 0 },
 };
 export const HABS = Object.keys(HAB);
 export const GRANADAS = 3;
@@ -891,15 +891,14 @@ export class Abierto extends Juego {
     if (b.e === 3) this.libera(b, p);
     const c = this.c[p];
     b.e = 4;
-    b.t = 6.5;
+    b.t = 4;
     b.fv = con === 'granada' || con === 'gigante' ? 12 : con === 'espalda' ? 10 : 8;
     b.dir = a;
     b.hielo = 0;
     b.ruta = null;
     b.va = null;
     c.ko++;
-    c.hcd = 0; // tumbar a uno recarga la habilidad y da una granada
-    c.gr = Math.min(GRANADAS, c.gr + 1);
+    c.hcd *= 0.5; // tumbar a uno solo adelanta la habilidad: no sale gratis
     this.emit(null, 'tumba', { p, k: b.k, con, x: r1(b.x), z: r1(b.z), a: r2(a), n: c.ko });
     if (this.fase === 'ronda' && ['reparto', 'corona', 'chatarra'].includes(this.modo) && this.modo !== 'chatarra') this.suma(p, 2);
   }

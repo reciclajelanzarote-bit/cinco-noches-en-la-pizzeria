@@ -31,7 +31,7 @@ const KO = {
   meteoro: ['¡Impacto directo!'],
   gigante: ['¡Aplastado!'],
   doble: ['¡Sorpresa explosiva!'],
-  queso: ['¡Menudo patinazo!'],
+  queso: ['¡Resbaló en el aceite!'],
   cuerpo: ['¡Placaje!'],
 };
 const CONF = ['#ffd23a', '#ff4a6a', '#4fd8ff', '#9be86a', '#c77dff', '#ffffff'];
@@ -529,7 +529,9 @@ export class Cliente {
         }
         break;
       case 'levanta':
-        this.son('mira', e.x, 1, e.z, 0.7);
+        // se levanta furioso: se le oye
+        if (e.k !== 'muneca') this.snd.play('grito_' + e.k, { at: this.rel(e.x, 1.8, e.z).map((v) => v * 0.6), g: 0.8, rate: 0.75 });
+        else this.son('mira', e.x, 1, e.z, 0.7);
         break;
       case 'rebota':
         this.son('boing', e.x, 1, e.z);
@@ -777,11 +779,16 @@ export class Cliente {
       if (mia) this.fovK = 22;
     } else if (e.k === 'reloj') {
       this.mu.fx('reloj');
-      F.onda(e.x, e.y + 0.2, e.z, 30, '#8fe6ff', 1.1);
+      F.onda(e.x, e.y + 0.2, e.z, 30, '#c8261a', 1.1);
       this.hiela = 1;
     } else this.son('usa', e.x, e.y + 1, e.z, 1.1);
-    if (e.k === 'burbuja' || e.k === 'gigante') F.onda(e.x, e.y, e.z, 4, '#8fe6ff');
-    if (e.k === 'capa') F.echa(e.x, e.y + 1, e.z, 26, { col: ['#9a8ad0', '#d8ccff'], tipo: 1, v: 2, tam: 0.9, g: -0.6, vida: 1 });
+    if (e.k === 'burbuja' || e.k === 'gigante') F.onda(e.x, e.y, e.z, 4, '#a01c10');
+    if (mia) {
+      // usar una habilidad tiene su precio: la imagen se rompe un instante
+      this.stat = max(this.stat || 0, 0.2);
+      this.giba = max(this.giba, 0.7);
+    }
+    if (e.k === 'capa') F.echa(e.x, e.y + 1, e.z, 26, { col: ['#0c090c', '#1c1216'], tipo: 1, v: 2, tam: 1.3, g: -0.6, vida: 1.4 });
     if (e.k === 'gancho' || e.k === 'meteoro')
       F.echa(e.x, e.y + 0.2, e.z, 26, { col: ['#cfc4b2'], tipo: 1, v: 5, up: 1, tam: 0.8, g: 0, vida: 0.8, roce: 3 });
   }
@@ -1270,7 +1277,7 @@ export class Cliente {
             vertexShader:
               'varying vec3 n,v;void main(){n=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);v=normalize(-m.xyz);gl_Position=projectionMatrix*m;}',
             fragmentShader:
-              'varying vec3 n,v;uniform float t;void main(){float f=pow(1.-abs(dot(n,v)),2.4);vec3 c=.55+.45*cos(vec3(0.,2.1,4.2)+f*7.+t+n.y*3.);gl_FragColor=vec4(c*1.5,f*.85+.05);}',
+              'varying vec3 n,v;uniform float t;void main(){float f=pow(1.-abs(dot(n,v)),2.4);float h=sin(n.y*11.-t*2.3+sin(n.x*7.+t))*.5+.5;vec3 c=mix(vec3(.05,0.,0.),vec3(.75,.05,.02),h*f);gl_FragColor=vec4(c,f*(.45+.45*h)+.04);}',
           }),
         );
         this.s.add(q.bur);
@@ -1528,7 +1535,7 @@ export class Cliente {
       (i) =>
         new THREE.Mesh(
           QG,
-          (this.mq ||= new THREE.MeshStandardMaterial({ color: '#ffc21e', roughness: 0.12, emissive: '#7a4a00', emissiveIntensity: 0.5 })),
+          (this.mq ||= new THREE.MeshStandardMaterial({ color: '#0b0605', roughness: 0.04, metalness: 0.5, emissive: '#2a0200', emissiveIntensity: 0.4 })),
         ).rotateY(i),
     );
     const casas = m === 'reparto' ? d.casas : [];
@@ -2052,7 +2059,7 @@ export class Cliente {
     this.hiela = max(0, (this.hiela || 0) - dt);
     this.world.pinta3d(this.s, this.cam, {
       exp: this.E.te.exp * (1 - 0.45 * this.E.ap) * (1 + 0.75 * (this.claro = am(this.claro || 0, this.pY ? 1 : 0, 6, dt))), // la caída propia, con luz
-      vig: 0.62 + this.miedo * 0.4 + this.E.ap * 0.2 + (this.visto ? 0.5 * max(0, 1.25 - this.visto.t) : 0),
+      vig: 0.62 + this.miedo * 0.4 + this.E.ap * 0.2 + (this.visto ? 0.25 * max(0, 1.25 - this.visto.t) : 0),
       fina: { moj: 0.55, haz: li.visible && li.intensity > 1 ? li : null, polvo: 0.014 },
       stat: 0.018 + this.stat,
       sangre: this.lente,

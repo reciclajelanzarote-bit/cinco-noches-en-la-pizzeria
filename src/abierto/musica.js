@@ -670,11 +670,16 @@ export class Musica {
         tono(520, 1040, 0.09, 'triangle', 0.24);
         break;
       case 'habil':
-        [0, 4, 7, 12].forEach((n, i) => tono(F(72 + n), F(72 + n), 0.16, 'triangle', 0.17, i * 0.05));
+        // dos notas graves que chocan y un jadeo
+        tono(F(38), F(37), 0.9, 'sawtooth', 0.12);
+        tono(F(39), F(38), 0.9, 'sawtooth', 0.1, 0.04);
+        ru(0.5, 0.18, 500);
         break;
       case 'usa':
-        tono(260, 1500, 0.28, 'sawtooth', 0.13);
-        ru(0.3, 0.2, 3000);
+        tono(150, 38, 0.6, 'sawtooth', 0.22);
+        tono(880, 830, 0.45, 'square', 0.05, 0.02);
+        tono(932, 870, 0.45, 'square', 0.05, 0.02);
+        ru(0.45, 0.28, 900);
         break;
       case 'salta_t':
         tono(1800, 160, 0.16, 'sine', 0.3);

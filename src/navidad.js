@@ -448,11 +448,7 @@ export function decoraSalas(P, zonas, MURO, ALTO, POZO, R) {
       [-a, a, -a, -a],
     ])
       guirnalda(P, [z.x + x0, y, z.z + z0], [z.x + x1, y, z.z + z1], R, { paso: 0.95, cae: 0.5, r: 0.11, vano: 5.4, ex: 1.5 });
-    if (z.x === 0 && z.z === 0) {
-      // en el pozo, un abeto enorme colgado boca abajo
-      arbol(P, z.x, z.z, 11, R, { y: POZO - 2.6, inv: true });
-      continue;
-    }
+    if (z.x === 0 && z.z === 0) continue; // en el pozo no se cuelga nada: tapaba la vista
     for (let i = 0; i < 5; i++) {
       // bolas y regalos colgados del techo
       const x = z.x + (R() - 0.5) * 26,

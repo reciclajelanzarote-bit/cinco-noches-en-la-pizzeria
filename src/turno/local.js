@@ -1556,7 +1556,7 @@ export class Local {
       vig: cc ? 0.4 : 0.78 + this.miedo * 0.35,
       stat: (cc ? 0.05 : 0.012) + this.stat + (G ? 0.04 : 0),
       // la sangre salta con cada golpe, no antes
-      sangre: this.save.gore && !G?.elec ? this.sg * (G ? (G.vive ? min(1, G.t * 3) : G.t - G.pre > 0.85 ? 1 : 0) : 1) : 0,
+      sangre: this.save.gore && !G?.elec ? this.sg * 0.6 * (G ? (G.vive ? min(1, G.t * 3) : G.t - G.pre > 0.85 ? 1 : 0) : 1) : 0,
       bt: G && !G.vive ? 0.1 + 0.4 * (G.t - G.pre - 0.85) : 1.1,
       ab: 0.35 + this.miedo * 1.1 + this.giba,
       flash: this.save.reduced ? 0 : this.flash,

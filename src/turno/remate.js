@@ -31,21 +31,21 @@ export function remate(who, m, y) {
     r.av = 2.55 * ca;
     r.negro = sua((t - 2.24) / 0.05);
   } else if (who === 'tima') {
-    // el primer tirón ya te pone de lado; luego cabeza abajo, balanceándote delante de su cara
+    // el primer tirón ya te pone de lado; luego te balancea, ladeado, delante de su cara (derecho, para que se le lea)
     const k0 = sua(m / 0.22),
       k = sua((t + 0.1) / 0.42),
       col = k * (1 - sua((t - 2.05) / 0.12)),
       mu = [1.2, 1.5, 1.8].reduce((s, c) => s + exp(-(((t - c) / 0.085) ** 2)), 0),
       s = sua((t - 2.06) / 0.24);
     r.y = mez(mez(y, 1.72, k0), 1.78, k) + 0.05 * sin(m * 17) * k0 * (1 - k) + sin(t * 3.4) * 0.07 * col;
-    r.d = mez(mez(1.08, 1.0 + 0.1 * sin(m * 14) * k0, k0), 1.62, k) - 0.6 * mu;
+    r.d = mez(mez(1.08, 1.0 + 0.1 * sin(m * 14) * k0, k0), 1.62, k) - 0.45 * mu;
     r.orb = 0.5 * sin(t * 3.4) * col * sua(t / 0.5);
-    r.rol = -0.75 * k0 * (1 - k) + 0.22 * sin(m * 19) * k0 * (1 - k) + 2.95 * k + 0.14 * sin(t * 3.4 + 0.6) * col;
+    r.rol = -0.75 * k0 * (1 - k) + 0.22 * sin(m * 19) * k0 * (1 - k) + 0.4 * k + 0.14 * sin(t * 3.4 + 0.6) * col;
     r.ay = mez(0.12, -0.12, k) + 0.22 * mu;
     r.libre = k;
     r.y = mez(r.y, 0.24, s * s);
     r.d = mez(r.d, 1.75, s);
-    r.rol = mez(r.rol, 1.42, s);
+    r.rol = mez(r.rol, 0.7, s);
     r.ay = mez(r.ay, 0.05, s);
     r.baja = 0.85 * sua((t - 2.32) / 0.3); // se agacha a mirarte
     r.negro = sua((t - 2.72) / 0.05);
