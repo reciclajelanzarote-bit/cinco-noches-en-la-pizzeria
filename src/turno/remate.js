@@ -68,13 +68,15 @@ export function remate(who, m, y) {
     // te alza despacio hasta su cara, se le ladea la cabeza a golpes y abre la boca hasta que no hay otra cosa
     const al = sua((m - 0.2) / 1.0),
       tir = [0.25, 0.85, 1.35].reduce((s, c) => s + sua((t - c) / 0.07), 0),
+      lado = sua((t - 0.85) / 0.08),
       en = sua((t - 1.85) / 0.4);
     r.y = mez(y, 2.3, al) + sin(m * 41) * 0.008 * al - 0.18 * en;
     r.d = mez(1.6, 1.3, al) - 0.09 * tir;
-    r.d = mez(r.d, 0.55, en * en);
+    r.d = mez(r.d, 0.82, en * en);
     r.rol = 0.2 * tir * (tir < 2 ? 1 : -0.4) * (1 - en) + sin(m * 67) * 0.012;
     r.ay = 0.3 - 0.16 * en; // la cara queda por encima del gozne del cuello
-    r.orb = 0.05 * sin(m * 2.1);
+    // con cada golpe de su cuello, te cambia de sitio: ya no es siempre el mismo plano
+    r.orb = (0.28 * sua((t - 0.25) / 0.08) - 0.56 * lado + 0.28 * sua((t - 1.35) / 0.08)) * (1 - en);
     r.negro = sua((t - 2.32) / 0.06);
   } else if (who === 'tiko') {
     // del golpe ya estás en el suelo; te lleva a rastras por los pies, se vuelve y la boca lo ocupa todo

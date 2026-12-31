@@ -321,7 +321,8 @@ export class Edificio {
     this.sentado = quinto(this.mat);
     const tr = MUEBLES.find((m) => m.t === 'traje'),
       { g: gs, H } = this.sentado;
-    gs.position.set(tr.x, -0.36, tr.z);
+    gs.position.set(tr.x, -0.51, tr.z);
+    gs.scale.setScalar(1.17); // el mismo tamaño que cuando anda
     gs.rotation.y = (tr.g * PI) / 2;
     gs.visible = !this.sin?.includes('traje');
     H.tronco.rotation.set(0.12, 0, -0.05);
@@ -342,6 +343,7 @@ export class Edificio {
     H.cabeza.add(this.mira);
     this.s.add(gs);
     this.muerto = quinto(this.mat).g;
+    this.muerto.scale.setScalar(1.17);
     this.muerto.visible = false;
     this.s.add(this.muerto);
   }

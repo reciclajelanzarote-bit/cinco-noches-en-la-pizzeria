@@ -830,6 +830,7 @@ export class Turno {
       if (this.t < b.sale) return;
       this.ronda(b);
       this.emit('sale_bicho', { who: b.k });
+      if (b.k === 'quinto' && !this.guion) b.t = 3; // lo que tarda en ponerse de pie
       // sin traje en la silla no hay traje que tapar
       if (b.k === 'quinto' && !this.guion) {
         this.cola = this.cola.filter((e) => e.k !== 'traje');

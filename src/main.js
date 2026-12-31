@@ -64,6 +64,7 @@ const fresh = () => ({
   sabe: [], // lo que los muñecos recuerdan de la última noche a pie
   mejoras: [], // lo que has cogido de la taquilla
   cintas: [], // juegos antiguos ya vistos, uno por muñeco
+  recuerdos: [], // juegos de la historia ya completados
   sustos: [], // sustos vistos en Extras
   historia: { hechos: [], paso: {}, hitos: {}, notas: [], finales: [] },
   deaths: 0,
@@ -96,6 +97,7 @@ function clean(s) {
     mejoras: arr(s.mejoras, (k) => typeof k === 'string' && Object.hasOwn(TAQUILLA, k)),
     sabe: arr(s.sabe, (k) => typeof k === 'string' && Object.hasOwn(MANIAS, k)).slice(0, 1),
     cintas: arr(s.cintas, (k) => typeof k === 'string' && Object.hasOwn(CINTAS, k)),
+    recuerdos: arr(s.recuerdos, (k) => /^r[1-6]$/.test(k)),
     sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko)[01]$/.test(v)),
     historia: {
       hechos: arr(s.historia?.hechos, (n) => n >= 1 && n <= CAPITULOS.length && Number.isInteger(n)),
@@ -768,7 +770,7 @@ const RELLENA = {
     $('x-recu').replaceChildren(
       ...Object.entries(NOCHES_REC).map(([r, c], i) =>
         save.beaten.includes(i + 1)
-          ? boton(`Noche ${i + 1} · ${c.ano} · ${c.titulo}`, () => recuerdo(r, 'extras', () => extras(xk, 'recuerdos')))
+          ? boton(`Noche ${i + 1} · ${c.ano} · ${c.titulo}${save.recuerdos.includes(r) ? ' · recuperado' : ''}`, () => recuerdo(r, 'extras', () => extras(xk, 'recuerdos')))
           : cerrada(`Noche ${i + 1}`, `Supera la noche ${i + 1} para abrirlo.`),
       ),
     );
@@ -1620,6 +1622,7 @@ function finNoche(k, why, tip) {
   snd.level('ambient', 0.5);
   $('lost-why').textContent = why;
   $('lost-tip').textContent = tip;
+  $('lost').classList.toggle('quinto', k === 'quinto'); // no tiene muñeco en el escenario del menú: sale su retrato
   show('lost');
   focus('l-again');
 }
@@ -1695,7 +1698,11 @@ function recuerdo(r, antes, volver) {
     k: r,
     snd,
     reduced: save.reduced,
-    fin() {
+    fin(gano) {
+      if (gano && !save.recuerdos.includes(r)) {
+        save.recuerdos.push(r);
+        persist();
+      }
       phase = antes;
       snd.level('ambient', 0.5);
       volver();

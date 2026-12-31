@@ -735,7 +735,8 @@ export class Local {
             this.son('puerta_cierra', 11.1, 0.4, -15.1, { g: 0.9, rate: 0.5 });
             this.son('crujido3', 11.1, 1.2, -15.1, { g: 1.2, rate: 0.5 });
             this.di('[alguien se levanta en el taller y arrastra una pierna]');
-            this.aviso('El traje de Partes y Servicio se ha levantado', 'mal');
+            if (this.bi.quinto) this.bi.quinto.alza = 0;
+            this.aviso('El traje de Partes y Servicio se ha levantado. Ya no hay traje que tapar', 'mal');
             break;
           }
           if (e.who === 'tiko') this.son('senuelo', -15, 1, -5, { g: 1, rate: 0.7 });
@@ -843,7 +844,7 @@ export class Local {
     this.ag = { who, vive, t: 0, pre, dur: (vive ? 1.25 : GOLPES[who] ? LARGO : 2.6) + pre, r: this.cy, esc };
     // una de cada tres veces te mata su propia corriente
     const F = window.__chispa;
-    this.ag.elec = !vive && !!GOLPES[who] && (F != null ? !!F : CORRIENTE && random() < 0.34);
+    this.ag.elec = !vive && who !== 'quinto' && !!GOLPES[who] && (F != null ? !!F : CORRIENTE && random() < 0.34);
     const b = this.T.bi.find((q) => q.k === who);
     this.ag.a = esc ? (this.T.p.esc?.r ?? this.cy) : atan2(b.x - p.x, b.z - p.z);
     if (esc && p.esc) {
@@ -886,6 +887,9 @@ export class Local {
     S.play('grito_bruno', { g: 0.8, rate: 0.5, lpf: 2400, t: 0.05 });
     S.play('respira', { g: 1.6, rate: 0.55, at: [0, 0, -0.4], t: 0.6 });
     S.play('golpe_susto', { g: 0.7, rate: 0.6 });
+    // y por encima, el chirrido del metal
+    S.tone({ f: 1900, to: 700, type: 'square', d: 0.9, a: 0.01, g: 0.06, vib: 90, vibF: 41 });
+    S.tone({ f: 1330, to: 2600, type: 'sawtooth', d: 0.7, a: 0.02, g: 0.05, vib: 60, vibF: 29 });
   }
   finAgarra() {
     const G = this.ag,
@@ -1307,7 +1311,7 @@ export class Local {
       B.frame(dt, [b.k, x, z, r, e, u, null, b.dir || 0, 0], this.t, this.cam, d < 9);
       B.c.root.scale.setScalar(ESCALA[b.k]);
       if (G?.rem) B.c.root.position.y -= G.rem.baja;
-      B.c.root.visible = d < 26 && !(b.k === 'quinto' && b.e === 'casa'); // en casa está sentado en su silla
+      B.c.root.visible = d < 26 && !(b.k === 'quinto' && b.e === 'casa' && !b.pose); // en casa está sentado en su silla
       if (b.e !== 'casa') malos.push(b);
       // pasos con peso propio, más sordos tras la pared
       const n = Math.floor(B.f / PI);
@@ -1351,6 +1355,13 @@ export class Local {
         this.fallo = this.t + 2.5 + random() * 4 + d * 0.3;
         this.E.corte = max(this.E.corte || 0, 0.22 + (b.e === 'caza' ? 0.2 : 0));
         this.son('chispa', x, 2.4, z, { g: 0.5, rate: 1.2 + random() * 0.4 });
+      }
+      // su música: golpes de hierro, como un martillo lejano que se acelera
+      if (b.k === 'quinto' && b.e !== 'casa' && !G && d < 14 && this.fase === 'juega' && !((this.yunque ||= 0) > this.t)) {
+        this.yunque = this.t + (b.e === 'caza' ? 0.45 : 1.5);
+        const q = 1 - d / 14;
+        this.snd.tone({ f: 58, to: 44, type: 'sawtooth', d: 0.35, a: 0.005, g: 0.16 * q * q, lp: 260 });
+        this.snd.tone({ f: 620, to: 590, type: 'triangle', d: 0.9, a: 0.005, g: 0.025 * q, wet: 0.9 });
       }
       if (b.e === 'caza') caza = true;
       if (b.e !== 'casa' && d < cd) {
@@ -1691,6 +1702,7 @@ export class Local {
             this.snd.play(k, { g: 1.3, rate, at: [0, -0.2, -0.4] });
             this.giba = max(this.giba, g);
             if (g > 0.9) this.vib([120, 30, 200]);
+            if (G.who === 'quinto') this.E.corte = max(this.E.corte || 0, 0.45); // la luz se va con cada golpe
           }
       }
       const B = this.bi[G.who],

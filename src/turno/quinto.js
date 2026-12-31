@@ -81,7 +81,7 @@ export function quinto(mat) {
   for (const a of [-1, 1]) {
     const ex = hx + a * 0.1,
       ey = hy + 0.06 - a * 0.025;
-    P.caja(ex, ey + 0.085, hz + 0.19, 0.15, 0.035, 0.07, T.metal, a < 0 ? acero : '#2a2116', { rz: a * 0.34, r: 0.008 });
+    P.caja(ex, ey + 0.068, hz + 0.165, 0.15, 0.04, 0.09, T.metal, a < 0 ? acero : '#2a2116', { rz: a * 0.34, r: 0.008 });
     P.esf(ex, ey, hz + 0.165, 0.07, T.vacio, '#000', { s: [1, 0.95, 0.7], n: 14, n2: 10 });
     P.toro(ex, ey, hz + 0.2, 0.063, 0.014, T.metal, a < 0 ? oxido : osc, { n: 16 });
     P.caja(ex, ey - 0.13, hz + 0.212, 0.016, 0.11, 0.012, T.liso, '#1c0202', { r: 0 });
@@ -91,8 +91,11 @@ export function quinto(mat) {
   // encía de arriba, con colmillos de hierro
   P.caja(hx, hy - 0.115, hz + 0.18, 0.25, 0.045, 0.1, T.metal, hierro, { r: 0.015 });
   const diente = (x, y, z, l, abajo) => {
-    const g = new THREE.ConeGeometry(0.014, l, 6);
+    // ninguno igual: torcidos, gruesos, partidos
+    const n = abs(sin(x * 913)),
+      g = new THREE.ConeGeometry(0.009 + n * 0.009, l * (0.65 + abs(sin(x * 377)) * 0.7), 5);
     if (!abajo) g.rotateX(PI);
+    g.rotateZ((n - 0.5) * 0.45);
     P.mete(g, x, y, z, T.metal, hueso, {});
   };
   for (let i = 0; i < 11; i++) {
@@ -103,7 +106,7 @@ export function quinto(mat) {
   for (const a of [-1, 1]) perno(hx + a * 0.19, hy - 0.08, hz + 0.08, 0.035);
   P.esf(hx + 0.2, hy + 0.21, hz - 0.03, 0.085, T.felpa, c, { s: [1, 1.1, 0.45] });
   P.esf(hx + 0.2, hy + 0.21, hz + 0.01, 0.05, T.felpa, osc, { s: [1, 1.1, 0.4] });
-  cable(acero, 0.012, [hx - 0.12, hy + 0.14, hz], [hx - 0.21, hy + 0.3, hz - 0.02], [hx - 0.17, hy + 0.36, hz]);
+  cable(hierro, 0.009, [hx - 0.12, hy + 0.14, hz], [hx - 0.21, hy + 0.3, hz - 0.02], [hx - 0.17, hy + 0.36, hz]);
   cable('#5a1008', 0.006, [hx - 0.1, hy + 0.15, hz + 0.05], [hx - 0.24, hy + 0.12, hz + 0.08], [hx - 0.25, hy - 0.08, hz + 0.02]);
   cable('#0a0a0c', 0.007, [hx - 0.14, hy + 0.11, hz - 0.02], [hx - 0.29, hy + 0.02, hz + 0.02], [hx - 0.2, hy - 0.2, hz]);
   // mandíbula aparte: se abre
@@ -177,7 +180,7 @@ export function quinto(mat) {
   }
   // los ojos: dos brasas rojas hundidas en las cuencas; cada muñeco las enciende a su manera
   const ojos = new THREE.MeshBasicMaterial({ color: '#000' }),
-    bola = new THREE.SphereGeometry(0.022, 12, 9);
+    bola = new THREE.SphereGeometry(0.015, 12, 9);
   for (const a of [-1, 1]) {
     const o = new THREE.Mesh(bola, ojos);
     o.position.set(0.04 + a * 0.1, 0.34 - a * 0.025, 0.29);
@@ -199,6 +202,26 @@ export class Quinto {
     this.c = { root: g, bones: { head: H.cabeza } };
     this.f = this.v = this.e = this.et = 0;
     this.nuevo = true;
+  }
+  // el mismo gesto con el que está sentado en el taller, mezclado con el de pie (k: 0 sentado, 1 de pie)
+  levanta(k) {
+    const H = this.H,
+      u = 1 - k,
+      s = k * k * (3 - 2 * k),
+      mez = (o, eje, v) => (o.rotation[eje] = v + (o.rotation[eje] - v) * s),
+      g = this.c.root;
+    g.position.set(11.1 + (g.position.x - 11.1) * s, -0.51 * (1 - s), -15.1 + (g.position.z + 15.1) * s);
+    g.rotation.y *= s;
+    mez(H.tronco, 'x', 0.12);
+    for (const a of ['I', 'D']) {
+      mez(H['muslo' + a], 'x', -1.42);
+      mez(H['pierna' + a], 'x', 1.36);
+      mez(H['brazo' + a], 'x', -0.42);
+    }
+    mez(H.faldon, 'x', -0.5);
+    // primero levanta la cabeza y clava los ojos; el cuerpo va detrás
+    H.cabeza.rotation.x += (0.42 - H.cabeza.rotation.x) * max(0, u * 2 - 1);
+    this.brilla(k < 0.2 ? 0 : k < 0.45 && sin(k * 90) > 0 ? 0 : 5);
   }
   frame(dt, d, T) {
     if (this.nuevo) {
@@ -245,15 +268,19 @@ export class Quinto {
       this.ladeo = Math.random() < 0.3 ? (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5) : (Math.random() - 0.5) * 0.4;
       this.apaga = Math.random() < 0.25 ? T + 0.12 + Math.random() * 0.2 : 0;
     }
-    const fijo = max(co, at);
+    const fijo = max(co, at),
+      // al cogerte, la cabeza se ladea a golpes, cada vez más
+      m = this.morder ? this.morder.t - this.morder.pre - 0.85 : -9,
+      golpe = m > 1.35 ? 0.95 : m > 0.85 ? -0.55 : m > 0.25 ? 0.5 : 0;
     this.gy = am(this.gy || 0, this.giro * (1 - fijo), 22, dt);
-    this.lz = am(this.lz || 0, this.ladeo * (1 - fijo) + 0.3 * at, 22, dt);
+    this.lz = am(this.lz || 0, this.ladeo * (1 - fijo) + (golpe || 0.2 * at), 30, dt);
     H.cabeza.rotation.set(-0.12 - co * 0.24 + tiembla * 0.05 * fijo, this.gy + tiembla * 0.09 * co, this.lz + paso * 0.05 * a);
     // la mandíbula chasca sola; si te persigue se descuelga, y al cogerte se abre entera
-    const boca = this.morder ? min(1.15, 0.3 + this.morder.t * 0.55) : caza ? 0.55 + tiembla * 0.12 : sin(T * 13) > 0.6 && sin(T * 0.8) > 0.7 ? 0.22 : 0.06;
+    const boca = this.morder ? (m > 1.35 ? 1.15 : m > 0.85 ? 0.75 : m > 0.25 ? 0.45 : 0.12) : caza ? 0.55 + tiembla * 0.12 : sin(T * 13) > 0.6 && sin(T * 0.8) > 0.7 ? 0.22 : 0.06;
     H.mandibula.rotation.x = am(H.mandibula.rotation.x, boca, 18, dt);
-    this.brilla(this.morder || ata ? 5 : caza ? 6.5 : this.apaga > T ? 0 : 2.2);
+    this.brilla(this.morder || ata ? 3.5 : caza ? 6.5 : this.apaga > T ? 0 : 2.2);
     H.faldon.rotation.x = 0.05 * a + co * 0.1;
+    if (this.alza < 1) this.levanta((this.alza = min(1, this.alza + dt / 2.8)));
   }
   suelta() {
     this.c.root.removeFromParent();

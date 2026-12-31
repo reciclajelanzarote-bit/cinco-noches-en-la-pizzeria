@@ -5539,3 +5539,9 @@ body:has(.w.repite) #mp-voz {
   color: var(--moon);
   padding-block: 10px;
 }
+
+#lost.quinto {
+  background:
+    linear-gradient(90deg, #000a, #0003 45%, #000d),
+    url(assets/quinto.jpg) 30% 20% / cover;
+}

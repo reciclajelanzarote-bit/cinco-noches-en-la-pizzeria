@@ -111,12 +111,12 @@ export const CINTAS = {
   },
 };
 // Los recuerdos: un juego por cada noche superada, que cuenta la historia en orden. Estos sí se pueden ganar:
-// si te encuentran, vuelves a tu sitio y conservas lo que ya has hecho. Los planos son los de las cintas, dados la vuelta.
-const espejo = (m) => m.trim().split('\n').map((l) => [...l].reverse().join('')).join('\n');
-const vuelta = (m) => m.trim().split('\n').reverse().join('\n');
+// si te encuentran, vuelves a tu sitio y conservas lo que ya has hecho.
+// Cada uno con su plano, con quien lo vivió y con su estampa al acabar.
 const R = (quien, mapa, o) => ({ rec: true, quien, n: CINTAS[mapa].n, ...o });
 export const RECUERDOS = {
   r1: R('bruno', 'bruno', {
+    yo: 'anselmo',
     titulo: 'Los corazones',
     ano: '1987',
     lema: 'DALES UN CORAZÓN',
@@ -124,9 +124,24 @@ export const RECUERDOS = {
     orden: 'QUIETO: COSE EL CORAZÓN',
     pistas: ['LA CUCHARA DE LA ABUELA', 'UNA CUERDA DE TIMPLE', 'ELLOS SE QUEDAN SIEMPRE'],
     fin: ['NELA SALE SENTADA EN LAS FOTOS.', 'LLEVABA CANSADA TODO EL MES.'],
-    m: espejo(CINTAS.bruno.m),
+    m: `
+####################
+#1....#......#....2#
+#.ttt.#.tttt.#.ttt.#
+#..................#
+#.ttt.#.tttt.#.ttt.#
+#.....#..M...#.....#
+###.###......###.###
+#..................#
+#..tttt..##..tttt..#
+#........##........#
+#.##............##.#
+#.#....tttttt....#.#
+#S.......3.........#
+####################`,
   }),
   r2: R('tima', 'tima', {
+    yo: 'anselmo',
     titulo: 'El teléfono',
     ano: '1989',
     lema: 'ES EL HOSPITAL',
@@ -134,9 +149,24 @@ export const RECUERDOS = {
     orden: 'IZQUIERDA Y DERECHA: COSE',
     pistas: ['¿VIENES ESTA NOCHE, PAPÁ?', 'CUATRO PUNTADAS MÁS', 'MAÑANA. MAÑANA VOY.'],
     fin: ['NO LLEGASTE A TIEMPO.', 'ELLA SIGUE ESCONDIDA.'],
-    m: espejo(CINTAS.tima.m),
+    m: `
+####################
+#S.....#.........1.#
+#.####.#.#########.#
+#.#....#.....#.....#
+#.#.########.#.###.#
+#.#........#...#...#
+#.########.#####.#.#
+#........#.......#.#
+#####.##.####.####.#
+#..M..#.....#......#
+#.###.#####.#.####.#
+#.#3........#....#.#
+#...#######......2.#
+####################`,
   }),
   r3: R('otto', 'otto', {
+    yo: 'anselmo',
     titulo: 'Las cintas',
     ano: '1991',
     lema: 'CORTA ESA PALABRA',
@@ -144,9 +174,24 @@ export const RECUERDOS = {
     orden: 'SIGUE LAS FLECHAS. SI SUENA, QUIETO',
     pistas: ['AL FINAL DICE ADIÓS', 'NO LO DIGAS', 'ASÍ NADIE SE VA'],
     fin: ['CUATRO AMIGOS QUE NO SE VAN.', 'FALTA UN TRAJE. EL TUYO.'],
-    m: vuelta(CINTAS.otto.m),
+    m: `
+####################
+#3.......n.......2.#
+#...n.........n....#
+#......n...n.......#
+#..n............n..#
+#.....n......n.....#
+#.........M........#
+#.....n......n.....#
+#..n............n..#
+#......n...n.......#
+#...n.........n....#
+#........n.......1.#
+#S.................#
+####################`,
   }),
   r4: R('tiko', 'tiko', {
+    yo: 'ramon',
     titulo: 'El primer guardia',
     ano: '1993',
     lema: 'ALGUIEN CUENTA HASTA DIEZ',
@@ -154,9 +199,24 @@ export const RECUERDOS = {
     orden: 'ARRIBA Y ABAJO: BUSCA',
     pistas: ['LA PRIMERA CINTA', 'LA SEGUNDA CINTA', 'LA LLAVE ESTÁ EN LA CAJA'],
     fin: ['A RAMÓN NO LO ENCONTRARON.', 'EL MUÑECO PESABA MÁS.'],
-    m: espejo(CINTAS.tiko.m),
+    m: `
+####################
+#1....t......t....2#
+#.ttt.t.tttt.t.ttt.#
+#.t...t....t.....t.#
+#.t.tttttt.ttttt.t.#
+#...t....t.....t...#
+#.ttt.tt.t.ttt.ttt.#
+#.....t..M...t.....#
+#.ttt.t.tttt.t.ttt.#
+#.t............t.t.#
+#.t.tttt.tt.tttt.t.#
+#...t....3.....t...#
+#S.....tt..tt......#
+####################`,
   }),
-  r5: R('bruno', 'tima', {
+  r5: R('tiko', 'tima', {
+    yo: 'marga',
     titulo: 'Marga',
     ano: '2017',
     lema: 'ENCIENDE EL SISTEMA',
@@ -164,9 +224,24 @@ export const RECUERDOS = {
     orden: 'ARRIBA Y ABAJO: CONECTA',
     pistas: ['LA OFICINA', 'LAS MÁQUINAS', 'EL ESCENARIO'],
     fin: ['EN EL DIBUJO HAY DOS NIÑAS.', 'UNA ES NELA. LA OTRA, TÚ.'],
-    m: vuelta(CINTAS.tima.m),
+    m: `
+####################
+#......#.....#....1#
+#..tt..#..c..#.tt..#
+#......#..c..#.....#
+#..S......c........#
+#......#..c..#.....#
+###..###..c..###..##
+#........cc........#
+#.##.....M.....##..#
+#.#2...........3#..#
+#.##..tttttt...##..#
+#....t......t......#
+#..................#
+####################`,
   }),
   r6: R('otto', 'bruno', {
+    yo: 'marga',
     titulo: 'Adiós, Nela',
     ano: '2017',
     lema: 'DILE LO QUE NADIE DIJO',
@@ -174,13 +249,35 @@ export const RECUERDOS = {
     orden: 'QUIETO: ESCUCHA LA CINTA',
     pistas: ['UNA CINTA SIN ETIQUETA', 'DOS LÁPICES ROJOS', 'PUEDES DEJAR DE BUSCAR'],
     fin: ['ADIÓS, NELA.', 'POR FIN CONTESTA: ADIÓS.'],
-    m: vuelta(CINTAS.bruno.m),
+    m: `
+####################
+#.....#........#..3#
+#.tt..#..t..t..#...#
+#.....#........#...#
+#..1..##.####.##.###
+#.....#........#...#
+###.###..tttt..#...#
+#........t..t......#
+#.####...t..t..##..#
+#.#..#.......M..#..#
+#.#2.....####...#..#
+#.#..#...#......#..#
+#..S.#.....tt......#
+####################`,
   }),
+};
+// cómo persigue cada uno: en los recuerdos se dice antes, que para eso se pueden ganar
+const REGLA = {
+  bruno: 'Solo avanza cuando no lo miras: gírate hacia él para pararlo.',
+  tima: 'Cerca se queda quieta. Viene cuando te alejas.',
+  otto: 'Cuando suene el aro azul, no pulses nada.',
+  tiko: 'Pisa donde has pisado: no vuelvas sobre tus pasos.',
 };
 export class Cinta {
   constructor(k) {
     const C = (this.c = CINTAS[k] || RECUERDOS[k]);
     this.k = C.quien || k;
+    this.id = k;
     this.f = C.m.trim().split('\n');
     this.metas = [];
     this.t = this.q = 0;
@@ -225,6 +322,7 @@ export class Cinta {
     if (this.fase !== 'juega') return;
     const m = this.metas[this.i],
       obra = this.obra;
+    this.toca = false; // solo cuenta lo que se pulsa en este instante
     if (obra) {
       // con las manos ocupadas no se anda: o acabas, o te alcanza
       if (this.haz(I, dt)) {
@@ -275,6 +373,7 @@ export class Cinta {
         }
       }
     }
+    if (this.c.rec && (this.k === 'tima' || this.k === 'tiko')) b.v *= 1.3;
     if (b.v) {
       // los muñecos atraviesan las mesas; las paredes, no
       const lib = (x, y) => this.f[floor(y / LADO)]?.[floor(x / LADO)] !== '#';
@@ -289,7 +388,6 @@ export class Cinta {
       h = this.c.haz,
       n0 = O.p,
       pul = hypot(I.x, I.y) > 0.3;
-    this.toca = false;
     if (h === 'quieto') {
       // al teléfono hay que estarse quieto, aunque venga por detrás
       O.p = pul ? max(0, O.p - dt) : O.p + dt / 1.7;
@@ -368,6 +466,8 @@ const F = {
   ',': '00024',
   ':': '02020',
   '/': '11244',
+  '?': '71202',
+  '¿': '20247',
 };
 const LIMPIA = { Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U', Ñ: 'N' };
 function letras(g, t, x, y, c, s = 1) {
@@ -447,6 +547,21 @@ const BICHO = {
 };
 const GUARDIA = ['..zz..', '.zzzz.', '..pp..', '.uuuu.', 'puuuup', '.uuuu.', '..ll..', '.l..l.'],
   GT = { z: '#28407a', p: '#e0a880', u: '#4a78c0', l: '#54648c' };
+// quién eres en cada recuerdo: el padre con su delantal, el guardia y la técnica con su coleta
+const GENTE = {
+  anselmo: { n: 'Eres Anselmo.', L: ['.zzzz.', '.zppz.', '..pp..', '.uddu.', 'pudduP', '.dddd.', '..ll..', '.l..l.'], T: { z: '#9a9088', p: '#e0a880', P: '#e0a880', u: '#d8d0c0', d: '#7a3a20', l: '#3a2a20' } },
+  ramon: { n: 'Eres Ramón, el guardia.', L: GUARDIA, T: GT },
+  marga: { n: 'Eres Marga.', L: ['..zz..', '.zzzz.', 'z.pp..', 'zuuuu.', 'puuuup', '.uyyu.', '..ll..', '.l..l.'], T: { z: '#b04a18', p: '#e8b890', u: '#3a8a58', y: '#e8c030', l: '#2a3050' } },
+};
+// la estampa del final, a cuadros: [color, x, y, ancho, alto]
+const ESTAMPA = {
+  r1: [['#7a4a24', 66, 66, 28, 30], ['#7a4a24', 60, 60, 10, 10], ['#7a4a24', 90, 60, 10, 10], ['#c08a50', 70, 74, 20, 16], ['#c01810', 74, 77, 5, 5], ['#c01810', 81, 77, 5, 5], ['#c01810', 75, 81, 10, 4], ['#c01810', 78, 85, 4, 3], ['#e8e0d0', 72, 68, 3, 3], ['#e8e0d0', 85, 68, 3, 3]],
+  r2: [['#3a3a40', 52, 88, 56, 8], ['#1a1a20', 58, 66, 44, 22], ['#8a8a92', 68, 70, 24, 14], ['#1a1a20', 74, 74, 12, 6], ['#1a1a20', 34, 92, 16, 6], ['#1a1a20', 30, 90, 7, 10], ['#1a1a20', 48, 90, 7, 10], ['#8a8a92', 52, 95, 8, 2]],
+  r3: [['#4a5a8a', 34, 70, 14, 22], ['#d8ccb4', 54, 70, 14, 22], ['#2a7a86', 74, 70, 14, 22], ['#7a4a24', 94, 70, 14, 22], ['#e8f4ff', 37, 74, 3, 3], ['#ff3030', 57, 74, 3, 3], ['#ffe040', 77, 74, 3, 3], ['#ffffff', 97, 74, 3, 3], ['#2a1010', 114, 68, 16, 26], ['#000000', 118, 72, 8, 8]],
+  r4: [['#54361e', 62, 80, 36, 16], ['#2a7a86', 66, 62, 28, 30], ['#c8e0dc', 72, 78, 16, 10], ['#ffe040', 71, 68, 4, 4], ['#ffe040', 85, 68, 4, 4], ['#96100c', 74, 92, 4, 8], ['#96100c', 70, 99, 16, 3], ['#e0a880', 94, 86, 8, 4]],
+  r5: [['#e8e0d0', 50, 62, 60, 38], ['#c01810', 62, 70, 8, 8], ['#c01810', 61, 78, 10, 12], ['#c01810', 90, 70, 8, 8], ['#c01810', 89, 78, 10, 12], ['#2a201a', 71, 82, 18, 2], ['#2a201a', 63, 90, 2, 6], ['#2a201a', 67, 90, 2, 6], ['#2a201a', 91, 90, 2, 6], ['#2a201a', 95, 90, 2, 6]],
+  r6: [['#2a2a30', 48, 68, 64, 30], ['#b8b0a0', 54, 73, 52, 12], ['#1a1a20', 62, 76, 7, 7], ['#1a1a20', 91, 76, 7, 7], ['#c01810', 70, 89, 20, 3], ['#e8e0d0', 60, 93, 3, 3], ['#e8e0d0', 97, 93, 3, 3]],
+};
 const dibuja = (g, L, T, x, y, esp = false) => {
   x = floor(x);
   y = floor(y);
@@ -604,9 +719,16 @@ export function pinta(g, G) {
   g.fillRect(0, 0, AN, AL);
   if (G.fase === 'gana') {
     // lo que pasó, contado despacio
-    letras(g, c.ano, null, 26, '#8a8078');
-    c.fin.forEach((t, i) => G.q > 0.6 + i * 1.8 && letras(g, t, null, 48 + i * 14, i ? '#c02018' : '#e8e0d0'));
-    if (G.q > 4.5) letras(g, 'RECUERDO RECUPERADO', null, 96, '#ffe060');
+    letras(g, c.ano, null, 6, '#8a8078');
+    letras(g, c.pistas.at(-1), null, 16, '#ffe060');
+    g.globalAlpha = min(1, G.q / 1.5);
+    for (const [col, x, y, w, h] of ESTAMPA[G.id] || []) {
+      g.fillStyle = col;
+      g.fillRect(x, y, w, h);
+    }
+    g.globalAlpha = 1;
+    c.fin.forEach((t, i) => G.q > 0.6 + i * 1.8 && letras(g, t, null, 34 + i * 10, i ? '#c02018' : '#e8e0d0'));
+    if (G.q > 4.5) letras(g, 'RECUERDO RECUPERADO', null, 108, '#ffe060');
     return;
   }
   if (G.fase === 'traje' || G.fase === 'fin') {
@@ -719,7 +841,7 @@ export function pinta(g, G) {
     g.stroke();
   }
   const al = b.v && floor(G.t * 6) % 2 ? -1 : 0,
-    yo = () => figura(g, GUARDIA, GT, p.x, p.y + 4 + H + (p.v && floor(G.t * 8) % 2 ? -1 : 0), p.dx < 0),
+    yo = () => figura(g, (GENTE[c.yo] || GENTE.ramon).L, (GENTE[c.yo] || GENTE.ramon).T, p.x, p.y + 4 + H + (p.v && floor(G.t * 8) % 2 ? -1 : 0), p.dx < 0),
     ella = () => figura(g, BICHO[k], TINTA[k], b.x, b.y + 5 + H + al, p.x < b.x, 1.5);
   if (p.y < b.y) (yo(), ella());
   else (ella(), yo());
@@ -761,6 +883,7 @@ export function pinta(g, G) {
   const fl = G.obra && c.haz === 'baila' && !G.oye ? G.obra.f : -1;
   if (G.obra)
     letras(g, fl < 0 ? (c.haz === 'baila' ? 'QUIETO' : c.orden) : ['IZQUIERDA', 'DERECHA', 'ARRIBA', 'ABAJO'][fl], 3, 2, '#ffe060');
+  else if (k === 'otto' && G.oye) letras(g, 'SUENA: QUIETO', 3, 2, '#8fe9ff');
   else letras(g, G.i ? c.pistas[G.i - 1] : c.lema, 3, 2, '#e8e0d0');
   letras(g, c.ano, AN - 18, 2, '#8a8078');
   if (G.fase === 'cae') {
@@ -783,7 +906,7 @@ export function cartucho({ k, snd, reduced, fin }) {
   el.className = 'cart';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', `${G.c.rec ? 'Recuerdo' : 'Juego antiguo'} de ${G.c.ano}. ${G.c.lema}. Muévete con las flechas.`);
-  el.innerHTML = `<div><canvas width="${AN * 2}" height="${AL * 2}"></canvas><i aria-hidden="true"></i></div><p>Flechas, W A S D o arrastra el dedo</p><button type="button" class="link">${G.c.rec ? 'Salir' : 'Saltar'}</button>`;
+  el.innerHTML = `<div><canvas width="${AN * 2}" height="${AL * 2}"></canvas><i aria-hidden="true"></i></div><p>${G.c.rec ? `${GENTE[G.c.yo].n} ${REGLA[G.k]}<br>` : ''}Flechas, W A S D o arrastra el dedo</p><button type="button" class="link">${G.c.rec ? 'Salir' : 'Saltar'}</button>`;
   document.body.append(el);
   const g = el.querySelector('canvas').getContext('2d'),
     ac = new AbortController(),
@@ -795,7 +918,9 @@ export function cartucho({ k, snd, reduced, fin }) {
     ant = 0,
     dedo = null,
     ya = false,
-    np = 0;
+    np = 0,
+    sonaba = false;
+  document.activeElement?.blur?.();
   const cierra = () => {
     if (ya) return;
     ya = true;
@@ -841,7 +966,19 @@ export function cartucho({ k, snd, reduced, fin }) {
     const dt = min(0.05, (ms - (ant || ms)) / 1000);
     ant = ms;
     const v = Object.keys(T).reduce((a, q) => [a[0] + D[q][0], a[1] + D[q][1]], [0, 0]);
+    // con mando: cruceta o palanca para andar, B para salir
+    const m = [...(navigator.getGamepads?.() || [])].find((q) => q?.connected);
+    if (m) {
+      const pul = (i) => (m.buttons[i]?.pressed ? 1 : 0),
+        eje = (i) => (abs(m.axes[i] || 0) > 0.4 ? m.axes[i] : 0);
+      if (!v[0]) v[0] = pul(15) - pul(14) || eje(0);
+      if (!v[1]) v[1] = pul(13) - pul(12) || eje(1);
+      if (pul(1)) return cierra();
+    }
     G.paso(dt, v[0] || v[1] ? { x: v[0], y: v[1] } : I);
+    const suena = G.k === 'otto' && G.oye && G.fase === 'juega';
+    if (suena && !sonaba) pi(1800, 0.3, 0.06, 700);
+    sonaba = suena;
     if (G.fase === 'gana' && G.q > 8) return cierra();
     if (G.fase === 'juega' && G.p.v && (np -= dt) < 0) {
       np = 0.22;
@@ -852,7 +989,7 @@ export function cartucho({ k, snd, reduced, fin }) {
       else if (e === 'cae') pi(220, 0.9, 0.09, 50);
       else if (e === 'coge' && G.fase === 'juega') [220, 208, 156].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.1), i * 110));
       else if (e === 'obra') pi(330 + G.obra?.p * 200 || 330, 0.05, 0.05);
-      else if (e === 'coge') pi(1400, 1, 0.09, 60);
+      else if (e === 'coge' && G.fase === 'coge') pi(1400, 1, 0.09, 60);
       else if (e === 'traje') [130, 123, 116, 98, 65].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.5, 0.05), 500 + i * 620));
       else if (e === 'fin') return cierra();
     }

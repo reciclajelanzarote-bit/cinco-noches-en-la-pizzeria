@@ -43,7 +43,7 @@ export function mando(A) {
   };
   return function lee(dt) {
     const g = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected);
-    if (!g) return;
+    if (!g || document.getElementById('cart')) return; // el juego antiguo lee el mando por su cuenta
     const b = (i) => !!g.buttons[i]?.pressed || (g.buttons[i]?.value || 0) > 0.5,
       sube = (i) => {
         const v = b(i),

@@ -118,3 +118,26 @@ for (const k in RECUERDOS)
     assert.equal(H.i, 1);
     assert.deepEqual([H.p.x, H.p.y], [H.ini.x, H.ini.y]);
   });
+
+test('el recuerdo del búho se gana con él en la sala si se respeta el sonar', () => {
+  const G = new Cinta('r3');
+  let capturas = 0;
+  for (let i = 0; i < 30 * 300 && G.fase !== 'gana'; i++) {
+    if (G.fase === 'cae') capturas++;
+    let I = { x: 0, y: 0 };
+    if (G.fase === 'juega' && !(G.oye || G.t % 3.4 > 2.4)) {
+      if (G.obra) I = { x: [-1, 1, 0, 0][G.obra.f], y: [0, 0, -1, 1][G.obra.f] };
+      else {
+        // rodeando al búho, que sin ruido no se mueve
+        const rodea = { solido: (x, y) => G.solido(x, y) || Math.hypot(x - G.b.x, y - G.b.y) < 12 },
+          q = guia(rodea, G.p, G.metas[G.i]),
+          v = [q[0] - G.p.x, q[1] - G.p.y],
+          l = Math.hypot(...v) || 1;
+        I = { x: v[0] / l, y: v[1] / l };
+      }
+    }
+    G.paso(1 / 30, I);
+  }
+  assert.equal(G.fase, 'gana', `capturas ${capturas}`);
+  assert.equal(capturas, 0);
+});
