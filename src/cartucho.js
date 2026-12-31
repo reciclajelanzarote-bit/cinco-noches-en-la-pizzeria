@@ -266,6 +266,22 @@ export const RECUERDOS = {
 ####################`,
   }),
 };
+// lo que pasaba, antes de empezar
+const ANTES = {
+  r1: ['NELA LLEVA UN MES CANSADA.', 'COSE A SUS AMIGOS.'],
+  r2: ['SUENA EL TELÉFONO.', 'ACABA ESTO ANTES DE IR.'],
+  r3: ['QUEDAN SUS CINTAS.', 'HAY UNA PALABRA QUE SOBRA.'],
+  r4: ['TU PRIMERA NOCHE.', 'ALGUIEN CUENTA EN EL TALLER.'],
+  r5: ['TRES TERMINALES', 'Y TE VAS A CASA.'],
+  r6: ['QUEDA UNA CINTA', 'SIN ETIQUETA.'],
+};
+export function portada(g, G) {
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, AN, AL);
+  letras(g, G.c.ano, null, 18, '#8a8078', 2);
+  letras(g, G.c.titulo.toUpperCase(), null, 38, '#ffe060', 1);
+  ANTES[G.id].forEach((t, i) => letras(g, t, null, 62 + i * 12, i ? '#c02018' : '#e8e0d0'));
+}
 // cómo persigue cada uno: en los recuerdos se dice antes, que para eso se pueden ganar
 const REGLA = {
   bruno: 'Solo avanza cuando no lo miras: gírate hacia él para pararlo.',
@@ -367,7 +383,7 @@ export class Cinta {
       // en los recuerdos hay un tercio de segundo para soltar las teclas
       if (c > (this.c.rec ? 2.85 : 2.5) && (p.v > 0 || this.toca)) this.ira = 0.7;
       this.ira = max(0, (this.ira || 0) - dt);
-      b.v = this.ira ? 46 : 0;
+      b.v = this.ira ? 46 : this.c.rec ? 5 : 0; // en los recuerdos no para del todo: se acerca a tientas
     } else {
       // el tiburón no va hacia ti: pisa donde has pisado
       const u = this.pasos[(b.i ||= 0)];
@@ -1009,7 +1025,8 @@ export function cartucho({ k, snd, reduced, fin }) {
     ya = false,
     np = 0,
     sonaba = false,
-    late = 0;
+    late = 0,
+    antes = G.c.rec ? 3.2 : 0; // la portada, antes de jugar
   document.activeElement?.blur?.();
   const cierra = () => {
     if (ya) return;
@@ -1064,6 +1081,11 @@ export function cartucho({ k, snd, reduced, fin }) {
       if (!v[0]) v[0] = pul(15) - pul(14) || eje(0);
       if (!v[1]) v[1] = pul(13) - pul(12) || eje(1);
       if (pul(1)) return cierra();
+    }
+    if (antes > 0) {
+      antes -= dt;
+      if (antes < 2.4 && (v[0] || v[1] || I.x || I.y)) antes = 0; // quien ya la ha leído, anda y ya
+      if (antes > 0) return portada(g, G);
     }
     G.paso(dt, v[0] || v[1] ? { x: v[0], y: v[1] } : I);
     const suena = G.k === 'otto' && G.oye && G.fase === 'juega';
