@@ -545,6 +545,16 @@ export function pinta(g, G) {
     if (q > 3.2) letras(g, c.n === 4 ? 'QUEDA UN TRAJE. ES DE TU TALLA.' : `TRAJES LLENOS ${c.n}/5`, null, 42, '#c02018');
     return;
   }
+  // la cámara va pegada al guardia: se ve todo más grande y no sabes qué hay más allá
+  const Z = 1.5,
+    mx = AN / 2 / Z,
+    my = (AL - H) / 2 / Z,
+    cx = max(mx, min(AN - mx, p.x)),
+    cy = max(H + my, min(AL - my, p.y + H));
+  g.save();
+  g.translate(AN / 2, H + (AL - H) / 2);
+  g.scale(Z, Z);
+  g.translate(-cx, -cy);
   g.drawImage((G.fon ||= fondo(G)), 0, 0, AN, AL);
   G.f.forEach((l, y) =>
     [...l].forEach((v, x) => {
@@ -650,6 +660,17 @@ export function pinta(g, G) {
     }),
   );
   if (m) brillo(g, m.x, m.y + H, 10 + 2 * Math.sin(G.t * 5), 'rgba(150,110,20,.5)');
+  g.restore();
+  if (m && (abs(m.x - cx) > mx || abs(m.y + H - cy) > my)) {
+    // lo que buscas queda fuera: una marca en el borde dice por dónde
+    g.fillStyle = '#ffe060';
+    g.fillRect(
+      max(1, min(AN - 4, AN / 2 + (m.x - cx) * Z)),
+      max(H + 1, min(AL - 4, H + (AL - H) / 2 + (m.y + H - cy) * Z)),
+      3,
+      3,
+    );
+  }
   g.fillStyle = '#000';
   g.fillRect(0, 0, AN, H);
   const fl = G.obra && c.haz === 'baila' && !G.oye ? G.obra.f : -1;

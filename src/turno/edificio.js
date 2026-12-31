@@ -459,6 +459,23 @@ export class Edificio {
         B.esf(x + s * g * 0.4, y + 0.33, 10.202, 0.012, T.luz, '#ff3a20', { ex: 0.7, n: 6, n2: 4 });
       }
     }
+    // papeles pisados, trapos y manchas donde el suelo estaba desnudo
+    for (const [s, x0, z0, ancho, fondo] of [
+      ['trasero', -18, -19.5, 36, 3],
+      ['rincon', -18.5, -8.5, 7, 9],
+    ]) {
+      const P = zona(s);
+      for (let i = 0; i < 34; i++) {
+        const u = (i * 0.618) % 1,
+          v = (i * 0.417 + 0.23) % 1,
+          x = x0 + u * ancho,
+          z = z0 + v * fondo,
+          ry = i * 2.1;
+        if (i % 7 === 0) P.cil(x, 0.004, z, 0.18 + v * 0.3, 0.004, T.liso, '#2a0806', { n: 11 });
+        else if (i % 5 === 0) P.caja(x, 0, z, 0.34, 0.06, 0.26, T.tela, '#3a2c22', { ry, r: 0.03 });
+        else P.caja(x, 0, z, 0.2, 0.006, 0.28, T.liso, i % 3 ? '#8d846e' : '#6a5c48', { ry, r: 0 });
+      }
+    }
     // cadenas del trastero y ganchos de la cámara
     const A = zona('almacen');
     for (let i = 0; i < 5; i++) {

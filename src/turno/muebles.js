@@ -131,9 +131,9 @@ export const HACE = {
       f = min(w, d),
       lar = w >= d;
     const c = (a, y, b, q, t, r, m, k, o) => (lar ? P.caja(a, y, b, q, t, r, m, k, o) : P.caja(b, y, a, r, t, q, m, k, o));
-    for (const a of [-1, 0, 1]) for (const b of [-1, 1]) c(a * (l / 2 - 0.05), 0, b * (f / 2 - 0.04), 0.05, h, 0.05, T.metal, '#55595c');
+    for (const a of [-1, 0, 1]) for (const b of [-1, 1]) c(a * (l / 2 - 0.05), 0, b * (f / 2 - 0.04), 0.05, h, 0.05, T.metal, '#34302c');
     for (const y of [0.18, 0.72, 1.28, 1.84]) {
-      c(0, y, 0, l, 0.04, f, T.metal, '#4a4e50', { r: 0 }); // con chapa, la textura se estiraba en rayas
+      c(0, y, 0, l, 0.04, f, T.metal, '#363a3a', { r: 0 }); // con chapa, la textura se estiraba en rayas
       let a = -l / 2 + 0.25;
       while (a < l / 2 - 0.3) {
         const q = R(),
@@ -238,7 +238,7 @@ export const HACE = {
     const l = max(w, d),
       lar = w >= d;
     P.caja(0, 0, 0, w * (lar ? 1 : 0.92), h - 0.06, d * (lar ? 0.92 : 1), T.chapa, '#70767a', { k: 0.3, r: 0.02 });
-    P.caja(0, h - 0.06, 0, w, 0.06, d, T.metal, '#a8aeb2', { r: 0.01 });
+    P.caja(0, h - 0.06, 0, w, 0.06, d, T.metal, '#6c7276', { r: 0.01 });
     for (let a = -l / 2 + 0.5; a < l / 2 - 0.3; a += 0.7 + R() * 0.6) {
       const x = lar ? a : 0,
         z = lar ? 0 : a,

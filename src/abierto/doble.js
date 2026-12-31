@@ -99,7 +99,7 @@ export class Doble {
       b.visible = false;
       d.av.mats.push(D);
     }
-    for (const m of d.av.mats) m.color?.lerp?.(new THREE.Color('#7d8580'), 0.45);
+    for (const m of d.av.mats) m.color?.lerp?.(new THREE.Color('#5a605c'), 0.65);
     d.av.mats.push(N, P);
   }
   paso(dt, tension) {
@@ -179,12 +179,12 @@ export class Doble {
     // la cabeza se va doblando de lado mientras lo miras
     p.hd = d.va ? [-0.12, 0, 0.3 + sin(C.T * 60) * 0.05] : [0.12, 0, 0.12 + f * 0.75];
     // cada poco, el cuello da un tirón que no es de persona
-    const te = d.malo && !d.va && sin(C.T * 2.3) > 0.86 ? 1 : 0;
+    const te = d.visto > 0.8 && !d.va && sin(C.T * 2.3) > 0.7 ? 1 : 0;
     p.hd = [p.hd[0] + te * 0.3 * sin(C.T * 71), te * 0.5 * sin(C.T * 53), p.hd[2] - te * 1.1];
     p.oj = [0, 0, 0, 0];
     p.bo = [0, 0];
     a.root.position.set(d.x, d.y, d.z);
-    a.root.rotation.set(d.va ? 0.1 : 0, d.r, 0);
+    a.root.rotation.set(d.va ? 0.1 : 0.05 * f, d.r, te * 0.22 * sin(C.T * 47)); // se sacude entero
     a.root.scale.set(1, 1 + f * 0.07, 1);
     a.par = 9;
     a.aplica(p);

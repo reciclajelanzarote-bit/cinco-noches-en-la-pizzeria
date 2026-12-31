@@ -215,7 +215,7 @@ export class Avatar {
     this.k = k;
     this.color = color;
     const A = ASPECTOS[k],
-      c = [...A.c];
+      c = A.c.map((v) => '#' + new THREE.Color(v).multiplyScalar(0.62).getHexString()); // ropa gastada, no de juguete
     const m = tejido(A.est, c, false);
     this.cuerpo.material = m;
     this.mats.push(m);
