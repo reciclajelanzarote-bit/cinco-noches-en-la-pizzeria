@@ -1018,7 +1018,7 @@ export function pinta(g, G) {
   if (k === 'otto' && G.oye) {
     g.strokeStyle = '#8fe9ff';
     g.beginPath();
-    g.arc(floor(b.x), floor(b.y) + H, 6 + ((G.t % 3.4) - 2.5) * 60, 0, 7);
+    g.arc(floor(b.x), floor(b.y) + H, max(0, 6 + ((G.t % 3.4) - 2.5) * 60), 0, 7);
     g.stroke();
   }
   const al = b.v && floor(G.t * 6) % 2 ? -1 : 0,
