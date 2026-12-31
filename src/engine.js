@@ -84,8 +84,8 @@ export const NIGHT_LEVELS = {
   2: { bruno: 1, tima: 5, otto: 3, tiko: 2 },
   3: { bruno: 2, tima: 5, otto: 4, tiko: 3 },
   4: { bruno: 3, tima: 6, otto: 5, tiko: 5 },
-  5: { bruno: 4, tima: 6, otto: 6, tiko: 6, quinto: 4 },
-  6: { bruno: 6, tima: 8, otto: 7, tiko: 8, quinto: 6 },
+  5: { bruno: 3, tima: 6, otto: 5, tiko: 5, quinto: 3 },
+  6: { bruno: 4, tima: 7, otto: 6, tiko: 6, quinto: 4 },
 };
 // en las dos últimas, Remiendo no se levanta hasta bien entrada la noche (hora), como a pie
 const SILLA = { 5: 3, 6: 2 };
@@ -108,7 +108,7 @@ export const LURE_COST = 1.2;
 export const TOQUE = 0.05;
 const STEP = 0.05;
 // Margen extra ante la puerta (segundos) y gasto de base (% por segundo) de cada noche. La 7 es la personalizada
-const MARGEN = [0, 3.2, 2.9, 2.6, 2.4, 2.1, 1.6, 0],
+const MARGEN = [0, 3.2, 2.9, 2.6, 2.4, 2.7, 2.5, 0],
   BASE = [0, 0.122, 0.13, 0.142, 0.15, 0.142, 0.134];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

@@ -2043,10 +2043,11 @@ export class World {
       u = this.rooms.office.uni;
     if (u) u.uK.value.multiplyScalar(J.t < 0.05 ? 0.4 : 0.05);
     this.key.intensity = this.rim.intensity = this.amb.intensity = 0;
-    this.scene.environmentIntensity = 0;
+    // el hierro solo se ve si refleja algo: se deja un poco de entorno cuando ya lo tienes encima
+    this.scene.environmentIntensity = J.t < J.pre ? 0 : 0.9;
     const lejos = T < 0,
       k = clamp(T / 0.16, 0, 1),
-      z = -v.y - (lejos ? 3.4 : lerp(2.4, 1.42, k) - (T > 0.55 ? 0.24 : 0) - (T > 1.05 ? 0.2 : 0)),
+      z = -v.y - (lejos ? 3.4 : lerp(2.3, 1.68, k) - (T > 0.55 ? 0.18 : 0) - (T > 1.05 ? 0.14 : 0)),
       y = v.h - 2.12; // la calavera, a la altura de los ojos
     if (!this.q5 || !this.q5.c.root.visible) this.pon5(-0.08, z, 0, 3);
     const q = this.q5;
@@ -2058,10 +2059,10 @@ export class World {
     q.c.root.position.y = y;
     if (lejos) q.brilla(J.t > 0.3 ? 4 : 0);
     // una luz roja desde abajo y otra fría de canto: cara de acero y cuencas
-    this.fill.position.set(0.55, v.h - 0.35, -v.y - 0.45);
+    this.fill.position.set(0.55, v.h - 0.2, -v.y - 0.15);
     // menos de tres destellos por segundo, y ninguno si se ha pedido calma
     this.fill.color.set(lejos ? '#3a0a06' : this.reduced || Math.sin(T * 15) > -0.4 ? '#ffd8c0' : '#ff2a10');
-    this.fill.intensity = lejos ? 0.25 : 4.2;
+    this.fill.intensity = lejos ? 0.25 : 8.5;
     this.rim.position.set(-1.2, v.h + 0.5, -v.y - 1.6);
     this.rim.color.set('#ff3a24');
     this.rim.intensity = lejos ? 0 : 5;
