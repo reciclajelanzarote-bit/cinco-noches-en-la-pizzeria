@@ -446,6 +446,19 @@ export class Edificio {
     B.caja(3.84, 1.2, 11.2, 0.06, 1, 1.1, T.carton, '#8a6a40', { r: 0 });
     B.cil(-1.9, 0.8, 15.2, 0.03, 0.35, T.metal, '#666', { n: 8 });
     B.mete(new THREE.ConeGeometry(0.14, 0.16, 18, 1, true), -1.55, 1.12, 15.1, T.luz, '#ffcf80', { ex: 1.4 });
+    // dibujos de niños en la pared de la oficina: el toro, cada vez más grande y más negro
+    for (let i = 0; i < 7; i++) {
+      const x = -2.7 + i * 0.9 + (i % 2) * 0.12,
+        y = 1.45 + ((i * 5) % 3) * 0.22,
+        g = 0.05 + i * 0.012,
+        rz = ((i * 7) % 5) * 0.05 - 0.1;
+      B.caja(x, y, 10.11, 0.46, 0.6, 0.008, T.liso, '#b9ae92', { rz, r: 0 });
+      B.esf(x, y + 0.3, 10.12, g, T.liso, '#140c0a', { n: 10, n2: 8, s: [1, 1.2, 0.15] });
+      for (const s of [-1, 1]) {
+        B.cil(x + s * g, y + 0.3 + g * 0.6, 10.125, 0.012, g * 1.4, T.liso, '#140c0a', { rz: -s * 0.8, n: 5 });
+        B.esf(x + s * g * 0.4, y + 0.33, 10.135, 0.012, T.luz, '#ff3a20', { ex: 0.7, n: 6, n2: 4 });
+      }
+    }
     // cadenas del trastero y ganchos de la cámara
     const A = zona('almacen');
     for (let i = 0; i < 5; i++) {

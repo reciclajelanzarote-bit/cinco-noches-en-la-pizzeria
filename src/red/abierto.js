@@ -799,6 +799,7 @@ export class Abierto extends Juego {
       k = c.hab;
     if (!k || c.hcd > 0 || c.fuera || c.disf != null || c.caido > 0 || this.fase === 'anuncio') return;
     c.hcd = HAB[k].cd;
+    if (!['capa', 'burbuja', 'doble', 'queso'].includes(k)) c.ruido = this.time + 1.5; // las ruidosas se oyen
     if (HAB[k].d && k !== 'doble' && k !== 'reloj') ((c.efe = k), (c.ef = HAB[k].d));
     const x0 = r1(c.x),
       y0 = r1(c.y),
@@ -1965,7 +1966,7 @@ export class Abierto extends Juego {
             d = hyp(c.x - b.x, c.z - b.z);
           if (c.fuera || c.prot > 0.2 || c.y > 3 || c.efe === 'capa' || !this.interesa(p)) continue;
           // Tiko es sordo: ni pasos ni voces. A cambio huele a quien no se haya mojado, aunque haya una pared en medio
-          const voz = c.hablaT > this.time ? 9 + 13 * c.habla : 0,
+          const voz = Math.max(c.hablaT > this.time ? 9 + 13 * c.habla : 0, c.ruido > this.time ? 16 : 0),
             oye =
               b.k === 'tiko'
                 ? d < 8 && !(c.seco > this.time)

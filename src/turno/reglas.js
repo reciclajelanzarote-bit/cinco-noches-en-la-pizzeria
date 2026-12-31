@@ -868,7 +868,7 @@ export class Turno {
     const q = this.puedeVer(b);
     b.veo = q > 0;
     if (b.e !== 'caza') {
-      b.ve = q ? min(1, b.ve + dt * (0.35 + q * 2.2) * m) : max(0, b.ve - dt * 0.45);
+      b.ve = q ? min(1, b.ve + dt * (0.35 + q * 2.2) * m * (this.night > 4 ? 0.75 : 1)) /* las dos últimas noches tardan algo más en reconocerte */ : max(0, b.ve - dt * 0.45);
       p.visto = max(p.visto, b.ve);
       // como mucho te persiguen dos a la vez; el tercero se queda mirando
       if (b.ve >= 1 && this.bi.filter((o) => o.e === 'caza').length < (this.night > 2 ? 2 : 1)) {

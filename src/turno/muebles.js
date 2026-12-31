@@ -140,7 +140,7 @@ export const HACE = {
           g = 0.22 + R() * 0.3;
         if (q < 0.45)
           c(a + g / 2, y + 0.04, 0, g, 0.18 + R() * 0.22, f * 0.75, T.carton, ['#8a6a44', '#6f5638'][q < 0.2 ? 0 : 1], { k: R(), r: 0.01 });
-        else if (q < 0.7)
+        else if (q < 0.7) {
           P.cil(
             lar ? a + 0.12 : 0,
             y + 0.04,
@@ -148,9 +148,12 @@ export const HACE = {
             0.1,
             0.24,
             T.metal,
-            ['#a82a20', '#c9b23a', '#6f8a4a'][Math.floor(R() * 3)],
+            ['#6e2a22', '#8a7a34', '#4c5a38'][Math.floor(R() * 3)],
             { n: 14 },
           );
+          for (const t of [0.015, 0.225]) // aros de la lata
+            P.toro(lar ? a + 0.12 : 0, y + 0.04 + t, lar ? 0 : a + 0.12, 0.102, 0.009, T.metal, '#9a958a', { rx: PI / 2, n: 14 });
+        }
         else if (q < 0.78) {
           // una cabeza de repuesto que mira al pasillo
           const x = lar ? a + 0.15 : 0,
@@ -219,6 +222,8 @@ export const HACE = {
         n: 12,
       });
     P.toro(0.25, 1.25, 0.1, 0.17, 0.025, T.pintura, '#b02a1c', { ry: PI / 2 });
+    for (let i = 0; i < 4; i++) // bridas, para que no parezcan cilindros lisos
+      for (const y of [0.35, h - 0.45]) P.toro((i % 2) * 0.32 - 0.16, y, -d / 2 + 0.25 + i * 0.36, 0.1 + (i % 3) * 0.03, 0.018, T.metal, '#2c2a28', { rx: PI / 2, n: 12 });
   },
   horno(P, w, d, h) {
     P.caja(0, 0, 0, w, 0.85, d, T.ladrillo, '#7a4230', { r: 0 });

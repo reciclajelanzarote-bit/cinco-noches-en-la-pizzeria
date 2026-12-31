@@ -3959,6 +3959,8 @@ body:has(#won:not([hidden])) #toast {
   background: #ff5a48;
 }
 .w-pista {
+  grid-template-columns: auto auto;
+  column-gap: 16px;
   position: absolute;
   left: calc(16px + var(--sl));
   bottom: calc(16px + var(--sb));
