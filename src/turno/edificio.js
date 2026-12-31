@@ -353,10 +353,22 @@ export class Edificio {
     const ojos = this.mira.clone();
     ojos.visible = true;
     ojos.children.forEach((e) => e.scale.setScalar(2.2)); // tienen que verse desde la otra punta de la sala
+    const brillo = new THREE.MeshBasicMaterial({ color: '#fff1c8', fog: false, toneMapped: false });
+    ojos.traverse((o) => o.isMesh && ((o.material = brillo), (o.renderOrder = 2)));
     ap.H.cabeza.add(ojos);
     ap.H.cabeza.rotation.z = 0.42; // la cabeza ladeada, como nadie la pone
     this.ente.visible = false;
     this.s.add(this.ente);
+    this.ojosEnte = ojos;
+  }
+  // el cuerpo entero, o nada más que los dos puntos de luz
+  entero(si) {
+    const ojos = new Set();
+    this.ojosEnte.traverse((o) => ojos.add(o));
+    this.ojosEnte.children.forEach((e) => e.scale.setScalar(si ? 2.2 : 3.8)); // solos, que se claven
+    this.ente.traverse((o) => {
+      if (o.isMesh || o.isSprite) if (!ojos.has(o)) o.visible = si;
+    });
   }
   botella() {
     const P = new Piezas();

@@ -18,7 +18,7 @@ import { Espejos } from './espejos.js';
 import { CUELGA } from './paredes.js';
 import { esNavidad } from '../fecha.js';
 import { ABETO } from '../navidad.js';
-const { sin, cos, PI, exp, max, min, hypot, abs, atan2, random } = Math;
+const { sin, cos, PI, exp, max, min, hypot, abs, atan2, floor, random } = Math;
 const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
   giro = (a, b) => atan2(sin(a - b), cos(a - b)),
   az = (L) => L[Math.floor(random() * L.length)];
@@ -1380,7 +1380,7 @@ export class Local {
     }
     // el silencio avisa: si uno anda cerca y no lo ves, el local se calla antes de que oigas sus pasos
     const mudo =
-      cerca && !caza && cd < 10 && this.fase === 'juega' && !T.miran(cerca) ? 0.05 : this.calla0 && !caza ? 0.02 : T.calma > 0 ? 0.3 : 0.42;
+      (this.mudo = max(0, (this.mudo || 0) - dt)) > 0 || (cerca && !caza && cd < 10 && this.fase === 'juega' && !T.miran(cerca)) ? 0.05 : this.calla0 && !caza ? 0.02 : T.calma > 0 ? 0.3 : 0.42;
     if (this.C?.peligro !== false && this.fase === 'juega') {
       this.amb = am(this.amb ?? 0.42, mudo, mudo < 0.1 ? 0.9 : 0.35, dt);
       this.snd.level('ambient', this.amb, 0.3);
@@ -1416,7 +1416,7 @@ export class Local {
     if (o.visible) {
       this.apV += dt;
       const d = hypot(o.position.x - p.x, o.position.z - p.z);
-      if (this.apV > 1.5 || d < 3.6 || T.cam != null) {
+      if (this.apV > 1.5 || d < (o.position.y > 1 ? 2.6 : 3.6) || T.cam != null) {
         o.visible = false;
         this.E.corte = max(this.E.corte || 0, 0.55);
         this.stat = max(this.stat, 0.12);
@@ -1428,15 +1428,28 @@ export class Local {
     if ((this.apT -= dt) > 0 || p.esc || p.corre || T.cam != null || T.apagon) return;
     this.apT = 1.5;
     if (T.bi.some((b) => b.e === 'caza' || (b.e !== 'casa' && hypot(b.x - p.x, b.z - p.z) < 10))) return;
+    // primero el local se queda mudo un momento; luego, aparece
+    if (!this.apAviso) {
+      this.apAviso = true;
+      this.mudo = 2.6;
+      this.apT = 1.7;
+      return;
+    }
     // en la dirección en la que miras, lo más lejos que se vea
     const a = this.cy + (random() - 0.5) * 0.3;
     for (let d = 8; d >= 5; d -= 1) {
       const x = p.x + sin(a) * d,
         z = p.z + cos(a) * d;
       if (!pisable(x, z, 0.5) || !vista(p.x, p.z, x, z, T.door)) continue;
-      o.position.set(x, 0, z);
-      o.rotation.y = a + PI;
+      // nunca igual: de pie, solo los ojos en lo oscuro, o colgado del techo boca abajo
+      let v = floor(random() * 3);
+      if (v === this.apUlt) v = (v + 1) % 3;
+      this.apUlt = v;
+      this.E.entero(v !== 1);
+      o.position.set(x, v === 2 ? 3.35 : 0, z);
+      o.rotation.set(0, a + PI, v === 2 ? PI : 0);
       o.visible = true;
+      this.apAviso = false;
       this.apV = 0;
       this.E.corte = max(this.E.corte || 0, 0.18);
       this.snd.tone({ f: 52, to: 39, type: 'sawtooth', d: 1.5, a: 0.3, g: 0.13, lp: 240 });
