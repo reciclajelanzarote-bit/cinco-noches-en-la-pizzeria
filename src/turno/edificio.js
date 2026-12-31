@@ -532,7 +532,7 @@ export class Edificio {
               li(c, [x - 15 * h, y + 88 * h], [x, y + 60 * h], [x + 15 * h, y + 88 * h]);
             };
             mu(80, 120, '#2a4a9a', 0.9);
-            mu(165, 92, ['#8a4a1a', '#a8801a', '#a02a1a', '#7a1a5a', '#111', '#111'][i], 1.35);
+            mu(165, 92, ['#8a4a1a', '#a8801a', '#a02a1a', '#7a1a5a', '#1a5a3a', '#111'][i], 1.35);
             li('#a01008', [158, 88], [159, 89]);
             li('#a01008', [172, 88], [173, 89]);
             if (i > 1) for (let q = 0; q < 22; q++) li('#a01008', [70 + R() * 24, 130 + R() * 70], [70 + R() * 28, 140 + R() * 78]);
@@ -707,11 +707,13 @@ export class Edificio {
       return null;
     };
     for (let i = 0; i < 30; i++) {
-      const p = pared(1.75, 0.6);
-      if (p)
+      const p = pared(1.75, 0.6),
+        cual = this.tono?.sano ? i % 2 : i % 7 === 6 ? 6 + (i % 2) : i % 6;
+      // dos iguales no cuelgan a la vista el uno del otro
+      if (p && (this.tono?.sano || !L.papel.some((o) => o[0] === cual && hypot(o[1] - p[0], o[3] - p[1]) < 7)))
         pon(
           'papel',
-          this.tono?.sano ? i % 2 : i % 7 === 6 ? 6 + (i % 2) : i % 6,
+          cual,
           p[0],
           1.6 + R() * 0.35,
           p[1],

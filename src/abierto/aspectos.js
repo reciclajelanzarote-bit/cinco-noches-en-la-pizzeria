@@ -117,6 +117,36 @@ export const ASPECTOS = {
     boca: [1.508, 0.166],
     detalle: 'Flotador de flamenco. En invierno.',
   },
+  conserje: {
+    n: 'Conserje',
+    base: 'guardia',
+    est: 0,
+    c: ['#4a5236', '#414830', '#353b28', '#1a1712', '#c99270', '#191410'],
+    cab: '#c99270',
+    ojos: [0.066, 1.6, 0.148, 0.047],
+    boca: [1.508, 0.166],
+    detalle: 'Friega de noche y no hace preguntas',
+  },
+  cocinero: {
+    n: 'Cocinero de turno',
+    base: 'guardia',
+    est: 0,
+    c: ['#c9c4b4', '#bdb8a8', '#2a2a2c', '#17171a', '#e0a982', '#5a3a22'],
+    cab: '#e0a982',
+    ojos: [0.066, 1.6, 0.148, 0.047],
+    boca: [1.508, 0.166],
+    detalle: 'Todavía con el delantal puesto',
+  },
+  tecnico: {
+    n: 'Técnico de averías',
+    base: 'guardia',
+    est: 0,
+    c: ['#56595e', '#8a4a1c', '#3a3d42', '#201a14', '#a97452', '#141110'],
+    cab: '#a97452',
+    ojos: [0.066, 1.6, 0.148, 0.047],
+    boca: [1.508, 0.166],
+    detalle: 'Sabe lo que llevan dentro los muñecos',
+  },
 };
 export const LISTA_ASP = Object.keys(ASPECTOS);
 const RUIDO = `

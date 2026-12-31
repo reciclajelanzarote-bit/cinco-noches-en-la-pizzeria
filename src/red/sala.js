@@ -8,8 +8,8 @@ export const MAX = 4,
 // los mismos cuatro, separados también en claridad para quien confunde rojo y verde
 export const colores = (dal) =>
   COLORES.splice(0, 4, ...(dal ? ['#f0e442', '#56b4e9', '#d55e00', '#f7b6dc'] : ['#ffbf3f', '#4fd8ff', '#ff6a5e', '#9be86a']));
-export const ASPECTO_N = 14;
-const SOBRIOS = [0, 7, 8, 9]; // guardia, samurái, tiburón y calabaza
+export const ASPECTO_N = 17;
+const SOBRIOS = [0, 14, 15, 16]; // de entrada, personal de la pizzería (guardia, conserje, cocinero, técnico); los disfraces se eligen a mano
 const limpio = (t) =>
   (typeof t === 'string' ? t : '')
     .replace(/[\p{C}<>]/gu, '')
@@ -123,7 +123,7 @@ export class Sala {
       l = Array.from({ length: ASPECTO_N }, (_, i) => i).filter((i) => !u.includes(i));
     // de entrada, los sobrios: los de neón y purpurina se eligen a mano
     const s = l.filter((i) => SOBRIOS.includes(i)),
-      q = s.length ? s : l;
+      q = s.length ? s : SOBRIOS;
     return q[Math.floor(this.rng() * q.length)];
   }
   unico(n, me) {

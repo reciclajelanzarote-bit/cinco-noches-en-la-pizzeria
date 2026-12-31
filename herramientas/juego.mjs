@@ -9,7 +9,7 @@ const srv=createServer((q,s)=>{const u=q.url.split('?')[0];if(u==='/api/hola'){s
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']});
 const cx=await b.newContext({viewport:{width:W,height:H},hasTouch:!!G.tac,isMobile:!!G.tac});const p=await cx.newPage();
 p.on('pageerror',e=>console.log('ERR',e.stack?.slice(0,600)));p.on('console',m=>m.type()==='error'&&!m.text().includes('404')&&console.log('C',m.text().slice(0,900)));
-await p.addInitScript({path:fk});await p.addInitScript(`window.__S.seed=${G.seed||5};try{localStorage.setItem('noche_aspecto','${G.skin??1}')}catch{}`);
+await p.addInitScript({path:fk});await p.addInitScript(`window.__S.seed=${G.seed||5};try{localStorage.setItem('noche_aspecto','${G.skin??0}')}catch{}`);
 if(G.save)await p.addInitScript(`window.__pie=true;window.__semilla=7;try{localStorage.setItem('noche_sistema_v2','${JSON.stringify(G.save)}')}catch{}`);
 await p.goto('http://localhost:'+srv.address().port+'/#prueba');
 await p.waitForFunction('window.__noche?.ready',null,{timeout:45000});console.log('listo',((Date.now()-T0)/1e3).toFixed(1));await p.evaluate(()=>{window.__cada=4000;__noche.world.setQuality(1)});await p.evaluate(()=>document.getElementById('boot-go').click());await p.waitForTimeout(500);

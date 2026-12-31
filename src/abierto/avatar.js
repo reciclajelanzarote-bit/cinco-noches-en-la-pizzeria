@@ -219,7 +219,7 @@ export class Avatar {
     const m = tejido(A.est, c, false);
     this.cuerpo.material = m;
     this.mats.push(m);
-    const cab = [...(BASE.acc[k] || [])];
+    const cab = [...(BASE.acc[A.base || k] || [])];
     if (!A.sin) cab.push(...BASE.acc.cabeza);
     const cache = {};
     this.capa = null;
@@ -231,7 +231,7 @@ export class Avatar {
                 : A.est === 5
                   ? new THREE.MeshStandardMaterial({ color: A.cab, roughness: 0.3, metalness: 0.9 })
                   : tejido(14, [A.cab], true))
-            : (cache[q.mt] ||= materialDe(k, q.mt)),
+            : (cache[q.mt] ||= materialDe(A.base || k, q.mt)),
         o = new THREE.Mesh(q.geo, mt);
       o.castShadow = !mt.transparent;
       o.receiveShadow = !mt.transparent;

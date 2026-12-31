@@ -1625,6 +1625,7 @@ const vib = (p) => {
   }
 };
 
+const derrotas = {};
 function lose(k) {
   phase = 'scare';
   const dark = !!game.blackout,
@@ -1666,7 +1667,10 @@ function finNoche(k, why, tip) {
   snd.glitch();
   snd.level('ambient', 0.5);
   $('lost-why').textContent = why;
-  $('lost-tip').textContent = tip;
+  // al tercer intento fallido de la misma noche se ofrece la ayuda
+  derrotas[night] = (derrotas[night] || 0) + 1;
+  $('lost-tip').textContent =
+    derrotas[night] >= 3 && save.dif === 'normal' ? `${tip} Si se te atraganta, en Opciones puedes poner las noches «Con ayuda».` : tip;
   $('lost').classList.toggle('quinto', k === 'quinto'); // no tiene muñeco en el escenario del menú: sale su retrato
   show('lost');
   focus('l-again');

@@ -759,11 +759,11 @@ export class Marcador {
     if ((abs(X - W / 2) < 200 * an || X > W - 420 * an) && Y > H - 132 * an) Y = H - 132 * an;
     // ni encima de la lista de teclas mientras se ve
     if (!this.pista.classList.contains('no') && Y > H * 0.36) X = max(X, 210 * an);
-    const an2 = 14 + t.length * 3.4;
+    const an2 = max(14 + t.length * 3.4, (e.hidden ? 0 : e.lastChild.offsetWidth) / 2 + 8);
     for (let i = 0; i < 8; i++) {
-      const o = this.pl.find((q) => abs(q[0] - X) < q[2] + an2 && abs(q[1] - Y) < 25);
+      const o = this.pl.find((q) => abs(q[0] - X) < q[2] + an2 && abs(q[1] - Y) < 29);
       if (!o) break;
-      Y = o[1] + (Y < H / 2 ? 26 : -26);
+      Y = o[1] + (Y < H / 2 ? 30 : -30);
     }
     this.pl.push([X, Y, an2]);
     e.style.transform = `translate(${X}px,${Y}px)`;
