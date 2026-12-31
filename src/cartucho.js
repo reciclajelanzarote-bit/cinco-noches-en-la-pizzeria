@@ -280,13 +280,18 @@ export function portada(g, G) {
   g.fillRect(0, 0, AN, AL);
   letras(g, G.c.ano, null, 18, '#8a8078', 2);
   letras(g, G.c.titulo.toUpperCase(), null, 38, '#ffe060', 1);
-  ANTES[G.id].forEach((t, i) => letras(g, t, null, 62 + i * 12, i ? '#c02018' : '#e8e0d0'));
+  ANTES[G.id].forEach((t, i) => letras(g, t, null, 56 + i * 10, i ? '#c02018' : '#e8e0d0'));
+  // tú y quien te va a buscar, frente a frente bajo una lámpara
+  const yo = GENTE[G.c.yo];
+  brillo(g, 80, 100, 44, 'rgba(150,100,50,.4)');
+  figura(g, yo.L, yo.T, 56, 108, false, 3);
+  figura(g, BICHO[G.k], TINTA[G.k], 106, 108, true, 2.6);
 }
 // cómo persigue cada uno: en los recuerdos se dice antes, que para eso se pueden ganar
 const REGLA = {
   bruno: 'Solo avanza cuando no lo miras: gírate hacia él para pararlo.',
   tima: 'Cerca se queda quieta. Viene cuando te alejas.',
-  otto: 'Cuando suene el aro azul, no pulses nada.',
+  otto: 'Se acerca a tientas. Cuando suene el aro azul, no pulses nada.',
   tiko: 'Pisa donde has pisado: no vuelvas sobre tus pasos.',
 };
 export class Cinta {
@@ -1042,6 +1047,7 @@ export function cartucho({ k, snd, reduced, fin }) {
     'keydown',
     (e) => {
       const q = e.key.toLowerCase();
+      if (antes > 0 && antes < 2.8 && (q === 'enter' || q === ' ')) antes = 0.001;
       if (q === 'escape') cierra();
       else if (D[q]) T[q] = 1;
       else return;
@@ -1052,6 +1058,7 @@ export function cartucho({ k, snd, reduced, fin }) {
   );
   addEventListener('keyup', (e) => delete T[e.key.toLowerCase()], op);
   addEventListener('blur', () => Object.keys(T).forEach((q) => delete T[q]), op);
+  el.addEventListener('pointerup', (e) => e.target.tagName !== 'BUTTON' && antes > 0 && antes < 2.8 && (antes = 0.001), op);
   el.addEventListener('pointerdown', (e) => e.target.tagName !== 'BUTTON' && (dedo = { x: e.clientX, y: e.clientY, i: e.pointerId }), op);
   el.addEventListener(
     'pointermove',
