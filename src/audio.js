@@ -80,6 +80,41 @@ export class Sound {
       }),
     );
   }
+  // Un grito de persona, que no suene a muñeco: cuerdas vocales que se rompen, dos resonancias de garganta y aire
+  gritoAmigo() {
+    const sr = this.ctx.sampleRate,
+      dur = 1.3,
+      n = Math.floor(sr * dur),
+      B = this.ctx.createBuffer(1, n, sr),
+      d = B.getChannelData(0),
+      res = (f, q) => {
+        const r = Math.exp((-Math.PI * f) / q / sr),
+          a = 2 * r * Math.cos((2 * Math.PI * f) / sr),
+          b = r * r;
+        let y1 = 0,
+          y2 = 0;
+        return (x) => {
+          const y = x * (1 - r) + a * y1 - b * y2;
+          y2 = y1;
+          return (y1 = y);
+        };
+      },
+      F = [res(950, 6), res(1500, 8), res(2900, 9)];
+    let fase = 0,
+      tiembla = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr,
+        u = t / dur;
+      tiembla = tiembla * 0.995 + (Math.random() - 0.5) * 0.02;
+      const f0 = (520 + 380 * Math.min(1, t / 0.12) - 300 * u * u) * (1 + 0.035 * Math.sin(2 * Math.PI * 7.5 * t) + tiembla);
+      fase = (fase + f0 / sr) % 1;
+      const roto = u > 0.55 && Math.sin(2 * Math.PI * 34 * t) > 0.3 ? 0.35 : 1,
+        x = ((fase < 0.6 ? fase / 0.6 : 0) * 2 - 0.6) * roto + (Math.random() - 0.5) * 0.45,
+        env = Math.min(1, t / 0.03) * Math.min(1, (dur - t) / 0.35);
+      d[i] = Math.tanh((F[0](x) * 1.4 + F[1](x) + F[2](x) * 0.7) * 3) * env * 0.75;
+    }
+    return B;
+  }
   async decode(n) {
     const a = this.raw[n];
     if (!a) return;
@@ -175,6 +210,7 @@ export class Sound {
     } else l.setOrientation?.(x, 0, z, 0, 1, 0);
   }
   play(n, { g = 1, pan = 0, rate = 1, t = 0, lpf = 0, at = null, path = null, dur = 0, off = 0, len = 0 } = {}) {
+    if (n === 'grito_amigo' && this.ctx && !this.buf[n]) this.buf[n] = this.gritoAmigo();
     if (!this.ctx || !this.buf[n]) return false;
     const c = this.ctx,
       b = c.createBufferSource(),

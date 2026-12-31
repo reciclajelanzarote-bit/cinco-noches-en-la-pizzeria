@@ -1,7 +1,7 @@
 // El recinto visto por una persona: su cuerpo se mueve aquí al instante; los demás, los muñecos y las cosas llegan del servidor.
 import { Doble } from './doble.js';
 import * as THREE from 'three';
-import { mapa, cerca, suelo, cierra, techo, ZONA_N } from '../red/mapa.js';
+import { mapa, cerca, suelo, cierra, techo, libre, ZONA_N } from '../red/mapa.js';
 import { cuerpo, mueve } from '../red/mov.js';
 import { HAB, HABS, DISFRAZ, MODOS, POD_Z } from '../red/abierto.js';
 import { Escena } from './escena.js';
@@ -221,8 +221,15 @@ export class Cliente {
     const c = this.cam.position;
     return [x - c.x, y - c.y, z - c.z];
   }
+  // ¿hay pared entre esto y la cámara?
+  tapado(x, z) {
+    const c = this.cam.position,
+      d = Math.hypot(x - c.x, z - c.z);
+    for (let l = 0.8; l < d - 0.8; l += 0.6) if (!libre(this.M, c.x + ((x - c.x) * l) / d, c.z + ((z - c.z) * l) / d)) return true;
+    return false;
+  }
   son(k, x, y, z, g = 1) {
-    this.mu.fx(k, this.rel(x, y, z), g * 1.5);
+    this.mu.fx(k, this.rel(x, y, z), g * (this.tapado(x, z) ? 0.55 : 1.5));
   }
   // ---------- lo que llega ----------
   recibe(V, ev) {
@@ -486,9 +493,10 @@ export class Cliente {
         this.rompeVoz?.(2);
         if (!mia) {
           // se le oye gritar desde donde está, y otra vez cuando ya parecía que se había callado
-          const grito = (g, rate) => this.E && this.snd.play('grito_tima', { at: this.rel(e.x, 1.5, e.z), g, rate });
-          grito(1.5, 1.2);
-          setTimeout(() => grito(1, 1.35), 1500);
+          const grito = (g, rate) =>
+            this.E && this.snd.play('grito_amigo', { at: this.rel(e.x, 1.5, e.z), g, rate, lpf: this.tapado(e.x, e.z) ? 900 : 0 });
+          grito(1.4, 0.95 + Math.random() * 0.15);
+          setTimeout(() => grito(0.9, 1.08), 1600);
           if (!this.world.reduced) this.E.corte = 0.45;
         }
         if (!mia) H.aviso(`${this.name(e.p)} está en apuros. Pégale por detrás`, 'mal', 3);

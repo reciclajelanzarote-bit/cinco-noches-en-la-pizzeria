@@ -586,7 +586,11 @@ export class Abierto extends Juego {
       this['paso_' + this.modo](dt);
       this.asalta(dt);
       if (this.apT > 0 && (this.apT -= dt) <= 0) this.apagon();
-      if (this.bichos.some((b) => b.fugaz)) this.bichos = this.bichos.filter((b) => !b.fugaz || b.ace || b.e || b.des > 0);
+      // el de propina no se esfuma delante de nadie: espera a que no lo tengan cerca
+      if (this.bichos.some((b) => b.fugaz))
+        this.bichos = this.bichos.filter(
+          (b) => !b.fugaz || b.ace || b.e || b.des > 0 || this.ids.some((p) => Math.hypot(this.c[p].x - b.x, this.c[p].z - b.z) < 14),
+        );
       if (!this.dob && this.t <= 20 && DOBLES.includes(this.modo) && !this.d.oro) {
         this.dob = true;
         this.avisa('¡Últimos 20 segundos: todo vale doble!', 'bien');
@@ -1902,7 +1906,7 @@ export class Abierto extends Juego {
     c.preso = null;
     c.fuera = 0;
     this.lleva(p, x, 0, z, this.rng() * TAU);
-    c.prot = 3;
+    c.prot = 6; // un respiro: si caen uno tras otro deja de dar miedo
     this.sortea(p);
     this.emit(null, 'renace', { p, x: r1(x), z: r1(z) });
   }
@@ -1955,7 +1959,7 @@ export class Abierto extends Juego {
             const p = b.va;
             b.e = 0;
             b.va = null;
-            b.des = 2;
+            b.des = 6;
             this.reaparece(p, b);
           }
         }
@@ -2004,7 +2008,7 @@ export class Abierto extends Juego {
         if (!b.e) {
           this.emit(null, 'caza', { k: b.k, p: q, x: r1(b.x), z: r1(b.z) });
           b.tr = 0;
-          b.des = 0.5; // se planta un instante antes de arrancar: da miedo y da tiempo
+          b.des = 0.85; // se planta un instante antes de arrancar: da miedo y da tiempo
         }
         b.e = 1;
         b.va = q;
@@ -2053,7 +2057,7 @@ export class Abierto extends Juego {
         b.em = (b.em || 0) + dt;
         ma = b.em % 4.2 < 1.1 ? 1.5 : 0.85;
       }
-      this.anda(b, ma * (b.e || cebo ? 7 : 2.9) * b.v * (0.9 + this.dif * 0.05) * dt);
+      this.anda(b, ma * (b.e || cebo ? 6.5 : 2.9) * b.v * (0.9 + this.dif * 0.05) * dt);
     }
   }
   // el rastro de olor que va dejando cada persona; el agua lo borra
