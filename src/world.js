@@ -644,7 +644,7 @@ export class World {
   foco(i) {
     const l = new THREE.SpotLight('#fff', i, 0, 1.15, 0.6, 2);
     l.castShadow = true;
-    l.shadow.mapSize.set(2048, 2048);
+    l.shadow.mapSize.setScalar(this.tactil ? 1024 : 2048); // en móvil, sombras ligeras
     l.shadow.camera.near = 0.08;
     l.shadow.camera.far = 9;
     l.shadow.bias = -0.0006;
