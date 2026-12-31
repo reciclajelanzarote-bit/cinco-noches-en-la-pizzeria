@@ -1768,7 +1768,8 @@ export class Local {
       }
       // como en los grandes: al grito, la cara entera encima de ti un instante; luego empieza la escena
       const m = G.t - G.pre,
-        encima = M && G.ya && !G.elec && !this.save.reduced && m < 0.8 ? min(1, m / 0.07) * min(1, (0.8 - m) / 0.28) : 0;
+        encima = M && G.ya && !this.save.reduced && m < 0.8 ? min(1, m / 0.07) * min(1, (0.8 - m) / 0.28) : 0;
+      this.encima = encima;
       if (encima > 0 && B) {
         const l2 = hypot(h.x - c.position.x, h.z - c.position.z) || 1,
           f2 = 1 + (0.9 / l2 - 1) * encima;
@@ -1818,7 +1819,11 @@ export class Local {
       li.position.set(c.position.x + cos(yaw) * 0.45, 0.75, c.position.z - sin(yaw) * 0.45);
       const h = this.hv;
       if (h) li.target.position.set(h.x, h.y, h.z);
-      li.angle = 0.8;
+      li.angle = 0.5; // solo él: lo demás, negro
+      // con la cara encima, la luz le da de frente
+      const e = this.encima || 0;
+      li.position.y += (c.position.y - li.position.y) * e;
+      li.intensity *= 1 + 1.6 * e;
     } else {
       li.angle = 0.62;
       const b = this.vm * 0.02;
@@ -1831,6 +1836,11 @@ export class Local {
       );
     }
     li.target.updateMatrixWorld();
+    // al morir se apaga el local: queda él, recortado sobre negro
+    if (!G) this.encima = 0;
+    this.E.negro = G && !G.vive ? min(1, G.t / 0.25) : 0;
+    this.ambiente ??= this.s.environmentIntensity;
+    this.s.environmentIntensity = this.E.negro ? this.ambiente * 0.25 : this.ambiente;
     if (dt)
       (this.mano ||= new Mano(this.E.mat, this.s)).frame(dt, c, {
         on: T.luz && li.intensity > 2,

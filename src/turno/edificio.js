@@ -883,9 +883,10 @@ export class Edificio {
     this.mo.material.uniforms.l.value = this.li.intensity > 1 ? 1 : 0;
     this.corte = max(0, (this.corte || 0) - dt);
     this.ap += ((T.apagon ? 1 : 0) - this.ap) * min(1, dt * 6);
-    const luz = 1 - this.ap;
+    const oscuro = 1 - 0.95 * (this.negro || 0),
+      luz = (1 - this.ap) * oscuro;
     const tn = this.tono || {};
-    this.hemi.intensity = (tn.hemi ?? 0.13) * (1 - 0.54 * this.ap);
+    this.hemi.intensity = (tn.hemi ?? 0.13) * (1 - 0.54 * this.ap) * oscuro;
     for (const l of this.L) {
       const f = tn.fijo
         ? 0.95
@@ -920,7 +921,7 @@ export class Edificio {
       }
     for (const p of this.pl) {
       p.g = min(1, (p.g || 0) + dt * 2.5);
-      p.intensity = p.l.q * p.l.i * p.g * 1.05 * (tn.lamp ?? 1);
+      p.intensity = p.l.q * p.l.i * p.g * 1.05 * (tn.lamp ?? 1) * oscuro;
     }
     for (const s of ['L', 'R']) {
       const p = this.pu[s],
