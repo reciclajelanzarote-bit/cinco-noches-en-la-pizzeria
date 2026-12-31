@@ -1823,6 +1823,8 @@ export class Local {
       // con la cara encima, la luz le da de frente
       const e = this.encima || 0;
       li.position.y += (c.position.y - li.position.y) * e;
+      li.angle += 0.35 * e;
+      li.target.position.y += 0.22 * e;
       li.intensity *= 1 + 1.6 * e;
     } else {
       li.angle = 0.62;
