@@ -2041,7 +2041,7 @@ export class Abierto extends Juego {
         ) {
           ((b.e = 2), (b.t = 1), (b.dir = Math.atan2(b.x - meta.x, b.z - meta.z)));
           this.emit(null, 'rebota', { k: b.k, x: r1(b.x), z: r1(b.z) });
-        } else if (this.time < (this.tregua || 0)) Object.assign(b, { e: 0, va: null, ruta: null, des: 1.6 });
+        } else if (this.time < (this.tregua || 0)) Object.assign(b, { e: 0, va: null, ruta: null, des: this.tregua - this.time + 0.5 });
         else if (meta.efe !== 'gigante') this.agarra(b, b.va);
         continue;
       }
