@@ -7,15 +7,22 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Cinco noches de guardia en una pizzería donde los muñecos no duermen. Juego de terror en 3D, gratis y en el navegador.">
+<meta name="description" content="Aguanta 5 noches en el Sistema, de guardia en una pizzería donde los muñecos no duermen. Juego de terror en 3D, gratis, en el navegador y con amigos.">
+<link rel="canonical" href="https://noche-en-el-sistema.luna-de-queso.workers.dev/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Noche en el Sistema">
+<meta property="og:url" content="https://noche-en-el-sistema.luna-de-queso.workers.dev/">
 <meta property="og:title" content="Noche en el Sistema">
 <meta property="og:description" content="Cinco noches de guardia en La Luna de Queso. Aguanta hasta las 6.">
-<meta property="og:image" content="assets/portada.jpg">
+<meta property="og:image" content="https://noche-en-el-sistema.luna-de-queso.workers.dev/assets/portada.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icono.png">
 <link rel="apple-touch-icon" href="assets/icono-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Noche">
-<title>Noche en el Sistema</title>
+<title>Noche en el Sistema: 5 noches de terror en una pizzería</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":["VideoGame","WebApplication"],"name":"Noche en el Sistema","alternateName":"5 noches en el Sistema","url":"https://noche-en-el-sistema.luna-de-queso.workers.dev/","image":"https://noche-en-el-sistema.luna-de-queso.workers.dev/assets/portada.jpg","description":"Juego de terror en 3D: aguanta cinco noches de guardia en una pizzería donde los muñecos no duermen.","inLanguage":"es","genre":"Terror","applicationCategory":"GameApplication","operatingSystem":"Navegador web","playMode":["SinglePlayer","MultiPlayer"],"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,7 +38,7 @@
 </section>
 
 <section id="menu" class="screen" hidden>
-  <header><h1>Noche en<br>el Sistema</h1><p>Vigila La Luna de Queso hasta las 6. Los muñecos no duermen.</p><p id="m-gente" hidden></p></header>
+  <header><h1>Noche en<br>el Sistema</h1><p>Aguanta 5 noches en el Sistema. Vigila La Luna de Queso hasta las 6. Los muñecos no duermen. <a id="m-sobre" href="el-juego.html">Sobre el juego</a></p><p id="m-gente" hidden></p></header>
   <nav aria-label="Menú principal">
     <button id="m-play" class="btn main"></button>
     <div id="m-nights" class="nights" role="group" aria-label="Elegir noche"></div>
@@ -154,7 +161,7 @@
 <dialog id="d-instala"><form method="dialog"><h2>Instalar el juego</h2><p id="in-msg"></p><ol id="in-pasos"></ol><div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
 <dialog id="d-rotate"><form method="dialog"><h2>Gira el móvil</h2><p>En horizontal cabe todo: se ve más sala y los mandos no se estorban.</p><div class="acts"><button class="link">Jugar así de todos modos</button></div></form></dialog>
 <dialog id="d-reset"><form method="dialog"><h2>¿Borrar la partida?</h2><p>Se pierden las noches superadas y los logros. No se puede deshacer.</p><div class="acts"><button class="link">Cancelar</button><button id="r-yes" type="button" class="btn bad">Borrar la partida</button></div></form></dialog>
-<noscript><p class="noscript">Este juego necesita JavaScript.</p></noscript>
+<noscript><p class="noscript">Este juego necesita JavaScript. <a href="el-juego.html">Sobre el juego</a></p></noscript>
 <script type="module" src="game.js"></script>
 </body>
 </html>

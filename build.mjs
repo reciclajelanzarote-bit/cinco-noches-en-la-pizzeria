@@ -1,7 +1,7 @@
 import { build } from 'esbuild'; import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';
 mkdirSync('web', { recursive: true });
 await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'esm', target: 'es2021', outfile: 'web/game.js', legalComments: 'eof' });
-for (const f of ['index.html', 'style.css', 'manifest.webmanifest', '_headers']) cpSync('src/' + f, 'web/' + f);
+for (const f of ['index.html', 'style.css', 'manifest.webmanifest', '_headers', 'el-juego.html', 'robots.txt', 'sitemap.xml']) cpSync('src/' + f, 'web/' + f);
 const lista = readdirSync('web/assets', { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).replaceAll('\\', '/').slice(4)).sort();
 writeFileSync('web/sw.js', `self.__LISTA = ${JSON.stringify(lista)};\n` + readFileSync('src/sw.js', 'utf8'));
 console.log('web/ lista');

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://noche-en-el-sistema.luna-de-queso.workers.dev/sitemap.xml

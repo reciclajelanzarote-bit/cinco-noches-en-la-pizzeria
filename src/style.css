@@ -5530,3 +5530,9 @@ body:has(.w.repite) #mp-voz {
     display: none;
   }
 }
+
+/* Enlace a la página que explica el juego (la que leen los buscadores) */
+#menu header a {
+  color: var(--moon);
+  padding-block: 10px;
+}

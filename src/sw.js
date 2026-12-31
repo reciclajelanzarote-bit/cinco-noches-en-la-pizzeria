@@ -32,7 +32,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     (async () => {
       const c = await caches.open(CACHE),
-        k = e.request.mode === 'navigate' ? './' : e.request;
+        k = e.request.mode === 'navigate' && !u.pathname.includes('/el-juego') ? './' : e.request;
       try {
         const r = await fetch(e.request);
         if (r.ok && r.status === 200 && !r.redirected) e.waitUntil(c.put(k, r.clone()));
