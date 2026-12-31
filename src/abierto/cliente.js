@@ -461,6 +461,7 @@ export class Cliente {
         break;
       }
       case 'apagon':
+        this.rompeVoz?.(2);
         this.megafono('p_luz');
         H.aviso('Se ha ido la luz', 'mal', 3);
         mu.fx('trueno', null, 1.1);
@@ -482,6 +483,14 @@ export class Cliente {
       }
       case 'pilla':
         this.dice(e.p, 'soco', 1.2);
+        this.rompeVoz?.(2);
+        if (!mia) {
+          // se le oye gritar desde donde está, y otra vez cuando ya parecía que se había callado
+          const grito = (g, rate) => this.E && this.snd.play('grito_tima', { at: this.rel(e.x, 1.5, e.z), g, rate });
+          grito(1.5, 1.2);
+          setTimeout(() => grito(1, 1.35), 1500);
+          this.E.corte = 0.45;
+        }
         if (!mia) H.aviso(`${this.name(e.p)} está en apuros. Pégale por detrás`, 'mal', 3);
         if (mia) {
           this.snd.scream(e.k);
@@ -637,6 +646,7 @@ export class Cliente {
         break;
       case 'acecho':
         // silencio, luces que fallan y una respiración a la espalda
+        this.rompeVoz?.(1.1);
         this.calla = 7;
         this.ac = 22;
         this.snd.play('susurro' + Math.floor(Math.random() * 3), { at: [e.x - this.me.x, 0, e.z - this.me.z], g: 1.4, rate: 0.85 });

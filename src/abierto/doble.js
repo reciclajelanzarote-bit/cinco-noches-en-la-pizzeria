@@ -57,6 +57,13 @@ export class Doble {
     const N = new THREE.MeshBasicMaterial({ color: '#030102' }),
       P = new THREE.MeshBasicMaterial({ color: '#ffffff' });
     P.color.multiplyScalar(2.2);
+    // fuera la gorra: lo que da miedo es la cara
+    const alto = (d.av.ojos?.[0]?.position.y ?? 1e9) + 0.05;
+    for (const m of d.av.piezas) {
+      if (m.parent !== d.av.h.head) continue;
+      m.geometry.computeBoundingBox();
+      if ((m.geometry.boundingBox.min.y + m.geometry.boundingBox.max.y) / 2 + m.position.y > alto) m.visible = false;
+    }
     // cuencas hundidas y un punto de luz al fondo, uno más bajo que el otro
     for (const [i, o] of (d.av.ojos || []).entries()) {
       o.material = N;

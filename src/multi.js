@@ -688,6 +688,7 @@ export function multi(A) {
       aspecto: skinDe,
       yo: S.yo,
       voz: () => vz.habla,
+      rompeVoz: (s) => vz.miedo?.(s),
       menu: () => M.menu(),
     });
     creando = false;
