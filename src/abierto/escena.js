@@ -185,11 +185,12 @@ const estrena = (k) =>
     ['smoothstep(.6,.78,f2(u*.55+3.))', `smoothstep(${(0.6 + k).toFixed(2)},${(0.78 + k).toFixed(2)},f2(u*.55+3.))`],
     ['step(.93,h2(floor(b)+9.))', `step(${(0.93 + k * 0.1).toFixed(3)},h2(floor(b)+9.))`],
   ].reduce((s, [a, b]) => s.replace(a, b), PATRON);
-export function materialEscena(U, nuevo = 0) {
+// ligero (móviles): una sola capa de ruido y sin relieve, que es lo que más pesa por punto de pantalla
+export function materialEscena(U, nuevo = 0, ligero = false) {
   const PIEL = nuevo ? estrena(nuevo) : PATRON;
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+  const m = ligero ? new THREE.MeshLambertMaterial() : new THREE.MeshStandardMaterial({ roughness: 0.8 });
   const lam = !!U.uLC;
-  m.customProgramCacheKey = () => 'escena' + nuevo + lam;
+  m.customProgramCacheKey = () => 'escena' + nuevo + lam + ligero;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
@@ -201,7 +202,7 @@ export function materialEscena(U, nuevo = 0) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nvarying vec3 vT,vC,vW,vN;uniform float uT,uNieve,uMojado;vec3 gE;float gR,gM,gA;${RUIDO}${lam ? LAMPARAS : ''}`,
+        `#include <common>\nvarying vec3 vT,vC,vW,vN;uniform float uT,uNieve,uMojado;vec3 gE;float gR,gM,gA;${ligero ? RUIDO.replace(/float f2\(vec2 p\)\{[^}]*\}/, 'float f2(vec2 p){return n2(p);}') : RUIDO}${lam ? LAMPARAS : ''}`,
       )
       .replace(
         '#include <map_fragment>',
@@ -211,7 +212,7 @@ diffuseColor.rgb=c;gE=em${lam ? '+c*(1.-me*.6)*lamparas(vW,normalize(vN))' : ''}
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;')
-      .replace('#include <normal_fragment_maps>', RELIEVE('.018'))
+      .replace('#include <normal_fragment_maps>', ligero ? '' : RELIEVE('.018'))
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gE;');
   };
   return m;

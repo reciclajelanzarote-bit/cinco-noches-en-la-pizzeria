@@ -34,6 +34,16 @@ const resplandor = () => {
 };
 // con la corriente cortada, los ojos también se apagan un momento
 const sinLuz = (M) => M?.elec && M.t - M.pre > 2.85 && M.t - M.pre < 3.28;
+const TIRONES = [
+  [-0.2, -0.5, 0, -1.6, -1.6, 0.1, -0.25, -0.25],
+  [0.25, 0.25, 0.9, -2.7, -0.4, 0.5, -0.2, -1.6],
+  [-0.3, -0.6, -0.8, -0.3, -2.8, 0.7, -1.7, -0.2],
+  [0.4, 0.4, 0.35, -2.2, -2.3, -0.35, -1.5, -1.5],
+  [-0.15, -0.2, -1.2, -1.1, -1.5, 1.1, -0.1, -0.9],
+  [0.5, 0.15, 1.1, -2.9, -2.6, 0.45, -0.7, -0.3],
+  [0.3, -0.35, -0.4, -1.8, -1.9, 0.2, -0.4, -0.4],
+];
+
 export class Bicho {
   constructor(world, k, s) {
     this.w = world;
@@ -330,20 +340,24 @@ export class Bicho {
           te = sin(n * 43) * 0.04;
         rot = 44;
         if (M.elec) {
-          // la corriente lo clava con los brazos hacia ti y la cabeza atrás; al cortarse se desploma, y luego se vuelve a encender
+          // la corriente lo retuerce a tirones: cada cuarto de segundo se queda en una postura rota distinta y se te echa encima;
+          // al cortarse se desploma, y luego se vuelve a encender
           const co = 1 - sv(2, 2.18, n),
             de = sv(2.42, 2.5, n),
             x1 = sin(n * 71) * 0.6 + sin(n * 113) * 0.4,
-            x2 = sin(n * 89 + 1) * 0.6 + sin(n * 131) * 0.4;
+            x2 = sin(n * 89 + 1) * 0.6 + sin(n * 131) * 0.4,
+            // [torso, cabeceo, ladeo de cabeza, brazo izq., brazo der., abertura, codo izq., codo der.]
+            [to, ca, la, bl, br, al, cl, cr] = TIRONES[min(TIRONES.length - 1, max(0, Math.floor((n - 0.1) / 0.29)))],
+            enc = 0.2 * sv(0.1, 1.9, n);
           rot = 70;
           pon(
-            [(-0.16 + 0.09 * x1) * co + 0.26 * (1 - co) - 0.1 * de, 0.1 * x2 * co, 0.08 * x1 * co],
-            [(-0.42 + 0.14 * x2) * co + 0.42 * (1 - co) - 0.62 * de, 0.2 * x1 * co, 0.18 * x2 * co + 0.5 * (1 - co) - 0.2 * de],
+            [(enc + to + 0.09 * x1) * co + 0.26 * (1 - co) - 0.1 * de, (la * 0.3 + 0.1 * x2) * co, 0.08 * x1 * co],
+            [(ca + 0.14 * x2) * co + 0.42 * (1 - co) - 0.62 * de, 0.2 * x1 * co, (la + 0.18 * x2) * co + 0.5 * (1 - co) - 0.2 * de],
             (0.95 + 0.35 * x1) * co + 0.35 * (1 - co) + 0.5 * de,
-            [(-1.62 + 0.16 * x2) * co + 0.1 * (1 - co), 0, (0.1 + 0.16 * x1) * co + 0.1],
-            [(-1.62 + 0.16 * x1) * co + 0.1 * (1 - co), 0, (-0.1 + 0.16 * x2) * co - 0.1],
-            -0.25 * co + 0.2 * x2 * co,
-            -0.25 * co + 0.2 * x1 * co,
+            [(bl + 0.16 * x2) * co + 0.1 * (1 - co), 0, (al + 0.16 * x1) * co + 0.1],
+            [(br + 0.16 * x1) * co + 0.1 * (1 - co), 0, (-al + 0.16 * x2) * co - 0.1],
+            cl * co + 0.2 * x2 * co,
+            cr * co + 0.2 * x1 * co,
           );
         } else if (this.k === 'bruno') {
           // en vilo, tomar impulso, lanzar; bramar con los brazos abiertos; y cargar con los cuernos por delante

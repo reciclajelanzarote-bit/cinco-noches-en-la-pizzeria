@@ -82,9 +82,9 @@ export class Turno {
     this.usa = null;
     this.stats = { encargos: 0, fallos: 0, sustos: 0, escondido: 0, cerca: 99, botellas: 0, corrio: 0 };
     const q = night > 6 ? 3 : night;
-    this.f = (0.9 + q * 0.022) * { ayuda: 0.86, normal: 1, experto: 1.12 }[dif];
+    this.f = (0.9 + Math.min(q, 4) * 0.022 + Math.max(0, q - 4) * 0.008) * { ayuda: 0.86, normal: 1, experto: 1.12 }[dif];
     this.gasto = { ayuda: 0.72, normal: 1, experto: 1.2 }[dif] * (M.has('fusible') ? 0.72 : 1);
-    this.porHora = q >= 4 ? 2 : 1;
+    this.porHora = q >= 5 ? 2 : 1;
     const E = [...ENCARGOS];
     for (let i = E.length - 1; i > 0; i--) {
       const j = Math.floor(this.R() * (i + 1));

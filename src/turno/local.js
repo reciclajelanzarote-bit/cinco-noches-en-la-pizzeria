@@ -1717,7 +1717,7 @@ export class Local {
         c.position.set(G.x + sin(q) * l + (random() - 0.5) * j, M.y + (random() - 0.5) * j, G.z + cos(q) * l + (random() - 0.5) * j);
       }
       const lej = hypot(h.x - c.position.x, h.z - c.position.z) || 1,
-        quiere = M ? (G.who === 'otto' ? 1.05 : G.who === 'quinto' ? min(0.9, M.d) : 0.78) : (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1);
+        quiere = M ? (G.who === 'otto' ? 1.05 : G.who === 'quinto' ? min(0.9, M.d) : G.elec ? 0.98 : 0.78) : (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1);
       if (B && lej < quiere) {
         const k = quiere / lej;
         c.position.x = h.x - (h.x - c.position.x) * k;

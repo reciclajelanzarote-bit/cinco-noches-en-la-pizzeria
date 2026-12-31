@@ -70,7 +70,14 @@ export function modo(night, dif = 'normal') {
       levels: Object.fromEntries([...KINDS, 'quinto'].map((k) => [k, b[k] ? Math.min(20, b[k] + [8, 8, 8, 6, 3, 2][night - 1]) : 0])),
       drain: 1.04,
     };
-  return { levels: null, drain: dif === 'ayuda' ? 0.7 : 1 };
+  // con ayuda: vienen menos, tardan más en entrar por la puerta y la energía dura más
+  if (dif === 'ayuda')
+    return {
+      levels: b ? Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v && Math.max(1, Math.round(v * 0.65))])) : null,
+      drain: 0.7,
+      margen: 2.5,
+    };
+  return { levels: null, drain: 1 };
 }
 export const NIGHT_LEVELS = {
   1: { bruno: 0, tima: 4, otto: 2, tiko: 0 },
@@ -101,7 +108,7 @@ export const LURE_COST = 1.2;
 export const TOQUE = 0.05;
 const STEP = 0.05;
 // Margen extra ante la puerta (segundos) y gasto de base (% por segundo) de cada noche. La 7 es la personalizada
-const MARGEN = [0, 3.2, 2.9, 2.6, 2.4, 1.6, 0.9, 0],
+const MARGEN = [0, 3.2, 2.9, 2.6, 2.4, 2.1, 1.6, 0],
   BASE = [0, 0.122, 0.13, 0.142, 0.15, 0.142, 0.134];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -117,7 +124,8 @@ export function seededRng(seed) {
 }
 
 export class Night {
-  constructor({ night = 1, levels = null, rng = Math.random, rules = null, hourSeconds = HOUR_SECONDS, drain = 1 } = {}) {
+  constructor({ night = 1, levels = null, rng = Math.random, rules = null, hourSeconds = HOUR_SECONDS, drain = 1, margen = 0 } = {}) {
+    this.margen = margen;
     this.night = night; // 1..6, o 7 para la noche personalizada
     this.rng = rng;
     const base = levels || NIGHT_LEVELS[night] || NIGHT_LEVELS[1];
@@ -277,7 +285,7 @@ export class Night {
     }
     c.at = to;
     if (to === 'DL' || to === 'DR') {
-      c.wait = (k === 'quinto' ? 1.5 : 0) + this.between(6.5, 9) - this.level(k) * 0.07 - Math.max(0, this.level(k) - 12) * 0.185 + MARGEN[this.night] + (c.amago ? 2.5 : 0); // más margen al empezar y tras un amago
+      c.wait = (k === 'quinto' ? 1.5 : 0) + this.between(6.5, 9) - this.level(k) * 0.07 - Math.max(0, this.level(k) - 12) * 0.185 + MARGEN[this.night] + this.margen + (c.amago ? 2.5 : 0); // más margen al empezar y tras un amago
       c.leave = this.between(4.5, 8);
     }
     this.emit('move', { who: k, from, to });

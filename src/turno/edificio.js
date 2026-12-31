@@ -143,7 +143,7 @@ export class Edificio {
     s.fog = new THREE.FogExp2(tn.fondo || '#020203', tn.niebla ?? 0.052);
     this.U = { uT: { value: 0 }, uV: { value: 0 }, uNieve: { value: 0 }, uMojado: { value: 0.12 } };
     this.sin = tn.sin;
-    this.mat = materialEscena(this.U, tn.nuevo);
+    this.mat = materialEscena(this.U, tn.nuevo, calidad === 0);
     s.add((this.hemi = new THREE.HemisphereLight('#7f8fb0', tn.suelo || '#241a16', 0.2)));
     const Z = {},
       zona = (k) => (Z[k] ||= new Piezas());

@@ -1203,7 +1203,7 @@ addEventListener('keydown', (e) => {
 function beginNight() {
   if (!clasica) return beginTurno();
   const md = modo(night, save.dif);
-  game = new Night({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain });
+  game = new Night({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain, margen: md.margen });
   phase = 'play';
   world.jump && world.endJump();
   world.isMenu = false;

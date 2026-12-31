@@ -125,11 +125,14 @@ export function descarga(who, m, y) {
     te = sin(m * 97) * 0.6 + sin(m * 61) * 0.4,
     c = sua((t - CORTE - 0.05) / 0.34);
   r.luz = on;
-  r.d = mez(who === 'otto' ? 1.4 : 1.12, who === 'otto' ? 1.5 : 1.32, k) + 0.03 * te * on + 0.8 * sua((t - CORTE + 0.02) / 0.2);
-  r.orb = (0.22 * sin(t * 2.2) + 0.02 * te) * on;
+  // con cada sacudida grande te cambia de sitio: primero a un lado, luego al otro y al final nariz con nariz
+  const s1 = sua((t - 0.68) / 0.07),
+    s2 = sua((t - 1.28) / 0.07);
+  r.d = mez(who === 'otto' ? 1.4 : 1.12, who === 'otto' ? 1.5 : 1.32, k) + 0.03 * te * on + 0.8 * sua((t - CORTE + 0.02) / 0.2) - 0.3 * s2 * on;
+  r.orb = (0.34 * s1 - 0.62 * s2 + 0.08 * sin(t * 2.2) + 0.02 * te) * on;
   r.libre = c;
   r.y = mez(y + 0.16 * k + 0.022 * sin(m * 83) * on, 0.36, c * c);
-  r.rol = (0.07 * te + 0.16 * sin(t * 6.3)) * on + 0.5 * c + 0.1 * exp(-max(0, t - 2.4) * 6) * c * sin(t * 26);
+  r.rol = (0.07 * te + 0.1 * sin(t * 6.3) + 0.22 * s1 - 0.46 * s2) * on + 0.5 * c + 0.1 * exp(-max(0, t - 2.4) * 6) * c * sin(t * 26);
   r.ay = 0.02 + 0.03 * te * on;
   r.baja = 0.5 * c;
   r.contra *= 1 - 0.75 * c;
