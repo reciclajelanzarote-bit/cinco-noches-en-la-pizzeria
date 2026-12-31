@@ -112,7 +112,7 @@ const FOTO = {
 }; // bien separados, para el juego de memoria
 const DOOR = { L: [-3.02, -2.42, 0.9, 'door'], R: [3.02, -2.42, -0.9, 'door'] };
 // el quinto traje: [x, z, giro] en cada cámara
-const SPOT5 = { stage: [-1.72, -2.7, 0.4], dining: [-1.35, -2.85, 0.35], hallL: [-0.62, -3.15, 0.2], hallR: [0.85, -3.5, -0.25] };
+const SPOT5 = { stage: [-2.0, -3.35, 0.4], dining: [-1.75, -3.9, 0.35], hallL: [-0.55, -3.9, 0.2], hallR: [0.8, -4.3, -0.25] };
 // De pie y quietos, cada muñeco tiene tres posturas suyas y pasa de una a otra a tirones, como un motor viejo
 const REPOSO = {
   bruno: [
@@ -1809,15 +1809,7 @@ export class World {
         this.place(k, this.spot(k));
         this.walkIn(this.chars[k]);
       }
-    const s5 = game.c.quinto?.at === this.view && SPOT5[this.view];
-    if (s5) {
-      this.pon5(...s5);
-      // es hierro oscuro: sin su foco no se distingue en la cámara
-      this.fill.position.set(s5[0] * 0.7, 2.6, s5[1] + 1.1);
-      this.fill.color.set('#c8d8ff');
-      this.fill.intensity = 2.2;
-    } else if (this.luz5) this.fill.intensity = 0;
-    this.luz5 = !!s5;
+    if (game.c.quinto?.at === this.view && SPOT5[this.view]) this.pon5(...SPOT5[this.view]);
     const t = game.c.tiko;
     if (this.view === 'reef' && t.at === 'reef') this.place('tiko', REEF[Math.min(2, t.stage)]);
     if (this.view === 'hallL' && t.at === 'hallL') {
