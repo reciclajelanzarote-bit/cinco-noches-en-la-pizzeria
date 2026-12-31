@@ -680,7 +680,7 @@ export class Local {
           S.play('crujido2', { g: 0.8 });
           this.cy = e.e.r;
           this.cp = 0;
-          this.di(this.tactil ? '[mantén Correr para no respirar]' : '[mantén Mayúsculas para no respirar]');
+          this.aviso(this.tactil ? 'Mantén Correr para no respirar' : 'Mantén Mayúsculas para no respirar');
           break;
         case 'sale':
           S.play('crujido4', { g: 0.7 });
@@ -1437,7 +1437,7 @@ export class Local {
     }
     // en la dirección en la que miras, lo más lejos que se vea
     const a = this.cy + (random() - 0.5) * 0.3;
-    for (let d = 8; d >= 5; d -= 1) {
+    for (let d = 7; d >= 4; d -= 1) {
       const x = p.x + sin(a) * d,
         z = p.z + cos(a) * d;
       if (!pisable(x, z, 0.5) || !vista(p.x, p.z, x, z, T.door)) continue;
@@ -1855,7 +1855,8 @@ export class Local {
     li.target.updateMatrixWorld();
     // al morir se apaga el local: queda él, recortado sobre negro
     if (!G) this.encima = 0;
-    this.E.negro = G && !G.vive ? min(1, G.t / 0.25) : 0;
+    // y mientras hay una aparición se van las luces: queda ella
+    this.E.negro = G && !G.vive ? min(1, G.t / 0.25) : this.E.ente.visible ? 0.8 : 0;
     this.ambiente ??= this.s.environmentIntensity;
     this.s.environmentIntensity = this.E.negro ? this.ambiente * 0.25 : this.ambiente;
     if (dt)

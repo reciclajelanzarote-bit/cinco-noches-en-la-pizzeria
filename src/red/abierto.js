@@ -415,7 +415,8 @@ export class Abierto extends Juego {
   vuelveLuz() {
     this.ap = 0;
     for (const b of this.bichos) if (b.extra && b.e === 3) this.libera(b);
-    this.bichos = this.bichos.filter((b) => !b.extra);
+    // los de más se van cuando nadie los tiene cerca, no de golpe delante de alguien
+    for (const b of this.bichos) if (b.extra) Object.assign(b, { extra: false, fugaz: true });
     this.emit(null, 'luz', {});
   }
   sueltos() {
@@ -1881,6 +1882,7 @@ export class Abierto extends Juego {
     b.e = 3;
     b.t = 3.4;
     b.va = p;
+    this.tregua = this.time + 9; // tras coger a alguien, un respiro para todos
     c.preso = b.k;
     c.fuera = 9;
     c.b = 0;
@@ -2039,7 +2041,8 @@ export class Abierto extends Juego {
         ) {
           ((b.e = 2), (b.t = 1), (b.dir = Math.atan2(b.x - meta.x, b.z - meta.z)));
           this.emit(null, 'rebota', { k: b.k, x: r1(b.x), z: r1(b.z) });
-        } else if (meta.efe !== 'gigante') this.agarra(b, b.va);
+        } else if (this.time < (this.tregua || 0)) Object.assign(b, { e: 0, va: null, ruta: null, des: 1.6 });
+        else if (meta.efe !== 'gigante') this.agarra(b, b.va);
         continue;
       }
       if (cebo && !b.e && hyp(cebo.x - b.x, cebo.z - b.z) < 1.8) {

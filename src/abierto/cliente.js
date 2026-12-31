@@ -2043,6 +2043,7 @@ export class Cliente {
       }
       if (W.t > 1.25 || this.V.yo.fuera) this.visto = null;
     }
+    if (V.yo.pr) tension = 1; // cogido: ni carteles ni marcador
     this.miedo = am(this.miedo, tension, 3, dt);
     this.hud?.el.classList.toggle('cazado', this.miedo > 0.5);
     if (tension > 0.2 && (this.lat = (this.lat || 0) - dt) < 0) {
