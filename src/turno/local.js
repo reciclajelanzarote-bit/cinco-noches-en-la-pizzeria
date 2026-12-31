@@ -1766,13 +1766,25 @@ export class Local {
         c.position.x = h.x - (h.x - c.position.x) * k;
         c.position.z = h.z - (h.z - c.position.z) * k;
       }
+      // como en los grandes: al grito, la cara entera encima de ti un instante; luego empieza la escena
+      const m = G.t - G.pre,
+        encima = M && G.ya && !G.elec && m < 0.8 ? min(1, m / 0.07) * min(1, (0.8 - m) / 0.28) : 0;
+      if (encima > 0 && B) {
+        const l2 = hypot(h.x - c.position.x, h.z - c.position.z) || 1,
+          f2 = 1 + (0.9 / l2 - 1) * encima;
+        c.position.x = h.x - (h.x - c.position.x) * f2;
+        c.position.z = h.z - (h.z - c.position.z) * f2;
+        c.position.y += (h.y + 0.16 - c.position.y) * encima * 0.85;
+        c.position.x += (random() - 0.5) * 0.05 * encima;
+        c.position.y += (random() - 0.5) * 0.05 * encima;
+      }
       const dx = h.x - c.position.x,
         dz = h.z - c.position.z,
-        dy = h.y + (M ? M.ay : 0.12) - c.position.y;
+        dy = h.y + (M ? M.ay * (1 - encima) + 0.17 * encima : 0.12) - c.position.y;
       yaw = G.r + giro(atan2(dx, dz) + (M ? M.ax : 0), G.r) * f + (M ? M.gy : 0);
       pit = this.cp + (atan2(dy, hypot(dx, dz)) - this.cp) * f;
       rol = sin(G.t * 19) * 0.05 * rd * f * (G.ya ? 1 : 0.1) + (M?.rol || 0);
-      fov = 72 - 14 * f - (M ? 0 : 8 * min(1, G.t / 2.5));
+      fov = 72 - 14 * f - (M ? 0 : 8 * min(1, G.t / 2.5)) - 14 * encima;
       this.giba = max(this.giba, G.ya ? 0.55 : 0.1);
       this.cy = yaw;
       this.cp = max(-1, min(1, pit));

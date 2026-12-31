@@ -7,17 +7,17 @@ const { sin, cos, PI, max, floor, hypot } = Math;
 export const COLOR = ['#b0281a', '#c8862a', '#2e7040', '#8a5a20', '#9a2016']; // tonos apagados: menos feria
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // Bombilla: k por encima de 2 parpadea (lo hace el material), muerta casi no luce
-const bombilla = (P, x, y, z, i, R, r = 0.034, ex = 2) => {
+const bombilla = (P, x, y, z, i, R, r = 0.034, ex = 1.25) => {
   const q = R(),
-    rota = q < 0.38; // muchas fundidas: es una fiesta que nadie cuida
+    rota = q < 0.55; // muchas fundidas: es una fiesta que nadie cuida
   P.mete(new THREE.OctahedronGeometry(r, r > 0.05 ? 1 : 0), x, y, z, T.luz, rota ? '#241a18' : COLOR[i % 5], {
     ex: rota ? 0.2 : ex,
-    k: rota ? 0 : q > 0.5 ? 2 + R() * 4 : 0,
+    k: rota ? 0 : q > 0.62 ? 2 + R() * 4 : 0,
     s: [1, 1.5, 1],
   });
 };
 // cable que cuelga entre dos puntos, con bombillas; a veces un tramo se ha soltado
-export function guirnalda(P, a, b, R, { paso = 0.34, cae = 0.22, r = 0.042, ex = 2, vano = 1.7 } = {}) {
+export function guirnalda(P, a, b, R, { paso = 0.34, cae = 0.22, r = 0.042, ex = 1.25, vano = 1.7 } = {}) {
   const L = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
     n = max(1, Math.round(L / vano)),
     en = (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
