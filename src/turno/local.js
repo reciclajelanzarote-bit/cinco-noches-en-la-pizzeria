@@ -1768,7 +1768,7 @@ export class Local {
       }
       // como en los grandes: al grito, la cara entera encima de ti un instante; luego empieza la escena
       const m = G.t - G.pre,
-        encima = M && G.ya && !G.elec && m < 0.8 ? min(1, m / 0.07) * min(1, (0.8 - m) / 0.28) : 0;
+        encima = M && G.ya && !G.elec && !this.save.reduced && m < 0.8 ? min(1, m / 0.07) * min(1, (0.8 - m) / 0.28) : 0;
       if (encima > 0 && B) {
         const l2 = hypot(h.x - c.position.x, h.z - c.position.z) || 1,
           f2 = 1 + (0.9 / l2 - 1) * encima;

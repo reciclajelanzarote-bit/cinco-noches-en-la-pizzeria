@@ -489,7 +489,7 @@ export class Cliente {
           const grito = (g, rate) => this.E && this.snd.play('grito_tima', { at: this.rel(e.x, 1.5, e.z), g, rate });
           grito(1.5, 1.2);
           setTimeout(() => grito(1, 1.35), 1500);
-          this.E.corte = 0.45;
+          if (!this.world.reduced) this.E.corte = 0.45;
         }
         if (!mia) H.aviso(`${this.name(e.p)} está en apuros. Pégale por detrás`, 'mal', 3);
         if (mia) {
