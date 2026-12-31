@@ -11,10 +11,10 @@ export const TAM = 1.42;
 // Cómo pisa cada uno en las noches a pie. ritmo: cuánto se queda en el apoyo; coj: pierna mala; vai: vaivén de cadera;
 // peso: cuánto se hunde al plantar; inc: cuánto se echa encima al correr
 const ANDAR = {
-  bruno: { ritmo: 0.42, coj: 0.1, vai: 0.075, peso: 0.085, inc: 0.04, zan: 0.62 },
-  tima: { ritmo: 0.12, coj: 0.62, vai: 0.05, peso: 0.05, inc: 0.12, zan: 0.7 },
-  otto: { ritmo: 0.3, coj: 0.18, vai: 0.03, peso: 0.035, inc: 0.16, zan: 0.5 },
-  tiko: { ritmo: 0.2, coj: 0.34, vai: 0.095, peso: 0.09, inc: 0.05, zan: 0.62 },
+  bruno: { ritmo: 0.42, coj: 0.1, vai: 0.075, peso: 0.115, inc: 0.04, zan: 0.62 },
+  tima: { ritmo: 0.12, coj: 0.62, vai: 0.05, peso: 0.075, inc: 0.12, zan: 0.7 },
+  otto: { ritmo: 0.3, coj: 0.18, vai: 0.03, peso: 0.055, inc: 0.16, zan: 0.5 },
+  tiko: { ritmo: 0.2, coj: 0.34, vai: 0.095, peso: 0.12, inc: 0.05, zan: 0.62 },
 };
 // ojo de ciego: velo lechoso con venas, una pupila que apenas se adivina y el borde podrido
 let RESP = null;
