@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Night, seededRng, HOUR_SECONDS, NIGHT_LEVELS, CAMS } from '../src/engine.js';
+import { Night, seededRng, HOUR_SECONDS, NIGHT_LEVELS, CAMS, modo } from '../src/engine.js';
 import { play } from './bots.mjs';
 
 const off = { bruno: 0, tima: 0, otto: 0, tiko: 0 };
@@ -127,7 +127,7 @@ test('apagón: abre puertas, apaga todo, llega Bruno; si dan las 6 se gana', () 
   assert.deepEqual([g.result.type, g.result.blackout], ['win', true]);
 });
 test('no hay dos en la misma puerta, ni posiciones imposibles, ni energía fuera de rango (1.000 noches)', () => {
-  const ok = new Set([...CAMS.map((c) => c.room), 'DL', 'DR']);
+  const ok = new Set([...CAMS.map((c) => c.room), 'DL', 'DR', 'taller']); // taller: la silla de Remiendo
   for (let s = 0; s < 1000; s++) {
     const g = new Night({ night: 1 + (s % 6), rng: seededRng(s) });
     const r = seededRng(s + 1e6);
@@ -141,7 +141,7 @@ test('no hay dos en la misma puerta, ni posiciones imposibles, ni energía fuera
       else if (a < 0.08) g.lure();
       assert.ok(Object.values(g.c).every((c) => ok.has(c.at)));
       assert.ok(g.power >= 0 && g.power <= 100);
-      const at = ['bruno', 'tima', 'otto'].map((k) => g.c[k].at).filter((p) => p[0] === 'D');
+      const at = ['bruno', 'tima', 'otto', 'quinto'].map((k) => g.c[k]?.at ?? '').filter((p) => p[0] === 'D');
       assert.equal(new Set(at).size, at.length);
     }
     assert.ok(g.result, 'toda noche termina');
@@ -243,7 +243,7 @@ test('Tima muerde los cables del trastero, gasta más y el señuelo desde el pas
 });
 
 test('la dificultad experta sube a todos y la ayuda gasta menos', async () => {
-  const { modo, NIGHT_LEVELS } = await import('../src/engine.js');
+  // (modo y NIGHT_LEVELS van importados arriba)
   for (let n = 1; n <= 6; n++) {
     const e = modo(n, 'experto').levels;
     for (const k in e) assert.ok(NIGHT_LEVELS[n][k] ? e[k] > NIGHT_LEVELS[n][k] && e[k] <= 20 : e[k] === 0);
@@ -285,4 +285,16 @@ test('el quinto traje solo sale si la noche personalizada lo pide, y ataca si no
   }
   assert.equal(h.result.type, 'win');
   assert.ok(golpes > 2);
+});
+
+test('en la oficina Remiendo sale en las noches 5 y 6, y no antes de su hora', () => {
+  for (let n = 1; n <= 4; n++) assert.equal(new Night({ night: n }).c.quinto, undefined);
+  for (const [n, h] of [
+    [5, 3],
+    [6, 2],
+  ]) {
+    const g = new Night({ night: n, rng: seededRng(n) });
+    assert.ok(g.c.quinto.next >= h * HOUR_SECONDS);
+    assert.ok(modo(n, 'experto').levels.quinto > g.levels.quinto);
+  }
 });

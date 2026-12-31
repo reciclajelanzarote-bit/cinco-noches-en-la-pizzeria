@@ -67,7 +67,7 @@ export function modo(night, dif = 'normal') {
   const b = NIGHT_LEVELS[night];
   if (dif === 'experto' && b)
     return {
-      levels: Object.fromEntries(KINDS.map((k) => [k, b[k] ? Math.min(20, b[k] + [8, 8, 8, 6, 3, 2][night - 1]) : 0])),
+      levels: Object.fromEntries([...KINDS, 'quinto'].map((k) => [k, b[k] ? Math.min(20, b[k] + [8, 8, 8, 6, 3, 2][night - 1]) : 0])),
       drain: 1.04,
     };
   return { levels: null, drain: dif === 'ayuda' ? 0.7 : 1 };
@@ -77,9 +77,11 @@ export const NIGHT_LEVELS = {
   2: { bruno: 1, tima: 5, otto: 3, tiko: 2 },
   3: { bruno: 2, tima: 5, otto: 4, tiko: 3 },
   4: { bruno: 3, tima: 6, otto: 5, tiko: 5 },
-  5: { bruno: 4, tima: 6, otto: 6, tiko: 6 },
-  6: { bruno: 6, tima: 8, otto: 7, tiko: 8 },
+  5: { bruno: 4, tima: 6, otto: 6, tiko: 6, quinto: 4 },
+  6: { bruno: 6, tima: 8, otto: 7, tiko: 8, quinto: 6 },
 };
+// en las dos últimas, Remiendo no se levanta hasta bien entrada la noche (hora), como a pie
+const SILLA = { 5: 3, 6: 2 };
 
 // Cada noche el Sistema añade un truco. 1: Tima muerde los cables del trastero hasta que la alejas con el señuelo. 2: Tiko. 3: Bruno y cámaras que se caen. 4: puertas que se calientan. 5 y 6: además miente y abre puertas. Desde la 3 hay amagos: hace como que se va y vuelve.
 export const RULES = {
@@ -154,7 +156,7 @@ export class Night {
     const q = clamp(Math.round(Number(base.quinto) || 0), 0, 20);
     if (q) {
       this.levels.quinto = q;
-      this.c.quinto = { at: 'taller', next: 14 + rng() * 6, wait: 0, leave: 0 };
+      this.c.quinto = { at: 'taller', next: (SILLA[night] ? SILLA[night] * hourSeconds : 14) + rng() * 6, wait: 0, leave: 0 };
     }
   }
 
@@ -345,9 +347,10 @@ export class Night {
         c.leave -= dt;
         if (c.leave <= 0) {
           // antes de irse, descarga la garra contra la puerta: te cuesta energía
-          this.power = Math.max(0.01, this.power - 2);
+          const drain = this.night === 7 ? 2 : 1;
+          this.power = Math.max(0.01, this.power - drain);
           this.stats.repelled += 1;
-          this.emit('golpe', { side, drain: 2 });
+          this.emit('golpe', { side, drain });
           this.move('quinto', 'dining');
           c.next = this.between(12, 18);
         }

@@ -106,7 +106,7 @@ export const HOW = {
   tima: 'Izquierda. Muerde los cables del trastero: llévatela con el señuelo desde la cámara 4.',
   otto: 'Derecha. Iluminarlo con la puerta cerrada lo echa antes.',
   tiko: 'Izquierda. Corre si no vigilas la cámara 3.',
-  quinto: 'Solo en la noche personalizada. Va por cualquier lado, ignora el señuelo y golpea la puerta cerrada: te quita energía.',
+  quinto: 'Noches 5, 6 y personalizada. Va por cualquier lado, ignora el señuelo y golpea la puerta cerrada: te quita energía.',
 };
 export const WHY = {
   bruno: 'Bruno ha entrado por la puerta derecha.',
