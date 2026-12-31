@@ -211,7 +211,7 @@ diffuseColor.rgb=c;gE=em${lam ? '+c*(1.-me*.6)*lamparas(vW,normalize(vN))' : ''}
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gM;')
-      .replace('#include <normal_fragment_maps>', RELIEVE('.012'))
+      .replace('#include <normal_fragment_maps>', RELIEVE('.018'))
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gE;');
   };
   return m;
@@ -982,7 +982,7 @@ const canvas = (w, h, f) => {
   f(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 16;
   return t;
 };
 export const halo = canvas(128, 128, (g) => {

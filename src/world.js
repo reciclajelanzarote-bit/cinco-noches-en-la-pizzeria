@@ -644,7 +644,7 @@ export class World {
   foco(i) {
     const l = new THREE.SpotLight('#fff', i, 0, 1.15, 0.6, 2);
     l.castShadow = true;
-    l.shadow.mapSize.set(1024, 1024);
+    l.shadow.mapSize.set(2048, 2048);
     l.shadow.camera.near = 0.08;
     l.shadow.camera.far = 9;
     l.shadow.bias = -0.0006;
@@ -1151,7 +1151,7 @@ export class World {
     g.restore();
     const t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
+    t.anisotropy = 16;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
     m.position.set(x, y, z);
     m.onBeforeRender = () => {
@@ -1363,7 +1363,7 @@ export class World {
         m.aoMapIntensity = 0.85;
         for (const t of [m.map, m.normalMap, m.metalnessMap])
           if (t) {
-            t.anisotropy = 4;
+            t.anisotropy = 16;
             this.r.initTexture(t);
           }
         o.frustumCulled = false;
@@ -1625,7 +1625,9 @@ export class World {
     const w = Math.max(1, window.innerWidth),
       h = Math.max(1, window.innerHeight),
       cap = [1, 1.35, 2][this.quality],
-      pr = Math.min(window.devicePixelRatio || 1, cap) * this.scale;
+      // en ordenador y con calidad alta se dibuja a 1,5 veces y se reduce: bordes y texturas más limpios. Si no llega, adapt() lo baja
+      nat = Math.max(window.devicePixelRatio || 1, this.quality === 2 && !this.tactil ? 1.5 : 1),
+      pr = Math.min(nat, cap) * this.scale;
     this.r.setPixelRatio(pr);
     this.r.setSize(w, h, false);
     const W = Math.max(2, Math.floor(w * pr)),

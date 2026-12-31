@@ -85,7 +85,7 @@ function baldosa() {
   }
   BALD = new THREE.CanvasTexture(c);
   BALD.colorSpace = THREE.SRGBColorSpace;
-  BALD.anisotropy = 4;
+  BALD.anisotropy = 16;
   return BALD;
 }
 export class Cliente {

@@ -10,7 +10,7 @@ const lienzo = (w, h, f) => {
   f(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 16;
   return t;
 };
 const hoja = (t, w, h, o = {}) =>

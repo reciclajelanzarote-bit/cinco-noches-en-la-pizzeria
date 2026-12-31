@@ -17,11 +17,11 @@ void main(){
   float r0=h1(gl_FragCoord.xy*.731+.17), ao=0.; bool mano=far<.62;
   // rincones y contacto
   float R=.62, k=R*uP[1][1]*.5/max(.25,far);
-  for(int i=0;i<12;i++){
-    float f=(float(i)+r0)/12., t=(f*4.+r0)*6.2832; vec2 u=vUv+vec2(cos(t)*uR.y/uR.x,sin(t))*k*f;
+  for(int i=0;i<20;i++){
+    float f=(float(i)+r0)/20., t=(f*4.+r0)*6.2832; vec2 u=vUv+vec2(cos(t)*uR.y/uR.x,sin(t))*k*f;
     vec3 q=pos(u)-p; float l=dot(q,q); ao+=max(0.,dot(q,n)-.012-far*.0012)/(l+.02)*step(l,R*R*2.4);
   }
-  ao=mano?1.:pow(max(0.,1.-ao*uAo*.055),1.35);
+  ao=mano?1.:pow(max(0.,1.-ao*uAo*.036),1.55);
   vec3 s=vec3(0.);
   // suelos húmedos: charcos donde la mancha lo dice, con el reflejo temblando
   vec3 nw=(uW*vec4(n,0.)).xyz, w=(uW*vec4(p,1.)).xyz;

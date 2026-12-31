@@ -61,7 +61,7 @@ const lienzo = (w, h, f) => {
   f(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 16;
   return t;
 };
 const ROJO = new THREE.Color('#ff1a08');
@@ -822,8 +822,13 @@ export class Edificio {
       h.scale.setScalar(2.4);
       h.position.y = -0.25;
       m.add(h);
+      // columna de luz con polvo: se ve el aire entre la lámpara y el suelo
+      const v = new THREE.Mesh(CONO(), haz(c));
+      v.position.y = -(ALTO - 0.1) / 2;
+      v.renderOrder = 3;
+      m.add(v);
       this.s.add(m);
-      return { x, z, c: new THREE.Color(c).lerp(new THREE.Color('#ffd8a0'), this.tono?.calor || 0), i, f, m, h, q: 0, sl: sala(x, z) };
+      return { v, x, z, c: new THREE.Color(c).lerp(new THREE.Color('#ffd8a0'), this.tono?.calor || 0), i, f, m, h, q: 0, sl: sala(x, z) };
     });
     this.pl = Array.from({ length: [2, 4, 5][calidad] }, () => {
       const p = new THREE.PointLight('#fff', 0, 9.5, 1.5);
@@ -883,6 +888,7 @@ export class Edificio {
       l.q += (q - l.q) * min(1, dt * 22);
       l.m.material.color.copy(l.c).multiplyScalar(0.05 + l.q * 1.5);
       l.h.material.opacity = l.q * 0.5;
+      l.v.material.uniforms.q.value = l.q;
     }
     // los focos vivos van a las lámparas cercanas de esta sala y las de al lado
     const c = [...this.L]
@@ -985,6 +991,21 @@ export class Edificio {
   }
 }
 let HALO = null;
+let CG = null;
+const CONO = () => (CG ||= new THREE.CylinderGeometry(0.22, 1.55, ALTO - 0.1, 28, 1, true));
+// luz que se ve en el aire: más densa de frente y arriba, se funde antes de llegar al suelo y no se nota si estás dentro
+const haz = (c) =>
+  new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: { c: { value: new THREE.Color(c) }, q: { value: 1 } },
+    vertexShader:
+      'varying vec3 n,v;varying float h,d;void main(){h=uv.y;vec4 m=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-m.xyz);d=-m.z;gl_Position=projectionMatrix*m;}',
+    fragmentShader:
+      'uniform vec3 c;uniform float q;varying vec3 n,v;varying float h,d;void main(){float f=pow(abs(dot(normalize(n),normalize(v))),2.5);gl_FragColor=vec4(c,f*smoothstep(0.,.55,h)*smoothstep(.6,3.,d)*q*.085);}',
+  });
 function halo() {
   return (HALO ||= lienzo(64, 64, (g) => {
     const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
