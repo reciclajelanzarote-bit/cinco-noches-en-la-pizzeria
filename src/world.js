@@ -1665,8 +1665,13 @@ export class World {
     this.h = h;
     this.cam.aspect = w / h;
   }
+  // en lo más ligero no hay sombras: son otra pasada entera por cada luz
+  sombras() {
+    this.key.castShadow = this.fill.castShadow = this.quality > 0;
+  }
   setQuality(q) {
     this.quality = this.maxQ = q;
+    this.sombras();
     this.fails = {};
     this.last = null;
     this.scale = 1;
@@ -1681,6 +1686,7 @@ export class World {
     if (this.scale < 1) this.scale = Math.min(1, this.scale + 0.1);
     else {
       this.quality++;
+      this.sombras();
       this.scale = 0.7;
     }
     this.resize();
@@ -1692,13 +1698,14 @@ export class World {
       (this.fails ||= {})[this.last] = (this.fails[this.last] || 0) + 1;
       this.last = null;
     }
-    if (fps < 52 && this.scale > 0.5) {
+    if (fps < 55 && this.scale > 0.5) {
       this.scale = Math.max(0.5, this.scale - (fps < 35 ? 0.2 : 0.1));
       this.resize();
       return true;
     }
     if (fps < 45 && this.quality > 0) {
       this.quality--;
+      this.sombras();
       this.scale = 0.85;
       this.resize();
       return true;

@@ -272,8 +272,23 @@ function applySettings() {
   if (game) world.stains(night);
   if (!save.gore) world.clearBlood();
   $('fps').hidden = !save.fps;
-  const q = save.quality === 'auto' ? (coarse ? 1 : 2) : Number(save.quality);
+  // un móvil modesto empieza ya en lo ligero: esperar a que vaya a tirones para bajar se nota
+  const flojo = save.quality === 'auto' && coarse && esFlojo();
+  const q = save.quality === 'auto' ? (coarse ? (flojo ? 0 : 1) : 2) : Number(save.quality);
   if (q !== world.quality || save.quality !== 'auto') world.setQuality(q);
+  if (flojo && world.scale > 0.8) {
+    world.scale = 0.8;
+    world.resize();
+  }
+}
+
+// poca memoria o un chip gráfico de los sencillos
+function esFlojo() {
+  if (navigator.deviceMemory && navigator.deviceMemory <= 4) return true;
+  const gl = world.r.getContext(),
+    x = gl.getExtension('WEBGL_debug_renderer_info'),
+    gpu = String((x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) || '');
+  return /Mali-(G31|G51|G52|G57|G68|T\d)|Adreno[^0-9]*([345]\d\d|6[01]\d)|PowerVR/i.test(gpu);
 }
 
 // ---------- menú ----------
@@ -2486,7 +2501,7 @@ function frame(now) {
     $('fps').textContent = `${Math.round(f)} FPS · ${Math.round(world.scale * 100)}%`;
     world.fps = f;
     if (save.quality === 'auto' && ready && !paused && !TEST) {
-      slow = f < 52 ? Math.max(0, slow) + 1 : f > 57 ? Math.min(0, slow) - 1 : 0;
+      slow = f < 55 ? Math.max(0, slow) + 1 : f > 57 ? Math.min(0, slow) - 1 : 0;
       if (slow >= 2) {
         slow = 0;
         world.adapt(f);
