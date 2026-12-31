@@ -78,18 +78,21 @@ export const PIE = {
   tima: 'Ve y oye bien, pero odia la luz: apúntale a los ojos con la linterna y huye un rato.',
   otto: 'Es ciego: ni te ve ni nota la linterna. Caza por el olor, el oído y un sonar. Si no te mueves, no te encuentra.',
   tiko: 'El tiburón es sordo: te sigue por el olor. Lávate en los baños o rompe una botella lejos.',
+  quinto: 'El traje de Partes y Servicio. Solo anda las dos últimas noches. Oye y ve; arrastra una pierna.',
 };
 export const WHY_PIE = {
   bruno: 'Dejaste de mirar a Bruno.',
   tima: 'Tima te descubrió.',
   otto: 'Otto no te vio: te oyó, te olió o te cazó con el sonar.',
   tiko: 'Tiko siguió tu olor.',
+  quinto: 'El traje de Partes y Servicio se levantó a por ti.',
 };
 export const TIP_PIE = {
   bruno: 'Camina hacia atrás sin perderlo de vista y pon una esquina de por medio.',
   tima: 'Apúntale a los ojos con la linterna hasta que huya, o tira una botella lejos.',
   otto: 'Es ciego. Cuando oigas su chasquido, no te muevas. Una botella lejos también se lo lleva.',
   tiko: 'No oye nada, pero huele tu rastro. Lávate en los baños y se pierde.',
+  quinto: 'Ve y oye bien, pero arrastra una pierna: escucha sus pasos, agáchate y apaga la linterna si pasa cerca.',
   esc: 'Cuando uno se pare ante tu escondite, mantén la respiración hasta que se vaya.',
 };
 export const BIO = {

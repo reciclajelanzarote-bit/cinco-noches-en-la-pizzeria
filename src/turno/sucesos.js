@@ -93,6 +93,8 @@ const PASO = {
     }
   },
   traje(T, S) {
+    // cuando se levanta de verdad, se acabó el aparecer sin que lo veas andar
+    if (T.bi.some((b) => b.k === 'quinto' && b.e !== 'casa')) return void (S.traje = null);
     const p = T.p,
       q = S.traje;
     const lo = q && hypot(q.x - p.x, q.z - p.z),

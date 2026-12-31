@@ -558,3 +558,17 @@ test('el peluche solo tiene sitios donde se puede estar, y se muda sin que lo ve
     4,
   );
 });
+
+test('el traje de Partes y Servicio solo se levanta en las noches 5 y 6', () => {
+  for (const night of [1, 2, 3, 4, 7]) assert.ok(!new Turno({ night, seed: 1 }).bi.some((b) => b.k === 'quinto'), 'noche ' + night);
+  for (const night of [5, 6]) {
+    const T = new Turno({ night, seed: 1 }),
+      b = T.bi.find((q) => q.k === 'quinto');
+    assert.equal(b.e, 'casa');
+    T.p.esc = null;
+    T.t = b.sale;
+    T.bicho(b, 0.05, {});
+    assert.notEqual(b.e, 'casa');
+    assert.ok(![...T.enc, ...T.cola].some((e) => e.k === 'traje'), 'sin traje no hay traje que tapar');
+  }
+});

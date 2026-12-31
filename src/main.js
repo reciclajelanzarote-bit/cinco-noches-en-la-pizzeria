@@ -545,10 +545,10 @@ for (const [id, D] of [
   ['how-pie', PIE],
 ])
   $(id).replaceChildren(
-    ...KINDS.flatMap((k) => {
+    ...[...KINDS, ...(D.quinto ? ['quinto'] : [])].flatMap((k) => {
       const a = document.createElement('dt'),
         b = document.createElement('dd');
-      a.textContent = CAST[k].name;
+      a.textContent = CAST[k]?.name ?? 'El quinto traje';
       b.textContent = D[k];
       return [a, b];
     }),

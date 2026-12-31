@@ -943,14 +943,16 @@ export class Edificio {
       m.material.normalMap.offset.set(sin(t * 0.13) * 0.2, t * 0.02);
     }
     this.muerto.visible = !!S.traje;
-    if (this.sentado.g.visible || S.traje) {
+    // la silla queda vacía cuando aparece por las salas o cuando se levanta a andar
+    const fuera = !!S.traje || T.bi.some((b) => b.k === 'quinto' && b.e !== 'casa');
+    this.sentado.g.visible = !fuera && !this.sin?.includes('traje');
+    if (this.sentado.g.visible) {
       const e = T.enc?.find((q) => q.juego === 'quieto'),
         ve = e && (e.mira > 0 || e.avisa > 0) ? 1 : 0,
         g = this.sentado.g,
         h = this.sentado.H.cabeza,
         a = Math.atan2(T.p.x - g.position.x, T.p.z - g.position.z) - g.rotation.y,
         k = 1 - Math.exp(-(e?.mira > 0 ? 22 : 5) * dt);
-      g.visible = !S.traje;
       this.mira.visible = e?.mira > 0;
       h.rotation.y += (ve * max(-1.3, min(1.3, Math.atan2(sin(a), cos(a)))) * (e?.mira > 0 ? 1 : 0.25) - h.rotation.y) * k;
       h.rotation.x += (ve ? -0.05 : 0.42) * k - h.rotation.x * k;

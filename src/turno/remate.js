@@ -64,6 +64,18 @@ export function remate(who, m, y) {
     r.baja = 0.72 * sua((t - 1.75) / 0.4); // se posa encima, de espaldas, con la cara vuelta hacia ti
     r.cu = 2.5 * sua((t - 1.35) / 0.4);
     r.negro = sua((t - 2.74) / 0.05);
+  } else if (who === 'quinto') {
+    // te alza despacio hasta su cara, se le ladea la cabeza a golpes y abre la boca hasta que no hay otra cosa
+    const al = sua((m - 0.2) / 1.0),
+      tir = [0.25, 0.85, 1.35].reduce((s, c) => s + sua((t - c) / 0.07), 0),
+      en = sua((t - 1.85) / 0.4);
+    r.y = mez(y, 2.3, al) + sin(m * 41) * 0.008 * al - 0.18 * en;
+    r.d = mez(1.6, 1.3, al) - 0.09 * tir;
+    r.d = mez(r.d, 0.55, en * en);
+    r.rol = 0.2 * tir * (tir < 2 ? 1 : -0.4) * (1 - en) + sin(m * 67) * 0.012;
+    r.ay = 0.3 - 0.16 * en; // la cara queda por encima del gozne del cuello
+    r.orb = 0.05 * sin(m * 2.1);
+    r.negro = sua((t - 2.32) / 0.06);
   } else if (who === 'tiko') {
     // del golpe ya estás en el suelo; te lleva a rastras por los pies, se vuelve y la boca lo ocupa todo
     const c = sua((m - 0.42) / 0.2),
@@ -159,6 +171,15 @@ export const GOLPES = {
     [1.16, 'crujido4', 0.5, 1.3],
     [1.95, 'puerta_cierra', 0.7, 0.7],
     [2.74, 'crujido4', 0.45, 1],
+  ],
+  quinto: [
+    [0.02, 'crujido4', 0.55, 0.6],
+    [0.25, 'crujido2', 1.5, 0.5],
+    [0.85, 'crujido2', 1.2, 0.7],
+    [1.35, 'crujido2', 0.9, 0.9],
+    [1.9, 'respira', 0.35, 0.5],
+    [2.24, 'puerta_cierra', 0.45, 1.7],
+    [2.28, 'carne', 0.6, 0],
   ],
   tiko: [
     [-0.25, 'puerta_cierra', 0.7, 1.3],

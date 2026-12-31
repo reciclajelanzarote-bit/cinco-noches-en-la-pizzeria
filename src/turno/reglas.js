@@ -34,7 +34,7 @@ export const GENIO = {
   tima: { v: 1.35, c: 3.2, oye: 1.3, ve: 8, casa: [3, -13] },
   otto: { v: 1.5, c: 3.25, oye: 1.6, ve: 0, casa: [1, -14] },
   tiko: { v: 1.5, c: 4.5, oye: 0, ve: 8, casa: [-12.6, -4] },
-  quinto: { v: 1.3, c: 3.1, oye: 1.1, ve: 8.5, casa: [-15, -18] }, // solo en el modo historia
+  quinto: { v: 1.3, c: 3.1, oye: 1.1, ve: 8.5, casa: [-15, -18] }, // en la historia y en las dos últimas noches
 };
 // a qué hora sale cada uno (0 = desde el principio); null, esa noche no sale
 export const PLANTILLA = {
@@ -42,8 +42,9 @@ export const PLANTILLA = {
   2: { tima: 0.2, otto: 0.9, tiko: 1.6 },
   3: { tima: 0.2, bruno: 0.6, otto: 1, tiko: 2 },
   4: { bruno: 0.5, tima: 0.2, otto: 1.1, tiko: 2.3 },
-  5: { bruno: 0.3, tima: 0.15, otto: 0.9, tiko: 2 },
-  6: { bruno: 0.2, tima: 0.1, otto: 0.6, tiko: 1.5 },
+  // en las dos últimas, además, se levanta el traje de Partes y Servicio
+  5: { bruno: 0.3, tima: 0.15, otto: 0.9, tiko: 2, quinto: 3.5 },
+  6: { bruno: 0.2, tima: 0.1, otto: 0.6, tiko: 1.5, quinto: 2 },
 };
 export class Turno {
   constructor({ night = 1, dif = 'normal', levels = null, seed = (Math.random() * 1e9) | 0, mejoras = [], sabe = [] } = {}) {
@@ -115,6 +116,26 @@ export class Turno {
         can: 0,
       };
     });
+    // el quinto espera en su silla del taller, junto al escenario, hasta su hora
+    if (!levels && PLANTILLA[q].quinto)
+      this.bi.push({
+        k: 'quinto',
+        x: 10.2,
+        z: -14,
+        r: -PI / 2,
+        e: 'casa',
+        sale: PLANTILLA[q].quinto * HORA,
+        m: this.f * 0.92, // arrastra una pierna
+        ruta: null,
+        i: 0,
+        tr: 0,
+        ve: 0,
+        t: 0,
+        vel: 0,
+        fijo: false,
+        cie: 0,
+        can: 0,
+      });
     this.reparte();
   }
   emit(type, o = {}) {
@@ -809,6 +830,11 @@ export class Turno {
       if (this.t < b.sale) return;
       this.ronda(b);
       this.emit('sale_bicho', { who: b.k });
+      // sin traje en la silla no hay traje que tapar
+      if (b.k === 'quinto' && !this.guion) {
+        this.cola = this.cola.filter((e) => e.k !== 'traje');
+        this.enc = this.enc.filter((e) => e.k !== 'traje');
+      }
     }
     const d = hypot(p.x - b.x, p.z - b.z),
       m = b.m * (1 + min(0.18, this.enojo * 0.045) + this.hour * 0.012);

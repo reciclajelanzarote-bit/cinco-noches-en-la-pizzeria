@@ -23,7 +23,7 @@ const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
   giro = (a, b) => atan2(sin(a - b), cos(a - b)),
   az = (L) => L[Math.floor(random() * L.length)];
 const NOMBRE = { bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko', quinto: 'El quinto traje' },
-  ESCALA = { bruno: 1.27, tima: 1.2, otto: 1.24, tiko: 1.24, quinto: 1.06 };
+  ESCALA = { bruno: 1.27, tima: 1.2, otto: 1.24, tiko: 1.24, quinto: 1.17 };
 const JUEGO = {
   presion: 'dale toques y aguanta la presión en la marca',
   oido: 'mantén y suelta donde el clic suene más fuerte',
@@ -731,6 +731,13 @@ export class Local {
           }
           break;
         case 'sale_bicho':
+          if (e.who === 'quinto') {
+            this.son('puerta_cierra', 11.1, 0.4, -15.1, { g: 0.9, rate: 0.5 });
+            this.son('crujido3', 11.1, 1.2, -15.1, { g: 1.2, rate: 0.5 });
+            this.di('[alguien se levanta en el taller y arrastra una pierna]');
+            this.aviso('El traje de Partes y Servicio se ha levantado', 'mal');
+            break;
+          }
           if (e.who === 'tiko') this.son('senuelo', -15, 1, -5, { g: 1, rate: 0.7 });
           else this.son('nana', 0, 1.5, -13, { g: 0.8, rate: 0.8 });
           this.di(e.who === 'tiko' ? '[suena música en el Rincón Marino]' : '[algo baja del escenario]');
@@ -832,7 +839,7 @@ export class Local {
     const p = this.T.p;
     this.fase = 'agarra';
     // a veces el grito no llega al momento: primero la cara, en silencio
-    const pre = vive ? 0 : { tima: 0.7, otto: 0.6, tiko: 0.2 }[who] || 0;
+    const pre = vive ? 0 : { tima: 0.7, otto: 0.6, tiko: 0.2, quinto: 0.9 }[who] || 0;
     this.ag = { who, vive, t: 0, pre, dur: (vive ? 1.25 : GOLPES[who] ? LARGO : 2.6) + pre, r: this.cy, esc };
     // una de cada tres veces te mata su propia corriente
     const F = window.__chispa;
@@ -846,8 +853,12 @@ export class Local {
     if (this.T.cam != null) this.T.cam = null;
     this.q('.t-cam').hidden = true;
     this.q('.t-mapa').hidden = true;
-    if (who === 'quinto') this.gritoQuinto();
-    else if (pre > 0.3) {
+    // el quinto primero te mira en silencio: solo se oye su motor
+    if (who === 'quinto') {
+      this.snd.hush(0.02);
+      this.snd.tone({ f: 46, to: 110, type: 'sawtooth', d: pre + 0.2, a: 0.1, g: 0.09, lp: 500, vib: 8, vibF: 22 });
+      if (pre <= 0.3) this.gritoQuinto();
+    } else if (pre > 0.3) {
       this.snd.hush(0.02);
       if (who === 'otto') this.snd.play('crujido4', { g: 1.1, rate: 0.6, at: [0, 0, -0.6], t: 0.12 });
       else this.snd.play('respira', { g: 1.3, rate: 1.5, at: [0, 0, -0.4] });
@@ -860,7 +871,7 @@ export class Local {
   zarpazo(G) {
     if (G.ya) return;
     G.ya = true;
-    if (G.pre > 0.3) this.snd.scream(G.who);
+    if (G.pre > 0.3) G.who === 'quinto' ? this.gritoQuinto() : this.snd.scream(G.who);
     this.giba = 1.4;
     this.flash = 0.18;
     this.stat = 0.35;
@@ -1296,7 +1307,7 @@ export class Local {
       B.frame(dt, [b.k, x, z, r, e, u, null, b.dir || 0, 0], this.t, this.cam, d < 9);
       B.c.root.scale.setScalar(ESCALA[b.k]);
       if (G?.rem) B.c.root.position.y -= G.rem.baja;
-      B.c.root.visible = d < 26;
+      B.c.root.visible = d < 26 && !(b.k === 'quinto' && b.e === 'casa'); // en casa está sentado en su silla
       if (b.e !== 'casa') malos.push(b);
       // pasos con peso propio, más sordos tras la pared
       const n = Math.floor(B.f / PI);
@@ -1311,6 +1322,12 @@ export class Local {
         else if (b.k === 'tima') this.son('crujido' + Math.floor(random() * 7), x, 0.1, z, { g: 0.22, rate: 2.2 });
         else if (b.k === 'otto') this.son('toctoc', x, 0.1, z, { g: 0.13, rate: 2.9 });
         else if (b.k === 'tiko') this.son('carne', x, 0.1, z, { g: 0.2, rate: 1.7 });
+        else if (b.k === 'quinto') {
+          // hierro contra el suelo: un golpe y la pierna que arrastra
+          this.son('puerta_cierra', x, 0.1, z, { g: 0.3, rate: 1.35 });
+          if (n % 2) this.son('crujido4', x, 0.2, z, { g: 0.55, rate: 1.9 });
+          if (n % 5 === 0) this.son('chispa', x, 0.4, z, { g: 0.3, rate: 0.7 });
+        }
         if (b.e === 'caza' && d < 7) this.giba = max(this.giba, 0.16 * (1 - d / 7));
       }
       B.np = n;
@@ -1322,8 +1339,18 @@ export class Local {
         if (b.k === 'bruno') this.son('respira', x, 1.9, z, { g: 0.9, rate: 0.52 + random() * 0.08 });
         else if (b.k === 'tima') this.son('crujido' + Math.floor(random() * 7), x, 1.7, z, { g: 0.75, rate: 1.5 + random() * 0.4 });
         else if (b.k === 'otto') this.son(v < 0.5 ? 'toctoc' : 'crujido2', x, 1.8, z, { g: 0.5, rate: v < 0.5 ? 2.6 : 0.7 });
-        else this.son('respira', x, 1.4, z, { g: 0.8, rate: 1.7 + random() * 0.3 });
+        else if (b.k === 'quinto') {
+          this.son('respira', x, 1.9, z, { g: 1, rate: 0.4 + random() * 0.05 });
+          this.servo(x, z, b.k);
+          if (v < 0.35) this.son('crujido2', x, 2, z, { g: 0.5, rate: 2.4 });
+        } else this.son('respira', x, 1.4, z, { g: 0.8, rate: 1.7 + random() * 0.3 });
         if (d < 6) this.servo(x, z, b.k);
+      }
+      // donde está él, la luz falla
+      if (b.k === 'quinto' && b.e !== 'casa' && !G && d < 8 && this.fase === 'juega' && !((this.fallo ||= 0) > this.t)) {
+        this.fallo = this.t + 2.5 + random() * 4 + d * 0.3;
+        this.E.corte = max(this.E.corte || 0, 0.22 + (b.e === 'caza' ? 0.2 : 0));
+        this.son('chispa', x, 2.4, z, { g: 0.5, rate: 1.2 + random() * 0.4 });
       }
       if (b.e === 'caza') caza = true;
       if (b.e !== 'casa' && d < cd) {
@@ -1677,7 +1704,7 @@ export class Local {
         c.position.set(G.x + sin(q) * l + (random() - 0.5) * j, M.y + (random() - 0.5) * j, G.z + cos(q) * l + (random() - 0.5) * j);
       }
       const lej = hypot(h.x - c.position.x, h.z - c.position.z) || 1,
-        quiere = M ? (G.who === 'otto' ? 1.05 : 0.78) : (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1);
+        quiere = M ? (G.who === 'otto' ? 1.05 : G.who === 'quinto' ? min(0.9, M.d) : 0.78) : (CARA[G.who] || 0.9) * (G.vive ? 1.05 : 1);
       if (B && lej < quiere) {
         const k = quiere / lej;
         c.position.x = h.x - (h.x - c.position.x) * k;
