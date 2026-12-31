@@ -154,6 +154,26 @@ test('cada recuerdo tiene su truco', () => {
     c.paso(1 / 30, { x: 0, y: 0 });
     assert.equal(!!c.corre, corre);
   }
+  // y si te ve, corre de verdad tras tus pasos
+  const avanza = (corre) => {
+    const c = new Cinta('r4');
+    for (let i = 0; i < 40; i++) c.pasos.push({ x: c.b.x + i * 3, y: c.b.y });
+    c.t = 2;
+    c.corre = corre;
+    const x = c.b.x;
+    for (let i = 0; i < 10; i++) c.paso(1 / 30, { x: 0, y: 0 });
+    return c.b.x - x;
+  };
+  assert.ok(avanza(3) > avanza(0) * 1.2);
+  // r6: aunque lo último se acabe sonando, la despedida se dibuja
+  const d = new Cinta('r6');
+  d.i = 2;
+  d.oye = true;
+  Object.assign(d.p, d.metas[2]);
+  d.obra = d.nueva();
+  d.obra.p = 1;
+  d.paso(1 / 30, { x: 0, y: 0 });
+  assert.ok(d.adios && !d.oye);
   // r5: una flecha equivocada vuelve a empezar
   const m = new Cinta('r5');
   m.obra = m.nueva();

@@ -393,7 +393,7 @@ export class Cinta {
           this.lleva = false;
           Object.assign(b, this.casa);
         }
-        if (++this.i >= this.metas.length && this.c.despedida) this.adios = true;
+        if (++this.i >= this.metas.length && this.c.despedida) ((this.adios = true), (this.oye = false));
         else if (this.i >= this.metas.length) {
           if (!this.c.rec) {
             this.detras();
@@ -449,18 +449,17 @@ export class Cinta {
     } else {
       // el tiburón no va hacia ti: pisa donde has pisado
       const u = this.pasos[(b.i ||= 0)];
-      if (u && this.pasos.length - b.i > 9 - this.i * 2) {
+      if (u && this.pasos.length - b.i > (this.corre ? 0 : 9 - this.i * 2)) {
         const e = hypot(u.x - b.x, u.y - b.y);
         if (e < 1.5) b.i++;
         else {
-          b.x += ((u.x - b.x) / e) * min(e, (31 + this.i * 2) * (this.c.rec ? 1.15 : 1) * dt);
-          b.y += ((u.y - b.y) / e) * min(e, (31 + this.i * 2) * (this.c.rec ? 1.15 : 1) * dt);
+          b.x += ((u.x - b.x) / e) * min(e, (31 + this.i * 2) * (this.c.rec ? 1.15 : 1) * (this.corre ? 1.4 : 1) * dt);
+          b.y += ((u.y - b.y) / e) * min(e, (31 + this.i * 2) * (this.c.rec ? 1.15 : 1) * (this.corre ? 1.4 : 1) * dt);
         }
       }
     }
     if (this.c.rec && this.k === 'tima') b.v *= 1.3;
     if (this.huida && this.k !== 'tima') b.v *= 1.25; // ella ya corre más: con el apretón no se le escapaba nadie
-    if (this.corre) b.v *= 1.8;
     if (this.suena) b.v = 0;
     if (b.v) {
       // los muñecos atraviesan las mesas; las paredes, no
