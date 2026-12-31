@@ -5520,7 +5520,6 @@ body:has(.w.repite) #mp-voz {
   height: var(--s);
   border-radius: 50%;
   background: #dfe8f4;
-  filter: blur(0.6px);
   animation: cae var(--d) linear var(--t) infinite;
 }
 @keyframes cae {

@@ -272,14 +272,22 @@ function applySettings() {
   if (game) world.stains(night);
   if (!save.gore) world.clearBlood();
   $('fps').hidden = !save.fps;
-  // un móvil modesto empieza ya en lo ligero: esperar a que vaya a tirones para bajar se nota
-  const flojo = save.quality === 'auto' && coarse && esFlojo();
-  const q = save.quality === 'auto' ? (coarse ? (flojo ? 0 : 1) : 2) : Number(save.quality);
-  if (q !== world.quality || save.quality !== 'auto') world.setQuality(q);
-  if (flojo && world.scale > 0.8) {
-    world.scale = 0.8;
-    world.resize();
+  if (save.quality !== 'auto') {
+    world.movil = false;
+    world.setQuality(Number(save.quality));
+    return;
   }
+  if (!coarse) {
+    if (world.quality !== 2) world.setQuality(2);
+    return;
+  }
+  // todo móvil empieza en lo ligero; el que vaya sobrado sube solo (recover), y el modesto ahí se queda
+  if (world.movil) return;
+  world.movil = true;
+  world.setQuality(0);
+  world.maxQ = esFlojo() ? 0 : 1;
+  world.scale = 0.8;
+  world.resize();
 }
 
 // poca memoria o un chip gráfico de los sencillos
@@ -2461,8 +2469,11 @@ function atmosphere(dt) {
     spook();
   }
 }
+let cpuT = 0,
+  cpuN = 0;
 function frame(now) {
   requestAnimationFrame(frame);
+  const t0 = performance.now();
   if (TEST && now - last < (window.__cada || 0)) return;
   const raw = Math.min(1, (now - last) / 1000 || 0);
   last = now;
@@ -2493,12 +2504,16 @@ function frame(now) {
     // lo pinta la noche a pie
   } else if (M.frame(dt) !== 'mundo') world.render(paused ? 0 : dt, phase === 'play' ? game : null);
   if (phase === 'scare' || phase === 'demo') stepScare();
+  cpuT += performance.now() - t0;
+  cpuN++;
   fpsN++;
   fpsT += raw;
   if (fpsT >= 1.5) {
     const f = fpsN / fpsT;
     fpsN = fpsT = 0;
-    $('fps').textContent = `${Math.round(f)} FPS · ${Math.round(world.scale * 100)}%`;
+    // resolución, nivel de calidad y lo que tarda el procesador en cada imagen: con eso se sabe qué frena en un móvil
+    $('fps').textContent = `${Math.round(f)} FPS · ${Math.round(world.scale * 100)}% · C${world.quality} · ${(cpuT / Math.max(1, cpuN)).toFixed(0)} ms`;
+    cpuT = cpuN = 0;
     world.fps = f;
     if (save.quality === 'auto' && ready && !paused && !TEST) {
       slow = f < 55 ? Math.max(0, slow) + 1 : f > 57 ? Math.min(0, slow) - 1 : 0;

@@ -4,7 +4,8 @@ export function nieva(menu) {
   const d = document.createElement('div');
   d.className = 'nieve';
   d.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 46; i++) {
+  // en el móvil, la mitad: cada copo es una capa más que mover encima del 3D
+  for (let i = 0; i < (matchMedia('(pointer: coarse)').matches ? 20 : 46); i++) {
     const f = document.createElement('i'),
       r = Math.random;
     f.style.cssText = `left:${(r() * 100).toFixed(1)}%;--s:${(2 + r() * 5).toFixed(1)}px;--d:${(9 + r() * 14).toFixed(1)}s;--t:${(-r() * 22).toFixed(1)}s;--x:${((r() - 0.5) * 120).toFixed(0)}px;opacity:${(0.25 + r() * 0.5).toFixed(2)}`;
