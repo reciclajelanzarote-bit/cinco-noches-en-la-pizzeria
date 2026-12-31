@@ -143,7 +143,8 @@ Dos jueces Sonnet 5.6, por separado, muy exigentes, con diez papeles cada uno. E
 | 20 | 5,1 y 5,2 | |
 | 21 | 7,25 y 7,4 | Encargo nuevo con escala escrita; parte de la subida puede venir de ahí |
 | 22 | 6,9 y 7,0 | |
-| 23 | 7,2 y 6,9 | La última. Sus quejas ya están atendidas en `1bf2af5`, sin puntuar |
+| 23 | 7,2 y 6,9 | Quejas atendidas en `1bf2af5` |
+| 24 | 7,3 y 7,2 | 31-12. Habilidades siniestras y primeras mejoras en la rama `claude/project-thread-8918my`, sin puntuar ni publicar |
 
 **Método**
 1. Puntuarse antes por los diez papeles, con fotos nuevas, y escribir la nota y las quejas esperadas.
@@ -172,7 +173,7 @@ Dos jueces Sonnet 5.6, por separado, muy exigentes, con diez papeles cada uno. E
 
 ## 10. Pendiente
 
-1. Ronda 24 de jueces, y arreglar lo que digan.
+1. Ronda 24 hecha. Lo nuevo está en `claude/project-thread-8918my` (sale de `xinwqh`): unirlo antes de publicar. Falta: muertes de los otros, noches 5 y 6 (ser visto pesa poco y luego la dificultad salta), decorado más variado y andar.
 2. Seguir mejorando el andar y los gráficos, que es lo último que pidió.
 3. **Tráiler en YouTube:** hecho pero sin subir. Canal «Yerover Juegos» (@YeroverJuegos) creado. La persona quiere que lo suba Claude, como «No listado». Falta su permiso de YouTube para ese canal. Título: «Noche en el Sistema | Tráiler oficial». La música es de su vídeo de referencia: puede haber reclamación. Tampoco ha dicho si el vídeo le gusta.
 4. Preguntas que solo decide la persona: partida rápida pública (desconocidos con voz), servidor intermedio de voz (servicio externo), y si se fusiona el pull request.

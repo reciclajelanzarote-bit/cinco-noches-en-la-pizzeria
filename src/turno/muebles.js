@@ -133,7 +133,7 @@ export const HACE = {
     const c = (a, y, b, q, t, r, m, k, o) => (lar ? P.caja(a, y, b, q, t, r, m, k, o) : P.caja(b, y, a, r, t, q, m, k, o));
     for (const a of [-1, 0, 1]) for (const b of [-1, 1]) c(a * (l / 2 - 0.05), 0, b * (f / 2 - 0.04), 0.05, h, 0.05, T.metal, '#55595c');
     for (const y of [0.18, 0.72, 1.28, 1.84]) {
-      c(0, y, 0, l, 0.04, f, T.chapa, '#5a5e60', { r: 0 });
+      c(0, y, 0, l, 0.04, f, T.metal, '#4a4e50', { r: 0 }); // con chapa, la textura se estiraba en rayas
       let a = -l / 2 + 0.25;
       while (a < l / 2 - 0.3) {
         const q = R(),

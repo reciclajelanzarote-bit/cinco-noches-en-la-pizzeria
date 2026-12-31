@@ -152,10 +152,10 @@ export class Bicho {
           res = sin(t * 1.7);
         if (this.k === 'bruno') {
           // hombros caídos y cabeza gacha; al correr embiste con los cuernos por delante
-          p.b = [0.3 + 0.26 * co, 0.2 * s * an, 0.06 * res * q];
+          p.b = [0.3 + 0.48 * co, 0.3 * s * an, 0.06 * res * q];
           p.h = [-0.02 - 0.06 * co + ta * 0.6, tb * 0.5, 0.2 * q + tc * 0.4];
-          p.L = [-0.1 - 0.78 * s * an * q - 0.42 * s * co - 0.35 * co, 0, 0.2 - 0.06 * co + 0.12 * max(0, cf) * an];
-          p.R = [-0.14 + 0.66 * s * an * q + 0.42 * s * co + 0.45 * co, 0, -0.2 - 0.12 * max(0, -cf) * an];
+          p.L = [-0.1 - 1.05 * s * an * q - 0.8 * s * co - 0.35 * co, 0, 0.2 - 0.06 * co + 0.12 * max(0, cf) * an];
+          p.R = [-0.14 + 0.95 * s * an * q + 0.8 * s * co + 0.45 * co, 0, -0.2 - 0.12 * max(0, -cf) * an];
           // el antebrazo va suelto: se dobla al subir y se estira al caer, un poco tarde
           p.l = -0.42 - 0.42 * max(0, sin(this.f - 0.7)) * an - 0.5 * co;
           p.r = -0.34 - 0.42 * max(0, -sin(this.f - 0.7)) * an;
@@ -230,8 +230,8 @@ export class Bicho {
         p.h[0] -= 0.3 * q;
         p.h[1] += 0.2 * q * sin(u * 70);
         p.j = max(p.j, 1.05 * q);
-        p.L = [p.L[0] - 0.5 * q, 0, p.L[2] + 0.85 * q];
-        p.R = [p.R[0] - 0.5 * q, 0, p.R[2] - 0.85 * q];
+        p.L = [p.L[0] - 1.1 * q, 0, p.L[2] + 1.25 * q];
+        p.R = [p.R[0] - 1.1 * q, 0, p.R[2] - 1.25 * q];
         y += 0.06 * q;
         rot = 34;
       }

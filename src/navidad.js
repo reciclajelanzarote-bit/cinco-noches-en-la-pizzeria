@@ -9,7 +9,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // Bombilla: k por encima de 2 parpadea (lo hace el material), muerta casi no luce
 const bombilla = (P, x, y, z, i, R, r = 0.034, ex = 2) => {
   const q = R(),
-    rota = q < 0.16;
+    rota = q < 0.38; // muchas fundidas: es una fiesta que nadie cuida
   P.mete(new THREE.OctahedronGeometry(r, r > 0.05 ? 1 : 0), x, y, z, T.luz, rota ? '#241a18' : COLOR[i % 5], {
     ex: rota ? 0.2 : ex,
     k: rota ? 0 : q > 0.5 ? 2 + R() * 4 : 0,
