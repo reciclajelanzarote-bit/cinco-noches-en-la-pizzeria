@@ -11,7 +11,7 @@ Lista maestra del proyecto, escrita el 30 de diciembre de 2026 para seguir en ot
 | Rama de trabajo | `claude/project-thread-xinwqh`. `main` tiene el juego antiguo |
 | Pull request | n.º 1, abierto y sin fusionar. No fusionar sin que lo pida la persona |
 | Web publicada | https://noche-en-el-sistema.luna-de-queso.workers.dev |
-| Versión publicada | commit `1bf2af5` (30-12, 18:19). Después solo se han añadido este archivo y `herramientas/` |
+| Versión publicada | commit `26c86de` (31-12): el juego de `1bf2af5` más lo necesario para Google (`src/el-juego.html`, `robots.txt`, `sitemap.xml`, título y descripción). Ya está en esta rama; no borrarlo |
 | Web antigua | https://cinco-noches-en-la-pizzeria.pages.dev (`f3a6fe5`). No tocarla ni borrarla sin preguntar |
 
 **Objetivo de la persona:** un juego de terror de pizzería con animatrónicos, para web y móvil, con acabado de juego grande y mejor que los referentes. Quiere que dos jueces le den un 10. La última nota es 7,2 y 6,9.
