@@ -1393,6 +1393,12 @@ export class Cliente {
     }
     this.cara = cara;
     if (V.yo.fuera && !bic) dist = 7;
+    // cuanto más cerca está el peligro, más pegada va la cámara: deja de verse la sala de lejos
+    if (!bic && V.f === 'ronda' && V.m !== 'suelo' && V.m !== 'molinillo' && !V.yo.fuera) {
+      const m = min(1, this.miedo || 0);
+      dist *= 0.9 - 0.34 * m;
+      alto -= 0.12 * m;
+    }
     const alta = V.f === 'ronda' && (V.m === 'suelo' || V.m === 'molinillo');
     if (alta && !bic) {
       const pisos = V.m === 'suelo' ? 12 : 15;
@@ -1933,7 +1939,7 @@ export class Cliente {
       const k = d[0];
       hay.add(k);
       if (!this.world.chars[k]) continue; // aún se está descargando
-      const b = (this.bi[k] ||= new Bicho(this.world, k, this.s));
+      const b = (this.bi[k] ||= Object.assign(new Bicho(this.world, k, this.s), { carne: true })); // pisan y miran como en las noches
       if (b.espera > 0) {
         b.espera -= dt;
         if (d[4] === 4 || d[4] === 2) {

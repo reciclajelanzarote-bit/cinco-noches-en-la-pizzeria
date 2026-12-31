@@ -10,7 +10,7 @@ import { esNavidad } from '../fecha.js';
 import { decoraSalas } from '../navidad.js';
 const { PI, sin, cos } = Math;
 // Dentro no hay sol: «sol» es la poca luz que cae del techo. Casi todo se ve por las lámparas y por la linterna de cada cual
-export const PENUMBRA = 0.72; // luz de relleno del multijugador: menos es más miedo
+export const PENUMBRA = 0.42; // luz de relleno del multijugador: menos es más miedo
 const TEMA = {
   guardia: {
     cielo: ['#0a0806', '#16100c', '#2a1c12'],
@@ -1655,7 +1655,7 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
         : 1;
       const rota = l.rota ? (sin(t * 31 + l.x) * sin(t * 7.3 + l.z) * sin(t * 1.1 + l.x) > 0.22 ? 0.7 : 0.03) : 1;
       p.color.set(l.c).lerp(this.tin, this.tik).lerp(ROJO, this.rojo);
-      const q = (0.3 + 0.7 * this.osc) * rota * fallo * luz * l.i * (l.f ? 0.85 + 0.2 * sin(t * 11 + l.x) + 0.12 * sin(t * 23) : 1);
+      const q = 0.6 * (0.3 + 0.7 * this.osc) * rota * fallo * luz * l.i * (l.f ? 0.85 + 0.2 * sin(t * 11 + l.x) + 0.12 * sin(t * 23) : 1);
       p.intensity += (q - p.intensity) * Math.min(1, dt * 6);
     }
     if (this.let) this.let.material.color.setScalar(luz > 0.5 ? 1.25 : 0.25);

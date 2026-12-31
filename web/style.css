@@ -5568,6 +5568,11 @@ body:has(.w.repite) #mp-voz {
 .cazado .w-plano,
 .cazado .w-zona,
 .cazado .w-obj,
-.cazado .w-subt {
+.cazado .w-subt,
+.cazado .w-marcas {
   opacity: 0;
+}
+.w-lista,
+.w-plano {
+  opacity: 0.6;
 }
