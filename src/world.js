@@ -476,11 +476,14 @@ void decay(inout vec3 c){
   float vi=smoothstep(.36,.6,dn(vR*4.3+31.)*.7+dn(vR*17.)*.3); c=mix(c,mix(mix(vec3(.24,.006,.004),vec3(.07,.002,.002),dn(vR*11.)),vec3(.055,.014,.008)*(.5+dn(vR*60.)),vi),bz*mix(.94,.8,vi)); wet=max(wet,bz*(1.-vi)*.8);
 }`;
 const LEGS = `
-uniform mat4 uRest;uniform mat4 uRestI;uniform vec4 uL;varying vec3 vR;
+uniform mat4 uRest;uniform mat4 uRestI;uniform vec4 uL;uniform vec3 uT;varying vec3 vR;
 vec3 leg(vec3 p,inout vec3 n,vec3 q0){ // cadera y rodilla: solo la pieza del cuerpo, por debajo de la cadera
   float H=.74,K=.41,a=q0.x>0.?uL.x:uL.y,k=q0.x>0.?uL.z:uL.w;
   float wk=smoothstep(K+.05,K-.05,q0.y),wh=smoothstep(H+.05,H-.07,q0.y); float x=k*wk,c=cos(x),s=sin(x); p.yz=vec2(K,0.)+mat2(c,s,-s,c)*(p.yz-vec2(K,0.)); n.yz=mat2(c,s,-s,c)*n.yz;
-  x=a*wh;c=cos(x);s=sin(x); p.yz=vec2(H,0.)+mat2(c,s,-s,c)*(p.yz-vec2(H,0.)); n.yz=mat2(c,s,-s,c)*n.yz; return p;
+  x=a*wh;c=cos(x);s=sin(x); p.yz=vec2(H,0.)+mat2(c,s,-s,c)*(p.yz-vec2(H,0.)); n.yz=mat2(c,s,-s,c)*n.yz;
+  vec3 t=uT*smoothstep(H-.08,H+.16,q0.y),o=vec3(0.,H,0.),co=cos(t),si=sin(t); p-=o; // la cintura: el torso se dobla y se retuerce sobre las piernas
+  mat2 rx=mat2(co.x,si.x,-si.x,co.x),ry=mat2(co.y,si.y,-si.y,co.y),rz=mat2(co.z,si.z,-si.z,co.z);
+  p.xy=rz*p.xy; p.zx=ry*p.zx; p.yz=rx*p.yz; n.xy=rz*n.xy; n.zx=ry*n.zx; n.yz=rx*n.yz; return p+o;
 }`;
 // cada uno con su planta: Bruno ancho, Tima alta y flaca, Otto bajo y redondo, Tiko grande. En el ataque manda el encuadre y van a tamaño natural
 const PLANTA = { bruno: [1.16, 0.99, 1.14], tima: [0.86, 1.07, 0.9], otto: [1.13, 0.87, 1.12], tiko: [1.05, 1.06, 1.05] };
@@ -1470,6 +1473,7 @@ export class World {
       scene.updateMatrixWorld(true);
       c.uG = { value: 0.8 };
       c.uL = { value: new THREE.Vector4() };
+      c.uT = { value: new THREE.Vector3() }; // cintura al andar
       c.uB = { value: 0 }; // sangre: solo en el recinto abierto
       c.uE = { value: ['L', 'R'].map((n) => scene.getObjectByName('eye' + n).getWorldPosition(new THREE.Vector3())) };
       c.uR = { value: scene.getObjectByName('eyeL').getWorldScale(new THREE.Vector3()).x };
@@ -1494,6 +1498,7 @@ export class World {
         uRest: rest,
         uRestI: resti,
         uL: body ? c.uL : { value: new THREE.Vector4() },
+        uT: body ? c.uT : { value: new THREE.Vector3() },
         uJ: { value: jaw },
         uB: c.uB,
         uW: { value: fore },
@@ -1537,6 +1542,7 @@ export class World {
       s.uniforms.uRest = rest;
       s.uniforms.uRestI = resti;
       s.uniforms.uL = body ? c.uL : { value: new THREE.Vector4() };
+      s.uniforms.uT = body ? c.uT : { value: new THREE.Vector3() };
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>' + LEGS)
         .replace(

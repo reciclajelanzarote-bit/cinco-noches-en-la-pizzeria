@@ -149,6 +149,13 @@ export const ASPECTOS = {
   },
 };
 export const LISTA_ASP = Object.keys(ASPECTOS);
+const HSL = {},
+  CL = new THREE.Color();
+// el mismo tono, con menos color y menos luz
+export function apaga(v, s = 0.66, l = 0.75) {
+  CL.set(v).getHSL(HSL, THREE.SRGBColorSpace);
+  return '#' + CL.setHSL(HSL.h, HSL.s * s, HSL.l * l, THREE.SRGBColorSpace).getHexString();
+}
 const RUIDO = `
 float ah(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float an(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(ah(i),ah(i+vec3(1,0,0)),f.x),mix(ah(i+vec3(0,1,0)),ah(i+vec3(1,1,0)),f.x),f.y),mix(mix(ah(i+vec3(0,0,1)),ah(i+vec3(1,0,1)),f.x),mix(ah(i+vec3(0,1,1)),ah(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -200,24 +207,31 @@ al+=pl*2.6;c*=1.+.2*pl;
 float se=9.,ta=p.y;if(re==1.){se=min(abs(p.z+.01),abs(p.y-1.262+p.x*p.x*.8)+step(0.,p.z));ta=se==abs(p.z+.01)?p.y:p.x;vec2 b=abs(vec2(p.x-.075,p.y-1.17))-vec2(.036,.04);float d=max(b.x,b.y);if(p.z>0.){se=min(se,abs(d));if(d<0.)c*=.9;if(abs(d)<.02)ta=b.x>b.y?p.y:p.x;}}
 else if(re==3.){se=min(abs(p.z+.005)+step(abs(p.x),.12)*9.,abs(p.y-.145));ta=p.y;}else if(re==2.){se=min(abs(ar-.075),abs(ar-.485));ta=p.z;}
 float li=smoothstep(.0032,.0012,se);al-=li*2.4;c*=1.-.55*li;c=mix(c,c*1.9+.05,smoothstep(.0014,.0006,abs(se-.0065))*step(.45,fract(ta*62.))*.7);
-float su=1.-smoothstep(.45,1.,uLz),sa=af(vec3(p.x*11.,p.y*2.6,p.z*11.)+vec3(11.,3.,5.));sa=smoothstep(.655,.7,sa+.05*an(p*60.))*su;c=mix(c,vec3(.085,.007,.005)*(.7+.6*an(p*30.)),sa*.9);ro=mix(ro,.42,sa);}`;
+float su=1.-smoothstep(.45,1.,uLz),sa=af(vec3(p.x*11.,p.y*2.6,p.z*11.)+vec3(11.,3.,5.)+uS*23.);sa=smoothstep(.668,.715,sa+.05*an(p*60.))*su;c=mix(c,vec3(.085,.007,.005)*(.7+.6*an(p*30.)),sa*.9);ro=mix(ro,.42,sa);}`;
 const cuerpoFrag = (est, plano) => `
 vec3 c=diffuseColor.rgb,em=vec3(0.),fr=vec3(0.);float ro=roughness,me=metalness,al=0.;vec3 p=vR;float ar=dot(vec2(abs(p.x)-.19,1.3-p.y),vec2(.7071)),re=-1.;
 ${
   plano
     ? ''
-    : `re=1.;if(ar>.052&&abs(p.x)>.196)re=2.;if(re==2.&&ar>.505)re=0.;if(re==1.&&p.y<.905)re=3.;if(re==1.&&p.y<.962)re=5.;if(re==3.&&p.y<.13)re=4.;if(re==1.&&p.y>1.372&&abs(p.x)<.1)re=0.;
+    : `re=1.;if(ar>.052&&abs(p.x)>.196)re=2.;if(re==2.&&ar>.505)re=0.;if(re==1.&&p.y<.905)re=3.;if(re==1.&&p.y<.962)re=5.;if(re==3.&&p.y<.13)re=4.;if(re==1.&&p.y>1.402&&abs(p.x)<.1)re=0.;
 c=re==1.?uC[0]:re==2.?uC[1]:re==3.?uC[2]:re==4.?uC[3]:re==0.?uC[4]:uC[5];`
 }
 ${EST[est]}
+${!plano && ROPA.includes(est) ? 'if(re==0.)c*=.86*(.86+.28*af(p*26.));if(re==1.&&p.y>1.385&&abs(p.x)<.11)c*=.62;' : ''}
 ${!plano && ROPA.includes(est) ? TELA : ''}
-{float su=1.-smoothstep(.45,1.,uLz),mu=smoothstep(.42,.72,af(p*5.3+2.)+.22*an(p*31.)-.1);mu=max(mu,.75*smoothstep(.55,.05,p.y)*step(re,4.));float go=smoothstep(.66,.7,af(vec3(p.x*13.,p.y*4.6,p.z*13.)+5.));c=mix(c,c*vec3(.36,.3,.25),mu*su*.85);c=mix(c,vec3(.045,.03,.022),go*su*.8);ro=mix(ro,.95,mu*su*(1.-me));em*=1.-.5*su*mu;}
+{float su=mix(.55,1.,1.-smoothstep(.45,1.,uLz)),tl=step(.5,re)+step(re,-.5)*.5,pi=1.-.6*step(-.5,re)*step(re,.5);
+float mu=smoothstep(.42,.78,af(p*3.4+2.)+.16*an(p*27.)-.08);mu=max(mu,.85*smoothstep(.5,.05,p.y)*step(re,4.)*step(-.5,re));
+float go=smoothstep(.69,.77,af(vec3(p.x*12.,p.y*5.,p.z*12.)+5.)+.07*an(p*55.)-.035);
+float roce=(exp(-pow((p.y-.48)/.06,2.))*step(0.,p.z)+exp(-pow((ar-.26)/.05,2.))*step(1.5,re)*step(re,2.5))*tl*step(-.5,re);
+c=mix(c,vec3(dot(c,vec3(.3,.55,.15)))*1.3+.012,roce*.45*an(p*70.));
+c*=1.-.14*tl*su*an(p*95.);c=mix(c,c*vec3(.5,.43,.36),mu*su*.7*pi);c=mix(c,vec3(.04,.028,.02),go*su*.6*pi);
+ro=mix(ro,.95,mu*su*(1.-me));em*=1.-.5*su*mu;}
 diffuseColor.rgb=c;
 `;
 // lo que brillan los aspectos: entero en la vitrina y el recreo, apagado durante los juegos para que no espante el miedo
 export const BRILLO = { value: 1 };
 export function tejido(est, col, plano, o = {}) {
-  const u = { uLz: BRILLO, uT: { value: 0 }, uA: { value: 0 }, uC: { value: col.map((x) => new THREE.Color(x)) } };
+  const u = { uLz: BRILLO, uS: { value: new THREE.Color(col[0]).r + new THREE.Color(col[0]).g * 3 }, uT: { value: 0 }, uA: { value: 0 }, uC: { value: col.map((x) => new THREE.Color(x)) } };
   const T = est === 10 ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial,
     m = new T({ color: plano ? col[0] : '#fff', roughness: 0.8, ...o });
   if (est === 10) Object.assign(m, { transparent: true, opacity: 0.86, clearcoat: 1, clearcoatRoughness: 0.05 });
@@ -230,7 +244,7 @@ export function tejido(est, col, plano, o = {}) {
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nvarying vec3 vR;varying vec3 vP;uniform float uT,uA,uLz;uniform vec3 uC[6];${RUIDO}\nvec3 gE,gF;float gR,gM,gA;`,
+        `#include <common>\nvarying vec3 vR;varying vec3 vP;uniform float uT,uA,uLz,uS;uniform vec3 uC[6];${RUIDO}\nvec3 gE,gF;float gR,gM,gA;`,
       )
       .replace('#include <map_fragment>', `{${cuerpoFrag(est, plano)}gE=em;gF=fr;gR=ro;gM=me;gA=al;}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
@@ -241,7 +255,7 @@ export function tejido(est, col, plano, o = {}) {
       )
       .replace(
         '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uLz*gE+uLz*gF*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)+vec3(.07,.085,.12)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.4);',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uLz*gE+uLz*gF*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)+vec3(.035,.042,.06)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.4);',
       );
   };
   m.customProgramCacheKey = () => `asp${est}${plano ? 1 : 0}`;
@@ -250,6 +264,15 @@ export function tejido(est, col, plano, o = {}) {
 const std = (color, roughness = 0.6, metalness = 0, o = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...o });
 // Materiales de los accesorios. Los que laten al ritmo llevan su propio tejido
 export function materialDe(k, mt) {
+  const m = accesorio(k, mt);
+  // nada de plástico de juguete: color apagado y brillo gastado
+  if (!m.userData.u && !m.transparent) {
+    m.color.set(apaga('#' + m.color.getHexString(), 0.68, 0.76));
+    m.roughness = Math.min(1, m.roughness + (m.metalness > 0.6 ? 0.14 : 0.22));
+  }
+  return m;
+}
+function accesorio(k, mt) {
   const A = ASPECTOS[k];
   const E = {
     'lava roca': () => tejido(2, ['#241714'], true, { flatShading: true }),
@@ -268,10 +291,10 @@ export function materialDe(k, mt) {
   }[`${k} ${mt}`];
   if (E) return E();
   const g = {
-    tela: () => std(A.c[0], 0.85),
+    tela: () => std(apaga(A.c[0], 0.8, 0.85), 0.85),
     visera: () => std('#0c0d10', 0.2),
     metal: () => std('#ffcf5a', 0.25, 1),
-    pelo: () => std('#3b2418', 0.9),
+    pelo: () => std(A.n && A.cab ? A.c[5] : '#3b2418', 0.9),
     masa: () => std('#c9833a', 0.75),
     salami: () => std('#b3271c', 0.42),
     hoja: () => std('#3f8f2f', 0.6),
@@ -315,8 +338,11 @@ export function materialDe(k, mt) {
 EST[13] = `float n=af(p*16.);ro=.32;al=n*2.2;c=mix(vec3(.95,.42,.05),vec3(1.,.72,.24),smoothstep(.3,.7,n));em=c*.1;`;
 // 14: piel de alguien que lleva muchas noches sin dormir
 EST[14] = `float n=af(p*26.);vec3 q=vec3(abs(p.x),p.y,p.z);float fr_=step(0.,p.z);al=an(p*330.)*.5+n*.5;ro=.5+.2*n;c*=.78+.34*n;
-float oj=length((q.xy-vec2(.06,1.572))*vec2(1.,1.25));c=mix(c,c*vec3(.45,.3,.34),smoothstep(.075,.035,oj)*fr_*.85);
+float oj=length((q.xy-vec2(.064,1.588))*vec2(1.,1.3));c=mix(c,c*vec3(.5,.36,.4),smoothstep(.07,.025,oj)*fr_*.85);
+float ce=smoothstep(.009,.003,abs(p.y-1.635+(q.x-.062)*(q.x-.062)*3.-.004*an(p*260.)))*smoothstep(.022,.036,q.x)*smoothstep(.115,.09,q.x)*fr_;c=mix(c,vec3(.022,.015,.011),ce*(.55+.4*an(p*520.)));
+c=mix(c,c*vec3(.35,.22,.2),smoothstep(.012,.004,length((q.xy-vec2(.017,1.545))*vec2(1.,1.8)))*fr_);c=mix(c,c*vec3(.72,.62,.6),smoothstep(.016,.004,abs(q.x-.03-(1.55-p.y)*.6))*step(1.5,p.y)*step(p.y,1.556)*fr_);
+c=mix(c,c*vec3(1.1,.8,.76),smoothstep(.6,.8,af(p*17.+4.))*.6);
 c=mix(c,c*vec3(1.,.62,.56),smoothstep(.05,.0,length(q.xy-vec2(.085,1.53)))*fr_*.5+smoothstep(.03,.0,length(q.xy-vec2(0.,1.55)))*fr_*.6);
 float ba=smoothstep(1.535,1.495,p.y)*smoothstep(-.03,.05,p.z);c*=1.-ba*(.22+.3*step(.55,an(p*420.)));
-float he=smoothstep(.004,.0012,abs(p.y-1.56+(p.x+.1)*.7+.004*sin(p.x*300.)))*step(abs(p.x+.1),.03)*fr_;c=mix(c,vec3(.16,.01,.01),he);al-=he*2.;
-float su2=1.-smoothstep(.45,1.,uLz),sa=smoothstep(.66,.7,af(vec3(p.x*15.,p.y*4.,p.z*15.)+21.))*su2;c=mix(c,vec3(.12,.008,.006),sa*.8);ro=mix(ro,.35,sa);`;
+float he=smoothstep(.004,.0012,abs(p.y-1.56+(p.x+.1)*.7+.004*sin(p.x*300.)))*step(abs(p.x+.1),.03)*fr_;c=mix(c,c*vec3(.62,.3,.3),he*.7);al-=he;
+float su2=1.-smoothstep(.45,1.,uLz),sa=smoothstep(.66,.7,af(vec3(p.x*15.,p.y*4.,p.z*15.)+21.+uS*31.))*su2;c=mix(c,vec3(.12,.008,.006),sa*.8);ro=mix(ro,.35,sa);`;

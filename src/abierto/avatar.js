@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { ASPECTOS, BRILLO, tejido, materialDe } from './aspectos.js';
+import { ASPECTOS, BRILLO, tejido, materialDe, apaga } from './aspectos.js';
 const V3 = THREE.Vector3,
   Q4 = THREE.Quaternion;
 let BASE = null;
@@ -52,6 +52,10 @@ export async function cargaCuerpo(url = 'assets/jugador.glb') {
     geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
     geo.setAttribute('reposo', new THREE.BufferAttribute(P.slice(), 3));
+    const parte = o.name.split('__');
+    if (o.name === 'cuerpo') adelgaza(geo, s, o.geometry, H);
+    else if (o.name === 'cabeza') esculpe(geo);
+    else if (['hips', 'spine', 'chest'].includes(parte[1])) for (let i = 0; i < n; i++) talle(v.fromArray(P, i * 3)).toArray(P, i * 3);
     if (o.name === 'cuerpo') {
       const I = new Uint16Array(n * 4),
         W = new Float32Array(n * 4);
@@ -71,6 +75,90 @@ export async function cargaCuerpo(url = 'assets/jugador.glb') {
     }
   });
   return (BASE = B);
+}
+const paso = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+// torso de persona: cintura recogida y menos barril
+function talle(v) {
+  v.x *= 1.02 - 0.13 * Math.exp(-(((v.y - 1.01) / 0.1) ** 2)) - 0.06 * paso(1.0, 0.86, v.y);
+  v.z = -0.008 + (v.z + 0.008) * 0.88;
+  return v;
+}
+// brazos, piernas y manos más finos, cada vértice alrededor de los huesos que lo mueven
+const GRUESO = { arm: [0.76, 'fore'], fore: [0.76, 'hand'], hand: [0.82], leg: [0.85, 'shin'], shin: [0.83, 'foot'], foot: [0.9] };
+function adelgaza(geo, sk, src, H) {
+  const P = geo.attributes.position,
+    I = src.attributes.skinIndex,
+    W = src.attributes.skinWeight,
+    p = new V3(),
+    q = new V3(),
+    d = new V3(),
+    o = new V3();
+  for (let i = 0; i < P.count; i++) {
+    p.fromBufferAttribute(P, i);
+    o.set(0, 0, 0);
+    let suma = 0;
+    for (let k = 0; k < 4; k++) {
+      const w = W.getComponent(i, k);
+      if (!w) continue;
+      const nom = sk.bones[I.getComponent(i, k)].name,
+        lado = nom.slice(-1),
+        g = GRUESO[nom.slice(0, -1)];
+      if (g) {
+        const a = H[nom];
+        q.copy(a);
+        if (g[1]) {
+          q.copy(H[g[1] + lado]).sub(a);
+          const t = Math.max(0, Math.min(1, d.copy(p).sub(a).dot(q) / q.lengthSq()));
+          q.multiplyScalar(t).add(a);
+        }
+        q.lerp(p, g[0]);
+      } else if (nom === 'neck') q.set(p.x * 0.9, p.y, -0.012 + (p.z + 0.012) * 0.9);
+      else if (nom === 'hips' || nom === 'spine' || nom === 'chest') talle(q.copy(p));
+      else q.copy(p);
+      o.addScaledVector(q, w);
+      suma += w;
+    }
+    if (suma) P.setXYZ(i, o.x / suma, o.y / suma, o.z / suma);
+  }
+  geo.computeVertexNormals();
+}
+// una cara con huesos: puente de la nariz, ceja, cuencas, mejillas hundidas y mentón
+function esculpe(geo) {
+  const P = geo.attributes.position,
+    b = (d, r) => Math.exp(-((d / r) ** 2));
+  for (let i = 0; i < P.count; i++) {
+    let x = P.getX(i),
+      y = P.getY(i),
+      z = P.getZ(i);
+    const f = paso(0.04, 0.13, z),
+      ax = Math.abs(x);
+    z += f * (0.026 * b(x, 0.017) * b(y - 1.572, 0.028) + 0.012 * b(x, 0.035) * b(y - 1.552, 0.014)); // nariz
+    z += f * 0.013 * b(y - 1.634, 0.014) * b(ax - 0.055, 0.055); // ceja
+    z -= f * 0.02 * b(Math.hypot(ax - 0.066, (y - 1.6) * 1.4), 0.03); // cuencas
+    z -= f * 0.018 * b(Math.hypot(ax - 0.11, y - 1.522), 0.035); // mejillas
+    z += f * 0.012 * b(Math.hypot(ax - 0.11, y - 1.57), 0.025); // pómulos
+    z += f * 0.014 * b(x, 0.05) * b(y - 1.462, 0.022); // mentón
+    x *= 1 - 0.14 * paso(1.57, 1.46, y) * f; // la cara se estrecha hacia la barbilla
+    P.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals();
+}
+// lo que sobresale la piel en un punto de la cara
+function piel(geo, x, y) {
+  const P = geo.attributes.position;
+  let s = 0,
+    r = 0;
+  for (let i = 0; i < P.count; i++) {
+    const z = P.getZ(i);
+    if (z < 0.08) continue;
+    const w = Math.exp(-((P.getX(i) - x) ** 2 + (P.getY(i) - y) ** 2) / 0.0001);
+    s += w;
+    r += w * z;
+  }
+  return s ? r / s : 0.16;
 }
 const ORDEN = [
   'hips',
@@ -123,33 +211,48 @@ export const mezcla = (a, b, w) => {
 const M4 = THREE.Matrix4,
   ojoGeo = new THREE.SphereGeometry(1, 24, 18),
   bocaGeo = new THREE.PlaneGeometry(2, 2, 12, 1);
-function matOjo(tipo) {
-  const C = { brasa: '#ffb020', estrella: '#ffffff', rubi: '#ff2a10' }[tipo];
+// ojos de persona: pequeños, hundidos, con el párpado caído; los de brasa, rubí y estrella siguen brillando
+const ANCHO = 0.78,
+  ALTO = 0.52;
+function matOjo(tipo, parpado) {
+  const C = { brasa: '#ffb020', estrella: '#dfe6ff', rubi: '#ff2a10' }[tipo];
   return new THREE.ShaderMaterial({
     uniforms: {
       m: { value: new THREE.Vector4() },
       col: { value: new THREE.Color(C || '#fff') },
       luz: { value: new THREE.Color('#fff') },
+      par: { value: new THREE.Color(parpado) },
       g: { value: C ? 1 : tipo === 'boton' ? 2 : 0 },
     },
     vertexShader:
       'varying vec3 n,w;void main(){n=position;w=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 n,w;uniform vec4 m;uniform vec3 col,luz;uniform float g;
-void main(){vec2 u=n.xy-m.xy*.42;float d=length(u);float lid=1.-m.z*2.1;float up=n.y+n.x*m.w*.55;
-if(g>.5&&g<1.5){float l=smoothstep(lid+.05,lid,up)*smoothstep(-lid-.02,-lid+.05,n.y+.1);gl_FragColor=vec4(col*(.25+2.6*l*smoothstep(1.05,.2,length(n.xy))),1.);return;}
-vec3 c=vec3(.95,.94,.9);if(g>1.5)c=vec3(.02);else{float ve=smoothstep(.55,1.,length(n.xy))*(.5+.5*sin(atan(n.y,n.x)*17.+4.*sin(length(n.xy)*9.)));c=mix(c,vec3(.62,.16,.12),ve*.5);c=mix(c,vec3(.19,.11,.06),smoothstep(.43,.4,d));c=mix(c,vec3(.01),smoothstep(.26,.23,d));}
-float s=smoothstep(.17,.12,length(n.xy-m.xy*.42-vec2(.2,.24)));c=mix(c,vec3(1.),s);float k=.42+.58*clamp(dot(w,normalize(vec3(.3,.6,.8))),0.,1.);
-if(up>lid&&g<1.5)c=vec3(.62,.4,.28)*.75;gl_FragColor=vec4((c*k+s*.35)*luz,1.);}`,
+    fragmentShader: `varying vec3 n,w;uniform vec4 m;uniform vec3 col,luz,par;uniform float g;
+void main(){vec2 u=n.xy-m.xy*.3;float d=length(u*vec2(1.5,1.));float lid=.74-m.z*1.6-.22*n.x*n.x;float up=n.y+n.x*m.w*.55;
+if(g>.5&&g<1.5){float l=smoothstep(lid+.08,lid-.04,up);float p=smoothstep(.55,.12,d);gl_FragColor=vec4(mix(vec3(.015),col*(.2+2.6*p),l*smoothstep(.95,.3,d)),1.);return;}
+vec3 c=vec3(.66,.6,.54);if(g>1.5)c=vec3(.012);else{c=mix(c,vec3(.26,.07,.06),smoothstep(.45,1.,abs(n.x))*.45);c=mix(c,vec3(.085,.06,.045),smoothstep(.56,.49,d));c=mix(c,vec3(.004),smoothstep(.27,.21,d));c*=1.-.5*smoothstep(lid-.5,lid,up);}
+float s=smoothstep(.12,.05,length((n.xy-m.xy*.3)*vec2(1.5,1.)-vec2(.18,.16)))*.55;float k=.42+.6*clamp(dot(w,normalize(vec3(.3,.5,.8))),0.,1.);
+float cu=smoothstep(lid-.04,lid+.06,up),ab=smoothstep(-.7,-.9,n.y);if(g<1.5){c=mix(c,par*.62,max(cu,ab));c=mix(c,par*.16,smoothstep(.13,.04,abs(up-lid))*.85);s*=1.-max(cu,ab);}
+gl_FragColor=vec4((c*k+s*.35)*luz,1.);}`,
   });
 }
-const matBoca = () =>
+const matBoca = (labio) =>
   new THREE.ShaderMaterial({
     transparent: true,
     side: THREE.DoubleSide,
-    uniforms: { b: { value: new THREE.Vector2(0.05, 0.6) }, luz: { value: new THREE.Color('#fff') } },
+    uniforms: {
+      b: { value: new THREE.Vector2(0.05, 0) },
+      luz: { value: new THREE.Color('#fff') },
+      lab: { value: new THREE.Color(labio) },
+    },
     vertexShader:
       'varying vec2 u;void main(){u=position.xy;vec3 p=position;p.z=-p.x*p.x*.32;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-    fragmentShader: `varying vec2 u;uniform vec2 b;uniform vec3 luz;void main(){float x=u.x/.86,k=1.-x*x;if(k<0.)discard;float mid=b.y*(x*x-.45)*.62,a=mid+.05+b.x*.12*k,z=mid-.05-b.x*.85*k*sqrt(k);float e=min(a-u.y,u.y-z);float al=smoothstep(-.01,.03,e);if(al<.01)discard;vec3 c=vec3(.13,.01,.015);float t=smoothstep(.0,.03,.2*b.x+.02-(a-u.y))*step(.12,b.x);c=mix(c,vec3(.95,.93,.86),t);c=mix(c,vec3(.75,.16,.18),smoothstep(.02,.1,(z+b.x*.33*k)-u.y)*step(.25,b.x));gl_FragColor=vec4(c*(.35+.65*luz),al);}`,
+    fragmentShader: `varying vec2 u;uniform vec2 b;uniform vec3 luz,lab;void main(){float x=u.x/.68,k=1.-x*x;if(k<0.)discard;float mid=b.y*(x*x-.4)*.3+.012*cos(x*9.)*k,h=b.x*k;
+float a=mid+h*.1,z=mid-h*.6;float in_=smoothstep(-.008,.012,min(a-u.y,u.y-z));
+float sup=smoothstep(.02,0.,u.y-a-(.075+.018*cos(x*7.))*sqrt(k))*step(a,u.y),inf=smoothstep(.025,0.,z-u.y-.1*k)*step(u.y,z);
+vec3 c=lab*(sup>0.?.6:.82)*(.9+.2*fract(sin(floor(u.x*70.)*9.1)*43.));
+vec3 bo=vec3(.035,.004,.004);bo=mix(bo,vec3(.3,.25,.17),step(a-u.y,.05)*step(.2,b.x)*step(.2,fract(u.x*9.5)));c=mix(c,bo,in_);
+float li=smoothstep(.02,.004,abs(u.y-mid))*(1.-in_);c=mix(c,lab*.18,li);
+float al=max(max(in_,li),max(sup,inf)*.92)*smoothstep(0.,.25,k);if(al<.01)discard;gl_FragColor=vec4(c*(.2+.6*luz),al);}`,
   });
 export class Avatar {
   constructor(aspecto = 'guardia', color = '#ffbf3f') {
@@ -192,7 +295,7 @@ export class Avatar {
       this.ik['a' + s] = this.cadena('arm' + s, 'fore' + s, 'hand' + s, new V3(0, 0, -1));
       this.ik['p' + s] = this.cadena('leg' + s, 'shin' + s, 'foot' + s, new V3(0, 0, 1));
     }
-    this.h.head.scale.setScalar(0.9); // proporciones de persona adulta
+    this.h.head.position.y += 0.004;
     this.viste(aspecto, color);
   }
   cadena(a, b, c, polo) {
@@ -215,7 +318,11 @@ export class Avatar {
     this.k = k;
     this.color = color;
     const A = ASPECTOS[k],
-      c = A.c.map((v) => '#' + new THREE.Color(v).multiplyScalar(0.62).getHexString()); // ropa gastada, no de juguete
+      persona = !A.sin,
+      tez = apaga(A.cab || A.c[4], 0.62, 0.86),
+      c = A.c.map((v, i) => (i === 4 && persona && /^#[c-f]|^#a9/.test(v) ? tez : apaga(v, 0.66, 0.7))); // ropa gastada, no de juguete
+    // cabeza de adulto: estrecha y pequeña; las de disfraz, algo más grandes
+    this.h.head.scale.set(...(persona ? [0.625, 0.74, 0.67] : [0.74, 0.76, 0.74]));
     const m = tejido(A.est, c, false);
     this.cuerpo.material = m;
     this.mats.push(m);
@@ -227,11 +334,11 @@ export class Avatar {
       const mt =
           q.mt === 'cabeza'
             ? (cache.cabeza ||= [2, 4, 11].includes(A.est)
-                ? tejido(A.est, [A.cab], true)
+                ? tejido(A.est, [apaga(A.cab, 0.75, 0.75)], true)
                 : A.est === 5
                   ? new THREE.MeshStandardMaterial({ color: A.cab, roughness: 0.3, metalness: 0.9 })
-                  : tejido(14, [A.cab], true))
-            : (cache[q.mt] ||= materialDe(A.base || k, q.mt)),
+                  : tejido(14, [tez], true))
+            : (cache[q.mt] ||= materialDe(q.mt === 'tela' || q.mt === 'pelo' ? k : A.base || k, q.mt)),
         o = new THREE.Mesh(q.geo, mt);
       o.castShadow = !mt.transparent;
       o.receiveShadow = !mt.transparent;
@@ -243,12 +350,18 @@ export class Avatar {
     this.ojos = this.boca = this.visor = null;
     const H = BASE.huesos.head;
     if (A.ojos) {
-      const [x, y, z, r, t] = A.ojos;
-      this.ojoM = matOjo(t);
+      const [x, y, z, r, t] = A.ojos,
+        cara = cab.find((q) => q.mt === 'cabeza'),
+        // apenas asoman de la cuenca
+        grosor = persona && cara ? 0.32 : 0.54,
+        hondo = persona && cara ? piel(cara.geo, x - H.x, y - H.y) + 0.007 - r * grosor : z - H.z,
+        parp = persona ? tez : apaga({ pizza: '#c07a20', astro: '#b08a28' }[k] || A.c[0], 0.7, 0.7);
+      this.ojoM = matOjo(t, parp);
       this.ojos = [1, -1].map((s) => {
         const o = new THREE.Mesh(ojoGeo, this.ojoM);
-        o.position.set(s * x - H.x, y - H.y, z - H.z);
-        o.scale.set(r * 0.76, r * 0.78, r * 0.54);
+        o.position.set(s * x - H.x, y - H.y, hondo);
+        o.scale.set(r * 0.76 * ANCHO, r * 0.78 * ALTO, r * grosor);
+        o.userData.z = z - H.z;
         o.rotation.y = s * 0.2;
         if (s < 0) o.userData.espejo = 1;
         this.h.head.add(o);
@@ -257,9 +370,10 @@ export class Avatar {
       });
     }
     if (A.boca) {
-      this.bocaM = matBoca();
+      this.bocaM = matBoca(apaga(persona ? A.cab || A.c[4] : '#7a3a30', persona ? 0.62 : 0.6, persona ? 0.66 : 0.6));
       this.boca = new THREE.Mesh(bocaGeo, this.bocaM);
-      this.boca.position.set(0, A.boca[0] - H.y, A.boca[1] - H.z);
+      const cara = persona && cab.find((q) => q.mt === 'cabeza');
+      this.boca.position.set(0, A.boca[0] - H.y, cara ? piel(cara.geo, 0, A.boca[0] - H.y) + 0.0045 : A.boca[1] - H.z);
       this.boca.scale.set(0.062, 0.062, 0.062);
       this.h.head.add(this.boca);
       this.piezas.push(this.boca);
@@ -366,10 +480,20 @@ void main(){vec2 p=(u-.5)*vec2(2.,1.1);p.x=abs(p.x);float d=9.;vec2 q=p-vec2(.38
       const u = this.ojoM.uniforms;
       u.m.value.set(p.oj[0], p.oj[1], ce, 0);
       if (luz) u.luz.value.copy(luz);
-      for (const o of this.ojos) o.rotation.z = (o.userData.espejo ? 1 : -1) * p.oj[3];
+      for (const o of this.ojos) {
+        o.rotation.z = (o.userData.espejo ? 1 : -1) * p.oj[3];
+        // el doble le cambia el material: ahí los ojos vuelven a ser dos huecos grandes
+        if (o.material !== this.ojoM && !o.userData.hueco) {
+          o.userData.hueco = 1;
+          o.scale.x /= ANCHO;
+          o.scale.y /= ALTO;
+          o.position.z = o.userData.z - 0.014;
+        }
+      }
     }
     if (this.boca) {
-      this.bocaM.uniforms.b.value.set(p.bo[0] + 0.05 * sr, p.bo[1] > 0 ? p.bo[1] * (1 - sr) - 0.4 * sr : p.bo[1]);
+      // como mucho media sonrisa apagada
+      this.bocaM.uniforms.b.value.set(p.bo[0] * 0.7, Math.min(0.12, p.bo[1] > 0 ? p.bo[1] * (1 - sr) - 0.4 * sr : p.bo[1]));
       if (luz) this.bocaM.uniforms.luz.value.copy(luz);
     }
     if (this.visor) {
