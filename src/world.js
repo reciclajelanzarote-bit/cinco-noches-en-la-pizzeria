@@ -112,7 +112,7 @@ const FOTO = {
 }; // bien separados, para el juego de memoria
 const DOOR = { L: [-3.02, -2.42, 0.9, 'door'], R: [3.02, -2.42, -0.9, 'door'] };
 // el quinto traje: [x, z, giro] en cada cámara
-const SPOT5 = { stage: [-2.12, -3.2, 0.4], dining: [-1.6, -4.1, 0.35], hallL: [-0.35, -4.4, 0.12], hallR: [0.35, -4.4, -0.12] };
+const SPOT5 = { stage: [-1.72, -2.7, 0.4], dining: [-1.35, -2.85, 0.35], hallL: [-0.62, -3.15, 0.2], hallR: [0.85, -3.5, -0.25] };
 // De pie y quietos, cada muñeco tiene tres posturas suyas y pasa de una a otra a tirones, como un motor viejo
 const REPOSO = {
   bruno: [
@@ -1609,6 +1609,13 @@ export class World {
   }
   async warm() {
     // compila shaders y sube texturas antes de jugar para que no haya tirones
+    // el quinto se arma por piezas: se hace ya, y así no se atasca un móvil la primera vez que aparece
+    if (!this.q5) {
+      this.pon5(0, -60, 0);
+      this.q5.c.root.visible = false;
+    }
+    const v5 = this.q5.c.root.visible;
+    this.q5.c.root.visible = true;
     const C = Object.values(this.chars),
       R = Object.values(this.rooms),
       vc = C.map((c) => c.root.visible),
@@ -1625,6 +1632,7 @@ export class World {
     // y devolver después lo de antes los escondía (en móviles lentos, el escenario salía vacío)
     C.forEach((c, i) => (c.root.visible = vc[i]));
     R.forEach((r, i) => (r.group.visible = vr[i]));
+    this.q5.c.root.visible = v5;
     await listo?.catch(() => {});
   }
 
@@ -1801,7 +1809,15 @@ export class World {
         this.place(k, this.spot(k));
         this.walkIn(this.chars[k]);
       }
-    if (game.c.quinto?.at === this.view && SPOT5[this.view]) this.pon5(...SPOT5[this.view]);
+    const s5 = game.c.quinto?.at === this.view && SPOT5[this.view];
+    if (s5) {
+      this.pon5(...s5);
+      // es hierro oscuro: sin su foco no se distingue en la cámara
+      this.fill.position.set(s5[0] * 0.7, 2.6, s5[1] + 1.1);
+      this.fill.color.set('#c8d8ff');
+      this.fill.intensity = 2.2;
+    } else if (this.luz5) this.fill.intensity = 0;
+    this.luz5 = !!s5;
     const t = game.c.tiko;
     if (this.view === 'reef' && t.at === 'reef') this.place('tiko', REEF[Math.min(2, t.stage)]);
     if (this.view === 'hallL' && t.at === 'hallL') {
@@ -2031,7 +2047,7 @@ export class World {
     this.scene.environmentIntensity = 0;
     const lejos = T < 0,
       k = clamp(T / 0.16, 0, 1),
-      z = -v.y - (lejos ? 3.4 : lerp(2.4, 1.42, k)),
+      z = -v.y - (lejos ? 3.4 : lerp(2.4, 1.42, k) - (T > 0.55 ? 0.24 : 0) - (T > 1.05 ? 0.2 : 0)),
       y = v.h - 2.12; // la calavera, a la altura de los ojos
     if (!this.q5 || !this.q5.c.root.visible) this.pon5(-0.08, z, 0, 3);
     const q = this.q5;
@@ -2044,7 +2060,8 @@ export class World {
     if (lejos) q.brilla(J.t > 0.3 ? 4 : 0);
     // una luz roja desde abajo y otra fría de canto: cara de acero y cuencas
     this.fill.position.set(0.55, v.h - 0.35, -v.y - 0.45);
-    this.fill.color.set(lejos ? '#3a0a06' : Math.sin(T * 34) > -0.4 ? '#ffd8c0' : '#ff2a10');
+    // menos de tres destellos por segundo, y ninguno si se ha pedido calma
+    this.fill.color.set(lejos ? '#3a0a06' : this.reduced || Math.sin(T * 15) > -0.4 ? '#ffd8c0' : '#ff2a10');
     this.fill.intensity = lejos ? 0.25 : 4.2;
     this.rim.position.set(-1.2, v.h + 0.5, -v.y - 1.6);
     this.rim.color.set('#ff3a24');

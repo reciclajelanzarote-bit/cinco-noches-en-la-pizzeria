@@ -712,7 +712,7 @@ const RELLENA = {
     $('x-bio').textContent = q
       ? 'Acero oxidado dentro de media piel cosida a medida. Espera sentado en el taller, junto al escenario, y las dos últimas noches se levanta.'
       : BIO[k];
-    $('x-ofi').textContent = q ? 'No sale en la oficina.' : HOW[k];
+    $('x-ofi').textContent = HOW[k];
     $('x-pie').textContent = PIE[k];
     $('x-scare').hidden = $('x-tema').hidden = q;
     $('x-tabs').replaceChildren(
@@ -1571,6 +1571,11 @@ function moved(e) {
     snd.glitch();
   }
   world.arrive(e.who);
+  if (e.who === 'quinto') {
+    // no tiene música: se le reconoce por la pierna que arrastra, hierro contra baldosa
+    const lado = e.to === 'hallL' || e.to === 'DL' ? -0.7 : e.to === 'hallR' || e.to === 'DR' ? 0.7 : 0;
+    for (const t of [0, 0.55, 1.1]) snd.tone({ f: 760, to: 190, type: 'sawtooth', t, d: 0.3, g: e.to[0] === 'D' ? 0.07 : 0.035, pan: lado, wet: 0.7 });
+  }
   if (at(e.to)) snd.steps(0.12, 3, 0.7, 0.5, { who: e.who });
   if (e.to === 'DL' || e.to === 'DR') {
     const s = e.to === 'DL' ? 'L' : 'R';
@@ -1667,7 +1672,7 @@ function win(T = null) {
     if (T.apagon) medal('apagon');
     if (T.stats.fallos === 0) medal('manitas');
     if (T.stats.sustos === 0) medal('sombra');
-    if (night === 7 && KINDS.every((k) => save.custom[k] === 20)) medal('maximo');
+    if (night === 7 && [...KINDS, 'quinto'].every((k) => save.custom[k] === 20)) medal('maximo');
     world.isMenu = true;
     world.zoom = 1.12;
     world.setView('stage');
@@ -1683,7 +1688,7 @@ function win(T = null) {
     if (g.blackout) medal('apagon');
     if (night <= 6 && g.power >= 45) medal('ahorro');
     if (night <= 6 && g.stats.camTime === 0) medal('ciego');
-    if (KINDS.every((k) => g.levels[k] === 20)) medal('maximo');
+    if ([...KINDS, 'quinto'].every((k) => g.levels[k] === 20)) medal('maximo');
   }
   if (g) $('won-t').textContent = g.blackout ? 'Son las 6. A oscuras, pero vivo.' : 'Son las 6. Has sobrevivido.';
   if (g)

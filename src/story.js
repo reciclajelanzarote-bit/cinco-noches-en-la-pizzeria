@@ -134,7 +134,7 @@ export const MEDALS = {
   manitas: ['Manitas', 'Termina una noche a pie con todos los encargos hechos'],
   sombra: ['Como una sombra', 'Supera una noche a pie sin que te vean'],
   timple: ['Flautista', 'Desvía a diez con el señuelo en una noche'],
-  maximo: ['4 × 20', 'Supera la noche personalizada al máximo'],
+  maximo: ['5 × 20', 'Supera la noche personalizada al máximo'],
   finales: ['Las dos salidas', 'Descubre los dos finales'],
   apie: ['Suelas gastadas', 'Supera las cinco noches en modo libre'],
   historia: ['Quién los hizo', 'Termina los cinco capítulos del modo historia'],
