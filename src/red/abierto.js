@@ -892,7 +892,7 @@ export class Abierto extends Juego {
     if (b.e === 3) this.libera(b, p);
     const c = this.c[p];
     b.e = 4;
-    b.t = 4;
+    b.t = 6.5; // la caída, el deslizamiento y la puesta en pie (bichos.js) cuentan con este tiempo
     b.fv = con === 'granada' || con === 'gigante' ? 12 : con === 'espalda' ? 10 : 8;
     b.dir = a;
     b.hielo = 0;

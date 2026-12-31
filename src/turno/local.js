@@ -1205,19 +1205,19 @@ export class Local {
       re.color.set('#6fa4ff');
       re.intensity = 34 * q;
       li.intensity = 11 + 20 * q;
-      L.push(...cuerpo(B.c, 6, 0.045));
+      L.push(...cuerpo(B.c, 2, 0.028, 0.6)); // pocos y finos: la cara tiene que verse
       // de sus manos y su cabeza a tu cuerpo, por los bordes de lo que ves
       const v = (this.ev3 ||= new THREE.Vector3()),
         h = (this.ev4 ||= new THREE.Vector3());
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 2; i++) {
         const lado = i % 2 ? 1 : -1;
-        B.c.bones[i === 4 ? 'head' : lado > 0 ? 'foreL' : 'foreR']?.getWorldPosition(h);
+        B.c.bones[lado > 0 ? 'foreL' : 'foreR']?.getWorldPosition(h);
         v.set(lado * (0.5 + random() * 0.25), (random() - 0.6) * 0.5, -0.62).applyMatrix4(c.matrixWorld);
-        L.push([h.x, h.y, h.z, v.x, v.y, v.z, 0.026, 0.9]);
+        L.push([h.x, h.y, h.z, v.x, v.y, v.z, 0.016, 0.7]);
       }
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 1; i++) {
         const a = random() * 6.28;
-        L.push([this.hv.x, this.hv.y - 0.4, this.hv.z, this.hv.x + cos(a) * 1.7, i ? 3.05 : 0.05, this.hv.z + sin(a) * 1.7, 0.06, 0.8]);
+        L.push([this.hv.x, this.hv.y - 0.4, this.hv.z, this.hv.x + cos(a) * 1.7, 0.05, this.hv.z + sin(a) * 1.7, 0.03, 0.6]);
       }
       this.stat = max(this.stat, 0.07);
     } else if (m > ACTO + CORTE && B) {

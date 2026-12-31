@@ -432,6 +432,18 @@ test('el palazo por la espalda tumba a la primera; de frente hacen falta tres', 
   M.g[0].di({ t: 'i', a: 'p' });
   assert.equal(B.e, 4);
 });
+test('un muñeco tumbado sale despedido y tarda en levantarse', () => {
+  const { M, g, B, junta } = campo();
+  junta(false);
+  M.g[0].di({ t: 'i', a: 'p' });
+  assert.equal(B.e, 4);
+  const x = B.x,
+    z = B.z;
+  for (let i = 0; i < 10; i++) g.tick(0.05);
+  assert.ok(Math.hypot(B.x - x, B.z - z) > 0.3, 'no se desliza');
+  for (let i = 0; i < 100; i++) g.tick(0.05);
+  assert.equal(B.e, 4, 'se levanta antes de que acabe la animación');
+});
 test('las granadas y el bate no hacen nada a otra persona, y sí a los animatrónicos', () => {
   const { M, g, a, b, B, junta } = campo();
   junta(false);

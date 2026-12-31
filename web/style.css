@@ -842,9 +842,8 @@ body:has(#won:not([hidden])):has(#w-taq:not([hidden])) #toast {
   #w-l {
     grid-template-columns: 1fr;
   }
-  body:has(#won:not([hidden])):has(#w-taq:not([hidden])) #toast {
-    top: auto;
-    bottom: calc(12px + var(--sb));
+  #won:has(#w-taq:not([hidden])) {
+    padding-top: 84px; /* hueco para el aviso de logro: no tapa la hora ni las mejoras */
   }
 }
 @media (max-height: 460px) {

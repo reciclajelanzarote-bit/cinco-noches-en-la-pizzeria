@@ -4,7 +4,7 @@ import { Piezas, T, materialEscena } from './abierto/escena.js';
 import { palo } from './turno/restos.js';
 import { seededRng } from './engine.js';
 const { sin, cos, PI, max, floor, hypot } = Math;
-export const COLOR = ['#ff3a1c', '#ffb43a', '#3aff6a', '#3a8cff', '#ff4ac0'];
+export const COLOR = ['#b0281a', '#c8862a', '#2e7040', '#8a5a20', '#9a2016']; // tonos apagados: menos feria
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // Bombilla: k por encima de 2 parpadea (lo hace el material), muerta casi no luce
 const bombilla = (P, x, y, z, i, R, r = 0.034, ex = 2) => {

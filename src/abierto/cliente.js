@@ -25,16 +25,16 @@ const dang = (a, b) => atan2(sin(a - b), cos(a - b)),
   V = (x, y, z) => new THREE.Vector3(x, y, z),
   ARR = V(0, 1, 0);
 const KO = {
-  espalda: ['¡Palazo por la espalda!', '¡A dormir!', '¡Ni lo vio venir!', '¡Fuera del local!', '¡Le ha crujido todo!'],
-  palo: ['¡Tumbado!', '¡Al suelo!', '¡Toma ya!'],
-  granada: ['¡Buuum!', '¡Desmontado!', '¡Piezas por todas partes!'],
+  espalda: ['Por la espalda', 'Ha crujido', 'Te ha mirado'],
+  palo: ['Cae…', 'Volverá', 'Aún respira'],
+  granada: ['Reventado', 'Aún se mueve', 'Se recompone'],
   meteoro: ['¡Impacto directo!'],
   gigante: ['¡Aplastado!'],
   doble: ['¡Sorpresa explosiva!'],
   queso: ['¡Resbaló en el aceite!'],
   cuerpo: ['¡Placaje!'],
 };
-const CONF = ['#ffd23a', '#ff4a6a', '#4fd8ff', '#9be86a', '#c77dff', '#ffffff'];
+const CONF = ['#c8862a', '#7a1a10', '#8a8478', '#3a2a22', '#d8a040', '#b8b0a0']; // chatarra, óxido y chispas
 // Losa vieja: canto comido, grietas y mugre en las juntas
 let BALD = null;
 function baldosa() {
@@ -879,7 +879,7 @@ export class Cliente {
   lanzar() {
     const q = this.mio();
     if (!this.puede() || !q || this.V.yo.gr <= 0)
-      return this.V?.yo.gr === 0 && this.hud.pop('Sin granadas: tumba a uno o abre una caja', 'aviso');
+      return this.V?.yo.gr === 0 && this.hud.pop('Sin granadas: espera o abre una caja', 'aviso');
     if (this.T - (this.tg || 0) < 0.45) return;
     this.tg = this.T;
     this.me.r = this.cy;
