@@ -312,7 +312,7 @@ export class Cinta {
     if (this.fase === 'traje' && this.q > 5.2) return this.pon('fin');
     if (this.fase === 'cae' && this.q > 1.3) {
       // a tu sitio; lo que ya habías hecho se queda hecho
-      Object.assign(p, this.ini, { v: 0 });
+      Object.assign(p, this.huida ? this.metas[2] : this.ini, { v: 0 });
       Object.assign(b, this.casa, { v: 0, i: 0 });
       this.pasos.length = 0;
       this.obra = null;
@@ -329,9 +329,14 @@ export class Cinta {
         this.obra = null;
         this.ev.push('coge');
         if (++this.i >= this.metas.length) {
-          if (this.c.rec) return this.pon('gana');
-          this.detras();
-          return this.pon('coge');
+          if (!this.c.rec) {
+            this.detras();
+            return this.pon('coge');
+          }
+          // con lo último en la mano, todavía hay que salir de allí
+          this.huida = true;
+          this.metas.push(this.ini);
+          this.ev.push('huida');
         }
       }
     }
@@ -346,7 +351,8 @@ export class Cinta {
       const u = this.pasos.at(-1);
       if (!u || hypot(u.x - p.x, u.y - p.y) > 3) this.pasos.push({ x: p.x, y: p.y });
     }
-    if (!obra && hypot(m.x - p.x, m.y - p.y) < 6) this.obra = { p: 0, u: 0, f: floor(this.t * 7) % 4 };
+    if (this.huida && hypot(this.ini.x - p.x, this.ini.y - p.y) < 6) return this.pon('gana');
+    if (!obra && !this.huida && hypot(m.x - p.x, m.y - p.y) < 6) this.obra = { p: 0, u: 0, f: floor(this.t * 7) % 4 };
     const d = hypot(p.x - b.x, p.y - b.y) || 1,
       ux = (p.x - b.x) / d,
       uy = (p.y - b.y) / d;
@@ -358,7 +364,8 @@ export class Cinta {
     else if (this.k === 'otto') {
       const c = this.t % 3.4;
       this.oye = c > 2.5;
-      if (this.oye && (p.v > 0 || this.toca)) this.ira = 0.7;
+      // en los recuerdos hay un tercio de segundo para soltar las teclas
+      if (c > (this.c.rec ? 2.85 : 2.5) && (p.v > 0 || this.toca)) this.ira = 0.7;
       this.ira = max(0, (this.ira || 0) - dt);
       b.v = this.ira ? 46 : 0;
     } else {
@@ -368,12 +375,13 @@ export class Cinta {
         const e = hypot(u.x - b.x, u.y - b.y);
         if (e < 1.5) b.i++;
         else {
-          b.x += ((u.x - b.x) / e) * min(e, (31 + this.i * 2) * dt);
-          b.y += ((u.y - b.y) / e) * min(e, (31 + this.i * 2) * dt);
+          b.x += ((u.x - b.x) / e) * min(e, (31 + this.i * 2) * (this.c.rec ? 1.15 : 1) * dt);
+          b.y += ((u.y - b.y) / e) * min(e, (31 + this.i * 2) * (this.c.rec ? 1.15 : 1) * dt);
         }
       }
     }
-    if (this.c.rec && (this.k === 'tima' || this.k === 'tiko')) b.v *= 1.3;
+    if (this.c.rec && this.k === 'tima') b.v *= 1.3;
+    if (this.huida) b.v *= 1.25;
     if (b.v) {
       // los muñecos atraviesan las mesas; las paredes, no
       const lib = (x, y) => this.f[floor(y / LADO)]?.[floor(x / LADO)] !== '#';
@@ -553,15 +561,6 @@ const GENTE = {
   ramon: { n: 'Eres Ramón, el guardia.', L: GUARDIA, T: GT },
   marga: { n: 'Eres Marga.', L: ['..zz..', '.zzzz.', 'z.pp..', 'zuuuu.', 'puuuup', '.uyyu.', '..ll..', '.l..l.'], T: { z: '#b04a18', p: '#e8b890', u: '#3a8a58', y: '#e8c030', l: '#2a3050' } },
 };
-// la estampa del final, a cuadros: [color, x, y, ancho, alto]
-const ESTAMPA = {
-  r1: [['#7a4a24', 66, 66, 28, 30], ['#7a4a24', 60, 60, 10, 10], ['#7a4a24', 90, 60, 10, 10], ['#c08a50', 70, 74, 20, 16], ['#c01810', 74, 77, 5, 5], ['#c01810', 81, 77, 5, 5], ['#c01810', 75, 81, 10, 4], ['#c01810', 78, 85, 4, 3], ['#e8e0d0', 72, 68, 3, 3], ['#e8e0d0', 85, 68, 3, 3]],
-  r2: [['#3a3a40', 52, 88, 56, 8], ['#1a1a20', 58, 66, 44, 22], ['#8a8a92', 68, 70, 24, 14], ['#1a1a20', 74, 74, 12, 6], ['#1a1a20', 34, 92, 16, 6], ['#1a1a20', 30, 90, 7, 10], ['#1a1a20', 48, 90, 7, 10], ['#8a8a92', 52, 95, 8, 2]],
-  r3: [['#4a5a8a', 34, 70, 14, 22], ['#d8ccb4', 54, 70, 14, 22], ['#2a7a86', 74, 70, 14, 22], ['#7a4a24', 94, 70, 14, 22], ['#e8f4ff', 37, 74, 3, 3], ['#ff3030', 57, 74, 3, 3], ['#ffe040', 77, 74, 3, 3], ['#ffffff', 97, 74, 3, 3], ['#2a1010', 114, 68, 16, 26], ['#000000', 118, 72, 8, 8]],
-  r4: [['#54361e', 62, 80, 36, 16], ['#2a7a86', 66, 62, 28, 30], ['#c8e0dc', 72, 78, 16, 10], ['#ffe040', 71, 68, 4, 4], ['#ffe040', 85, 68, 4, 4], ['#96100c', 74, 92, 4, 8], ['#96100c', 70, 99, 16, 3], ['#e0a880', 94, 86, 8, 4]],
-  r5: [['#e8e0d0', 50, 62, 60, 38], ['#c01810', 62, 70, 8, 8], ['#c01810', 61, 78, 10, 12], ['#c01810', 90, 70, 8, 8], ['#c01810', 89, 78, 10, 12], ['#2a201a', 71, 82, 18, 2], ['#2a201a', 63, 90, 2, 6], ['#2a201a', 67, 90, 2, 6], ['#2a201a', 91, 90, 2, 6], ['#2a201a', 95, 90, 2, 6]],
-  r6: [['#2a2a30', 48, 68, 64, 30], ['#b8b0a0', 54, 73, 52, 12], ['#1a1a20', 62, 76, 7, 7], ['#1a1a20', 91, 76, 7, 7], ['#c01810', 70, 89, 20, 3], ['#e8e0d0', 60, 93, 3, 3], ['#e8e0d0', 97, 93, 3, 3]],
-};
 const dibuja = (g, L, T, x, y, esp = false) => {
   x = floor(x);
   y = floor(y);
@@ -599,6 +598,76 @@ const figura = (g, L, T, x, y, esp, e = 1.5) => {
       }),
     );
 };
+// las estampas del final: los mismos muñecos en grande, y lo que quedó de cada año
+const COSAS = {
+  corazon: ['.rr.rr.', 'rrrrrrr', 'rrRrrrr', '.rrrrr.', '..rrr..', '...r...'],
+  telefono: [
+    '....kkkkkkkkkkkk....',
+    '..kkkggggggggggkkk..',
+    '.kkkkk........kkkkk.',
+    '.kkkkk..c..c..kkkkk.',
+    '......c..cc..c......',
+    '......kkkkkkkk......',
+    '.....kkwwwwwwkk.....',
+    '....kkwwkwkwwwkk....',
+    '....kkwwwwwwwwkk....',
+    '...kkkwwkwkwwwkkk...',
+    '...kkkkwwwwwwkkkk...',
+    '...kkkkkkkkkkkkkk...',
+  ],
+  dibujo: [
+    'pppppppppppppppppppppppp',
+    'ppppppppppppppppppyyyppp',
+    'pppppmmpppppppmmppyyyppp',
+    'ppppmsssmppppmsssmpppppp',
+    'ppppmsksmppppmsksmpppppp',
+    'pppppsssppppppsssppppppp',
+    'ppppppvpppppppppvppppppp',
+    'pppppvvvsssssssvvvpppppp',
+    'ppppvvvvvpppppvvvvvppppp',
+    'pppppsppspppppsppspppppp',
+    'pppppsppspppppsppspppppp',
+    'ppGGGGGGGGGGGGGGGGGGGGpp',
+    'pppppppppppppppppppppppp',
+  ],
+  cinta: [
+    'kkkkkkkkkkkkkkkkkkkkkkkk',
+    'kggggggggggggggggggggggk',
+    'kgwwwwwwwwwwwwwwwwwwwwgk',
+    'kgwrrrrrrrrrrrrrrrrrrwgk',
+    'kgwwkkkwwwwwwwwwwkkkwwgk',
+    'kgwkwkwkkkkkkkkkkwkwkwgk',
+    'kgwkkwkkwwwwwwwwkkwkkwgk',
+    'kgwwkkkwwwwwwwwwwkkkwwgk',
+    'kggggggggggggggggggggggk',
+    'kggggkkkkkkkkkkkkkkggggk',
+    'kggggkgkggggggggkgkggggk',
+    'kkkkkkkkkkkkkkkkkkkkkkkk',
+  ],
+};
+const COLOR = { r: '#c01810', R: '#ff8070', k: '#1a1a22', g: '#55555f', c: '#8a8a92', w: '#d8d0bc', p: '#e8e0d0', y: '#e8b020', m: '#5a2a10', s: '#2a201a', v: '#c01810', G: '#3a7a3a' };
+const grande = (g, L, x, y, e) => {
+  g.save();
+  g.translate(x - (L[0].length * e) / 2, y);
+  g.scale(e, e);
+  dibuja(g, L, COLOR, 0, 0);
+  g.restore();
+};
+function estampa(g, id) {
+  if (id === 'r1') {
+    figura(g, BICHO.bruno, TINTA.bruno, 80, 103, false, 4);
+    grande(g, COSAS.corazon, 80, 76, 2);
+  } else if (id === 'r2') grande(g, COSAS.telefono, 80, 58, 3.6);
+  else if (id === 'r3') {
+    ['bruno', 'tima', 'otto', 'tiko'].forEach((k, i) => figura(g, BICHO[k], TINTA[k], 28 + i * 26, 102, false, 2.4));
+    // y el quinto, vacío
+    figura(g, BICHO.bruno, { a: '#2a1010', b: '#1a0808', r: '#1a0808', o: '#000000', n: '#000000' }, 136, 102, false, 2.4);
+  } else if (id === 'r4') {
+    mancha(g, 80, 97, 14, 4, '#7a0c0a');
+    figura(g, BICHO.tiko, TINTA.tiko, 80, 98, false, 3.3);
+  } else if (id === 'r5') grande(g, COSAS.dibujo, 80, 56, 3.7);
+  else if (id === 'r6') grande(g, COSAS.cinta, 80, 58, 3.6);
+}
 // ruido fijo: la misma mancha siempre en el mismo sitio
 const az = (x, y, n = 0) => {
   const v = Math.sin(x * 127.1 + y * 311.7 + n * 74.7) * 43758.5453;
@@ -722,10 +791,7 @@ export function pinta(g, G) {
     letras(g, c.ano, null, 6, '#8a8078');
     letras(g, c.pistas.at(-1), null, 16, '#ffe060');
     g.globalAlpha = min(1, G.q / 1.5);
-    for (const [col, x, y, w, h] of ESTAMPA[G.id] || []) {
-      g.fillStyle = col;
-      g.fillRect(x, y, w, h);
-    }
+    estampa(g, G.id);
     g.globalAlpha = 1;
     c.fin.forEach((t, i) => G.q > 0.6 + i * 1.8 && letras(g, t, null, 34 + i * 10, i ? '#c02018' : '#e8e0d0'));
     if (G.q > 4.5) letras(g, 'RECUERDO RECUPERADO', null, 108, '#ffe060');
@@ -878,12 +944,24 @@ export function pinta(g, G) {
       3,
     );
   }
+  if (c.rec && G.fase === 'juega') {
+    // cuanto más cerca, más rojo el borde
+    const cerca = max(G.huida ? 0.35 : 0, 1 - hypot(b.x - p.x, b.y - p.y) / 55);
+    if (cerca > 0) {
+      const v = g.createRadialGradient(AN / 2, 64, 36, AN / 2, 64, 100);
+      v.addColorStop(0, 'rgba(120,0,0,0)');
+      v.addColorStop(1, `rgba(150,0,0,${cerca * (0.6 + 0.2 * Math.sin(G.t * (6 + cerca * 8)))})`);
+      g.fillStyle = v;
+      g.fillRect(0, H, AN, AL - H);
+    }
+  }
   g.fillStyle = '#000';
   g.fillRect(0, 0, AN, H);
   const fl = G.obra && c.haz === 'baila' && !G.oye ? G.obra.f : -1;
   if (G.obra)
     letras(g, fl < 0 ? (c.haz === 'baila' ? 'QUIETO' : c.orden) : ['IZQUIERDA', 'DERECHA', 'ARRIBA', 'ABAJO'][fl], 3, 2, '#ffe060');
   else if (k === 'otto' && G.oye) letras(g, 'SUENA: QUIETO', 3, 2, '#8fe9ff');
+  else if (G.huida) letras(g, 'CORRE A LA PUERTA', 3, 2, floor(G.t * 5) % 2 ? '#ff3020' : '#ffe060');
   else letras(g, G.i ? c.pistas[G.i - 1] : c.lema, 3, 2, '#e8e0d0');
   letras(g, c.ano, AN - 18, 2, '#8a8078');
   if (G.fase === 'cae') {
@@ -919,7 +997,8 @@ export function cartucho({ k, snd, reduced, fin }) {
     dedo = null,
     ya = false,
     np = 0,
-    sonaba = false;
+    sonaba = false,
+    late = 0;
   document.activeElement?.blur?.();
   const cierra = () => {
     if (ya) return;
@@ -979,6 +1058,13 @@ export function cartucho({ k, snd, reduced, fin }) {
     const suena = G.k === 'otto' && G.oye && G.fase === 'juega';
     if (suena && !sonaba) pi(1800, 0.3, 0.06, 700);
     sonaba = suena;
+    if (G.c.rec && G.fase === 'juega') {
+      const d = hypot(G.b.x - G.p.x, G.b.y - G.p.y);
+      if (d < 60 && (late -= dt) < 0) {
+        late = 0.22 + d / 90;
+        snd.tone({ f: 62, to: 40, type: 'sine', d: 0.16, g: 0.16 });
+      }
+    }
     if (G.fase === 'gana' && G.q > 8) return cierra();
     if (G.fase === 'juega' && G.p.v && (np -= dt) < 0) {
       np = 0.22;
@@ -988,6 +1074,7 @@ export function cartucho({ k, snd, reduced, fin }) {
       if (e === 'gana') [523, 494, 392, 330].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.5, 0.05), i * 450));
       else if (e === 'cae') pi(220, 0.9, 0.09, 50);
       else if (e === 'coge' && G.fase === 'juega') [220, 208, 156].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.1), i * 110));
+      else if (e === 'huida') [180, 190, 180, 240].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.18, 0.07), i * 120));
       else if (e === 'obra') pi(330 + G.obra?.p * 200 || 330, 0.05, 0.05);
       else if (e === 'coge' && G.fase === 'coge') pi(1400, 1, 0.09, 60);
       else if (e === 'traje') [130, 123, 116, 98, 65].forEach((f, i) => setTimeout(() => !ya && pi(f, 0.5, 0.05), 500 + i * 620));

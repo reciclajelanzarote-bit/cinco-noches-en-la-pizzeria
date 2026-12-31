@@ -855,6 +855,7 @@ export class Local {
     this.q('.t-cam').hidden = true;
     this.q('.t-mapa').hidden = true;
     // el quinto primero te mira en silencio: solo se oye su motor
+    if (this.bi.quinto) this.bi.quinto.alza = 1; // si te coge a medio levantar, ya está de pie
     if (who === 'quinto') {
       this.snd.hush(0.02);
       this.snd.tone({ f: 46, to: 110, type: 'sawtooth', d: pre + 0.2, a: 0.1, g: 0.09, lp: 500, vib: 8, vibF: 22 });
@@ -1756,7 +1757,7 @@ export class Local {
     };
     const lejos = min(libre(yaw, 5), libre(yaw - 0.36, 3) * 1.7, libre(yaw + 0.36, 3) * 1.7);
     this.ojo = am(this.ojo ?? 1, max(0.16, min(1, lejos / 4.5)), 7, dt);
-    li.intensity = G ? 15 + (G.rem ? 20 * max(0, G.rem.d - 1.2) : 0) : am(li.intensity, on * 74 * fl * tem * this.ojo, 30, dt);
+    li.intensity = G ? (15 + (G.rem ? 20 * max(0, G.rem.d - 1.2) : 0)) * (G.who === 'quinto' ? 0.4 : 1) : am(li.intensity, on * 74 * fl * tem * this.ojo, 30, dt);
     if (G) {
       // cae al suelo y le da desde abajo
       li.position.set(c.position.x + cos(yaw) * 0.45, 0.75, c.position.z - sin(yaw) * 0.45);

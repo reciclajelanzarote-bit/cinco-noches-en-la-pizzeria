@@ -830,13 +830,14 @@ export class Turno {
       if (this.t < b.sale) return;
       this.ronda(b);
       this.emit('sale_bicho', { who: b.k });
-      if (b.k === 'quinto' && !this.guion) b.t = 3; // lo que tarda en ponerse de pie
+      if (b.k === 'quinto' && !this.guion) b.alza = this.t + 3; // lo que tarda en ponerse de pie
       // sin traje en la silla no hay traje que tapar
       if (b.k === 'quinto' && !this.guion) {
         this.cola = this.cola.filter((e) => e.k !== 'traje');
         this.enc = this.enc.filter((e) => e.k !== 'traje');
       }
     }
+    if (b.alza > this.t) return; // ni anda ni ve hasta que está en pie
     const d = hypot(p.x - b.x, p.z - b.z),
       m = b.m * (1 + min(0.18, this.enojo * 0.045) + this.hour * 0.012);
     if (d < this.stats.cerca) this.stats.cerca = d;

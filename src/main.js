@@ -664,7 +664,7 @@ const cerrada = (t, d) => {
   return e;
 };
 function extras(k = xk, sec = xs) {
-  if (!world.chars[k]) {
+  if (k !== 'quinto' && !world.chars[k]) {
     toast('Aún se está cargando');
     return;
   }
@@ -677,6 +677,7 @@ function extras(k = xk, sec = xs) {
   world.setView('stage');
   world.showOne(k);
   $('extras').dataset.sec = sec;
+  $('extras').classList.toggle('quinto', k === 'quinto');
   for (const e of document.querySelectorAll('.ex-p')) e.hidden = e.dataset.s !== sec;
   $('ex-secs').replaceChildren(
     ...Object.entries(SECS).map(([id, t]) => {
@@ -699,18 +700,25 @@ function extras(k = xk, sec = xs) {
 }
 const RELLENA = {
   munecos() {
-    const k = xk;
-    $('x-name').textContent = CAST[k].name;
-    $('x-role').textContent = CAST[k].role;
-    $('x-bio').textContent = BIO[k];
-    $('x-ofi').textContent = HOW[k];
+    const k = xk,
+      q = k === 'quinto',
+      // el quinto no está en el escenario ni en la oficina: sale su retrato y lo que se sabe de él
+      todos = [...KINDS, 'quinto'],
+      nombre = (n) => CAST[n]?.name ?? 'El quinto traje';
+    $('x-name').textContent = nombre(k);
+    $('x-role').textContent = q ? 'El robot de Partes y Servicio' : CAST[k].role;
+    $('x-bio').textContent = q
+      ? 'Acero oxidado dentro de media piel cosida a medida. Espera sentado en el taller, junto al escenario, y las dos últimas noches se levanta.'
+      : BIO[k];
+    $('x-ofi').textContent = q ? 'No sale en la oficina.' : HOW[k];
     $('x-pie').textContent = PIE[k];
+    $('x-scare').hidden = $('x-tema').hidden = q;
     $('x-tabs').replaceChildren(
-      ...KINDS.map((n) => {
-        const b = boton(CAST[n].name, () => {
+      ...todos.map((n) => {
+        const b = boton(nombre(n), () => {
           snd.click();
           extras(n);
-          $('x-tabs').children[KINDS.indexOf(n)].focus();
+          $('x-tabs').children[todos.indexOf(n)].focus();
         });
         b.setAttribute('aria-pressed', n === k);
         return b;

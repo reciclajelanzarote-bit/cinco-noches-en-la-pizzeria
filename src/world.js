@@ -1605,19 +1605,23 @@ export class World {
   }
   async warm() {
     // compila shaders y sube texturas antes de jugar para que no haya tirones
-    const vis = Object.values(this.chars).map((c) => c.root.visible);
-    for (const c of Object.values(this.chars)) c.root.visible = true;
-    for (const r of Object.values(this.rooms)) r.group.visible = true;
+    const C = Object.values(this.chars),
+      R = Object.values(this.rooms),
+      vc = C.map((c) => c.root.visible),
+      vr = R.map((r) => r.group.visible);
+    for (const c of C) c.root.visible = true;
+    for (const r of R) r.group.visible = true;
+    let listo = null;
     try {
-      await this.r.compileAsync(this.scene, this.cam);
+      listo = this.r.compileAsync(this.scene, this.cam); // recoge los materiales aquí mismo
     } catch {
       /* el primer fotograma compilará */
     }
-    Object.values(this.chars).forEach((c, i) => {
-      c.root.visible = vis[i];
-    });
-    for (const r of Object.values(this.rooms)) r.group.visible = false;
-    if (this.view) this.setView(this.view, true);
+    // se deja todo como estaba antes de esperar: quien entra al menú mientras tanto ya ha puesto a los muñecos,
+    // y devolver después lo de antes los escondía (en móviles lentos, el escenario salía vacío)
+    C.forEach((c, i) => (c.root.visible = vc[i]));
+    R.forEach((r, i) => (r.group.visible = vr[i]));
+    await listo?.catch(() => {});
   }
 
   // --- tamaño y calidad adaptable ---

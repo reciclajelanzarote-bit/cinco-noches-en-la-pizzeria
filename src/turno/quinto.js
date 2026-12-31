@@ -76,14 +76,15 @@ export function quinto(mat) {
   for (let i = 0; i < 3; i++) P.toro(hx * (i / 3), 1.57 + i * 0.055, 0.04 + i * 0.015, 0.055, 0.012, T.metal, oxido, { rx: PI / 2, n: 12 });
   P.esf(hx, hy + 0.01, hz - 0.01, 0.2, T.metal, hierro, { s: [1, 0.95, 0.95], n: 22, n2: 16 });
   // la careta: cubre la nuca y el lado derecho; el izquierdo está pelado
-  P.mete(new THREE.SphereGeometry(0.245, 24, 18, PI / 2 + 0.12, PI * 1.38), hx, hy + 0.01, hz - 0.01, T.felpa, c, {});
+  P.mete(new THREE.SphereGeometry(0.245, 24, 18, PI / 2 + 0.12, PI * 1.38), hx, hy + 0.01, hz - 0.01, T.tela, c, {});
   // cejas de chapa inclinadas, pómulos y nariz hundida
   for (const a of [-1, 1]) {
     const ex = hx + a * 0.1,
       ey = hy + 0.06 - a * 0.025;
-    P.caja(ex, ey + 0.068, hz + 0.165, 0.15, 0.04, 0.09, T.metal, a < 0 ? acero : '#2a2116', { rz: a * 0.34, r: 0.008 });
+    // el ceño: un arco de chapa soldado al cráneo, caído hacia la nariz
+    cable(a < 0 ? acero : '#2a2116', 0.02, [ex - 0.085, ey + 0.05 - a * 0.035, hz + 0.155], [ex - 0.01, ey + 0.082, hz + 0.215], [ex + 0.085, ey + 0.05 + a * 0.035, hz + 0.155]);
     P.esf(ex, ey, hz + 0.165, 0.07, T.vacio, '#000', { s: [1, 0.95, 0.7], n: 14, n2: 10 });
-    P.toro(ex, ey, hz + 0.2, 0.063, 0.014, T.metal, a < 0 ? oxido : osc, { n: 16 });
+    P.toro(ex, ey, hz + 0.2, 0.062, 0.006, T.metal, osc, { n: 16 });
     P.caja(ex, ey - 0.13, hz + 0.212, 0.016, 0.11, 0.012, T.liso, '#1c0202', { r: 0 });
   }
   P.caja(hx, hy - 0.035, hz + 0.21, 0.05, 0.06, 0.05, T.vacio, '#000', { r: 0.01 });
@@ -274,7 +275,7 @@ export class Quinto {
       golpe = m > 1.35 ? 0.95 : m > 0.85 ? -0.55 : m > 0.25 ? 0.5 : 0;
     this.gy = am(this.gy || 0, this.giro * (1 - fijo), 22, dt);
     this.lz = am(this.lz || 0, this.ladeo * (1 - fijo) + (golpe || 0.2 * at), 30, dt);
-    H.cabeza.rotation.set(-0.12 - co * 0.24 + tiembla * 0.05 * fijo, this.gy + tiembla * 0.09 * co, this.lz + paso * 0.05 * a);
+    H.cabeza.rotation.set((this.morder ? -0.34 : -0.12) - co * 0.24 + tiembla * 0.05 * fijo, this.gy + tiembla * 0.09 * co, this.lz + paso * 0.05 * a);
     // la mandíbula chasca sola; si te persigue se descuelga, y al cogerte se abre entera
     const boca = this.morder ? (m > 1.35 ? 1.15 : m > 0.85 ? 0.75 : m > 0.25 ? 0.45 : 0.12) : caza ? 0.55 + tiembla * 0.12 : sin(T * 13) > 0.6 && sin(T * 0.8) > 0.7 ? 0.22 : 0.06;
     H.mandibula.rotation.x = am(H.mandibula.rotation.x, boca, 18, dt);

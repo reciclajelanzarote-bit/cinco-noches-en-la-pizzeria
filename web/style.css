@@ -5545,3 +5545,9 @@ body:has(.w.repite) #mp-voz {
     linear-gradient(90deg, #000a, #0003 45%, #000d),
     url(assets/quinto.jpg) 30% 20% / cover;
 }
+
+#extras.quinto[data-sec='munecos'] {
+  background:
+    linear-gradient(90deg, rgba(7, 6, 10, 0.92), transparent 34%, transparent 52%, rgba(7, 6, 10, 0.96) 68%),
+    url(assets/quinto.jpg) 50% 25% / cover;
+}
