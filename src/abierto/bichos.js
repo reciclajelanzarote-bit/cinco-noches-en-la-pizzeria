@@ -705,7 +705,7 @@ export class Bicho {
     }
     // te ha visto: los ojos se encienden de golpe y tiran un resplandor rojo que se ve desde lejos
     // y mientras caza, el resplandor no se apaga del todo: se le ve venir en lo oscuro
-    const ala = this.morder ? 0 : e !== 1 ? (this.carne && e === 0 ? 0.11 : 0) : max(0.2, this.e0 === 0 && u < 1.1 ? sv(0, 0.08, u) * (1 - sv(0.6, 1.1, u)) : 0);
+    const ala = this.morder ? 0 : e !== 1 ? (this.brasa && e === 0 ? 0.11 : 0) : max(0.2, this.e0 === 0 && u < 1.1 ? sv(0, 0.08, u) * (1 - sv(0.6, 1.1, u)) : 0);
     if (ala > 0.01 || this.halo) {
       if (!this.halo) {
         this.halo = new THREE.Sprite(

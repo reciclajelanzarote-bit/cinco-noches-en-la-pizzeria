@@ -840,7 +840,7 @@ export class Marcador {
         delete this.mk[k];
       }
     // con uno detrás, los rótulos se apagan: solo quedas tú y lo que viene
-    this.ma = (this.ma ?? 1) + ((V.bi?.some((b) => b[4] === 1 && b[6] === C.yo) ? 0.22 : 1) - (this.ma ?? 1)) * min(1, dt * 3);
+    this.ma = (this.ma ?? 1) + ((V.yo.pr ? 0 : V.bi?.some((b) => b[4] === 1 && b[6] === C.yo) ? 0.22 : 1) - (this.ma ?? 1)) * min(1, dt * (V.yo.pr ? 9 : 3));
     this.marcas.style.opacity = this.ma.toFixed(2);
     const ag = this.agu.firstChild;
     ag.style.transform = `scaleX(${me.aguante.toFixed(2)})`;

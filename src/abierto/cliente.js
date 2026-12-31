@@ -1939,7 +1939,7 @@ export class Cliente {
       const k = d[0];
       hay.add(k);
       if (!this.world.chars[k]) continue; // aún se está descargando
-      const b = (this.bi[k] ||= Object.assign(new Bicho(this.world, k, this.s), { carne: true })); // pisan y miran como en las noches
+      const b = (this.bi[k] ||= Object.assign(new Bicho(this.world, k, this.s), { carne: true, brasa: true })); // pisan y miran como en las noches
       if (b.espera > 0) {
         b.espera -= dt;
         if (d[4] === 4 || d[4] === 2) {
