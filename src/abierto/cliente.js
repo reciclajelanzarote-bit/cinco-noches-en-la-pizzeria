@@ -488,6 +488,8 @@ export class Cliente {
           this.world.newBlood();
           this.lente = 1;
           this.stat = 0.16;
+          // te coge: un instante con su cara encima, a lo que abarque la pantalla
+          this.susto = { t: 0, k: e.k };
           setTimeout(() => this.E && this.snd.play('carne', { g: 1.1, at: [0, -0.1, -0.5] }), 420);
           this.giba = 1.2;
           this.flash = 0.22;
@@ -1449,9 +1451,37 @@ export class Cliente {
     const v = q.id === this.yo && !V.yo.fuera ? max(0, q.v - 6.6) : 0;
     this.fovB = am(this.fovB ?? cf, cf + min(16, v * 1.9) + (c.aspect < 1 ? 12 : 0), 6, dt);
     c.fov = this.fovB + this.fovK;
+    this.encima(dt);
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
     this.snd.turn(PI - yaw);
+  }
+  // El susto de quien cae preso: la cámara deja el cuerpo y se planta delante de la cara que lo ha cogido
+  encima(dt) {
+    const S = this.susto;
+    if (!S) return;
+    S.t += dt;
+    const B = this.bi[S.k],
+      mio = this.mio();
+    if (!B || S.t > 1.45 || this.V.yo.fuera) {
+      if (B) B.morder = null;
+      if (mio?.av) mio.av.root.visible = true;
+      this.susto = null;
+      return;
+    }
+    const calma = this.world.reduced,
+      c = this.cam,
+      h = B.c.bones.head.getWorldPosition((this.hv ||= c.position.clone())),
+      r = B.c.root.rotation.y,
+      d = 1.25 - 0.4 * min(1, S.t / 0.14) - 0.12 * min(1, max(0, S.t - 0.8) / 0.5),
+      j = calma ? 0 : 0.05 * max(0, 1 - S.t / 1.4);
+    B.morder = { t: S.t + 0.2, pre: 0.2, vive: true };
+    if (mio?.av) mio.av.root.visible = false;
+    c.position.set(h.x + sin(r) * d + (Math.random() - 0.5) * j, h.y - 0.12 + (Math.random() - 0.5) * j, h.z + cos(r) * d + (Math.random() - 0.5) * j);
+    c.rotation.order = 'YXZ';
+    c.lookAt(h.x, h.y - 0.02, h.z);
+    if (!calma) c.rotateZ(sin(S.t * 27) * 0.09 * max(0, 1 - S.t));
+    c.fov = 62;
   }
   // Cuánto puede alejarse la cámara antes de tocar una pared
   hueco(hx, hy, hz, fx, fy, fz, l) {
@@ -2012,7 +2042,13 @@ export class Cliente {
       li.position.set(yq.x + cos(this.cy) * -0.35, yq.y + 1.75, yq.z + sin(this.cy) * 0.35);
       li.target.position.set(yq.x + sin(this.cy) * 9, yq.y + 0.9 - this.cp * 5, yq.z + cos(this.cy) * 9);
       const de = V.bi?.find((b) => b[4] === 3 && b[6] === this.yo);
-      if (de) {
+      if (this.susto) {
+        const c = this.cam.position,
+          b = this.bi[this.susto.k];
+        li.position.set(c.x + 0.25, c.y - 0.55, c.z);
+        if (b) li.target.position.set(b.x, 1.9, b.z);
+        this.E.adapta = 0.3;
+      } else if (de) {
         // en sus manos, la linterna cae y le alumbra la cara desde abajo
         li.position.set(de[1] + sin(de[3]) * 1.5 + cos(de[3]) * 0.8, 0.5, de[2] + cos(de[3]) * 1.5 - sin(de[3]) * 0.8);
         li.target.position.set(de[1], 2.45, de[2]);
@@ -2049,6 +2085,8 @@ export class Cliente {
       if (l < dc && (sin(this.cy) * x + cos(this.cy) * z) / (l || 1) > 0.6) dc = l;
     }
     this.E.adapta = am(this.E.adapta ?? 1, this.visto?.ya ? 0.55 : max(0.15, min(1, dc / 12)), 5, dt);
+    // con uno cazando cerca, la linterna empieza a fallar
+    this.E.falla = !this.world.reduced && this.miedo > 0.55 && sin(this.t * 29) * sin(this.t * 6.3) > 0.45 ? 0.2 : 1;
     this.E.modo = this.V.f === 'ronda' || this.V.f === 'anuncio' ? this.V.m : null;
     this.E.alerta = am(this.E.alerta, this.world.reduced ? 0 : this.alarma(), 6, dt);
     this.E.paso(dt, this.cam, this.camS || this.me);

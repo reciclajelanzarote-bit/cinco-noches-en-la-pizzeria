@@ -346,6 +346,17 @@ export class Edificio {
     this.muerto.scale.setScalar(1.17);
     this.muerto.visible = false;
     this.s.add(this.muerto);
+    // la aparición: el mismo traje, de pie, con los ojos encendidos. Sale donde estás mirando y se va con el parpadeo
+    const ap = quinto(this.mat);
+    this.ente = ap.g;
+    this.ente.scale.setScalar(1.17);
+    const ojos = this.mira.clone();
+    ojos.visible = true;
+    ojos.children.forEach((e) => e.scale.setScalar(2.2)); // tienen que verse desde la otra punta de la sala
+    ap.H.cabeza.add(ojos);
+    ap.H.cabeza.rotation.z = 0.42; // la cabeza ladeada, como nadie la pone
+    this.ente.visible = false;
+    this.s.add(this.ente);
   }
   botella() {
     const P = new Piezas();

@@ -786,6 +786,7 @@ export class Marcador {
     }
     for (const k in this.mk) this.mk[k].vivo = false;
     this.pl = [];
+    this.marcas.hidden = !!C.susto; // con la cara encima, ni rótulos ni flechas
     const me = C.me;
     const oc = V.f === 'ronda' && V.m === 'escondite';
     if (V.f !== 'podio')

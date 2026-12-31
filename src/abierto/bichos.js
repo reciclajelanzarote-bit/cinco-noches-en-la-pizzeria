@@ -634,7 +634,8 @@ export class Bicho {
       c.eyeMat.emissiveIntensity = e === 1 || e === 3 ? 2.4 : 0.35 + 0.3 * sin(T * 2.2);
     }
     // te ha visto: los ojos se encienden de golpe y tiran un resplandor rojo que se ve desde lejos
-    const ala = e === 1 && this.e0 === 0 && u < 1.1 ? sv(0, 0.08, u) * (1 - sv(0.6, 1.1, u)) : 0;
+    // y mientras caza, el resplandor no se apaga del todo: se le ve venir en lo oscuro
+    const ala = e !== 1 || this.morder ? 0 : max(0.2, this.e0 === 0 && u < 1.1 ? sv(0, 0.08, u) * (1 - sv(0.6, 1.1, u)) : 0);
     if (ala > 0.01 || this.halo) {
       if (!this.halo) {
         this.halo = new THREE.Sprite(
@@ -652,7 +653,7 @@ export class Bicho {
       this.halo.material.opacity = ala * 0.85;
       this.halo.position.set(c.headPos.x, c.headPos.y + 0.12, c.headPos.z + 0.35);
       this.halo.scale.set(2.5 * ala + 0.4, 0.75 * ala + 0.2, 1);
-      if (ala > 0.01) c.eyeMat.emissiveIntensity = max(c.eyeMat.emissiveIntensity, 26 * ala);
+      if (ala > 0.25) c.eyeMat.emissiveIntensity = max(c.eyeMat.emissiveIntensity, 26 * ala);
     }
     // pegado a la cara, el brillo no puede comerse el ojo
     if (this.morder) c.eyeMat.emissiveIntensity = this.k === 'otto' ? 0.9 : 1.6;

@@ -5,7 +5,7 @@ import { MANIAS } from './memoria.js';
 import { destrozo } from './destrozo.js';
 import * as THREE from 'three';
 import { Turno } from './reglas.js';
-import { SALAS, TRAMOS, MUEBLES, ESCONDITES, CAMARAS, sala, vista, camino, choca } from './plano.js';
+import { SALAS, TRAMOS, MUEBLES, ESCONDITES, CAMARAS, sala, vista, camino, choca, pisable } from './plano.js';
 import { peluche } from './restos.js';
 import { muda, PELUCHE } from './peluche.js';
 import { Edificio } from './edificio.js';
@@ -1400,6 +1400,48 @@ export class Local {
     }
     return malos;
   }
+  // De vez en cuando, en un rato de calma, hay alguien de pie al fondo mirándote. Parpadea la luz y ya no está.
+  // No hace daño ni cuenta para nada: es miedo y ya
+  aparicion(dt) {
+    const T = this.T,
+      p = T.p,
+      o = this.E.ente;
+    this.apT ??= 35 + random() * 30;
+    if (this.fase !== 'juega' || this.C) {
+      o.visible = false;
+      return;
+    }
+    if (o.visible) {
+      this.apV += dt;
+      const d = hypot(o.position.x - p.x, o.position.z - p.z);
+      if (this.apV > 1.5 || d < 3.6 || T.cam != null) {
+        o.visible = false;
+        this.E.corte = max(this.E.corte || 0, 0.55);
+        this.stat = max(this.stat, 0.12);
+        this.snd.play('respira', { g: 1.2, rate: 0.6, at: [0, 0, 0.6], t: 0.35 });
+        this.apT = 55 + random() * 50;
+      }
+      return;
+    }
+    if ((this.apT -= dt) > 0 || p.esc || p.corre || T.cam != null || T.apagon) return;
+    this.apT = 1.5;
+    if (T.bi.some((b) => b.e === 'caza' || (b.e !== 'casa' && hypot(b.x - p.x, b.z - p.z) < 10))) return;
+    // en la dirección en la que miras, lo más lejos que se vea
+    const a = this.cy + (random() - 0.5) * 0.3;
+    for (let d = 8; d >= 5; d -= 1) {
+      const x = p.x + sin(a) * d,
+        z = p.z + cos(a) * d;
+      if (!pisable(x, z, 0.5) || !vista(p.x, p.z, x, z, T.door)) continue;
+      o.position.set(x, 0, z);
+      o.rotation.y = a + PI;
+      o.visible = true;
+      this.apV = 0;
+      this.E.corte = max(this.E.corte || 0, 0.18);
+      this.snd.tone({ f: 52, to: 39, type: 'sawtooth', d: 1.5, a: 0.3, g: 0.13, lp: 240 });
+      this.snd.play('susurro0', { g: 0.9, rate: 0.6 });
+      return;
+    }
+  }
   nace(b) {
     if (b.k === 'quinto') return new Quinto(this.E.mat, this.s);
     const B = new Bicho(this.world, b.k, this.s);
@@ -1529,6 +1571,7 @@ export class Local {
     const eco = T.p.esc ? 'seco' : ECO[sala(T.p.x, T.p.z)] || 'local';
     if (eco !== this.eco) this.snd.acustica((this.eco = eco));
     const malos = this.bichos(dt);
+    this.aparicion(dt);
     this.mueveOndas(dt);
     this.snd.turn(PI - this.cy);
     this.E.paso(dt, cam, T, malos);
