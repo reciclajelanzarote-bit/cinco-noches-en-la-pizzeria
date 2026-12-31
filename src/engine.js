@@ -150,6 +150,12 @@ export class Night {
       this.c[k] = { at: k === 'tiko' ? 'reef' : 'stage', next: 4 + rng() * 3, wait: 0, leave: 0 };
     }
     Object.assign(this.c.tiko, { stage: 0, seen: 0, run: 0, hits: 0 });
+    // el quinto traje solo sale en la personalizada: espera en el taller, fuera de las cámaras
+    const q = clamp(Math.round(Number(base.quinto) || 0), 0, 20);
+    if (q) {
+      this.levels.quinto = q;
+      this.c.quinto = { at: 'taller', next: 14 + rng() * 6, wait: 0, leave: 0 };
+    }
   }
 
   emit(type, data = {}) {
@@ -257,7 +263,7 @@ export class Night {
 
   atDoor(side) {
     const spot = side === 'L' ? 'DL' : 'DR';
-    return ['bruno', 'tima', 'otto'].find((k) => this.c[k].at === spot) || null;
+    return ['bruno', 'tima', 'otto', 'quinto'].find((k) => this.c[k]?.at === spot) || null;
   }
 
   move(k, to) {
@@ -269,7 +275,7 @@ export class Night {
     }
     c.at = to;
     if (to === 'DL' || to === 'DR') {
-      c.wait = this.between(6.5, 9) - this.level(k) * 0.07 - Math.max(0, this.level(k) - 12) * 0.185 + MARGEN[this.night] + (c.amago ? 2.5 : 0); // más margen al empezar y tras un amago
+      c.wait = (k === 'quinto' ? 1.5 : 0) + this.between(6.5, 9) - this.level(k) * 0.07 - Math.max(0, this.level(k) - 12) * 0.185 + MARGEN[this.night] + (c.amago ? 2.5 : 0); // más margen al empezar y tras un amago
       c.leave = this.between(4.5, 8);
     }
     this.emit('move', { who: k, from, to });
@@ -326,6 +332,36 @@ export class Night {
       if (this.result) return;
     }
     this.stepRunner(dt);
+    if (!this.result) this.stepSuit(dt);
+  }
+
+  // El quinto traje: no hace caso al señuelo ni se para porque lo mires. Arrastra una pierna y, si le cierras, golpea.
+  stepSuit(dt) {
+    const c = this.c.quinto;
+    if (!c) return;
+    if (c.at === 'DL' || c.at === 'DR') {
+      const side = c.at === 'DL' ? 'L' : 'R';
+      if (this.door[side]) {
+        c.leave -= dt;
+        if (c.leave <= 0) {
+          // antes de irse, descarga la garra contra la puerta: te cuesta energía
+          this.power = Math.max(0.01, this.power - 2);
+          this.stats.repelled += 1;
+          this.emit('golpe', { side, drain: 2 });
+          this.move('quinto', 'dining');
+          c.next = this.between(12, 18);
+        }
+      } else if ((c.wait -= dt) <= 0) this.attack('quinto');
+      return;
+    }
+    c.next -= dt;
+    if (c.next > 0) return;
+    c.next = this.between(6, 7.5);
+    if (this.rng() * 20 >= this.level('quinto')) return;
+    const to = { taller: ['stage'], stage: ['dining'], dining: ['hallL', 'hallR'], hallL: ['DL'], hallR: ['DR'] }[c.at];
+    const next = to[Math.floor(this.rng() * to.length)];
+    if ((next === 'DL' && this.atDoor('L')) || (next === 'DR' && this.atDoor('R'))) return;
+    this.move('quinto', next);
   }
 
   forceOpen(side) {

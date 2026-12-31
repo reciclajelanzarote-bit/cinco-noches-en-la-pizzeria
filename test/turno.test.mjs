@@ -572,3 +572,9 @@ test('el traje de Partes y Servicio solo se levanta en las noches 5 y 6', () => 
     assert.ok(![...T.enc, ...T.cola].some((e) => e.k === 'traje'), 'sin traje no hay traje que tapar');
   }
 });
+
+test('a pie, la personalizada con el quinto lo levanta según su nivel', () => {
+  const de = (q) => new Turno({ night: 7, levels: { bruno: 0, tima: 0, otto: 0, tiko: 0, quinto: q }, seed: 1 }).bi.find((b) => b.k === 'quinto');
+  assert.equal(de(0), undefined);
+  assert.ok(de(20).sale < de(5).sale);
+});

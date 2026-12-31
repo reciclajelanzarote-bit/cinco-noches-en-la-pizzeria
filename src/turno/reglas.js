@@ -117,15 +117,16 @@ export class Turno {
       };
     });
     // el quinto espera en su silla del taller, junto al escenario, hasta su hora
-    if (!levels && PLANTILLA[q].quinto)
+    const lv5 = levels ? levels.quinto || 0 : null;
+    if (levels ? lv5 > 0 : PLANTILLA[q].quinto)
       this.bi.push({
         k: 'quinto',
         x: 10.2,
         z: -14,
         r: -PI / 2,
         e: 'casa',
-        sale: PLANTILLA[q].quinto * HORA,
-        m: this.f * 0.92, // arrastra una pierna
+        sale: (levels ? max(0.1, 2 - lv5 * 0.1) : PLANTILLA[q].quinto) * HORA,
+        m: this.f * (levels ? 0.9 + lv5 * 0.014 : 1) * 0.92, // arrastra una pierna
         ruta: null,
         i: 0,
         tr: 0,

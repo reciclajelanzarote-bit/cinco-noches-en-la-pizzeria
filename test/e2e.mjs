@@ -248,7 +248,7 @@ await test('guardado', 'volumen 0 y personajes a 0 se conservan al recargar', as
   await enter(p);
   const s = await sv(p);
   assert.equal(s.volume, 0);
-  assert.deepEqual(s.custom, { bruno: 0, tima: 0, otto: 0, tiko: 0 });
+  assert.deepEqual(s.custom, { bruno: 0, tima: 0, otto: 0, tiko: 0, quinto: 0 });
   await p.click('#m-options');
   assert.equal(await p.inputValue('#o-vol'), '0');
   clean(p);

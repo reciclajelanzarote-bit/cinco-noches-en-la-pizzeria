@@ -22,7 +22,7 @@ const { sin, cos, PI, exp, max, min, hypot, abs, atan2, random } = Math;
 const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
   giro = (a, b) => atan2(sin(a - b), cos(a - b)),
   az = (L) => L[Math.floor(random() * L.length)];
-const NOMBRE = { bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko', quinto: 'El quinto traje' },
+const NOMBRE = { bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko', quinto: 'Remiendo' },
   ESCALA = { bruno: 1.27, tima: 1.2, otto: 1.24, tiko: 1.24, quinto: 1.17 };
 const JUEGO = {
   presion: 'dale toques y aguanta la presión en la marca',
@@ -736,7 +736,7 @@ export class Local {
             this.son('crujido3', 11.1, 1.2, -15.1, { g: 1.2, rate: 0.5 });
             this.di('[alguien se levanta en el taller y arrastra una pierna]');
             if (this.bi.quinto) this.bi.quinto.alza = 0;
-            this.aviso('El traje de Partes y Servicio se ha levantado. Ya no hay traje que tapar', 'mal');
+            this.aviso('Remiendo se ha levantado de su silla. Ya no hay traje que tapar', 'mal');
             break;
           }
           if (e.who === 'tiko') this.son('senuelo', -15, 1, -5, { g: 1, rate: 0.7 });

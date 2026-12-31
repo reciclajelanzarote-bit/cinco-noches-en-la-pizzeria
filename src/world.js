@@ -8,6 +8,8 @@ import { LuzFina } from './luzfina.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CLIPS, GAIT, key } from './clips.js';
+import { Quinto } from './turno/quinto.js';
+import { materialEscena } from './abierto/escena.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const rad = THREE.MathUtils.degToRad;
@@ -109,6 +111,8 @@ const FOTO = {
   cornerL: { tima: [-0.85, -2.5, 0.25, 'loom'], bruno: [0.02, -3.0, 0, 'loom'], otto: [0.92, -2.5, -0.25, 'loom'] },
 }; // bien separados, para el juego de memoria
 const DOOR = { L: [-3.02, -2.42, 0.9, 'door'], R: [3.02, -2.42, -0.9, 'door'] };
+// el quinto traje: [x, z, giro] en cada cámara
+const SPOT5 = { stage: [-2.12, -3.2, 0.4], dining: [-1.6, -4.1, 0.35], hallL: [-0.35, -4.4, 0.12], hallR: [0.35, -4.4, -0.12] };
 // De pie y quietos, cada muñeco tiene tres posturas suyas y pasa de una a otra a tirones, como un motor viejo
 const REPOSO = {
   bruno: [
@@ -1717,6 +1721,20 @@ export class World {
   }
   hideAll() {
     for (const c of Object.values(this.chars)) c.root.visible = false;
+    if (this.q5) this.q5.c.root.visible = false;
+  }
+  // El quinto traje no es un muñeco cargado: se arma por piezas, igual que a pie
+  pon5(x, z, r, e = 0) {
+    if (!this.q5) {
+      this.q5 = new Quinto(materialEscena({ uT: { value: 0 }, uV: { value: 0 }, uNieve: { value: 0 }, uMojado: { value: 0.12 } }), this.scene);
+      this.q5.c.root.scale.setScalar(1.17);
+    }
+    const q = this.q5;
+    q.d = [0, x, z, r, e];
+    q.nuevo = true;
+    q.morder = null;
+    q.c.root.visible = true;
+    q.frame(0, q.d, this.t || 0);
   }
   place(k, s, y = s[4] || 0) {
     const c = this.chars[k];
@@ -1756,7 +1774,11 @@ export class World {
       for (const c of Object.values(this.chars)) c.crane = 0;
       for (const S of ['L', 'R']) {
         const who = game.atDoor(S);
-        if (who && this.lights[S] > 0.02) {
+        if (who === 'quinto' && this.lights[S] > 0.02) {
+          const s = S === 'L' ? 1 : -1,
+            n = game.door[S] ? 0.25 : clamp(1 - game.c.quinto.wait / 8, 0, 1);
+          this.pon5(DOOR[S][0] + s * (0.42 * n - 0.16), DOOR[S][1] + 0.3 * n - 0.16, DOOR[S][2]);
+        } else if (who && this.lights[S] > 0.02) {
           const s = S === 'L' ? 1 : -1,
             c = this.chars[who],
             n = game.door[S] ? 0.25 : clamp(1 - game.c[who].wait / 7, 0, 1);
@@ -1779,6 +1801,7 @@ export class World {
         this.place(k, this.spot(k));
         this.walkIn(this.chars[k]);
       }
+    if (game.c.quinto?.at === this.view && SPOT5[this.view]) this.pon5(...SPOT5[this.view]);
     const t = game.c.tiko;
     if (this.view === 'reef' && t.at === 'reef') this.place('tiko', REEF[Math.min(2, t.stage)]);
     if (this.view === 'hallL' && t.at === 'hallL') {
@@ -1958,6 +1981,15 @@ export class World {
     this.newBlood();
     this.setView('office');
     this.hideAll();
+    if (kind === 'quinto') {
+      // primero te mira desde el fondo; luego ya está encima
+      Object.assign(this.jump, { slow: true, pre: 0.95, ceil: false, elec: false });
+      this.fx.stat = 0;
+      this.fx.fade = this.fx.fadeT = 1;
+      this.look.ty = this.look.yaw = this.look.tp = this.look.pitch = 0;
+      this.on = { L: false, R: false };
+      return;
+    }
     const c = this.chars[kind];
     if (!c) return;
     c.root.visible = false;
@@ -1988,7 +2020,44 @@ export class World {
   }
 
   // Cuatro sustos distintos. Primero se corta la luz un instante; después, cada uno ataca a su manera.
+  salto5(J, dt) {
+    if (J.stop > 0) J.stop -= dt;
+    else J.t += dt;
+    const T = J.t - J.pre,
+      v = this.rooms.office.v,
+      u = this.rooms.office.uni;
+    if (u) u.uK.value.multiplyScalar(J.t < 0.05 ? 0.4 : 0.05);
+    this.key.intensity = this.rim.intensity = this.amb.intensity = 0;
+    this.scene.environmentIntensity = 0;
+    const lejos = T < 0,
+      k = clamp(T / 0.16, 0, 1),
+      z = -v.y - (lejos ? 3.4 : lerp(2.4, 1.42, k)),
+      y = v.h - 2.12; // la calavera, a la altura de los ojos
+    if (!this.q5 || !this.q5.c.root.visible) this.pon5(-0.08, z, 0, 3);
+    const q = this.q5;
+    q.d = [0, -0.08, z, 0, lejos ? 0 : 3];
+    q.x = -0.08;
+    q.z = z;
+    q.morder = lejos ? null : { t: T + 0.95, pre: 0.95 };
+    q.frame(dt, q.d, this.t);
+    q.c.root.position.y = y;
+    if (lejos) q.brilla(J.t > 0.3 ? 4 : 0);
+    // una luz roja desde abajo y otra fría de canto: cara de acero y cuencas
+    this.fill.position.set(0.55, v.h - 0.35, -v.y - 0.45);
+    this.fill.color.set(lejos ? '#3a0a06' : Math.sin(T * 34) > -0.4 ? '#ffd8c0' : '#ff2a10');
+    this.fill.intensity = lejos ? 0.25 : 4.2;
+    this.rim.position.set(-1.2, v.h + 0.5, -v.y - 1.6);
+    this.rim.color.set('#ff3a24');
+    this.rim.intensity = lejos ? 0 : 5;
+    if (!lejos && !J.hit) {
+      J.hit = true;
+      J.stop = 0.07;
+      if (!this.reduced) this.fx.flash = 0.35;
+      this.punch = 0.08;
+    }
+  }
   stepJump(J, dt) {
+    if (J.kind === 'quinto') return this.salto5(J, dt);
     const c = this.chars[J.kind],
       u = this.rooms.office?.uni;
     if (J.stop > 0) {
@@ -2533,6 +2602,7 @@ export class World {
     }
     this.stepBlood(dt);
     this.stepSpark(dt);
+    if (this.q5?.c.root.visible && !J) this.q5.frame(dt, this.q5.d, this.t);
     if (J) {
       this.stepJump(J, dt);
       shake = J.t < J.pre ? 0 : this.reduced ? 0.004 : 0.03 * Math.max(0.25, 1.2 - J.t + J.pre);

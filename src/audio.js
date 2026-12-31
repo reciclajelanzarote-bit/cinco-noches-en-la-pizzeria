@@ -713,7 +713,7 @@ export class Sound {
     if (on) this.tone({ f: 100, type: 'sawtooth', d: 0.12, g: 0.09, pan, lp: 1200 });
   }
   steps(pan, n = 4, vol = 1, gap = 0.42, { sordo = false, who = '' } = {}) {
-    const peso = { bruno: 0.74, otto: 0.88, tima: 1.16, tiko: 0.97 }[who] || 1; // cada muñeco pisa distinto; tras la puerta cerrada se oye apagado
+    const peso = { bruno: 0.74, otto: 0.88, tima: 1.16, tiko: 0.97, quinto: 0.68 }[who] || 1; // cada muñeco pisa distinto; tras la puerta cerrada se oye apagado
     if (this.buf.paso0) {
       for (let i = 0; i < n; i++)
         this.play('paso' + Math.floor(Math.random() * 8), {
@@ -878,6 +878,17 @@ export class Sound {
     );
   }
   scream(kind) {
+    if (kind === 'quinto') {
+      // no es un muñeco: alguien grita dentro de un saco de felpa, y por encima chirría el metal
+      this.hush(0.02);
+      this.cut(0.01);
+      this.play('grito_tima', { g: 1, rate: 0.42, lpf: 1500 });
+      this.play('grito_bruno', { g: 0.8, rate: 0.5, lpf: 2400, t: 0.05 });
+      this.play('golpe_susto', { g: 0.7, rate: 0.6 });
+      this.tone({ f: 1900, to: 700, type: 'square', d: 0.9, a: 0.01, g: 0.06, vib: 90, vibF: 41 });
+      this.tone({ f: 1330, to: 2600, type: 'sawtooth', d: 0.7, a: 0.02, g: 0.05, vib: 60, vibF: 29 });
+      return;
+    }
     if (this.buf['grito_' + kind]) {
       this.hush(0.02);
       this.cut(0.01);

@@ -269,3 +269,20 @@ test('amago: desde la noche 3 alguno hace que se va, avisa y vuelve enseguida a 
   assert.equal(vuelve, 1);
   assert.equal(g.c.otto.at !== 'DR', true);
 });
+
+test('el quinto traje solo sale si la noche personalizada lo pide, y ataca si no cierras', () => {
+  assert.equal(new Night({ night: 7, levels: off }).c.quinto, undefined);
+  const g = new Night({ night: 7, levels: { ...off, quinto: 20 }, rng: seededRng(3) });
+  for (let i = 0; i < 6000 && !g.result; i++) g.tick(0.05);
+  assert.equal(g.result.type, 'loss');
+  assert.equal(g.result.by, 'quinto');
+  const h = new Night({ night: 7, levels: { ...off, quinto: 20 }, rng: seededRng(3) });
+  let golpes = 0;
+  for (let i = 0; i < 6000 && !h.result; i++) {
+    for (const s of ['L', 'R']) if (!!h.atDoor(s) !== h.door[s]) h.toggleDoor(s);
+    h.tick(0.05);
+    golpes += h.drain().filter((e) => e.type === 'golpe').length;
+  }
+  assert.equal(h.result.type, 'win');
+  assert.ok(golpes > 2);
+});

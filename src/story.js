@@ -78,14 +78,14 @@ export const PIE = {
   tima: 'Ve y oye bien, pero odia la luz: apúntale a los ojos con la linterna y huye un rato.',
   otto: 'Es ciego: ni te ve ni nota la linterna. Caza por el olor, el oído y un sonar. Si no te mueves, no te encuentra.',
   tiko: 'El tiburón es sordo: te sigue por el olor. Lávate en los baños o rompe una botella lejos.',
-  quinto: 'El traje de Partes y Servicio. Solo anda las dos últimas noches. Oye y ve; arrastra una pierna.',
+  quinto: 'El robot de Partes y Servicio, hecho de piezas. Anda las dos últimas noches. Oye y ve; arrastra una pierna.',
 };
 export const WHY_PIE = {
   bruno: 'Dejaste de mirar a Bruno.',
   tima: 'Tima te descubrió.',
   otto: 'Otto no te vio: te oyó, te olió o te cazó con el sonar.',
   tiko: 'Tiko siguió tu olor.',
-  quinto: 'El traje de Partes y Servicio se levantó a por ti.',
+  quinto: 'Remiendo se levantó a por ti.',
 };
 export const TIP_PIE = {
   bruno: 'Camina hacia atrás sin perderlo de vista y pon una esquina de por medio.',
@@ -106,12 +106,14 @@ export const HOW = {
   tima: 'Izquierda. Muerde los cables del trastero: llévatela con el señuelo desde la cámara 4.',
   otto: 'Derecha. Iluminarlo con la puerta cerrada lo echa antes.',
   tiko: 'Izquierda. Corre si no vigilas la cámara 3.',
+  quinto: 'Solo en la noche personalizada. Va por cualquier lado, ignora el señuelo y golpea la puerta cerrada: te quita energía.',
 };
 export const WHY = {
   bruno: 'Bruno ha entrado por la puerta derecha.',
   tima: 'Tima ha entrado por la puerta izquierda.',
   otto: 'Otto ha entrado por la puerta derecha.',
   tiko: 'Tiko ha llegado corriendo por la izquierda.',
+  quinto: 'Remiendo ha entrado por la puerta.',
   dark: 'Te quedaste sin energía y Bruno te encontró a oscuras.',
 };
 export const TIP = {
@@ -119,6 +121,7 @@ export const TIP = {
   tima: 'Enciende la luz izquierda cada pocos segundos. Si la ves, cierra.',
   otto: 'Oirás pasos a la derecha antes de que ataque. Ilumina y cierra.',
   tiko: 'Pasa por la cámara 3 cada diez segundos y no saldrá.',
+  quinto: 'No se para porque lo mires ni sigue la música. Mira las dos puertas con la luz y cierra solo cuando esté.',
   dark: 'Abre las puertas en cuanto se vayan y no dejes la luz encendida.',
 };
 export const MEDALS = {

@@ -57,7 +57,7 @@ const fresh = () => ({
   munT: { ...MUN_T },
   unlocked: 1,
   beaten: [],
-  custom: { bruno: 4, tima: 4, otto: 4, tiko: 4 },
+  custom: { bruno: 4, tima: 4, otto: 4, tiko: 4, quinto: 4 },
   medals: [],
   endings: [],
   pie: [], // noches superadas en modo libre
@@ -122,7 +122,7 @@ function clean(s) {
   o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
   for (const k of ['muted', 'captions', 'gore', 'oye', 'reduced', 'fps', 'guia', 'grande', 'inv', 'dal'])
     o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
-  for (const k of KINDS) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));
+  for (const k of [...KINDS, 'quinto']) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));
   return o;
 }
 function load() {
@@ -550,7 +550,7 @@ for (const [id, D] of [
     ...[...KINDS, ...(D.quinto ? ['quinto'] : [])].flatMap((k) => {
       const a = document.createElement('dt'),
         b = document.createElement('dd');
-      a.textContent = CAST[k]?.name ?? 'El quinto traje';
+      a.textContent = CAST[k]?.name ?? 'Remiendo';
       b.textContent = D[k];
       return [a, b];
     }),
@@ -558,11 +558,11 @@ for (const [id, D] of [
 
 $('m-custom').onclick = () => {
   $('cu-list').replaceChildren(
-    ...KINDS.map((k) => {
+    ...[...KINDS, 'quinto'].map((k) => {
       const l = document.createElement('label');
       l.className = 'row';
       l.innerHTML = `<b></b><input type="range" min="0" max="20" step="1"><output></output>`;
-      l.firstChild.textContent = CAST[k].name;
+      l.firstChild.textContent = CAST[k]?.name ?? 'Remiendo';
       const i = l.querySelector('input'),
         o = l.querySelector('output');
       i.dataset.k = k;
@@ -706,7 +706,7 @@ const RELLENA = {
       // el quinto no está en el escenario ni en la oficina: sale su retrato y lo que se sabe de él
       // no se destripa: su ficha aparece al llegar a la noche 5
       todos = save.unlocked >= 5 ? [...KINDS, 'quinto'] : KINDS,
-      nombre = (n) => CAST[n]?.name ?? 'El quinto traje';
+      nombre = (n) => CAST[n]?.name ?? 'Remiendo';
     $('x-name').textContent = nombre(k);
     $('x-role').textContent = q ? 'El robot de Partes y Servicio' : CAST[k].role;
     $('x-bio').textContent = q
@@ -1454,6 +1454,13 @@ function events() {
         caption('[pasos corriendo por la izquierda]');
         vib([40, 80, 40, 80, 40]);
         if (game.room === 'reef' || game.room === 'hallL') world.fx.stat = 1;
+        break;
+      case 'golpe':
+        snd.bang(e.side);
+        snd.strain(e.side);
+        caption(`[una garra araña la puerta ${sideName(e.side)}, energía −${e.drain} %]`);
+        if (!save.reduced) world.fx.shake = 0.06;
+        vib([120, 60, 120]);
         break;
       case 'bang':
         snd.bang(e.side);
