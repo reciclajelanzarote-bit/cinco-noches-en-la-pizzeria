@@ -2,7 +2,8 @@ import { esNavidad, modoNavidad, NAV_CLAVE } from './fecha.js';
 import { nieva, tocaMenu } from './nieve.js';
 import './roto.js';
 import { gente } from './visitas.js';
-import { Night, modo, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN, POCA_CUERDA } from './engine.js';
+import { Night2, modo } from './engine2.js';
+import { CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN, POCA_CUERDA } from './engine.js';
 import { World, JUMP } from './world.js';
 import { Sound } from './audio.js';
 import { multi } from './multi.js';
@@ -1208,21 +1209,22 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !anyDialog() && phase === 'cuentos') $('cu-back').click();
 });
 function beginNight() {
-  if (!clasica) return beginTurno();
+  clasica = true; // Pizza Cometa aún no tiene noche a pie: se juega desde la oficina
   const md = modo(night, save.dif);
-  game = new Night({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain, margen: md.margen });
+  game = new Night2({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain, margen: md.margen });
   phase = 'play';
   world.jump && world.endJump();
   world.isMenu = false;
   world.zoom = 1;
   world.on = { L: false, R: false };
   world.closed = { L: false, R: false };
-  world.lights = { L: 0, R: 0 };
+  world.lights = { L: 0, R: 0, F: 0, C: 0 };
   world.doors = { L: 0, R: 0 };
   world.power = world.powerT = 1;
   Object.assign(world.look, { yaw: 0, pitch: 0, ty: 0, tp: 0 });
   world.fx.fade = 0;
   world.fx.fadeT = 1;
+  world.oscuro = true;
   world.setView('office');
   hud = {};
   lastSync = '';
@@ -1243,7 +1245,7 @@ function beginNight() {
   beat = 0;
   curso?.quita();
   curso = null;
-  if (night === 1 && !save.guia && !save.beaten.length && (!TEST || window.__guia))
+  if (window.__guia) // la guía del primer juego habla de puertas: fuera hasta escribir la nueva
     curso = guia({
       click: () => snd.click(),
       fin: (ok) => {
@@ -1259,10 +1261,9 @@ function beginNight() {
           snd.medal();
           caption('Eso es todo. Aguanta hasta las 6.');
         }
-        startCall();
       },
     });
-  else startCall();
+  else caption('Sin puertas: máscara en la cara, linterna en la mano. Las pilas no se recargan.');
   world.note(NOTES[night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night] || NOTES[1]);
   checkRotate();
   if (document.hidden && !paused) pause();
@@ -1340,8 +1341,19 @@ function lamp(s) {
   if (phase !== 'play' || paused || !may('light')) return;
   if (game.blackout) return;
   if (game.camOpen) monitor(false);
+  if (game.mask) game.toggleMask();
   game.toggleLight(s);
   if (game.light[s]) turn(s);
+  events();
+}
+function mascara() {
+  if (phase !== 'play' || paused || !game.toggleMask) return;
+  game.toggleMask();
+  events();
+}
+function linterna() {
+  if (phase !== 'play' || paused || !game.toggleMask) return;
+  game.toggleLight(game.camOpen ? 'C' : 'F');
   events();
 }
 function monitor(on) {
@@ -1381,6 +1393,9 @@ for (const s of ['L', 'R']) {
   $('b-l' + s).onclick = () => lamp(s);
 }
 $('b-cam').onclick = () => monitor(true);
+$('b-mask').onclick = mascara;
+$('b-lF').onclick = linterna;
+$('b-torch').onclick = linterna;
 $('b-close').onclick = () => monitor(false);
 $('b-lure').onclick = lure;
 $('b-fix').onclick = fix;
@@ -1423,6 +1438,7 @@ let notaT = 0,
   nota = 0,
   carraca = 0;
 function cajita() {
+  if (game.toggleMask) return cuerdaPingo();
   const q = game.c?.quinto,
     silla = q?.at === 'taller',
     en8 = game.camOpen && CAMS[game.cam]?.room === 'taller',
@@ -1463,6 +1479,37 @@ function cajita() {
   if (q.cuerda > 0 && now > notaT) {
     notaT = now + 280 + 900 * (1 - q.cuerda) ** 2;
     snd.cajita(nota++, en8 ? 0.11 : q.cuerda < POCA_CUERDA ? 0.05 : 0.022);
+  }
+}
+// Pingo duerme mientras su caja tenga cuerda: se le da en la cámara 3
+function cuerdaPingo() {
+  const q = game.c.tiko,
+    hay = !!game.levels.tiko,
+    dentro = q.at === 'reef',
+    aqui = game.camOpen && CAMS[game.cam]?.room === 'reef';
+  put('cb', hay && aqui, (v) => {
+    $('b-cuerda').hidden = !v;
+    $('b-lure').hidden = v;
+    if (!v) sueltaCuerda();
+  });
+  const poca = hay && dentro && !game.result && q.cuerda < 0.3;
+  put('ca', poca ? (q.cuerda > 0 ? 1 : 2) : 0, (v) => {
+    $('aviso-c').hidden = !v;
+    if (v) $('aviso-c').textContent = v === 1 ? 'A Pingo se le acaba la cuerda (cámara 3)' : '¡La caja de Pingo se ha parado! Cámara 3';
+  });
+  put('cq', dentro ? Math.round(q.cuerda * 100) : -1, (v) => {
+    const b = $('b-cuerda');
+    $('cuerda-bar').style.width = Math.max(0, v) + '%';
+    b.disabled = v < 0;
+    b.classList.toggle('poca', v >= 0 && v < 30);
+    b.querySelector('span').textContent = v < 0 ? 'Pingo no está' : 'Dar cuerda';
+    b.setAttribute('aria-label', v < 0 ? 'Pingo no está' : `Dar cuerda, mantén pulsado. Queda ${v} %`);
+  });
+  put('ck', teclaCuerda(), (v) => ($('cuerda-k').textContent = v.toUpperCase()));
+  const now = performance.now();
+  if (hay && dentro && q.cuerda > 0 && now > notaT) {
+    notaT = now + 280 + 900 * (1 - q.cuerda) ** 2;
+    snd.cajita(nota++, aqui ? 0.11 : q.cuerda < 0.3 ? 0.05 : 0.012);
   }
 }
 const MAPXY = [
@@ -1524,7 +1571,38 @@ function events() {
         break;
       case 'light':
         world.on = { ...game.light };
-        snd.light(e.side, e.on);
+        snd.light(e.side === 'R' ? 'R' : 'L', e.on);
+        break;
+      case 'mask':
+        world.on = { ...game.light };
+        snd.monitor(e.on);
+        if (e.forced) caption('[la máscara se empaña: tienes que quitártela]');
+        vib(20);
+        break;
+      case 'empañada':
+        snd.denied();
+        caption('[la máscara sigue empañada]');
+        break;
+      case 'sinpilas':
+        snd.denied();
+        caption('[la linterna no enciende: no quedan pilas]');
+        break;
+      case 'tiburon':
+        snd.creak();
+        snd.voz('tiko', 0, { g: 0.35, t: 1.4, lpf: 900 });
+        caption('[algo grande se arrastra por el pasillo de delante]');
+        vib([60, 80, 60]);
+        break;
+      case 'trasto':
+        if (e.estado === 'llega') {
+          snd.steps(e.side === 'L' ? -0.9 : 0.9, 5, 0.5, 0.16);
+          caption(`[arañazos rápidos en el conducto ${e.side === 'L' ? 'izquierdo' : 'derecho'}]`);
+        } else if (e.estado === 'huye') snd.steps(e.side === 'L' ? -0.9 : 0.9, 6, 0.35, 0.12);
+        else {
+          snd.laugh(e.side === 'L' ? -0.7 : 0.7);
+          caption(`[Trasto te ha robado pilas: −${e.robo} %]`);
+          vib([50, 40, 50]);
+        }
         break;
       case 'reveal':
         if (!revealed.has(e.who + e.side)) {
@@ -1533,7 +1611,7 @@ function events() {
           world.fx.shake = save.reduced ? 0 : 0.01;
           vib([20, 30, 60]);
         }
-        caption(`[algo respira en la puerta ${sideName(e.side)}]`);
+        caption(e.side === 'F' ? '[hay algo en la entrada]' : `[algo respira en el conducto ${e.side === 'L' ? 'izquierdo' : 'derecho'}]`);
         break;
       case 'monitor':
         world.on = { ...game.light };
@@ -1665,7 +1743,7 @@ function events() {
       case 'hour':
         snd.hour();
         caption(`Son las ${HOURS[e.hour].replace(' AM', '')}`);
-        if (e.hour === 2 && !call && !game.remote) startCall(true);
+        if (e.hour === 2 && !call && !game.remote && !game.toggleMask) startCall(true);
         break;
       case 'blackout':
         world.on = { L: false, R: false };
@@ -1715,7 +1793,12 @@ function moved(e) {
     for (const t of [0, 0.55, 1.1]) snd.tone({ f: 760, to: 190, type: 'sawtooth', t, d: 0.3, g: e.to[0] === 'D' ? 0.07 : 0.035, pan: lado, wet: 0.7 });
   }
   if (at(e.to)) snd.steps(0.12, 3, 0.7, 0.5, { who: e.who });
-  if (e.to === 'DL' || e.to === 'DR') {
+  if (game.toggleMask && (e.to === 'DL' || e.to === 'DR' || e.to === 'DF')) {
+    const pan = e.to === 'DL' ? -0.85 : e.to === 'DR' ? 0.85 : 0;
+    snd.steps(pan, 4, 0.95, 0.42, { who: e.who.replace('viejo_', '') });
+    snd.voz(e.who.replace('viejo_', ''), pan, { t: 1.4 });
+    caption(e.to === 'DF' ? '[pasos en la entrada]' : `[ruido en el conducto ${e.to === 'DL' ? 'izquierdo' : 'derecho'}]`);
+  } else if (e.to === 'DL' || e.to === 'DR') {
     const s = e.to === 'DL' ? 'L' : 'R';
     revealed.delete(e.who + s);
     snd.steps(s === 'L' ? -0.85 : 0.85, 4, 0.95, 0.42, { who: e.who, sordo: game.door[s] });
@@ -2057,9 +2140,9 @@ addEventListener('keydown', (e) => {
   if (k === 'escape' || k === 'p') {
     e.preventDefault();
     pause();
-  } else if (k === teclaCuerda() && game.camOpen && CAMS[game.cam].room === 'taller') darCuerda('tecla', true);
-  else if (k === save.teclas.dL) door('L');
-  else if (k === save.teclas.dR) door('R');
+  } else if (k === teclaCuerda() && game.camOpen && CAMS[game.cam].room === (game.toggleMask ? 'reef' : 'taller')) darCuerda('tecla', true);
+  else if (k === save.teclas.dL) mascara();
+  else if (k === save.teclas.dR) linterna();
   else if (k === save.teclas.lL) lamp('L');
   else if (k === save.teclas.lR) lamp('R');
   else if (k === save.teclas.plano && game.camOpen) plano();
@@ -2159,6 +2242,15 @@ function drawHud() {
   for (const s of ['L', 'R']) {
     put('d' + s, g.door[s], (v) => $('b-d' + s).setAttribute('aria-pressed', v));
     put('l' + s, g.light[s], (v) => $('b-l' + s).setAttribute('aria-pressed', v));
+  }
+  if (g.toggleMask) {
+    put('lF', g.light.F, (v) => $('b-lF').setAttribute('aria-pressed', v));
+    put('lC', g.light.C, (v) => $('b-torch').setAttribute('aria-pressed', v));
+    put('mk', g.mask, (v) => {
+      $('b-mask').setAttribute('aria-pressed', v);
+      document.body.classList.toggle('mascara', v);
+    });
+    put('vaho', Math.round(g.fog * 20), (v) => $('vaho').style.setProperty('--v', v / 20));
   }
   for (const s of ['L', 'R']) {
     put('h' + s, Math.round(g.jam[s] > 0 ? 100 : (g.heat[s] / HEAT_MAX) * 100), (v) => {
@@ -2542,7 +2634,7 @@ function lens(who) {
   snd.glitch();
   if (!save.reduced) vib(60);
 }
-const NEAR = { stage: 0, reef: 0.35, dining: 0.35, kitchen: 0.5, hallL: 0.7, hallR: 0.7, cornerL: 0.85, DL: 1, DR: 1 };
+const NEAR = { stage: 0, reef: 0.35, dining: 0.35, kitchen: 0.5, hallL: 0.7, hallR: 0.7, cornerL: 0.85, DL: 1, DR: 1, DF: 1 };
 const ECO_CAM = { reef: 'azulejo', kitchen: 'azulejo', dining: 'nave', stage: 'nave', cornerL: 'chapa' };
 let roce = 1;
 function atmosphere(dt) {
@@ -2578,7 +2670,7 @@ function atmosphere(dt) {
     const s = g.atDoor('L') ? 'L' : 'R';
     snd.play('roce', { pan: s === 'L' ? -0.8 : 0.8, g: 0.5, rate: 0.85 + Math.random() * 0.3, lpf: g.door[s] ? 700 : 0 });
   }
-  for (const s of ['L', 'R']) {
+  for (const s of g.toggleMask ? [] : ['L', 'R']) {
     const w = g.atDoor(s),
       c = w && g.c[w];
     if (c && !g.door[s] && c.wait < 3 && !risen.has(w)) {
@@ -2743,7 +2835,7 @@ const M = multi({
     world.zoom = 1;
     world.on = { L: false, R: false };
     world.closed = { L: false, R: false };
-    world.lights = { L: 0, R: 0 };
+    world.lights = { L: 0, R: 0, F: 0, C: 0 };
     world.doors = { L: 0, R: 0 };
     world.power = world.powerT = 1;
     Object.assign(world.look, { yaw: 0, pitch: 0, ty: 0, tp: 0 });
@@ -2820,7 +2912,7 @@ async function boot() {
     return bootFail('No se han podido cargar las salas. Comprueba la conexión.', true);
   }
   loading = world
-    .load(['office', ...CAMS.map((c) => c.room)], KINDS)
+    .load(['office', ...CAMS.map((c) => c.room)], [...KINDS, 'viejo_bruno', 'viejo_tima', 'viejo_otto', 'viejo_tiko'])
     .then(() => world.warm())
     .then(() => {
       ready = true;

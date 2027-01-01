@@ -5705,3 +5705,13 @@ body:has(.w.repite) #mp-voz {
 body:has(.w.apagado) #mp-voz:not(:focus-within) {
   opacity: 0.12;
 }
+
+/* Pizza Cometa: lo que se ve desde dentro de la máscara */
+#vaho { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 3; --v: 0;
+  background: radial-gradient(ellipse 17% 22% at 34% 46%, transparent 72%, #0000 74%),
+    radial-gradient(ellipse 62% 44% at 50% 47%, rgba(190, 215, 225, calc(var(--v) * 0.55)) 0 55%, rgba(20, 12, 10, 0.86) 100%, #050303 118%); }
+body.mascara #vaho { display: block; }
+body.mascara #vaho::after { content: ''; position: absolute; left: 50%; bottom: 7%; width: 26%; height: 11%; transform: translateX(-50%);
+  border-radius: 50%; background: #120a09; border: 2px solid #3a2621; }
+#hud > .top, #hud > .ctl { z-index: 4; }
+#b-cam, #ctl { position: relative; }

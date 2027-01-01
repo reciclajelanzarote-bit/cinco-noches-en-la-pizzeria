@@ -59,15 +59,16 @@
 <section id="hud" class="screen" hidden aria-label="Oficina">
   <div class="top">
     <div class="read"><b id="h-time">12 AM</b><span id="h-night"></span></div>
-    <div class="power" id="h-pow"><span>Energía</span><b id="h-power">100%</b><div class="use" id="h-use" title="Consumo" role="img"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="power" id="h-pow"><span>Pilas</span><b id="h-power">100%</b><div class="use" id="h-use" title="Consumo" role="img"><i></i><i></i><i></i><i></i><i></i></div></div>
     <div class="sys"><button id="b-full" class="ic" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="b-pause" class="ic" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></div>
   </div>
   <div class="phone" id="phone" hidden><p id="phone-txt" aria-hidden="true"></p><span id="phone-sr" class="sr" aria-live="polite"></span><button id="phone-skip" class="link">Colgar</button></div>
   <div class="phone guia" id="guia" hidden><small id="guia-n"></small><p id="guia-txt" role="status"></p><button id="guia-no" class="link">Saltar</button></div>
   <div class="ctl" id="ctl">
-    <div class="side"><button id="b-dL" class="ctrl door" aria-pressed="false"><i></i><span>Puerta</span><kbd>A</kbd><em class="heat"></em></button><button id="b-lL" class="ctrl lamp" aria-pressed="false"><i></i><span>Luz</span><kbd>Q</kbd></button></div>
+    <div class="side"><button id="b-mask" class="ctrl door" aria-pressed="false"><i></i><span>Máscara</span><kbd>A</kbd></button><button id="b-lL" class="ctrl lamp" aria-pressed="false"><i></i><span>Conducto</span><kbd>Q</kbd></button></div>
     <button id="b-cam" class="ctrl camb"><span>Cámaras</span><kbd>Espacio</kbd></button>
-    <div class="side r"><button id="b-lR" class="ctrl lamp" aria-pressed="false"><i></i><span>Luz</span><kbd>E</kbd></button><button id="b-dR" class="ctrl door" aria-pressed="false"><i></i><span>Puerta</span><kbd>D</kbd><em class="heat"></em></button></div>
+    <div class="side r"><button id="b-lR" class="ctrl lamp" aria-pressed="false"><i></i><span>Conducto</span><kbd>E</kbd></button><button id="b-lF" class="ctrl lamp" aria-pressed="false"><i></i><span>Entrada</span><kbd>D</kbd></button></div>
+    <button id="b-dL" hidden><span></span><kbd></kbd><em class="heat"></em></button><button id="b-dR" hidden><span></span><kbd></kbd><em class="heat"></em></button>
   </div>
 </section>
 
@@ -79,6 +80,7 @@
     <button id="b-plano" class="ctrl plano" aria-controls="map" aria-expanded="true"><span>Plano</span><kbd>T</kbd></button>
     <div class="map" id="map" role="group" aria-label="Plano de cámaras"><svg viewBox="0 0 200 150" aria-hidden="true"><path class="ln" d="M100 20v38M100 58h74M100 58L62 98M100 58L138 98M174 58L138 98M26 48L62 98M62 98L24 132M24 132h60M62 98l26 24M138 98l-26 24"/><path class="ln p8" d="M100 20h74"/><rect x="82" y="118" width="36" height="26" rx="3"/><text x="100" y="135">TÚ</text></svg></div>
     <button id="b-lure" class="ctrl lure"><span>Señuelo</span><kbd>S</kbd><em id="lure-cd"></em></button>
+    <button id="b-torch" class="ctrl lamp" aria-pressed="false"><i></i><span>Linterna</span><kbd>D</kbd></button>
     <button id="b-cuerda" class="ctrl cuerda" type="button" hidden><em id="cuerda-bar"></em><span>Dar cuerda</span><kbd id="cuerda-k">W</kbd></button>
   </div>
   <button id="b-fix" class="ctrl fix" hidden><span>Reiniciar cámara</span><kbd>R</kbd><em id="fix-bar"></em></button>
@@ -92,6 +94,7 @@
 <div id="mp-net" role="status" hidden></div>
 
 <div id="aviso-c" role="alert" hidden></div>
+<div id="vaho" aria-hidden="true"></div>
 <div id="cap" role="status" aria-live="polite"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="fps" hidden></div>

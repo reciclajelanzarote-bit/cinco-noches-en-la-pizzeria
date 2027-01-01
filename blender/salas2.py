@@ -77,7 +77,9 @@ def office(B):
     text('PIZZA COMETA', (0, 3.36, 2.6), .17, E_('neon', '#4af0ff', 5), ext=.008)
     hw = wallmat('#1d2a3c', '#101826', 1.05, tile=True)
     occ(quad_h((0, 6.4, 0), 2.6, 6, fl)); occ(quad_h((0, 6.4, 2.75), 2.6, 6, B['ceil'])); occ(quad((-1.3, 6.4, 1.375), 6, 2.75, '+X', hw), quad((1.3, 6.4, 1.375), 6, 2.75, '-X', hw), quad((0, 9.4, 1.375), 2.6, 2.75, '-Y', hw))
-    for y, e in ((4.6, 10), (7.6, 3)): box((0, y, 2.7), (.7, .16, .05), bevel=.01, mat=B['white']); box((0, y, 2.665), (.6, .1, .012), mat=E_('fluor', '#9fc4e8', e)); area((0, y, 2.6), (0, y + .3, 0), e * 2.6, .3, '#8fb4e0')
+    for y, e in ((4.6, 1.4), (7.6, .5)): box((0, y, 2.7), (.7, .16, .05), bevel=.01, mat=B['white']); box((0, y, 2.665), (.6, .1, .012), mat=E_('fluor', '#9fc4e8', e)); area((0, y, 2.6), (0, y + .3, 0), e * 2.6, .3, '#8fb4e0')
+    # la linterna desde la mesa hacia la entrada: pasada aparte (F), se guarda como office_cerrada
+    area((0, 1.9, 1.75), (0, 6.5, .7), 260, .12, '#fff1d6', 'F', spot=52); area((0, 2.9, 2.5), (0, 4.2, 0), 26, .3, '#fff1d6', 'F')
     # paredes laterales con su conducto
     for s in (1, -1):
         L = 'L' if s < 0 else 'R'
@@ -108,5 +110,7 @@ def door_mesh(s):
     """Ya no hay persianas: una pieza escondida detrás de la pared, para que el juego no cambie de golpe."""
     return box((s * 4.6, 1.9, .1), (.05, .05, .05))
 '''
+_src = _src.replace("{'tuboL': 'L', 'tuboR': 'R'}", "{'tuboL': 'L', 'tuboR': 'R', 'tuboF': 'F'}").replace("lights('base'); render('office_cerrada', 56)", "lights('F'); render('office_cerrada', 56)")
+_src = _src.replace("for t in ('base', 'L', 'R'):", "for t in os.environ.get('PASES', 'base,L,R').split(','):")
 _src = _src.replace("if __name__ == '__main__':", NUEVAS + "\nif __name__ == '__main__':")
 exec(compile(_src, _base, 'exec'))

@@ -301,7 +301,7 @@ const PANO_FRAG = `
 precision highp float; varying vec3 vP;
 uniform sampler2D tA; uniform vec3 uC; uniform vec4 uR; uniform vec3 uK; uniform float uShift; uniform float uGlow; uniform vec3 uLamp;
 #ifdef OFFICE
-uniform sampler2D tL; uniform sampler2D tR; uniform sampler2D tD; uniform float kL; uniform float kR; uniform float uDoor; uniform vec2 uShut;
+uniform sampler2D tL; uniform sampler2D tR; uniform sampler2D tD; uniform float kL; uniform float kR; uniform float kF; uniform float uDoor; uniform vec2 uShut;
 #endif
 vec3 luz(sampler2D t,vec2 p){ return pow(max(texture2D(t,p).rgb,0.),vec3(1.6667)); } // deshace la curva de blender/comprime.py
 void main(){
@@ -313,7 +313,7 @@ void main(){
     if(uDoor>.5) c = luz(tD,uv)*uK*1.6;
     else { // con la puerta cerrada, la luz del pasillo solo entra por la mirilla
       float sL = vP.x<-2.3 ? 1. : 1.-.92*uShut.x, sR = vP.x>2.3 ? 1. : 1.-.92*uShut.y;
-      c = luz(tA,uv)*uK + luz(tL,uv)*kL*sL + luz(tR,uv)*kR*sR;
+      c = luz(tA,uv)*uK + luz(tL,uv)*kL*sL + luz(tR,uv)*kR*sR + luz(tD,uv)*kF; // tD: la entrada con la linterna
     }
   #else
     vec3 c = luz(tA,uv)*uK;
@@ -498,7 +498,6 @@ vec3 leg(vec3 p,inout vec3 n,vec3 q0){ // cadera y rodilla: solo la pieza del cu
 // cada uno con su planta: Bruno ancho, Tima alta y flaca, Otto bajo y redondo, Tiko grande. En el ataque manda el encuadre y van a tamaño natural
 const PLANTA = { bruno: [1.08, 0.99, 1.08], tima: [0.96, 0.92, 0.96], otto: [1, 1, 1], tiko: [1.02, 0.96, 1.02] };
 const ROTULO = {
-  office: ['EL SISTEMA TE VE', -0.55, 2.3, -3.3, 0.66, 0.13, '#ff3a22', '#120303'],
   stage: ['PIZZA COMETA', -0.35, 2.78, -4.95, 1.65, 0.3, '#4af0ff', '#04121c'],
   reef: ['RINCÓN MARINO', 0, 2.72, -3.48, 1.5, 0.3, '#5fe9ff', '#03141c'],
 };
@@ -534,14 +533,7 @@ const FL = -Math.PI / 2,
     hallR: [[1, [0.05, 0.012, -4.2], [FL, 0, -0.08], [0.85, 3.8], 0.25, 9]],
     cornerL: [[0, [0.1, 0.012, -2.5], [FL, 0, 0], [1.6, 1.3], 0.25, 6]],
     reef: [[1, [0.1, 0.012, -3.1], [FL, 0, 0.12], [0.8, 2.4], 0.5, 1]],
-    office: [
-      [3, [0.28, 1.72, -3.265], [0, 0, 0.2], [1.5, 1.3], 0.25, 4],
-      [0, [0.62, 0.795, -1.2], [FL, 0, 0.4], [0.5, 0.42], 0.25, 6],
-      [3, [-0.95, 1.95, -3.262], [0, 0, 2.6], [1.2, 1.1], 0.5, 12],
-      [2, [-1.5, 1.6, -3.27], [0, 0, 0.18], [0.36, 0.64], 0.25, 2],
-      [2, [0.75, 1.56, -3.27], [0, 0, -0.3], [0.28, 0.5], 0.5, 5],
-      [2, [1.62, 1.12, -2.7], [0, 0, 0.3], [0.34, 0.6], 0.75, 9],
-    ],
+    office: [],
   };
 export class World {
   constructor(canvas, base = 'assets/') {
@@ -556,7 +548,7 @@ export class World {
     this.scale = 1;
     this.look = { yaw: 0, pitch: 0, ty: 0, tp: 0 };
     this.doors = { L: 0, R: 0 };
-    this.lights = { L: 0, R: 0 };
+    this.lights = { L: 0, R: 0, F: 0, C: 0 };
     this.on = { L: false, R: false };
     this.power = 1;
     this.powerT = 1;
@@ -1115,6 +1107,7 @@ export class World {
         tD: { value: tx[3] },
         kL: { value: 0 },
         kR: { value: 0 },
+        kF: { value: 0 },
         uShut: { value: new THREE.Vector2() },
       });
     const mk = (extra) =>
@@ -1252,7 +1245,7 @@ export class World {
       b.rotation.x = 0.25;
       fan.add(b);
     }
-    room.group.add(fan);
+    // en Pizza Cometa no hay ventilador, reloj ni cartel de turno colgando: delante está la entrada abierta
     room.fan = fan;
     const art = (w, h, f) => {
       const c = document.createElement('canvas');
@@ -1298,7 +1291,6 @@ export class World {
     room.clock.userData.draw(0);
     const face = new THREE.Mesh(new THREE.CircleGeometry(0.172, 40), room.clock);
     face.position.set(0.38, 2.2, -3.3);
-    room.group.add(face);
     room.note = art(360, 480, (g, L) => {
       g.fillStyle = '#cbbf9f';
       g.fillRect(0, 0, 360, 480);
@@ -1320,6 +1312,7 @@ export class World {
     const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.4), room.note);
     paper.position.set(-0.55, 1.73, -3.3);
     paper.rotation.z = 0.05;
+    paper.visible = false;
     room.group.add(paper);
     room.paper = paper;
     room.note.userData.draw([
@@ -1339,9 +1332,8 @@ export class World {
       vec2 z=(v-.5)*vec2(1.39,1.);float al=smoothstep(.03,0.,abs(z.y)-.30*(1.-pow(abs(z.x)/.62,2.)));vec2 i=z-vec2(g*.25,0.);float r=length(i);float ey=al*(.2+smoothstep(.24,.21,r)*1.2*(.55+.45*sin(atan(i.y,i.x)*31.+r*40.))-smoothstep(.1,.085,r)*3.);
       o=mix(o,vec3(1.,.08,.04)*max(ey,0.)*s+n*.06*vec3(1.,.2,.1),e);o*=1.-.75*ed;gl_FragColor=vec4(mix(vec3(.004),o*k,ma),1.);}`;
     for (const [x, y, z, w, ry, c, txt, win, view] of [
-      [-0.6, 1.03, -1.392, 0.415, 14, '#5fd6c4', 'CAM 04', [0.32, 0.34, 0.36, 0.44], 'hallL'],
-      [0, 1.1, -1.468, 0.495, 0, '#7fe6d6', 'CAM 01', [0.28, 0.42, 0.44, 0.46], 'stage'],
-      [0.6, 1.01, -1.397, 0.385, -14, '#ff6a54', 'SISTEMA', [0.3, 0.38, 0.4, 0.44], 'reef'],
+      [-0.75, 1.015, -1.466, 0.35, 20, '#5fd6c4', 'CAM 04', [0.32, 0.34, 0.36, 0.44], 'hallL'],
+      [0.773, 0.995, -1.473, 0.32, -20, '#ff6a54', 'SISTEMA', [0.3, 0.38, 0.4, 0.44], 'reef'],
     ]) {
       const cv = document.createElement('canvas');
       cv.width = 256;
@@ -1355,7 +1347,7 @@ export class World {
       g.arc(188, 26, 6, 0, 7);
       g.fill();
       g.font = '15px Tech, monospace';
-      g.fillText(view === 'reef' ? 'TE VEO' : 'LA LUNA DE QUESO', 18, 168);
+      g.fillText(view === 'reef' ? 'TE VEO' : 'PIZZA COMETA', 18, 168);
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(w, w * 0.72),
         new THREE.ShaderMaterial({
@@ -1380,11 +1372,13 @@ export class World {
       room.screens.push(m);
     }
   }
+  // viejo_bruno… son los muñecos del primer juego, rotos: se mueven como el nuevo que ocupa su hueco
   async loadChar(k) {
-    const g = await this.loader.loadAsync(this.base + k + '.glb'),
+    const tipo = k.replace('viejo_', ''),
+      g = await this.loader.loadAsync(this.base + k + '.glb'),
       root = new THREE.Group(),
       c = (root.rotation.order = 'YXZ') && {
-        kind: k,
+        kind: tipo,
         root,
         bones: {},
         rest: {},
@@ -1423,7 +1417,7 @@ export class World {
       const o = c.bones[n];
       if (!o?.isMesh) continue;
       const e = new THREE.Group(),
-        [x, y, z] = n === 'jaw' ? BISAGRA[k] : [n === 'foreL' ? 0.07 : -0.07, -0.31, -0.015];
+        [x, y, z] = n === 'jaw' ? BISAGRA[tipo] : [n === 'foreL' ? 0.07 : -0.07, -0.31, -0.015];
       e.name = n;
       e.position.set(x, y, z);
       o.parent.add(e);
@@ -1433,7 +1427,7 @@ export class World {
       c.bones[n] = e;
       c.rest[n] = e.quaternion.clone();
     }
-    const [map, em] = eyeTexture(...EYE[k], k === 'otto');
+    const [map, em] = eyeTexture(...EYE[tipo], tipo === 'otto');
     c.eyeMat = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: '#fff', emissiveIntensity: 1.2, roughness: 0.08 });
     const geo = new THREE.SphereGeometry(1, 28, 20);
     const uv = geo.attributes.uv,
@@ -1798,7 +1792,7 @@ export class World {
     c.root.visible = true;
     c.root.position.set(s[0], y, s[1]);
     c.root.rotation.set(0, s[2], 0);
-    c.root.scale.fromArray(this.jump ? [1, 1, 1] : PLANTA[k]);
+    c.root.scale.fromArray(this.jump ? [1, 1, 1] : PLANTA[c.kind]);
     if (c.pose !== s[3]) {
       c.pose = s[3];
       c.cur = null;
@@ -1826,6 +1820,10 @@ export class World {
     this.hideAll();
     this.eyesOnly = false;
     if (this.dead && this.view !== 'office') return;
+    if (this.view === 'office' && game.toggleMask) {
+      for (const c of Object.values(this.chars)) c.crane = 0;
+      return this.oficinaAbierta(game);
+    }
     if (this.view === 'office') {
       for (const c of Object.values(this.chars)) c.crane = 0;
       for (const S of ['L', 'R']) {
@@ -1858,6 +1856,14 @@ export class World {
         this.walkIn(this.chars[k]);
       }
     if (game.c.quinto?.at === this.view && SPOT5[this.view]) this.pon5(...SPOT5[this.view]);
+    const v = game.c.viejo; // el muñeco viejo que anda suelto, y en Partes y Servicio los que quedan
+    if (v && v.at === this.view && SPOT[this.view]) this.place('viejo_' + v.who, SPOT[this.view][v.who]);
+    if (v && this.view === 'taller') {
+      const P = { bruno: [-1.0, -3.0, 0.4, 'tilt'], tima: [0.1, -3.7, 0, 'tilt'], otto: [1.1, -3.1, -0.4, 'loom'] };
+      for (const k in P) if (v.at === 'taller' || v.who !== k) this.place('viejo_' + k, P[k]);
+      this.rooms.taller.sentado.visible = false;
+      return;
+    }
     if (this.view === 'taller') {
       // si ya se ha levantado, la silla está vacía
       const R = this.rooms.taller,
@@ -1876,6 +1882,26 @@ export class World {
         this.spider(c, false, true, clamp(k * 3 - 1, 0, 1));
       } else c.running = true;
     } else if (this.chars.tiko) this.chars.tiko.running = false;
+  }
+  // Sin puertas: se ve a quien está en un conducto o en la entrada si le enfocas, o desde dentro de la máscara.
+  // El tiburón viejo se acerca por el pasillo de delante.
+  oficinaAbierta(game) {
+    for (const S of ['L', 'R', 'F']) {
+      const who = game.atDoor(S),
+        luz = (this.lights[S] || 0) > 0.02;
+      if (!who || !(luz || game.mask) || !this.chars[who]) continue;
+      const c = game.c[who.startsWith('viejo_') ? 'viejo' : who],
+        n = game.mask ? 1 : clamp(1 - c.wait / 7, 0, 1),
+        s = S === 'L' ? -1 : 1;
+      if (S === 'F') this.place(who, [game.tiburon ? -0.6 : 0, lerp(-4.9, -3.8, n), 0, n > 0.6 ? 'loom' : 'tilt'], 0);
+      else this.place(who, [s * lerp(3.15, 2.62, n), -2.05, -s * 1.25, 'door'], -0.72);
+      this.chars[who].near = n;
+    }
+    if (game.tiburon && (this.lights.F > 0.02 || game.mask) && this.chars.viejo_tiko) {
+      const n = clamp(1 - game.tib.wait / 9, 0, 1);
+      this.place('viejo_tiko', [game.atDoor('F') ? 0.6 : 0.15, lerp(-7.2, -4.2, n), 0, n > 0.6 ? 'loom' : 'show'], 0);
+      this.chars.viejo_tiko.near = n;
+    }
   }
   // Cada noche y cada hora se colocan un poco distinto: cerca, lejos, de espaldas o ladeados
   spot(k) {
@@ -2291,7 +2317,8 @@ export class World {
     if (this.view !== 'office' || !this.rooms.office) return false;
     const r = (this.ray ||= new THREE.Raycaster());
     r.setFromCamera(new THREE.Vector2(x, y), this.cam);
-    return r.intersectObject(this.rooms.office.paper).length > 0;
+    const p = this.rooms.office.paper;
+    return p.visible && r.intersectObject(p).length > 0;
   }
   // Aparición: alguien está en la oficina una fracción de segundo. No hace daño.
   lens(kind) {
@@ -2550,7 +2577,7 @@ export class World {
       u = room.uni,
       office = this.view === 'office';
     this.power = damp(this.power, this.powerT, this.powerT < this.power ? 9 : 4, dt);
-    for (const S of ['L', 'R']) {
+    for (const S of ['L', 'R', 'F', 'C']) {
       this.lights[S] = this.on[S] ? (this.reduced ? 1 : damp(this.lights[S], 1, 16, dt)) : damp(this.lights[S], 0, 26, dt);
       if (this.lights[S] < 0.004) this.lights[S] = 0;
     }
@@ -2613,6 +2640,15 @@ export class World {
     this.contra = 0;
     this.amb.intensity = v.amb[1] * (0.02 + 0.98 * P) * k * (office || this.isMenu ? 1 : 1.5);
     this.scene.environmentIntensity = (office ? 0.5 : 1.1) * k * P;
+    // en Pizza Cometa las salas están a oscuras: la linterna (gasta pilas) las deja ver
+    if (this.oscuro && !office && !this.isMenu && !this.jump) {
+      const f = 0.035 + 1.3 * this.lights.C;
+      u.uK.value.multiplyScalar(f);
+      this.key.intensity *= f;
+      this.rim.intensity *= 0.1 + this.lights.C;
+      this.amb.intensity *= f;
+      this.scene.environmentIntensity *= f;
+    }
     if (office) {
       for (const S of ['L', 'R']) {
         const D = (this.doors[S] = damp(this.doors[S], this.closed?.[S] ? 1 : 0, this.closed?.[S] ? 17 : 11, dt));
@@ -2626,6 +2662,7 @@ export class World {
         u['k' + S].value = this.lights[S];
         u.uShut.value[S === 'L' ? 'x' : 'y'] = D;
       }
+      u.kF.value = this.lights.F;
       const S = this.lights.L > this.lights.R ? 'L' : 'R',
         sx = S === 'L' ? -1 : 1,
         li = this.lights[S];
@@ -2638,6 +2675,13 @@ export class World {
         this.rim.intensity = 9 * li;
         this.key.intensity = 0.4;
         this.amb.intensity = 0.25 * li;
+      } else if (this.lights.F > 0 && !this.jump) {
+        // la linterna hacia la entrada
+        this.fill.position.set(0, 1.7, -2.2);
+        this.fill.color.set('#fff1d6');
+        this.fill.intensity = 16 * this.lights.F;
+        this.key.intensity = 0.4;
+        this.amb.intensity = 0.2 * this.lights.F;
       } else if (!this.jump) this.fill.intensity = 0;
       if (night && night.hour !== undefined) {
         const h = Math.floor((night.time / (night.length || 270)) * 6 * 12) / 12;
