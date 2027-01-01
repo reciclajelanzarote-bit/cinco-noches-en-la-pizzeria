@@ -19,7 +19,7 @@ export const MORDISCO = 7; // % de pilas que se lleva Risco si llega hasta la m√
 const NIVEL_RISCO = [0, 0, 0, 2, 3, 4, 5, 5]; // la hiena, desde la noche 3
 export const VIEJOS = ['bruno', 'tima', 'otto'];
 const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
-const ROBO = [0, 12, 16, 17, 18, 18, 19, 22];
+export const ROBO = [0, 12, 16, 17, 18, 18, 19, 22];
 const AIRE = [0, 2.6, 2.1, 1.7, 1.4, 1.2, 1, 1.2]; // margen extra al empezar
 
 const CAMINOS = {

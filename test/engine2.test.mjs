@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seededRng, HOUR_SECONDS, CAMS } from '../src/engine.js';
-import { Night2 } from '../src/engine2.js';
+import { Night2, MORDISCO, ROBO } from '../src/engine2.js';
 
 const off = { bruno: 0, tima: 0, otto: 0, tiko: 0 };
 const run = (g, s) => {
@@ -172,7 +172,7 @@ test('a Risco la máscara la engaña pero muerde pilas; por la cámara se la ech
   run(g, 5);
   assert.equal(g.result, null);
   assert.equal(g.c.risco.at, 'guarida');
-  assert.ok(g.power <= antes - 10);
+  assert.ok(g.power <= antes - MORDISCO);
   g = make();
   g.move('risco', 'kitchen');
   g.setCam(true);
@@ -212,7 +212,7 @@ test('Trasto roba pilas si no le enfocas y huye si le enfocas', () => {
   let g = make();
   run(g, 8);
   assert.equal(g.stats.robos, 1);
-  assert.equal(g.power, 80);
+  assert.equal(g.power, 100 - ROBO[2]);
   g = make();
   g.toggleLight(g.trasto.side);
   run(g, 1);

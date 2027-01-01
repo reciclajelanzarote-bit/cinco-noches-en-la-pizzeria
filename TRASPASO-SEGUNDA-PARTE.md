@@ -6,10 +6,10 @@ Escrito el 1 de enero de 2027 para seguir en otra cuenta de Claude. Léelo enter
 
 ## Estado
 
-- Rama: `claude/project-thread-wxtquw` (la del primer juego es otra; ver `TRASPASO.md`, que no va en el comprimido).
+- Rama: `claude/project-thread-kf65ku` (sigue a `claude/project-thread-wxtquw`) (la del primer juego es otra; ver `TRASPASO.md`, que no va en el comprimido).
 - **La segunda parte NO está publicada.** El primer juego sigue en su web y no se toca: https://noche-en-el-sistema.luna-de-queso.workers.dev
 - Pizzería nueva, «Pizza Cometa» (nombre puesto por Claude, sin confirmar).
-- Pruebas: 176 pasan (`npm test`). `web/` está construido.
+- Pruebas: 180 pasan (`npm test`). `web/` está construido.
 
 ## Qué pidió la persona
 
@@ -34,19 +34,25 @@ Escrito el 1 de enero de 2027 para seguir en otra cuenta de Claude. Léelo enter
 | 4 | 6,3 y 6,3 |
 | 5 | 6,85 y 6,3 |
 | 6 | 7,2 y 6,4 (uno la daba por publicable, el otro no hasta arreglar la hiena) |
+| 7 | 6,3 y 5,9 (el juego tal como llegó de la otra cuenta) |
 
 Meta pedida: 8 (o 8,5). En una tarjeta eligió «Seguir hasta el 8» antes de publicar. Después de la ronda 6 se arregló la hiena en la entrada y otras quejas; **esos cambios no están puntuados**.
 
 Método: encargo sin notas anteriores (`herramientas/ENCARGO-JUECES.md` es el del primer juego; quitar el multijugador y poner el modo historia como séptimo papel), fotos nuevas de la versión actual y dos jueces por separado.
 
-## Lo que más pedían los jueces y falta
+## Hecho después de la ronda 7
 
-1. Andar de los muñecos (deslizan y cabecean).
-2. Ataque propio para los viejos, Risco y el tiburón, y verlos marcharse.
-3. Historia: minijuegos más distintos.
-4. Aprender jugando en vez de un texto largo en «Cómo se juega».
-5. Composición de algunas cámaras, paredes de la oficina, máscara con más volumen.
-6. Que la linterna de las cámaras haga más falta. Las noches 5 y 6 son duras para quien reacciona despacio.
+- Arreglado el fallo que cortaba la partida al morir por la hiena o por un viejo. Ataques, gritos y fotos propios para los cinco, y los nueve en Extras.
+- Andan plantando los pies, cada uno con su llegada, y se les ve dar la vuelta e irse.
+- Historia: cinco escenas y cinco juegos distintos (`src/juegos.js`).
+- Avisos la primera vez que aparece cada peligro (`LECCIONES` en `src/main.js`); la ayuda es corta.
+- Linterna más necesaria. Cuánto se gana: `npm run sim` (usa `Night2`).
+- Máscara (`blender/mascara2.py`) y oficina (`blender/salas2.py`, `blender/carteles2.py`) nuevas.
+- Para importar los muñecos en `bpy` hay que quitarles antes la compresión meshopt y el color por vértice con gltf-transform.
+
+## Falta
+
+Lo que digan los jueces de la ronda 8 (`/mnt/project-files/jueces/` en el proyecto de Claude).
 
 **Sin probar:** sonido oído por alguien, móviles reales, fluidez y una noche entera ganada a mano en el navegador.
 
