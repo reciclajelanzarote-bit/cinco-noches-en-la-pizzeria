@@ -601,17 +601,11 @@ for (const b of document.querySelectorAll('#d-custom .chip'))
     }
     snd.click();
   };
-for (const [id, m] of [
-  ['cu-libre', 'libre'],
-  ['cu-go', 'normal'],
-])
-  $(id).onclick = () => {
-    readCustom();
-    save.modo = m;
-    persist();
-    $('d-custom').close();
-    startNight(7, m === 'normal');
-  };
+$('cu-go').onclick = () => {
+  readCustom();
+  $('d-custom').close();
+  startNight(7, true);
+};
 
 // ---------- extras ----------
 const SECS = { munecos: 'Muñecos', sustos: 'Sustos', trofeos: 'Trofeos', llamadas: 'Llamadas', finales: 'Finales' };
