@@ -4,8 +4,11 @@ import * as THREE from 'three';
 import { Piezas, T, materialEscena } from './abierto/escena.js';
 import { HACE } from './turno/muebles.js';
 import { quinto } from './turno/quinto.js';
-import { seededRng } from './engine.js';
+import { seededRng, POCA_CUERDA } from './engine.js';
 const { PI, sin, cos } = Math;
+// por debajo de esta cuerda empieza a mover los dedos
+const MEDIA = 0.66;
+const liso = (x) => ((x = Math.max(0, Math.min(1, x))), x * x * (3 - 2 * x));
 
 // dónde está la silla y de dónde cuelga la bombilla
 export const SILLA = [-0.05, -2.95];
@@ -198,25 +201,85 @@ export function salaTaller() {
   lampara.add(cable, casquillo, vidrio);
   group.add(lampara);
 
-  // Remiendo, sentado como en el taller a pie
+  // Remiendo, en su silla. Según se gasta la cajita se va despertando
   const s = quinto(mat),
     { g, H } = s;
-  g.position.set(SILLA[0], -0.51, SILLA[1]);
   g.scale.setScalar(1.17);
-  g.rotation.y = GIRO;
-  H.tronco.rotation.set(0.12, 0, -0.05);
-  for (const a of ['I', 'D']) {
-    H['muslo' + a].rotation.set(-1.42, 0, a === 'I' ? -0.1 : 0.12);
-    H['pierna' + a].rotation.x = 1.36;
-    H['brazo' + a].rotation.set(-0.42, 0, a === 'I' ? -0.1 : 0.1);
-  }
-  H.faldon.rotation.x = -0.5;
   group.add(g);
+  const garras = ['I', 'D'].map((a) => dedos(H['brazo' + a], a === 'I' ? -1 : 1));
 
-  // en las noches en que no se mueve: cabeza caída y ojos casi apagados. Si puede levantarse, te mira
-  const sienta = (vivo, t) => {
-    H.cabeza.rotation.set(vivo ? -0.16 : 0.3, vivo ? -GIRO : -0.12, vivo ? 0.2 : 0.34);
-    s.brilla(!vivo ? 0.35 : sin(t * 0.7) > 0.93 && sin(t * 31) > 0 ? 0.2 : 3.2);
+  // lo que se ha ido despertando, suavizado: 0 dormido, 1 del todo
+  const E = { dedos: 0, cabeza: 0, pie: 0, t: -9 };
+  const despierta = (q, t) => {
+    // sin cajita (noches 1 a 4) sigue dormido. cuenta: los segundos que le quedan con ella parada
+    const c = q ? q.cuerda : 1,
+      meta = {
+        dedos: c < MEDIA ? 1 : 0,
+        cabeza: liso((POCA_CUERDA - c) / 0.18 + (c < POCA_CUERDA ? 0.35 : 0)),
+        pie: q && q.cuenta != null ? liso((4.5 - q.cuenta) / 3.2) : 0,
+      },
+      dt = t - E.t;
+    E.t = t;
+    // si se acaba de abrir la cámara, se le ve ya como está
+    const k = dt < 0 || dt > 0.5 ? 1 : 1 - Math.exp(-6 * dt);
+    for (const p in meta) E[p] += (meta[p] - E[p]) * k;
+
+    const u = E.pie,
+      alza = E.cabeza,
+      tiembla = sin(t * 47) * sin(t * 31) * alza,
+      mez = (sentado, depie) => sentado + (depie - sentado) * u;
+    // al levantarse sale de la silla hacia la cámara y se pone de frente
+    g.position.set(SILLA[0] + 0.12 * u, -0.51 * (1 - u), SILLA[1] + 0.55 * u);
+    g.rotation.y = GIRO * (1 - u);
+    H.tronco.rotation.set(mez(0.12, 0.2), 0, mez(-0.05, 0) + tiembla * 0.012);
+    for (const a of ['I', 'D']) {
+      const l = a === 'I' ? -1 : 1;
+      H['muslo' + a].rotation.set(mez(-1.42, 0), 0, mez(0.1 * l + (a === 'D' ? 0.02 : 0), 0));
+      H['pierna' + a].rotation.x = mez(1.36, 0.05);
+      // sentado, las garras apoyadas en los brazos de la silla
+      H['brazo' + a].rotation.set(mez(-1.0, -0.2), 0, mez(0.04 * l, 0.14 * l));
+    }
+    H.faldon.rotation.x = mez(-0.5, 0);
+    const cab = (dormido, alzado) => dormido + (alzado - dormido) * alza;
+    H.cabeza.rotation.set(cab(0.46, -0.18) + tiembla * 0.06, cab(-0.12, -GIRO * (1 - u)) + tiembla * 0.08, cab(0.36, 0.2 - 0.45 * u));
+    H.mandibula.rotation.x = 0.06 + alza * 0.12 + u * (0.75 + tiembla * 0.2);
+    // ojos: apagados dormido, una brasa a medias y encendidos con la cabeza en alto
+    const parpadeo = sin(t * 0.7) > 0.93 && sin(t * 31) > 0 ? 0.1 : 1;
+    s.brilla((0.08 + 0.5 * E.dedos * (0.6 + 0.4 * sin(t * 2.1)) + 3.4 * alza + 3 * u) * (u > 0.5 ? 1 : parpadeo));
+    const fuerza = E.dedos * (1 - 0.5 * u);
+    for (const m of garras) m(t, fuerza, u);
   };
-  return { group, sentado: g, sienta, lampara, vidrio };
+  return { group, sentado: g, despierta, lampara, vidrio };
+}
+
+// Las garras vienen de una pieza con el brazo: se copia la malla (la de andar no se toca) y se doblan dedo a dedo
+function dedos(brazo, lado) {
+  const m = brazo.children.find((o) => o.isMesh);
+  m.geometry = m.geometry.clone();
+  const p = m.geometry.attributes.position,
+    base = p.array.slice(),
+    // la muñeca, en las medidas del modelo
+    mx = lado * 0.41,
+    de = [];
+  for (let i = 0; i < p.count; i++)
+    if (base[i * 3 + 1] < 0.625 && Math.abs(base[i * 3] - mx) < 0.18) de.push([i, Math.max(0, Math.min(4, Math.round((base[i * 3] - mx) / 0.055) + 2))]);
+  let quieto = true;
+  return (t, fuerza) => {
+    if (fuerza < 0.01 && quieto) return;
+    quieto = fuerza < 0.01;
+    // cada dedo a su aire: se levanta despacio, se queda y cae de golpe
+    const giro = [0, 1, 2, 3, 4].map((d) => {
+      const f = (t * (0.55 + d * 0.07) + d * 0.37 + (lado > 0 ? 0.5 : 0)) % 1;
+      return -0.85 * fuerza * (f < 0.5 ? liso(f * 2.5) : f < 0.62 ? 1 - (f - 0.5) / 0.12 : 0);
+    });
+    for (const [i, d] of de) {
+      const y = base[i * 3 + 1] - 0.625,
+        z = base[i * 3 + 2] - 0.22,
+        c = cos(giro[d]),
+        n = sin(giro[d]);
+      p.array[i * 3 + 1] = 0.625 + y * c - z * n;
+      p.array[i * 3 + 2] = 0.22 + y * n + z * c;
+    }
+    p.needsUpdate = true;
+  };
 }

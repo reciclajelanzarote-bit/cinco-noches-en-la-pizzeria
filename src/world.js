@@ -1863,7 +1863,7 @@ export class World {
       const R = this.rooms.taller,
         q = game.c.quinto;
       R.sentado.visible = !q || q.at === 'taller';
-      R.sienta(!!q, this.t);
+      R.despierta(q, this.t);
     }
     const t = game.c.tiko;
     if (this.view === 'reef' && t.at === 'reef') this.place('tiko', REEF[Math.min(2, t.stage)]);

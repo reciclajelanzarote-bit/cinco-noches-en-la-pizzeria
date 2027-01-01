@@ -342,37 +342,51 @@ export class Bicho {
           tie = this.morder.t;
         rot = 40;
         if (this.k === 'bruno') {
-          // te levanta y te da dos cabezazos antes de cerrar la boca
+          // te levanta con una sola mano y te da dos cabezazos; la otra, cerrada y atrás
           const g = exp(-(((m - 0.75) / 0.11) ** 2)) + exp(-(((m - 1.35) / 0.11) ** 2)),
             c0 = exp(-(((m - 0.52) / 0.12) ** 2)) + exp(-(((m - 1.12) / 0.12) ** 2));
           p.b[0] += 0.34 * g - 0.34 * c0;
+          p.b[1] -= 0.3 * a;
           p.h[0] += 0.3 * g - 0.4 * c0;
-          p.j = 0.5 + 0.55 * c0 - 0.4 * g + 0.5 * sv(1.6, 1.8, m);
+          p.h[2] += 0.2 * a;
+          p.j = 0.5 + 0.6 * c0 - 0.46 * g + 0.5 * sv(1.6, 1.8, m);
+          p.R = [-1.75, 0, 0.22];
+          p.r = -0.35;
+          p.L = [0.45 + 0.2 * c0, 0, 0.5];
+          p.l = -1.3;
         } else if (this.k === 'tima') {
-          // primero solo te mira con la cabeza tumbada, temblando; luego se le endereza de golpe y muerde muy rápido
-          const q = 1 - a;
-          p.b = [0.1 * a + 0.06 * sin(m * 31) * a, 0.1 * sin(m * 23) * a, 0];
-          p.h = [0.1 * a, 0.04 * sin(tie * 47) * q + 0.16 * sin(m * 27) * a, 1.15 * q + 0.22 * sin(m * 19) * a];
-          p.j = 0.12 * q + a * (0.45 + 0.5 * sin(m * 34));
-          p.l = p.r = -1 * q + 0.5 * a * sin(m * 40);
-          const m2 = 0.25 * sin(m * 30) * a;
-          p.L = [-0.5 * q - (2.1 + m2) * a, 0, 0.1 - 0.35 * a];
-          p.R = [-0.5 * q - (2.1 - m2) * a, 0, -0.1 + 0.35 * a];
+          // primero solo te mira con la cabeza tumbada, temblando; luego se le endereza de golpe y muerde muy rápido.
+          // Agazapada y torcida: una zarpa baja que ya te busca y el otro brazo descolgado atrás
+          const q = 1 - a,
+            mo = max(0, sin(m * 17)) * a;
+          p.b = [0.16 * q + 0.3 * a - 0.18 * mo, 0.38 * q + 0.1 * sin(m * 23) * a, -0.2 * q];
+          p.h = [0.38 * mo - 0.2 * a, 0.04 * sin(tie * 47) * q + 0.12 * sin(m * 27) * a, 1.15 * q - 0.35 * a + 0.16 * sin(m * 19) * a];
+          p.j = 0.12 * q + a * (1.15 - 1.1 * mo ** 2);
+          p.R = [-0.75 * q - 1.2 * a, 0, -0.06];
+          p.r = -1.2 + 0.4 * a * sin(m * 40) * 0.5;
+          p.L = [0.25 + 0.35 * a, 0, 0.34 + 0.2 * a];
+          p.l = -0.25 - 0.8 * q * abs(sin(m * 13));
         } else if (this.k === 'otto') {
-          // está de espaldas y la cabeza da la vuelta entera, como un búho
+          // está de espaldas y la cabeza da la vuelta entera, como un búho; una mano te sujeta la sien, la otra medio abierta atrás
           const g = 1 - sv(-0.42, 0, m) ** 2,
             pi = max(0, sin(m * 11)) ** 6 * a;
-          p.b = [0.12 * a + 0.3 * pi, 0, 0];
+          p.b = [0.12 * a + 0.3 * pi, -0.2 * a, 0.08 * a];
           p.h = [-0.1 * a + 0.35 * pi, 3.05 * g, 0.5 * sin(min(1, max(0, m / 0.5)) * PI) + 0.3 * a * sin(m * 2.4)];
-          p.j = 0.08 + a * (0.85 - 0.7 * pi);
-          p.L = [-1.9 * a - 0.3 * pi, 0, 0.5 * a];
-          p.R = [-1.9 * a - 0.3 * pi, 0, -0.5 * a];
+          p.j = 0.08 + a * (0.9 - 0.85 * pi);
+          p.L = [-1.55 * a - 0.3 * pi, 0, -0.35 * a];
+          p.l = -0.25 - 0.9 * a;
+          p.R = [0.25 * a, 0, -0.75 * a - 0.1];
+          p.r = -0.3;
         } else if (this.k === 'tiko') {
-          // sube del suelo con la boca abierta y se te cierra encima
+          // sube del suelo con la boca abierta y se te cierra encima, apoyado en una mano
           y -= 1.5 * (1 - sv(-0.12, 0.16, m));
-          p.b = [0.1 * z * a, 0.22 * sin(m * 13) * a, 0.05 * z];
-          p.h = [-0.42 * (1 - sv(0.1, 0.5, m)) + 0.12 * z * a, 0.14 * sin(m * 13 - 0.6) * a, 0.1 * sin(m * 8)];
-          p.j = 1.15 - 0.75 * exp(-(((m - 0.95) / 0.1) ** 2)) - 0.75 * exp(-(((m - 1.6) / 0.1) ** 2));
+          p.b = [0.18 * a + 0.1 * z * a, 0.22 * sin(m * 13) * a, -0.18 * a];
+          p.h = [-0.42 * (1 - sv(0.1, 0.5, m)) + 0.12 * z * a, 0.14 * sin(m * 13 - 0.6) * a, 0.3 * a + 0.1 * sin(m * 8)];
+          p.j = 1.15 - 1.05 * exp(-(((m - 0.95) / 0.1) ** 2)) - 1.05 * exp(-(((m - 1.6) / 0.1) ** 2));
+          p.L = [-1.3, 0, 0.5];
+          p.l = -1.1;
+          p.R = [0.3, 0, -0.3];
+          p.r = -0.2;
         }
       }
       const M = this.morder,
@@ -416,64 +430,86 @@ export class Bicho {
             cr * co + 0.2 * x1 * co,
           );
         } else if (this.k === 'bruno') {
-          // en vilo, tomar impulso, lanzar; bramar con los brazos abiertos; y cargar con los cuernos por delante
-          const al = 1 - sv(0.95, 1.1, n),
-            im = pul(0.92, 0.12),
-            ti = sv(1.0, 1.16, n) * (1 - sv(1.32, 1.5, n)),
-            br = sv(1.32, 1.5, n) * (1 - sv(1.68, 1.8, n)),
-            co = sv(1.68, 1.8, n),
+          // te sostiene con la derecha; arma el cuerpo, te estrella de un latigazo, brama y carga cuernos abajo;
+          // al llegar alza la cabeza con las fauces de par en par y las cierra
+          const al = 1 - sv(0.92, 1.04, n),
+            im = sv(0.62, 0.92, n) * (1 - sv(1.0, 1.08, n)),
+            ti = sv(1.0, 1.14, n) * (1 - sv(1.32, 1.5, n)),
+            br = sv(1.32, 1.5, n) * (1 - sv(1.66, 1.8, n)),
+            co = sv(1.66, 1.8, n) * (1 - sv(2.04, 2.2, n)),
+            mo = sv(2.04, 2.2, n),
+            cl = sv(2.26, 2.32, n),
             zu = sin(n * 5.4);
           pon(
-            [-0.14 * al - 0.3 * im + 0.5 * ti - 0.3 * br + 0.62 * co, 0.3 * zu * al, 0.14 * zu * al],
-            [0.1 * al + 0.25 * ti - 0.45 * br + 0.12 * co, 0.25 * sin(n * 19) * br, -0.2 * zu * al + te],
-            0.3 + 0.35 * al + 0.95 * br + 0.45 * co,
-            [-2.1 * al - 0.5 * im - 1.2 * ti - 0.75 * br - (0.9 + 0.5 * sin(n * 20)) * co, 0, -0.3 * al + 0.95 * br],
-            [-2.1 * al - 0.5 * im - 1.2 * ti - 0.75 * br - (0.9 - 0.5 * sin(n * 20)) * co, 0, 0.3 * al - 0.95 * br],
-            -0.75 * al - 0.9 * br - 0.6 * co,
-            -0.75 * al - 0.9 * br - 0.6 * co,
+            [-0.1 * al - 0.22 * im + 0.5 * ti - 0.25 * br + 0.6 * co + 0.15 * mo + 0.2 * cl, -0.3 * al + 0.65 * im - 0.7 * ti - 0.2 * br, 0.12 * zu * al - 0.2 * ti],
+            [0.05 * al - 0.35 * im + 0.3 * ti - 0.45 * br + 0.16 * co - 0.4 * mo + 0.7 * cl, 0.25 * sin(n * 19) * br - 0.4 * im, 0.22 * al - 0.2 * zu * al + 0.3 * br - 0.25 * mo + te],
+            0.25 + 0.4 * al * abs(zu) + 0.7 * im + 1.05 * br + 0.5 * co + 1.3 * mo - 1.45 * cl,
+            [0.45 * al + 0.8 * im - 0.5 * ti - 0.15 * br + (0.75 + 0.2 * sin(n * 20)) * co - 1.5 * mo, 0, 0.5 * al + 0.3 * im + 1.1 * br + 0.35 * co - 0.25 * mo],
+            [-1.8 * al - 1.35 * im - 0.35 * ti - 0.95 * br - 1.35 * co - 0.2 * mo, 0, 0.22 * al + 0.55 * ti - 0.55 * br - 0.2 * mo],
+            -1.3 * al - 0.9 * im - 0.3 * br - 0.5 * co - 0.9 * mo,
+            -0.35 * al - 1.2 * im - 0.6 * br - 1.1 * co - 0.3 * mo,
           );
         } else if (this.k === 'tima') {
-          const mi = sv(0.35, 0.5, n) * (1 - sv(1.0, 1.1, n)),
-            bo = pul(1.1, 0.08) + pul(1.38, 0.08) + pul(1.68, 0.08),
-            mu = pul(1.22, 0.06) + pul(1.5, 0.06) + pul(1.8, 0.07),
-            su = sv(2.08, 2.2, n);
+          // doblada sobre ti, tres dentelladas: antes de cada una echa la cabeza atrás y la tumba al otro lado, la boca rota;
+          // una zarpa baja que rasca y el otro brazo colgando. Te aparta de un revés y se agacha a por lo que queda
+          const mi = sv(0.3, 0.45, n) * (1 - sv(0.95, 1.05, n)),
+            bo = pul(1.06, 0.09) + pul(1.35, 0.09) + pul(1.64, 0.09),
+            mu = pul(1.21, 0.07) + pul(1.51, 0.07) + pul(1.81, 0.08),
+            lado = n < 1.3 ? 1 : n < 1.6 ? -1 : 1,
+            su = sv(2.0, 2.18, n),
+            ag = sv(2.3, 2.55, n),
+            fin = sv(2.68, 2.74, n),
+            ra = sin(n * 13);
           pon(
-            [-0.25 * bo + 0.34 * mu + 0.1 * su, 0.3 * sin(n * 21) * sv(1.1, 1.2, n) * (1 - su), te],
-            [-0.5 * bo + 0.5 * mu, 0.35 * sin(n * 2.6) * mi, 0.85 * mi * sin(n * 6.5) + 0.35 * sin(n * 17) * mu - 0.6 * su],
-            0.1 + 0.12 * abs(sin(n * 26)) * mi + 1.15 * bo - 0.1 * mu + 0.5 * su,
-            [-2.7 + 1.5 * su, 0, -0.2 + 1.0 * su],
-            [-2.7 + 1.5 * su, 0, 0.2 - 1.0 * su],
-            -0.4 - 0.5 * mu,
-            -0.4 - 0.5 * mu,
+            [0.2 - 0.3 * bo + 0.3 * mu + 0.28 * ag, 0.35 * mi - 0.25 * lado * bo + 0.15 * lado * mu - 0.6 * su * (1 - ag), -0.22 * mi + 0.12 * lado * mu],
+            [
+              -0.55 * bo + 0.55 * mu - 0.2 * ag,
+              0.3 * sin(n * 2.6) * mi - 0.2 * lado * bo,
+              (0.95 + 0.2 * sin(n * 6.5)) * mi + lado * (0.8 * bo - 0.25 * mu) - 0.9 * ag * (1 - fin) + te,
+            ],
+            0.15 + 0.15 * abs(sin(n * 26)) * mi + 1.25 * bo - 0.25 * mu + 0.25 * su + 0.9 * ag - 1.15 * fin,
+            [0.35 + 0.3 * bo - 0.2 * mu - su * (1 - ag) - 0.75 * ag, 0, 0.4 + 0.25 * bo - 0.8 * su * (1 - ag)],
+            [-1.15 - 0.3 * mi * ra + 0.2 * bo - 0.35 * mu + 0.9 * su * (1 - ag), 0, -0.1 - 0.2 * bo - 0.3 * ag],
+            -0.25 - 0.6 * mu - 0.7 * ag,
+            -1.25 - 0.35 * mi * ra + 0.5 * mu,
           );
         } else if (this.k === 'otto') {
           const t1 = sv(0, 0.07, n),
             t2 = sv(0.55, 0.62, n),
             t3 = sv(1.15, 1.21, n),
             ca = sv(1.6, 2.1, n),
-            ti = pul(-0.02, 0.06) + pul(0.5, 0.08) + pul(1.09, 0.09); // toma impulso antes de cada tirón
+            ti = pul(-0.02, 0.06) + pul(0.5, 0.08) + pul(1.09, 0.09), // toma impulso antes de cada tirón
+            g = t1 - t2 + t3, // de qué lado tira: cambia de mano
+            iz = max(0, g),
+            de = 1 - iz,
+            pic = pul(1.92, 0.08),
+            en = pul(1.74, 0.1), // se echa atrás antes del picotazo
+            fin = sv(2.68, 2.74, n);
           pon(
-            [0.1 + 0.3 * ca, 0.3 * (t1 - t2 + t3) - 0.25 * ti, 0.18 * (t2 - t1 - t3)],
-            [0.12 - 0.35 * ti + 0.1 * ca, 0.3 * sin(n * 3) - (M.rem?.cu || 0), 0.75 * t1 - 1.55 * t2 + 1.9 * t3 - 0.7 * ca + te],
-            0.15 + 0.8 * ti + 0.25 * abs(sin(n * 31)) * (1 - ca) + 0.8 * ca,
-            [-1.75 - 0.7 * (t1 - t2 + t3), 0, 0.16 + 0.3 * ti],
-            [-1.75 + 0.7 * (t1 - t2 + t3), 0, -0.16 - 0.3 * ti],
-            -0.7 - 0.5 * ti,
-            -0.7 - 0.5 * ti,
+            [0.1 + 0.2 * ca - 0.25 * en + 0.3 * pic, 0.35 * g - 0.3 * ti, 0.22 * (t2 - t1 - t3)],
+            [0.12 - 0.35 * ti - 0.45 * en + 0.55 * pic, 0.3 * sin(n * 3) - (M.rem?.cu || 0), 0.75 * t1 - 1.55 * t2 + 1.9 * t3 - 0.7 * ca + te],
+            0.12 + 0.85 * ti + 0.25 * abs(sin(n * 31)) * (1 - ca) + 0.9 * en - 0.1 * pic + 0.6 * sv(2.05, 2.6, n) - 0.75 * fin,
+            [-1.6 * iz * (1 - 0.8 * ca) + 0.35 * de - 0.3 * ti, 0, (-0.35 * iz + 0.95 * de) * (1 - 0.75 * ca) + 0.3 * ti],
+            [-1.6 * de * (1 - 0.8 * ca) + 0.35 * iz - 0.3 * ti, 0, (0.35 * de - 0.95 * iz) * (1 - 0.75 * ca) - 0.3 * ti],
+            -1.15 * iz - 0.35 * de - 0.4 * ti,
+            -1.15 * de - 0.35 * iz - 0.4 * ti,
           );
         } else if (this.k === 'tiko') {
-          const ar = sv(0.3, 0.45, n) * (1 - sv(1.65, 1.8, n)),
-            ab = sv(1.6, 1.85, n),
-            ci = sv(1.95, 2.04, n),
+          // te lleva a tirones con una mano, la otra de apoyo; se encabrita con la boca desencajada, cae de morro,
+          // cierra y te sacude como un perro
+          const ar = sv(0.3, 0.45, n) * (1 - sv(1.5, 1.65, n)),
+            ab = sv(1.55, 1.78, n) * (1 - sv(1.94, 2.02, n)),
+            ci = sv(1.94, 2.02, n),
+            sac = sin((n - 2) * 24) * ci * (1 - sv(2.35, 2.6, n)),
             pa = max(0, sin(n * 8));
           pon(
-            [0.3 * ar - 0.2 * pa * ar + 0.12 * ab + 0.2 * ci, 0.3 * sin(n * 8) * ar, 0.3 * sin(n * 8 + 1) * ar],
-            [0.42 * ar - 0.12 * ab + 0.2 * ci, 0.5 * sin(n * 16) * ar * (0.4 + pa), 0.45 * sin(n * 8) * ar],
-            0.25 + 0.35 * ar * (1 - pa) + 1.05 * ab - 0.9 * ci + 0.25 * ci * abs(sin(n * 14)),
-            [-1.5 * ar - 0.6 * pa * ar - 2.2 * ab, 0, 0.1 + 0.5 * ab - 0.5 * ci],
-            [-0.6 + 0.8 * sin(n * 8) * ar - 1.6 * ab, 0, -0.2 - 0.5 * ab + 0.5 * ci],
-            -0.9 * pa * ar - 0.3,
-            -0.5,
+            [0.45 * ar - 0.25 * pa * ar - 0.3 * ab + 0.4 * ci, 0.4 * ar + 0.2 * sin(n * 8) * ar - 0.25 * ab + 0.15 * sac, 0.25 * sin(n * 8 + 1) * ar - 0.15 * ci],
+            [0.15 * ar - 0.5 * ab + 0.4 * ci, 0.3 * sin(n * 16) * ar * (0.4 + pa) + 0.5 * sac, 0.45 * sin(n * 8) * ar + 0.45 * ab + 0.3 * sac],
+            0.2 + 0.4 * ar * (1 - pa) + 1.25 * ab - 0.15 * ci,
+            [-1.35 * ar + 0.4 * pa * ar - 0.7 * ab - 1.25 * ci, 0, 0.1 + 0.8 * ab + 0.4 * ci],
+            [0.5 * ar - 1.7 * ab + 0.15 * ci, 0, -0.35 * ar - 0.25 * ab - 0.3 * ci],
+            -1.1 * pa * ar - 0.3 * ar - 0.5 * ab - 1.1 * ci,
+            -0.2 - 1.0 * ab,
           );
         }
       }

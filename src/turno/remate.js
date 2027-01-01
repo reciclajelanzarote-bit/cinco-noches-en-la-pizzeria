@@ -1,6 +1,6 @@
 // Cada muerte es una escena distinta, con su cámara y su coreografía. m: segundos desde el grito; el segundo acto empieza en ACTO.
-// Bruno te levanta por el cuello, te lanza contra el suelo y vuelve a por ti a la carga; Tima te cuelga cabeza abajo como a una presa,
-// muerde y te suelta; Otto te gira el cuello a tirones hasta dar la vuelta entera; Tiko te tumba, te arrastra y te traga.
+// Bruno te levanta con una mano, te lanza contra el suelo y vuelve a por ti a la carga; Tima te cuelga cabeza abajo como a una presa,
+// muerde doblada sobre ti y te aparta de un revés; Otto te gira el cuello a tirones hasta dar la vuelta entera; Tiko te tumba, te arrastra y te traga.
 const { min, max, sin, exp, PI } = Math;
 export const ACTO = 0.85, // segundos desde el grito
   LARGO = 3.7;
@@ -22,14 +22,16 @@ export function remate(who, m, y) {
       sac = al * (1 - g);
     r.y = mez(y, 2.62, al) + sin(m * 23) * 0.015 * sac;
     r.y = mez(r.y, 0.36, g ** 1.6) + 0.12 * g * exp(-max(0, t - 1.3) * 8) * Math.abs(sin((t - 1.3) * 16));
-    r.d = mez(mez(1.05, 1.28, al), 3.7, g);
+    r.d = mez(mez(1.05, 1.32, al), 2.5, g);
     r.orb = 0.42 * sin(m * 5.4) * sac;
     r.libre = sua((t - 0.2) / 1.0);
     r.ax = 0.16 * sin(m * 5.4 + 0.8) * sac;
     r.ay = mez(0.05, -0.5, g) + 0.5 * ca;
     r.rol = 0.14 * sin(m * 5.4) * sac + mez(0, 0.42, g) + 0.16 * exp(-max(0, t - 1.3) * 5) * g * sin(t * 21);
-    r.av = 2.55 * ca;
-    r.negro = sua((t - 2.24) / 0.05);
+    r.av = 1.3 * ca;
+    r.d += 0.12 * ca; // al final la boca cabe entera
+    r.ay = mez(r.ay, 0.02, sua((t - 2.1) / 0.15));
+    r.negro = sua((t - 2.74) / 0.05);
   } else if (who === 'tima') {
     // el primer tirón ya te pone de lado; luego te balancea, ladeado, delante de su cara (derecho, para que se le lea)
     const k0 = sua(m / 0.22),
@@ -53,16 +55,16 @@ export function remate(who, m, y) {
     // te rodea la cara despacio y te gira la cabeza: un poco, más, y la vuelta entera
     const c = sua((t - 1.5) / 0.45),
       v = sua((t - 1.1) / 0.24);
-    r.d = mez(1.3, 1.36, sua(m / 0.6)) + 0.7 * c;
+    r.d = mez(1.3, 1.36, sua(m / 0.6)) - 0.12 * c;
     r.orb = 0.5 * sua(m / 0.85) - 0.9 * sua((t - 0.55) / 0.09) * (1 - c);
     r.gy = 0.36 * sua(t / 0.06) + 0.1 * sua((t - 0.5) / 0.05) - 0.92 * sua((t - 0.55) / 0.06) + 0.46 * v;
     r.rol = -0.38 * sua(t / 0.07) + 0.85 * sua((t - 0.55) / 0.07) - 1.35 * v + 0.55 * c + 2 * PI * v; // la vuelta entera, sin perderlo de vista
-    r.ax = 0.16 * c;
+    r.ax = 0.06 * c;
     r.libre = c;
-    r.y = mez(y, 0.46, c * c);
+    r.y = mez(y, 0.72, c * c);
     r.ay = mez(0.12, 0.02, c);
-    r.baja = 0.72 * sua((t - 1.75) / 0.4); // se posa encima, de espaldas, con la cara vuelta hacia ti
-    r.cu = 2.5 * sua((t - 1.35) / 0.4);
+    r.baja = 0.6 * sua((t - 1.75) / 0.4); // se posa encima, de medio lado, con la cara vuelta hacia ti
+    r.cu = 0.8 * sua((t - 1.35) / 0.4);
     r.negro = sua((t - 2.74) / 0.05);
   } else if (who === 'quinto') {
     // te alza despacio hasta su cara, se le ladea la cabeza a golpes y abre la boca hasta que no hay otra cosa
@@ -87,14 +89,14 @@ export function remate(who, m, y) {
       b = sua((t - 1.98) / 0.1);
     r.y = mez(y, 0.34, c) + 0.06 * exp(-max(0, m - 0.62) * 7) * sin(m * 30) * c + 0.04 * p * ar;
     r.libre = c;
-    r.d = mez(1.1, 2.15, c) + 0.22 * p * ar;
-    r.d = mez(r.d, 1.18, l) - 0.3 * b;
+    r.d = mez(1.1, 1.7, c) + 0.18 * p * ar;
+    r.d = mez(r.d, 1.35, l) - 0.14 * b;
     r.orb = 0.2 * sin(t * 4) * ar;
     r.rol = 0.2 * c * (1 - l) + 0.1 * sin(t * 8) * ar;
-    r.ay = mez(0.1, -0.3, c * (1 - l)) - 0.1 * l;
+    r.ay = mez(0.1, -0.3, c * (1 - l)) - 0.1 * l + 0.24 * b; // el mordisco, centrado
     r.va = 1.7 * ar * (0.35 + 0.65 * p);
     r.baja = 0.92 * l;
-    r.negro = sua((t - 2.1) / 0.06);
+    r.negro = sua((t - 2.7) / 0.06);
   }
   return r;
 }

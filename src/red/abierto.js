@@ -285,7 +285,7 @@ export class Abierto extends Juego {
     this.aceT = (17 + this.rng() * 13) * (1 - 0.45 * Math.max(0, pr));
     const lejos = (x, z, d) => this.ids.every((p) => hyp(this.c[p].x - x, this.c[p].z - z) > d),
       // el que esté más lejos; en una sala cerrada no hace falta que esté lejísimos, basta con que no lo tengan encima
-      suelto = (q) => !q.e && !q.des && !(q.hielo > 0) && !q.ace && !q.asa,
+      suelto = (q) => !q.e && !q.des && !(q.hielo > 0) && !(q.vete > this.time) && !q.ace && !q.asa,
       b = this.bichos.find((q) => suelto(q) && lejos(q.x, q.z, 15)) || this.bichos.find((q) => suelto(q) && lejos(q.x, q.z, 7)),
       L = this.ids.filter((p) => {
         const c = this.c[p];
@@ -321,7 +321,7 @@ export class Abierto extends Juego {
     if (!a) {
       if (!ASALTOS.includes(this.modo) || !(this.M.ci >= 0) || this.t < 14 || (this.asT = (this.asT ?? 16) - dt) > 0) return;
       this.asT = 0.6;
-      const b = this.bichos.find((q) => !q.e && !q.des && !(q.hielo > 0) && !q.ace),
+      const b = this.bichos.find((q) => !q.e && !q.des && !(q.hielo > 0) && !(q.vete > this.time) && !q.ace),
         L = this.ids.filter((p) => !this.c[p].fuera);
       if (!b || !L.length) return;
       const c = this.c[this.pick(L)],
@@ -903,7 +903,9 @@ export class Abierto extends Juego {
     b.vida -= con === 'granada' ? 2 : 1;
     if (con === 'gigante' || (espalda && con === 'palo') || b.hielo > 0 || b.vida <= 0)
       return this.tumba(b, p, a, con === 'palo' && espalda ? 'espalda' : con);
+    // un golpe de rescate lo espanta; cualquier otro lo encara
     if (b.e === 3) this.libera(b, p);
+    else b.vete = 0;
     b.e = 2;
     b.t = 0.75;
     b.dir = a;
@@ -936,6 +938,8 @@ export class Abierto extends Juego {
       t.fuera = 0;
       this.lleva(q, t.x, 0, t.z, t.r);
       t.prot = 3;
+      this.seVa(b, 7); // suelta a su presa y no vuelve a por ella
+      b.e = 2;
       this.emit(null, 'libre', { p: q, de: p, x: r1(t.x), z: r1(t.z) });
     }
   }
@@ -1882,7 +1886,7 @@ export class Abierto extends Juego {
     b.e = 3;
     b.t = 3.4;
     b.va = p;
-    this.tregua = this.time + 9; // tras coger a alguien, un respiro para todos
+    this.tregua = this.time + 20 + this.rng() * 10; // como mucho una captura por grupo cada 20-30 s
     c.preso = b.k;
     c.fuera = 9;
     c.b = 0;
@@ -1961,8 +1965,8 @@ export class Abierto extends Juego {
             const p = b.va;
             b.e = 0;
             b.va = null;
-            b.des = 6;
             this.reaparece(p, b);
+            this.seVa(b, 8);
           }
         }
         continue;
@@ -1974,6 +1978,11 @@ export class Abierto extends Juego {
           break;
         }
       if (b.e === 4) continue;
+      if (b.vete > this.time) {
+        ((b.e = 0), (b.va = null));
+        if (!b.des) this.retira(b, dt);
+        continue;
+      }
       if (b.k === 'tiko') this.huellas();
       if (b.ace) {
         if (!b.des) this.paso_acecho(b, dt);
@@ -2041,7 +2050,7 @@ export class Abierto extends Juego {
         ) {
           ((b.e = 2), (b.t = 1), (b.dir = Math.atan2(b.x - meta.x, b.z - meta.z)));
           this.emit(null, 'rebota', { k: b.k, x: r1(b.x), z: r1(b.z) });
-        } else if (this.time < (this.tregua || 0)) Object.assign(b, { e: 0, va: null, ruta: null, des: this.tregua - this.time + 0.5 });
+        } else if (this.time < (this.tregua || 0)) this.seVa(b, 6);
         else if (meta.efe !== 'gigante') this.agarra(b, b.va);
         continue;
       }
@@ -2062,6 +2071,23 @@ export class Abierto extends Juego {
       }
       this.anda(b, ma * (b.e || cebo ? 6.5 : 2.9) * b.v * (0.9 + this.dif * 0.05) * dt);
     }
+  }
+  // Suelta la presa y se larga un rato: ni se queda encima ni vuelve a fijarse en nadie
+  seVa(b, s) {
+    Object.assign(b, { e: 0, va: null, ruta: null, vete: this.time + s, des: 0.6, quieta: false });
+  }
+  retira(b, dt) {
+    if (!b.ruta?.length) {
+      // al sitio más apartado de todos, de unos cuantos al azar
+      const lejos = ([x, z]) => Math.min(...this.ids.map((p) => hyp(this.c[p].x - x, this.c[p].z - z)));
+      let m = null;
+      for (let i = 0; i < 8; i++) {
+        const q = this.lim ? this.hueco(this.lim[0], this.lim[1], 17) : this.hueco(b.x, b.z, 24, 8);
+        if (!m || lejos(q) > lejos(m)) m = q;
+      }
+      b.ruta = camino(this.M, b.x, b.z, m[0], m[1]);
+    }
+    this.anda(b, 4.2 * b.v * dt);
   }
   // el rastro de olor que va dejando cada persona; el agua lo borra
   huellas() {

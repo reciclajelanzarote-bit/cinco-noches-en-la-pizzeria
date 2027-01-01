@@ -1796,11 +1796,11 @@ export class Local {
       }
       const dx = h.x - c.position.x,
         dz = h.z - c.position.z,
-        dy = h.y + (M ? M.ay * (1 - encima) + 0.17 * encima : 0.12) - c.position.y;
+        dy = h.y + (M ? (M.ay - (G.who === 'quinto' ? 0 : 0.08)) * (1 - encima) + 0.17 * encima : 0.12) - c.position.y;
       yaw = G.r + giro(atan2(dx, dz) + (M ? M.ax : 0), G.r) * f + (M ? M.gy : 0);
       pit = this.cp + (atan2(dy, hypot(dx, dz)) - this.cp) * f;
       rol = sin(G.t * 19) * 0.05 * rd * f * (G.ya ? 1 : 0.1) + (M?.rol || 0);
-      fov = 72 - 14 * f - (M ? 0 : 8 * min(1, G.t / 2.5)) - 14 * encima;
+      fov = 72 - 14 * f - (M ? (G.who === 'quinto' ? 0 : 7 * max(0, min(1, (m - 0.8) / 0.4))) : 8 * min(1, G.t / 2.5)) - 14 * encima; // en la escena se cierra sobre él
       this.giba = max(this.giba, G.ya ? 0.55 : 0.1);
       this.cy = yaw;
       this.cp = max(-1, min(1, pit));
@@ -1831,16 +1831,18 @@ export class Local {
     li.intensity = G ? (15 + (G.rem ? 20 * max(0, G.rem.d - 1.2) : 0)) * (G.who === 'quinto' ? 0.4 : 1) : am(li.intensity, on * 74 * fl * tem * this.ojo, 30, dt);
     if (G) {
       // cae al suelo y le da desde abajo
-      li.position.set(c.position.x + cos(yaw) * 0.45, 0.75, c.position.z - sin(yaw) * 0.45);
+      // desde abajo y de un lado, pero sin quedarse en el suelo cuando estás en alto
+      li.position.set(c.position.x + cos(yaw) * 0.45, max(0.75, c.position.y * 0.6), c.position.z - sin(yaw) * 0.45);
       const h = this.hv;
       if (h) li.target.position.set(h.x, h.y, h.z);
       li.angle = 0.5; // solo él: lo demás, negro
-      // con la cara encima, la luz le da de frente
-      const e = this.encima || 0;
+      // con la cara encima, la luz le da de frente; y al final de Otto y Tiko, que son oscuros, se acerca a tus ojos
+      const tarde = G.who === 'otto' || G.who === 'tiko' ? 0.65 * max(0, min(1, (G.t - G.pre - 1.6) / 0.5)) : 0,
+        e = max(this.encima || 0, G.vive ? 0 : tarde);
       li.position.y += (c.position.y - li.position.y) * e;
       li.angle += 0.35 * e;
       li.target.position.y += 0.22 * e;
-      li.intensity *= 1 + 1.6 * e;
+      li.intensity *= 1 + 1.6 * (this.encima || 0);
     } else {
       li.angle = 0.62;
       const b = this.vm * 0.02;
@@ -1854,8 +1856,10 @@ export class Local {
     }
     li.target.updateMatrixWorld();
     // al morir las luces solo llegan hasta él: la pared de detrás se queda negra
-    li.distance = G && !G.vive ? 3 : 24;
-    if (G && !G.vive) li.intensity *= 1.7;
+    // y llegan siempre hasta él, también cuando se aleja; con la cara encima, ni un palmo más: el fondo, negro
+    const dl = this.hv && G ? this.hv.distanceTo(li.position) : 0;
+    li.distance = G && !G.vive ? max(3, dl + 1.8) - 1.2 * (this.encima || 0) : 24;
+    if (G && !G.vive) li.intensity *= (G.who === 'otto' ? 3 : G.who === 'tiko' ? 2.4 : 2) * max(1, dl / 1.8);
     if (this.E.re) this.E.re.distance = G && !G.vive ? 2.2 : 7;
     // al morir se apaga el local: queda él, recortado sobre negro
     if (!G) this.encima = 0;
@@ -1893,7 +1897,7 @@ export class Local {
           n = hypot(ux, uz) || 1;
         re.position.set(h.x + (ux / n) * 0.8 - (uz / n) * 0.7, min(2.9, h.y + 0.75), h.z + (uz / n) * 0.8 + (ux / n) * 0.7);
         re.color.set('#a9c4ff');
-        re.intensity = 11 * G.rem.contra;
+        re.intensity = 11 * G.rem.contra * (1 - 0.9 * (this.encima || 0)); // con la cara encima no hay pared detrás
         if (G.elec) this.electro(G, re, li);
       }
     }

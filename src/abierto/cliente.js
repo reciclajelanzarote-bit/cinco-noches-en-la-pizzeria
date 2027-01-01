@@ -144,9 +144,20 @@ export class Cliente {
     );
   }
   megafono(k, r = 0) {
-    if (r && (this.vm || 0) > this.T) return;
-    // la megafonía suena como una cinta gastada, no a feria
+    if (this.cazando || (r && (this.vm || 0) > this.T)) return;
+    // la megafonía suena como una cinta gastada, no a feria; va por su propio volumen para poder callarla a media frase
+    const S = this.snd,
+      { fx, fxWet } = S;
+    if (S.ctx && fx && !this.mega)
+      this.mega = [fx, fxWet].map((a) => {
+        const g = S.ctx.createGain();
+        if (a) g.connect(a);
+        return g;
+      });
+    if (this.mega) ((S.fx = this.mega[0]), (S.fxWet = fxWet && this.mega[1]));
     const d = this.mu.voz(k, null, 0.55, 0.66, true);
+    S.fx = fx;
+    S.fxWet = fxWet;
     this.vm = this.T + max(d, 2) + r;
     if (TEXTO[k]) this.hud.sub(`Megafonía: ${TEXTO[k]}`);
   }
@@ -181,6 +192,8 @@ export class Cliente {
     this.hud.mapa(this.M);
     this.flash = 0;
     this.fade = 0;
+    this.pp = this.cazaT = this.oscu = 0;
+    this.mano1 = null;
   }
   desmonta() {
     if (!this.E) return;
@@ -489,15 +502,17 @@ export class Cliente {
         break;
       }
       case 'pilla':
-        this.dice(e.p, 'soco', 1.2);
         this.rompeVoz?.(2);
+        this.calla = 5;
         if (!mia) {
-          // se le oye gritar desde donde está, y otra vez cuando ya parecía que se había callado
-          const grito = (g, rate) =>
-            this.E && this.snd.play('grito_amigo', { at: this.rel(e.x, 1.5, e.z), g, rate, lpf: this.tapado(e.x, e.z) ? 900 : 0 });
-          grito(1.4, 0.95 + Math.random() * 0.15);
-          setTimeout(() => grito(0.9, 1.08), 1600);
-          if (!this.world.reduced) this.E.corte = 0.45;
+          // un solo grito, desde donde está: pasa pocas veces y detrás queda el silencio
+          this.snd.play('grito_amigo', {
+            at: this.rel(e.x, 1.5, e.z),
+            g: 1.5,
+            rate: 0.95 + Math.random() * 0.15,
+            lpf: this.tapado(e.x, e.z) ? 900 : 0,
+          });
+          if (!this.world.reduced) this.E.corte = 0.8;
         }
         if (!mia) H.aviso(`${this.name(e.p)} está en apuros. Pégale por detrás`, 'mal', 3);
         if (mia) {
@@ -1142,7 +1157,8 @@ export class Cliente {
       R.scale.set(q.esc * (2 - ap), q.esc * ap, q.esc * (2 - ap));
     }
     const ver = !fuera && disf < 0;
-    const cerca1 = this.cam.position.distanceTo(TV.set(q.x, q.y + 1.3, q.z)) < 1.25;
+    // en primera persona solo se quita a quien se te mete en los ojos: los demás se ven de cerca
+    const cerca1 = this.cam.position.distanceTo(TV.set(q.x, q.y + 1.3, q.z)) < (!soy && this.pp > 0.5 ? 0.55 : 1.25);
     a.root.visible = ver && !cerca1 && !(bic && soy && this.cara) && !(efe === 'capa' && !soy);
     q.aro.visible = ver && q.y > -1 && !(efe === 'capa' && !soy);
     const su = suelo(this.M, q.x, q.z, q.y + 0.3);
@@ -1319,7 +1335,7 @@ export class Cliente {
     return V.t < 10 ? 0.6 : 0;
   }
   camara(dt) {
-    if (this.rep?.va) return this.rep.camara(dt);
+    if (this.rep?.va) return ((this.pp = 0), this.rep.camara(dt));
     const q = this.mio(),
       V = this.V,
       c = this.cam;
@@ -1459,6 +1475,14 @@ export class Cliente {
       c.position.y += sube;
       pit += sube * 0.42;
     }
+    // a oscuras o con uno detrás, se ve por los propios ojos; en los juegos de altura, nunca
+    const pp = this.primera(q, bic, dt);
+    if (pp) {
+      const ey = K.y + 1.55 * q.esc + (this.world.reduced ? 0 : abs(sin(q.f)) * min(0.04, q.v * 0.006));
+      c.position.lerp(TV.set(q.x + sin(this.cy) * 0.1 + sin(t) * g * 0.4, ey + sin(t * 1.3 + 1) * g * 0.4, q.z + cos(this.cy) * 0.1), pp);
+      yaw += dang(this.cy, yaw) * pp;
+      pit += (this.cp - 0.05 - pit) * pp;
+    }
     const W = this.visto;
     let ladeo = 0;
     if (W) {
@@ -1474,11 +1498,36 @@ export class Cliente {
     this.fovK = am(this.fovK, 0, 6, dt);
     const v = q.id === this.yo && !V.yo.fuera ? max(0, q.v - 6.6) : 0;
     this.fovB = am(this.fovB ?? cf, cf + min(16, v * 1.9) + (c.aspect < 1 ? 12 : 0), 6, dt);
-    c.fov = this.fovB + this.fovK;
+    c.fov = this.fovB + ((c.aspect < 1 ? 82 : 70) - this.fovB) * pp + this.fovK;
     this.encima(dt);
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
     this.snd.turn(PI - yaw);
+  }
+  // Cuánto de primera persona toca ahora (0 a 1). Entra y sale suave; al caer preso, de golpe a la otra cámara
+  primera(q, bic, dt) {
+    const V = this.V;
+    if (bic || V.yo.fuera) return (this.pp = this.cazaT = 0);
+    const tras = (V.bi || []).some((b) => b[4] === 1 && b[6] === this.yo && hypot(b[1] - this.me.x, b[2] - this.me.z) < 18);
+    this.cazaT = tras ? 2.5 : max(0, (this.cazaT || 0) - dt);
+    const alta = (V.f === 'ronda' || V.f === 'anuncio') && (V.m === 'suelo' || V.m === 'molinillo'),
+      si = (V.ap > 0 || this.cazaT > 0) && !alta && V.f !== 'podio' && !this.rueda && !this.bailo && !(V.p[this.yo][9] >= 0);
+    this.pp = am(this.pp || 0, si ? 1 : 0, this.world.reduced ? 2.5 : 5, dt);
+    if (!si && this.pp < 0.005) this.pp = 0;
+    return this.pp;
+  }
+  // El bate en la mano cuando no se ve el propio cuerpo, para que el golpe se note
+  enMano() {
+    const q = this.mio(),
+      ver = this.pp > 0.8 && q && !this.V.p[this.yo][7];
+    if (!ver) return void (this.mano1 && (this.mano1.visible = false));
+    if (!this.mano1) this.s.add((this.mano1 = this.bate.clone()));
+    const b = this.mano1,
+      c = this.cam,
+      u = q.pa < PALO ? sin((q.pa / PALO) * PI) : 0;
+    b.visible = true;
+    b.position.set(0.46 - u * 0.4, -0.72 + u * 0.3, -0.75 - u * 0.15).applyQuaternion(c.quaternion).add(c.position);
+    b.quaternion.copy(c.quaternion).multiply(QA.setFromEuler(EU.set(-0.3 - u * 1.1, 0, -0.25 + u * 1.2)));
   }
   // El susto de quien cae preso: la cámara deja el cuerpo y se planta delante de la cara que lo ha cogido
   encima(dt) {
@@ -2067,6 +2116,12 @@ export class Cliente {
     if (yq) {
       li.position.set(yq.x + cos(this.cy) * -0.35, yq.y + 1.75, yq.z + sin(this.cy) * 0.35);
       li.target.position.set(yq.x + sin(this.cy) * 9, yq.y + 0.9 - this.cp * 5, yq.z + cos(this.cy) * 9);
+      if (this.pp) {
+        // en primera persona sale de la mano y apunta adonde se mira
+        const c = this.cam;
+        li.position.lerp(TV.set(0.2, -0.25, -0.95).applyQuaternion(c.quaternion).add(c.position), this.pp);
+        li.target.position.lerp(TV.set(0, 0, -9).applyQuaternion(c.quaternion).add(c.position), this.pp);
+      }
       const de = V.bi?.find((b) => b[4] === 3 && b[6] === this.yo);
       if (this.susto) {
         const c = this.cam.position,
@@ -2115,6 +2170,15 @@ export class Cliente {
     this.E.falla = !this.world.reduced && this.miedo > 0.55 && sin(this.t * 29) * sin(this.t * 6.3) > 0.45 ? 0.2 : 1;
     this.E.modo = this.V.f === 'ronda' || this.V.f === 'anuncio' ? this.V.m : null;
     this.E.alerta = am(this.E.alerta, this.world.reduced ? 0 : this.alarma(), 6, dt);
+    // con algo cazando cerca, se apagan las lámparas de alrededor y se calla la megafonía
+    const ronda = (V.bi || []).some((b) => (b[4] === 1 || b[4] === 3) && hypot(b[1] - this.me.x, b[2] - this.me.z) < 20);
+    this.rondaT = ronda ? 3 : max(0, (this.rondaT || 0) - dt);
+    this.cazando = this.rondaT > 0 && V.f !== 'podio';
+    this.mega?.forEach((g) => g.gain.setTargetAtTime(this.cazando ? 0 : 1, this.snd.ctx.currentTime, 0.12));
+    this.oscu = am(this.oscu || 0, this.cazando ? 1 : 0, this.cazando ? 3 : 1.2, dt);
+    this.E.U.uCz.value.set(this.me.x, this.me.z, this.oscu);
+    this.E.calma = this.world.reduced;
+    this.enMano();
     this.E.paso(dt, this.cam, this.camS || this.me);
     this.sonidos(dt);
     this.hud.frame(dt);

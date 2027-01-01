@@ -95,7 +95,7 @@ float f2(vec2 p){return n2(p)*.53+n2(p*2.13+7.)*.29+n2(p*4.37+3.)*.18;}
 // Las cuatro de cada sala están a 9 m de su centro y las de los pasillos, cada 44/3 m
 const rotaL = (x, z) => ((Math.round(x + 200) * 7 + Math.round(z + 200) * 13) % 5) + 5 === 6;
 const LAMPARAS = `
-uniform vec3 uLC[10],uMa[4];uniform float uLu;
+uniform vec3 uLC[10],uMa[4],uCz;uniform float uLu;
 vec3 unaL(vec3 w,vec3 n,vec2 l,vec3 c){float id=mod(floor(l.x+200.5)*7.+floor(l.y+200.5)*13.,5.);float k=id>.5&&id<1.5?(sin(uT*31.+l.x)*sin(uT*7.3+l.y)*sin(uT*1.1+l.x)>.22?.7:.03):1.;vec3 d=vec3(l.x,4.5,l.y)-w;float q=dot(d,d);float a=max(dot(n,d)/sqrt(q),0.);float som=w.y>4.5?.3:1.;return c*k*som*(a*.85+.15)*27./(6.+q*.62)*exp(-q*.0035)+c*k*.05*smoothstep(7.4,8.5,w.y)*exp((7.5-w.y)*.09);}
 vec3 lamparas(vec3 w,vec3 n){vec2 z=clamp(floor(w.xz/${PASO}.+.5),-1.,1.),q=w.xz-z*${PASO}.;float m=max(abs(q.x),abs(q.y));vec3 s=vec3(0.);
 if(m<19.1){vec3 c=uLC[int(z.x+1.)*3+int(z.y+1.)];for(int i=0;i<4;i++)s+=unaL(w,n,z*${PASO}.+vec2(i<2?-9.:9.,i==0||i==2?-9.:9.),c);}
@@ -103,6 +103,8 @@ else{vec3 c=uLC[9];const float P=${(44 / 3).toFixed(5)};if(abs(q.x)>19.){float x
 if(abs(q.y)>19.&&abs(q.x)<=19.){float y=z.y*${PASO}.+sign(q.y)*22.,k=floor(w.x/P);for(int i=-1;i<2;i++)s+=unaL(w,n,vec2((k+float(i)+.5)*P,y),c);}}
 // cada animatrónico lleva su oscuridad encima
 for(int i=0;i<4;i++)s*=1.-uMa[i].z*smoothstep(12.,3.5,distance(w.xz,uMa[i].xy));
+// con algo cazando cerca, las lámparas de alrededor se apagan (uCz: dónde y cuánto)
+s*=1.-uCz.z*smoothstep(24.,14.,distance(w.xz,uCz.xy));
 return s*uLu;}
 `;
 // Tipos de superficie. u: metros sobre la cara; s: semilla de cada pieza
@@ -1010,6 +1012,7 @@ export class Escena {
       uLl: { value: M.tema === 'goteras' ? 1 : 0 },
       uLu: { value: 1 },
       uLC: { value: this.colores(M) },
+      uCz: { value: new THREE.Vector3() },
       uMa: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 0)) },
     };
     s.fog = new THREE.FogExp2(te.niebla, te.fd);
@@ -1612,15 +1615,18 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
     this.sol.intensity = this.te.si * (0.12 + 0.88 * luz) * this.osc;
     if (this.M.tema !== 'goteras' || !(this.ra > 0.02))
       this.hemi.intensity = this.te.hemi[2] * PENUMBRA * (0.22 + 0.78 * luz) * (0.35 + 0.65 * this.osc);
+    const cz = this.U.uCz.value;
+    this.hemi.intensity *= 1 - 0.3 * cz.z;
     this.halos.visible = luz > 0.5;
+    this.halos.material.opacity = 0.4 * (1 - 0.9 * cz.z);
     this.U.uLu.value += (luz * this.osc - this.U.uLu.value) * Math.min(1, dt * 14);
     this.U.uMa.value.forEach((v, i) => {
       const b = this.malos?.[i],
-        f = b ? (b.e === 1 ? (sin(t * 41 + i) * sin(t * 17) > -0.1 ? 0.9 : 0.35) : 0.82) : 0;
+        f = b ? (b.e === 1 && !this.calma ? (sin(t * 41 + i) * sin(t * 17) > -0.1 ? 0.9 : 0.35) : 0.82) : 0;
       if (b) ((v.x = b.x), (v.y = b.z));
       v.z += (f - v.z) * Math.min(1, dt * (b?.e === 1 ? 22 : 4));
     });
-    this.linterna.intensity = (18 + (1 - this.osc) * 26 + this.ap * 34 + (this.foco || 0) * 40) * (this.cerca ?? 1) * (this.adapta ?? 1) * (this.falla ?? 1);
+    this.linterna.intensity = (18 + (1 - this.osc) * 26 + this.ap * 34 + cz.z * 6 + (this.foco || 0) * 40) * (this.cerca ?? 1) * (this.adapta ?? 1) * (this.falla ?? 1);
     // focos a las lámparas más cercanas
     if ((this.tl = (this.tl || 0) - dt) <= 0) {
       this.tl = 0.35;
@@ -1649,14 +1655,15 @@ vec4 m=viewMatrix*vec4(p,1.);${tipo === 0 ? 'vec3 d=normalize((viewMatrix*vec4(v
       }
       // al paso de un animatrónico las lámparas fallan
       const fallo = this.malos?.some((b) => (b.x - l.x) ** 2 + (b.z - l.z) ** 2 < 50)
-        ? sin(t * 47 + l.z) * sin(t * 13) > 0
+        ? !this.calma && sin(t * 47 + l.z) * sin(t * 13) > 0
           ? 1
           : 0.08
         : 1;
       const rota = l.rota ? (sin(t * 31 + l.x) * sin(t * 7.3 + l.z) * sin(t * 1.1 + l.x) > 0.22 ? 0.7 : 0.03) : 1;
       p.color.set(l.c).lerp(this.tin, this.tik).lerp(ROJO, this.rojo);
       const q = 0.6 * (0.3 + 0.7 * this.osc) * rota * fallo * luz * l.i * (l.f ? 0.85 + 0.2 * sin(t * 11 + l.x) + 0.12 * sin(t * 23) : 1);
-      p.intensity += (q - p.intensity) * Math.min(1, dt * 6);
+      const apaga = cz.z * Math.min(1, Math.max(0, (24 - Math.hypot(l.x - cz.x, l.z - cz.y)) / 10));
+      p.intensity += (q * (1 - apaga) - p.intensity) * Math.min(1, dt * 6);
     }
     if (this.let) this.let.material.color.setScalar(luz > 0.5 ? 1.25 : 0.25);
     for (const p of this.per) {

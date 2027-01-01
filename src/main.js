@@ -183,7 +183,10 @@ const SCREENS = ['boot', 'menu', 'intro', 'hud', 'turno', 'cams', 'lost', 'won',
 function show(...ids) {
   for (const s of SCREENS) $(s).hidden = !ids.includes(s);
   $('cap').classList.remove('on');
-  if (!ids.includes('hud')) $('aviso-c').hidden = true;
+  if (!ids.includes('hud')) {
+    $('aviso-c').hidden = true;
+    explica.hidden = true;
+  }
 }
 let kb = false;
 addEventListener(
@@ -1405,6 +1408,15 @@ function sueltaCuerda() {
   // con Intro, desde el teclado, el botón enfocado también vale
   b.onkeydown = (e) => e.key === 'Enter' && darCuerda('tecla', true);
 }
+// al empezar las noches 5 y 6 se explica la cajita: un cartel que no para el juego
+const explica = Object.assign(document.createElement('div'), { id: 'explica-c', hidden: true });
+explica.setAttribute('role', 'status');
+explica.innerHTML = '<b>La cajita del taller</b><p></p><button type="button" class="ctrl">Entendido</button>';
+document.body.append(explica);
+explica.querySelector('button').onclick = () => {
+  game.cajitaVista = true;
+  explica.hidden = true;
+};
 // lo que se ve y se oye de la cajita en cada fotograma
 let notaT = 0,
   nota = 0,
@@ -1414,6 +1426,12 @@ function cajita() {
     silla = q?.at === 'taller',
     en8 = game.camOpen && CAMS[game.cam]?.room === 'taller',
     hay = !!q && !game.remote;
+  put('ex', hay && (night === 5 || night === 6) && !game.cajitaVista && !game.camOpen && !game.blackout && game.time < 18, (v) => {
+    explica.hidden = !v;
+    if (v)
+      explica.querySelector('p').textContent =
+        `Remiendo no se levanta mientras su cajita de música tenga cuerda. A las ${q.desde / game.hourSeconds} AM empieza a gastarse: abre las cámaras, ve a la 8 y mantén pulsado «Dar cuerda».`;
+  });
   put('cb', hay && en8, (v) => {
     $('b-cuerda').hidden = !v;
     $('b-lure').hidden = v;
