@@ -370,16 +370,16 @@ export class Bicho {
         } else if (this.k === 'tima') {
           // agazapada y rápida: casi en cuclillas, torcida, una zarpa por delante y la otra atrás, a tirones
           const ti = this.para ? 0 : sin(ta2 * 11) * max(0, sin(ta2 * 2.7));
-          p.b = [0.95 + 0.04 * ti + 0.15 * am2, 0.5 * lado + 0.05 * ti, -0.22 * lado];
-          p.h = [-0.85 * p.b[0], -0.8 * p.b[1], -p.b[2] + 0.75 * lado + 0.12 * ti + tc2];
-          const del = [-2.15 - 0.1 * pa - 0.6 * am2, 0, 0.1],
-            atr = [-0.15 + 0.2 * pa - 1.5 * am2, 0, -0.55];
+          // la cara, alta y de frente (las orejas, a la vista); las zarpas, una a cada lado y sin tapársela
+          p.b = [0.7 + 0.04 * ti + 0.18 * am2, 0.22 * lado + 0.05 * ti, -0.1 * lado];
+          p.h = [-1.05 * p.b[0], -p.b[1], -p.b[2] + 0.28 * lado + 0.12 * ti + tc2];
+          const del = [-1.4 - 0.1 * pa - 0.9 * am2, 0, 0.8],
+            atr = [-0.55 + 0.2 * pa - 1.3 * am2, 0, 1.05];
           p.L = lado > 0 ? del : atr;
-          p.R = lado > 0 ? atr : [del[0], 0, -0.1];
-          if (lado < 0) p.L[2] = 0.55;
-          p.l = p.r = -0.45 + 0.4 * am2;
-          p.j = 0.2 + 0.7 * am2;
-          y = -0.64;
+          p.R = lado > 0 ? [atr[0], 0, -atr[2]] : [del[0], 0, -del[2]];
+          p.l = p.r = -0.65 + 0.5 * am2;
+          p.j = 0.35 + 0.65 * am2;
+          y = -0.48;
           lanza = 0.5;
         } else if (this.k === 'otto') {
           // erguido y quieto de cuerpo: los brazos muertos colgando y la cabeza que no para de girar
@@ -403,7 +403,7 @@ export class Bicho {
           ox1 = cos(this.r) * 0.16 * ba;
           oz1 = -sin(this.r) * 0.16 * ba;
         }
-        cab = this.k === 'otto' ? 0 : -0.09; // la cabeza metida entre los hombros
+        cab = this.k === 'otto' ? 0 : this.k === 'tima' ? 0.07 : -0.09; // la cabeza metida entre los hombros; la de Tima, no
         ox1 += sin(this.r) * lanza * am2;
         oz1 += cos(this.r) * lanza * am2;
         rx = rz = ry = 0;
@@ -481,7 +481,7 @@ export class Bicho {
           p.b = [0.12 * a + 0.3 * pi, -0.2 * a, 0.08 * a];
           p.h = [-0.1 * a + 0.35 * pi, 3.05 * g, 0.5 * sin(min(1, max(0, m / 0.5)) * PI) + 0.3 * a * sin(m * 2.4)];
           p.j = 0.08 + a * (0.9 - 0.85 * pi);
-          p.L = [-1.55 * a - 0.3 * pi, 0, -0.35 * a];
+          p.L = [-1.2 * a - 0.3 * pi, 0, 0.55 * a]; // abierto hacia fuera: por delante, borroso, tapaba media pantalla
           p.l = -0.25 - 0.9 * a;
           p.R = [0.25 * a, 0, -0.75 * a - 0.1];
           p.r = -0.3;
@@ -866,7 +866,9 @@ export class Bicho {
               ? 9
               : fijo
                 ? 7
-                : ace || acorrala || zarpa
+                : acorrala || zarpa
+                  ? 17
+                  : ace
                   ? 5
                   : sin(T * 0.9 + c.seed) > 0.93
                     ? 0.1
@@ -875,11 +877,13 @@ export class Bicho {
     if (this.carne && this.k === 'otto') {
       // ciego: ojos lechosos y rayados, que laten apenas con el sonar
       c.eyeMat.emissive.set('#c4ccb4');
-      c.eyeMat.emissiveIntensity = e === 1 || e === 3 ? 2.4 : 0.35 + 0.3 * sin(T * 2.2);
+      c.eyeMat.emissiveIntensity = e === 1 || e === 3 || acorrala || zarpa ? 2.4 : 0.35 + 0.3 * sin(T * 2.2);
     }
     // te ha visto: los ojos se encienden de golpe y tiran un resplandor rojo que se ve desde lejos
     // y mientras caza, el resplandor no se apaga del todo: se le ve venir en lo oscuro
-    const ala = this.morder ? 0 : e !== 1 ? (this.brasa && e === 0 ? 0.11 : 0) : max(0.2, this.e0 === 0 && u < 1.1 ? sv(0, 0.08, u) * (1 - sv(0.6, 1.1, u)) : 0);
+    // en la ronda, brasa fija en los ojos (sin parpadeo) y borde frío en la piel (lo enciende cliente.js)
+    this.ronda = !this.morder && (acorrala || zarpa);
+    const ala = this.morder ? 0 : e !== 1 ? (this.ronda ? 0.24 : this.brasa && e === 0 ? 0.11 : 0) : max(0.2, this.e0 === 0 && u < 1.1 ? sv(0, 0.08, u) * (1 - sv(0.6, 1.1, u)) : 0);
     if (ala > 0.01 || this.halo) {
       if (!this.halo) {
         this.halo = new THREE.Sprite(
@@ -895,9 +899,9 @@ export class Bicho {
       }
       this.halo.visible = ala > 0.01;
       this.halo.material.opacity = ala * 0.85;
-      this.halo.position.set(c.headPos.x, c.headPos.y + 0.12, c.headPos.z + 0.35).sub(CINTURA).applyQuaternion(this.qt).add(CINTURA);
+      this.halo.position.set(c.headPos.x, c.headPos.y + 0.12, c.headPos.z + (this.ronda ? 0.55 : 0.35)).sub(CINTURA).applyQuaternion(this.qt).add(CINTURA);
       this.halo.scale.set(2.5 * ala + 0.4, 0.75 * ala + 0.2, 1);
-      if (ala > 0.25) c.eyeMat.emissiveIntensity = max(c.eyeMat.emissiveIntensity, 26 * ala);
+      if (ala > 0.25 && !this.ronda) c.eyeMat.emissiveIntensity = max(c.eyeMat.emissiveIntensity, 26 * ala);
     }
     // pegado a la cara, el brillo no puede comerse el ojo
     if (this.morder) c.eyeMat.emissiveIntensity = this.k === 'otto' ? 0.9 : 1.6;
@@ -919,6 +923,7 @@ export class Bicho {
   }
   suelta() {
     const c = this.c;
+    this.ronda = false;
     c.uT?.value.set(0, 0, 0);
     for (const [o, p0, q0] of this.torso) {
       o.position.copy(p0);

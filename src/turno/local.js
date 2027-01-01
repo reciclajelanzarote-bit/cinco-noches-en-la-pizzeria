@@ -1897,6 +1897,13 @@ export class Local {
     this.E.negro = G && !G.vive ? min(1, G.t / 0.25) : this.E.ente.visible ? 0.8 : 0;
     this.ambiente ??= this.s.environmentIntensity;
     this.s.environmentIntensity = this.E.negro ? this.ambiente * 0.1 : this.ambiente;
+    // pasado el primer golpe de vista, lo que queda detrás de él se hunde en negro: niebla a su medida, sin luces nuevas
+    const hondo = G && !G.vive ? max(0, min(1, (G.t - G.pre - 0.6) / 0.6)) : 0;
+    if (this.s.fog) {
+      this.niebla ??= this.s.fog.density;
+      this.s.fog.density = this.niebla + hondo * max(0, 0.55 / max(1.2, dl) - this.niebla);
+    }
+    li.intensity *= 1 + 0.15 * hondo;
     if (dt)
       (this.mano ||= new Mano(this.E.mat, this.s)).frame(dt, c, {
         on: T.luz && li.intensity > 2,
@@ -1929,7 +1936,11 @@ export class Local {
         re.color.set('#a9c4ff');
         re.intensity = 11 * G.rem.contra * (1 - 0.9 * (this.encima || 0)); // con la cara encima no hay pared detrás
         // pasado el primer golpe de vista, el contraluz afloja: a toda potencia encendía la pared de detrás
-        if (!G.elec && G.who !== 'quinto') re.intensity *= 1 - 0.75 * max(0, min(1, (G.t - G.pre - 0.7) / 0.4));
+        if (!G.elec && G.who !== 'quinto') {
+          const k = max(0, min(1, (G.t - G.pre - 0.7) / 0.4));
+          re.intensity *= 1 - 0.88 * k;
+          re.distance = 2.2 - 0.6 * k; // el borde le llega a él; al techo y a la pared, ya no
+        }
         if (G.elec) this.electro(G, re, li);
       }
     }

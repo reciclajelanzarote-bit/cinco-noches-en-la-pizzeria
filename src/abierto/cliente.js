@@ -214,6 +214,7 @@ export class Cliente {
   }
   quita() {
     BRILLO.value = 1;
+    if (this.world.uCo) this.world.uCo.value = 0;
     this.mu.para();
     this.desmonta();
     this.snd.acustica?.('local');
@@ -2258,6 +2259,9 @@ export class Cliente {
     this.lente = max(0, (this.lente || 0) - dt * (this.V.yo.fuera ? 0.09 : 0.6));
     BRILLO.value += ((this.V.f === 'ronda' ? 0.4 : 1) - BRILLO.value) * min(1, dt * 2);
     this.E.malos = Object.values(this.bi).filter((b) => b.e < 4);
+    // en la ronda los muñecos llevan contorno frío: es un número en su sombreador, ni una luz más
+    const co = (this.world.uCo ||= { value: 0 });
+    co.value = am(co.value, this.E.malos.some((b) => b.ronda) ? 0.28 : 0, 6, dt);
     // el ojo se adapta: a quien tienes cerca, la linterna no lo quema
     let dc = 9;
     for (const b of Object.values(this.bi)) {
