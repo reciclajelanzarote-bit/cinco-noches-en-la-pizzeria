@@ -70,6 +70,7 @@ export function mando(A) {
       if (P[7]) A.luz('R');
       if (P[0]) A.monitor();
       if (P[2]) A.senuelo();
+      A.cuerda?.(b(2)); // mantenido en la cámara 8: da cuerda
       if (P[3]) A.arregla();
       if (P[1]) A.monitor(false);
       if (A.camaras()) {

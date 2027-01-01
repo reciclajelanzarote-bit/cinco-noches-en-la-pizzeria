@@ -2,7 +2,7 @@ import { esNavidad, modoNavidad, NAV_CLAVE } from './fecha.js';
 import { nieva, tocaMenu } from './nieve.js';
 import './roto.js';
 import { gente } from './visitas.js';
-import { Night, modo, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN } from './engine.js';
+import { Night, modo, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN, POCA_CUERDA } from './engine.js';
 import { World, JUMP } from './world.js';
 import { Sound } from './audio.js';
 import { multi } from './multi.js';
@@ -29,7 +29,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KEY = 'noche_sistema_v2',
   OLD = 'noche_sistema_3d_v1';
 const TECLAS = { dL: 'a', dR: 'd', lL: 'q', lR: 'e', lure: 's', fix: 'r', plano: 't' },
-  FIJAS = ' cpm1234567'; // las que se pueden cambiar y las que no se pueden usar
+  FIJAS = ' cpm12345678'; // las que se pueden cambiar y las que no se pueden usar
 const teclasOk = (t) => {
   const v = Object.keys(TECLAS).map((k) => t?.[k]);
   return v.every((x) => typeof x === 'string' && /^[a-zñ0-9]$/.test(x) && !FIJAS.includes(x)) && new Set(v).size === v.length;
@@ -183,6 +183,7 @@ const SCREENS = ['boot', 'menu', 'intro', 'hud', 'turno', 'cams', 'lost', 'won',
 function show(...ids) {
   for (const s of SCREENS) $(s).hidden = !ids.includes(s);
   $('cap').classList.remove('on');
+  if (!ids.includes('hud')) $('aviso-c').hidden = true;
 }
 let kb = false;
 addEventListener(
@@ -735,7 +736,7 @@ const RELLENA = {
     $('x-name').textContent = nombre(k);
     $('x-role').textContent = q ? 'El robot de Partes y Servicio' : CAST[k].role;
     $('x-bio').textContent = q
-      ? 'Acero oxidado dentro de media piel cosida a medida. Espera sentado en el taller, junto al escenario, y las dos últimas noches se levanta.'
+      ? 'Acero oxidado dentro de media piel cosida a medida. Espera sentado en el taller, junto al escenario, y las dos últimas noches se levanta si se para la cajita de música: dale cuerda en la cámara 8.'
       : BIO[k];
     $('x-ofi').textContent = HOW[k];
     $('x-pie').textContent = PIE[k];
@@ -1344,14 +1345,16 @@ function monitor(on) {
   events();
 }
 function pick(i) {
-  if (phase !== 'play' || paused || !game.camOpen || i === game.cam) return;
+  if (phase !== 'play' || paused || !game.camOpen || i === game.cam || i >= camaras()) return;
   game.selectCam(i);
   events();
 }
 function lure() {
   if (phase !== 'play' || paused || !game.camOpen) return;
   if (!may('lure')) return;
+  if (game.c?.quinto && CAMS[game.cam].room === 'taller') return; // en el taller, ahí está la manivela
   if (!game.lure()) {
+    if (CAMS[game.cam].room === 'taller') caption('[en el taller no hay altavoz]');
     snd.denied();
     return;
   }
@@ -1377,6 +1380,72 @@ $('b-cam').onclick = () => monitor(true);
 $('b-close').onclick = () => monitor(false);
 $('b-lure').onclick = lure;
 $('b-fix').onclick = fix;
+// la cajita del taller: se le da cuerda mientras se mantiene pulsado (dedo, ratón, tecla o mando)
+const manivela = { puntero: false, tecla: false, mando: false };
+// una tecla que no esté ya cogida por otra cosa
+const teclaCuerda = () => ['w', 'g', 'h', 'j', 'k'].find((k) => !Object.values(save.teclas).includes(k));
+function darCuerda(como, v) {
+  if (manivela[como] === v) return;
+  manivela[como] = v;
+  const on = Object.values(manivela).some(Boolean);
+  if (phase === 'play' && !paused) game?.wind?.(on);
+}
+function sueltaCuerda() {
+  for (const k in manivela) darCuerda(k, false);
+}
+{
+  const b = $('b-cuerda');
+  b.onpointerdown = (e) => {
+    e.preventDefault();
+    b.setPointerCapture?.(e.pointerId);
+    darCuerda('puntero', true);
+  };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => darCuerda('puntero', false);
+  b.oncontextmenu = (e) => e.preventDefault();
+  // con Intro, desde el teclado, el botón enfocado también vale
+  b.onkeydown = (e) => e.key === 'Enter' && darCuerda('tecla', true);
+}
+// lo que se ve y se oye de la cajita en cada fotograma
+let notaT = 0,
+  nota = 0,
+  carraca = 0;
+function cajita() {
+  const q = game.c?.quinto,
+    silla = q?.at === 'taller',
+    en8 = game.camOpen && CAMS[game.cam]?.room === 'taller',
+    hay = !!q && !game.remote;
+  put('cb', hay && en8, (v) => {
+    $('b-cuerda').hidden = !v;
+    $('b-lure').hidden = v;
+    if (!v) sueltaCuerda();
+  });
+  const poca = hay && silla && !game.blackout && !game.result && q.cuerda < POCA_CUERDA;
+  put('ca', poca ? (q.cuerda > 0 ? 1 : 2) : 0, (v) => {
+    $('aviso-c').hidden = !v;
+    if (v) $('aviso-c').textContent = v === 1 ? 'Poca cuerda en el taller (cámara 8)' : '¡La cajita se ha parado! Cámara 8';
+  });
+  if (!hay) return;
+  put('cq', silla ? Math.round(q.cuerda * 100) : -1, (v) => {
+    const b = $('b-cuerda');
+    $('cuerda-bar').style.width = Math.max(0, v) + '%';
+    b.disabled = v < 0;
+    b.classList.toggle('poca', v >= 0 && v < POCA_CUERDA * 100);
+    b.querySelector('span').textContent = v < 0 ? 'Silla vacía' : 'Dar cuerda';
+    b.setAttribute('aria-label', v < 0 ? 'La silla está vacía' : `Dar cuerda, mantén pulsado. Queda ${v} %`);
+  });
+  put('ck', teclaCuerda(), (v) => ($('cuerda-k').textContent = v.toUpperCase()));
+  if (!silla || game.blackout || game.result || game.time < q.desde) return;
+  const now = performance.now();
+  if (game.winding && q.cuerda < 1 && now > carraca) {
+    carraca = now + 190;
+    snd.tone({ f: 2400, to: 1500, type: 'square', d: 0.025, g: 0.05, wet: 0 });
+  }
+  // la melodía: fuerte mirando el taller, lejana desde fuera, y cada vez más despacio
+  if (q.cuerda > 0 && now > notaT) {
+    notaT = now + 280 + 900 * (1 - q.cuerda) ** 2;
+    snd.cajita(nota++, en8 ? 0.11 : q.cuerda < POCA_CUERDA ? 0.05 : 0.022);
+  }
+}
 const MAPXY = [
   [50, 13],
   [50, 39],
@@ -1385,11 +1454,12 @@ const MAPXY = [
   [12, 88],
   [69, 65],
   [87, 39],
+  [87, 13],
 ];
 $('map').append(
   ...CAMS.map((c, i) => {
     const b = document.createElement('button');
-    b.innerHTML = `${i + 1}<small>${['Escenario', 'Comedor', 'Rincón', 'Pasillo I', 'Trastero', 'Pasillo D', 'Cocina'][i]}</small>`;
+    b.innerHTML = `${i + 1}<small>${['Escenario', 'Comedor', 'Rincón', 'Pasillo I', 'Trastero', 'Pasillo D', 'Cocina', 'Taller'][i]}</small>`;
     b.style.left = MAPXY[i][0] + '%';
     b.style.top = MAPXY[i][1] + '%';
     b.setAttribute('aria-label', `Cámara ${i + 1}, ${c.name}`);
@@ -1400,13 +1470,25 @@ $('map').append(
 );
 
 const sideName = (s) => (s === 'L' ? 'izquierda' : 'derecha');
+// en compañía no hay taller: se quedan las siete de siempre
+const camaras = () => (game?.remote ? CAMS.length - 1 : CAMS.length);
 function showCam() {
   const c = CAMS[game.cam];
+  $('map').classList.toggle('sin8', !!game.remote);
   world.distract();
   world.setView(c.room);
   $('c-name').textContent = c.name;
   $('c-id').textContent = c.id;
   [...$('map').querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-pressed', i === game.cam));
+  if (c.room === 'taller') tallerSuena();
+}
+// el taller se oye: la bombilla zumba, gotea, y si sigue en la silla, respira chapa
+function tallerSuena() {
+  const esta = !game.c.quinto || game.c.quinto.at === 'taller';
+  snd.tone({ f: 100, to: 96, type: 'sawtooth', d: 1.6, g: 0.018, wet: 0.5 });
+  snd.tone({ f: 1500, to: 620, t: 0.7, d: 0.09, g: 0.03, pan: -0.5, wet: 0.9 });
+  if (esta) snd.tone({ f: 70, to: 48, type: 'triangle', t: 0.3, d: 1.3, g: 0.14, wet: 0.8 });
+  caption(esta ? '[zumba una bombilla; algo respira en la silla]' : '[la silla está vacía]');
 }
 function events() {
   if (!game) return;
@@ -1479,6 +1561,15 @@ function events() {
         caption('[pasos corriendo por la izquierda]');
         vib([40, 80, 40, 80, 40]);
         if (game.room === 'reef' || game.room === 'hallL') world.fx.stat = 1;
+        break;
+      case 'cuerda':
+        if (e.estado === 'marcha') caption('[en el taller empieza a sonar una cajita de música]');
+        else if (e.estado === 'poca') caption('[la cajita del taller va cada vez más despacio]');
+        else {
+          caption('[la cajita del taller se ha parado]');
+          snd.sting();
+          vib([40, 60, 40]);
+        }
         break;
       case 'golpe':
         snd.bang(e.side);
@@ -1598,6 +1689,8 @@ function moved(e) {
   world.arrive(e.who);
   if (e.who === 'quinto') {
     // no tiene música: se le reconoce por la pierna que arrastra, hierro contra baldosa
+    if (e.from === 'taller') caption('[una silla se arrastra en el taller]');
+    if (e.to === 'taller') caption('[vuelve a su silla; la cajita suena otra vez]');
     const lado = e.to === 'hallL' || e.to === 'DL' ? -0.7 : e.to === 'hallR' || e.to === 'DR' ? 0.7 : 0;
     for (const t of [0, 0.55, 1.1]) snd.tone({ f: 760, to: 190, type: 'sawtooth', t, d: 0.3, g: e.to[0] === 'D' ? 0.07 : 0.035, pan: lado, wet: 0.7 });
   }
@@ -1873,6 +1966,7 @@ function setPause(on) {
   snd.hold(on);
 }
 function pause() {
+  sueltaCuerda();
   if (M.on) return M.menu();
   if ((phase !== 'play' && phase !== 'turno') || paused || anyDialog()) return;
   setPause(true);
@@ -1940,7 +2034,8 @@ addEventListener('keydown', (e) => {
   if (k === 'escape' || k === 'p') {
     e.preventDefault();
     pause();
-  } else if (k === save.teclas.dL) door('L');
+  } else if (k === teclaCuerda() && game.camOpen && CAMS[game.cam].room === 'taller') darCuerda('tecla', true);
+  else if (k === save.teclas.dL) door('L');
   else if (k === save.teclas.dR) door('R');
   else if (k === save.teclas.lL) lamp('L');
   else if (k === save.teclas.lR) lamp('R');
@@ -1948,9 +2043,10 @@ addEventListener('keydown', (e) => {
   else if (k === ' ' || k === 'c') monitor(!game.camOpen);
   else if (k === save.teclas.lure) lure();
   else if (k === save.teclas.fix) fix();
-  else if (k >= '1' && k <= '7' && game.camOpen) pick(Number(k) - 1);
+  else if (k >= '1' && k <= '8' && game.camOpen) pick(Number(k) - 1);
 });
 addEventListener('blur', () => {
+  sueltaCuerda();
   M.blur();
   L3?.teclas.clear();
 });
@@ -1958,6 +2054,7 @@ addEventListener('keyup', (e) => {
   M.keyup(e.key.toLowerCase());
   L3?.sube(traduce(save.pieT, e.key.toLowerCase()));
   keys.delete(e.key.toLowerCase());
+  if (e.key === 'Enter' || e.key.toLowerCase() === teclaCuerda()) darCuerda('tecla', false);
   if (e.key === ' ' && phase === 'play' && !paused) e.preventDefault();
 }); // Espacio nunca pulsa además el botón enfocado
 let drag = null;
@@ -2055,6 +2152,7 @@ function drawHud() {
       b.setAttribute('aria-label', `Cámara ${i + 1}, ${CAMS[i].name}${i === v ? ', averiada' : ''}`);
     }),
   );
+  cajita();
   put('fx', g.dead, (v) => {
     $('b-fix').hidden = !v;
     world.dead = v;
@@ -2064,9 +2162,11 @@ function drawHud() {
       $('fix-bar').style.width = v + '%';
       $('b-fix').querySelector('span').textContent = v > 0 ? 'Reiniciando…' : 'Reiniciar cámara';
     });
-  put('cd', Math.round((1 - g.lureCd / LURE_COOLDOWN) * 100), (v) => {
-    $('lure-cd').style.width = v >= 100 ? '0' : v + '%';
-    $('b-lure').disabled = v < 100;
+  // en la cámara del taller no hay altavoz: el señuelo sale apagado
+  put('cd', Math.round((1 - g.lureCd / LURE_COOLDOWN) * 100) + (CAMS[g.cam]?.room === 'taller' ? 1000 : 0), (v) => {
+    const pct = v % 1000;
+    $('lure-cd').style.width = pct >= 100 ? '0' : pct + '%';
+    $('b-lure').disabled = pct < 100 || v >= 1000;
   });
 }
 // Director de sustos: cosas que pasan al azar y no hacen daño. Nunca avisa y nunca repite dos veces seguidas.
@@ -2654,9 +2754,10 @@ const lee = mando({
     } else monitor(!game.camOpen);
   },
   senuelo: lure,
+  cuerda: (v) => darCuerda('mando', v),
   arregla: fix,
   camaras: () => game.camOpen,
-  camara: (d) => pick((game.cam + d + CAMS.length) % CAMS.length),
+  camara: (d) => pick((game.cam + d + camaras()) % camaras()),
   mira: (x) => {
     world.look.ty = x * yawMax();
     hold = 0.3;

@@ -1,10 +1,11 @@
 // Jugadores automáticos. Solo usan lo que vería u oiría una persona.
 export function makeBot(kind, rng) {
   if (kind === 'quieto') return () => {};
-  const o = { atento: { react: 0.45, check: 3.4, miss: 0 }, normal: { react: 0.9, check: 5, miss: 0.12 } }[kind];
+  const o = { atento: { react: 0.45, check: 3.4, miss: 0, cuerda: 0.5 }, normal: { react: 0.9, check: 5, miss: 0.12, cuerda: 0.45 } }[kind];
   let next = 1,
     phase = 0,
     busy = 0,
+    dando = false,
     runAlert = 0;
   const known = { L: false, R: false };
   return (g, dt, events) => {
@@ -19,8 +20,24 @@ export function makeBot(kind, rng) {
         known.L = false;
         if (g.door.L) g.toggleDoor('L');
       }
+    // la cajita del taller: cuando baja, sube el monitor, va a la cámara 8 y le da cuerda hasta llenarla
+    const q = g.c.quinto;
+    if (dando) {
+      if (runAlert > 0) return;
+      if (q.at === 'taller' && q.cuerda < 0.99 && g.camOpen && g.cam === 7) return void g.wind(true);
+      dando = false;
+      g.setCam(false);
+      next = o.react;
+    }
     if ((next -= dt) > 0) return;
     next = o.react;
+    if (q?.at === 'taller' && g.time >= q.desde && q.cuerda < o.cuerda && phase % 2 === 0) {
+      g.setCam(true);
+      g.selectCam(7);
+      dando = true;
+      next = 0;
+      return;
+    }
     const side = phase % 6 < 2 ? 'L' : phase % 6 < 4 ? 'R' : null;
     if (side) {
       if (phase % 2 === 0) {

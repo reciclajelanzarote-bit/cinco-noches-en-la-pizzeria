@@ -76,8 +76,9 @@
   <div class="cam-l"><span class="rec">REC</span><b id="c-name"></b><small id="c-id"></small></div>
   <div class="cam-r">
     <button id="b-plano" class="ctrl plano" aria-controls="map" aria-expanded="true"><span>Plano</span><kbd>T</kbd></button>
-    <div class="map" id="map" role="group" aria-label="Plano de cámaras"><svg viewBox="0 0 200 150" aria-hidden="true"><path class="ln" d="M100 20v38M100 58h74M100 58L62 98M100 58L138 98M174 58L138 98M26 48L62 98M62 98L24 132M24 132h60M62 98l26 24M138 98l-26 24"/><rect x="82" y="118" width="36" height="26" rx="3"/><text x="100" y="135">TÚ</text></svg></div>
+    <div class="map" id="map" role="group" aria-label="Plano de cámaras"><svg viewBox="0 0 200 150" aria-hidden="true"><path class="ln" d="M100 20v38M100 58h74M100 58L62 98M100 58L138 98M174 58L138 98M26 48L62 98M62 98L24 132M24 132h60M62 98l26 24M138 98l-26 24"/><path class="ln p8" d="M100 20h74"/><rect x="82" y="118" width="36" height="26" rx="3"/><text x="100" y="135">TÚ</text></svg></div>
     <button id="b-lure" class="ctrl lure"><span>Señuelo</span><kbd>S</kbd><em id="lure-cd"></em></button>
+    <button id="b-cuerda" class="ctrl cuerda" type="button" hidden><em id="cuerda-bar"></em><span>Dar cuerda</span><kbd id="cuerda-k">W</kbd></button>
   </div>
   <button id="b-fix" class="ctrl fix" hidden><span>Reiniciar cámara</span><kbd>R</kbd><em id="fix-bar"></em></button>
   <button id="b-close" class="ctrl camb"><span>Bajar el monitor</span><kbd>Espacio</kbd></button>
@@ -89,6 +90,7 @@
 <div id="mp-voz" hidden role="group" aria-label="Chat de voz"><button type="button" id="v-mic" data-s="no" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3"/><path class="no" d="M3 3l18 18"/></svg><span>Activar la voz</span><kbd>M</kbd></button><button type="button" id="v-aj" hidden>Ajustes de voz</button><div id="v-otros"></div></div>
 <div id="mp-net" role="status" hidden></div>
 
+<div id="aviso-c" role="alert" hidden></div>
 <div id="cap" role="status" aria-live="polite"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="fps" hidden></div>
@@ -144,7 +146,7 @@
   <details class="teclas"><summary>Modo normal: sin salir de la oficina</summary>
   <ol><li><b>Vigila sentado.</b> Cada hora dura 45 segundos.</li><li><b>Mira los pasillos con la luz.</b> Si hay alguien, cierra esa puerta y espera a oír cómo se va.</li><li><b>Todo gasta energía.</b> Puertas, luces y cámaras. Si llega a cero, te quedas a oscuras.</li><li><b>Usa el señuelo.</b> Suena en la sala que estás viendo y atrae a quien esté en una sala contigua. Cada uso funciona un poco peor.</li><li><b>El Sistema hace trampas.</b> Desde la noche 3 se caen cámaras: reinícialas. Desde la 4, una puerta cerrada demasiado rato se atasca abierta. En la 5 imita pasos y abre puertas.</li></ol>
   <dl id="how-cast"></dl>
-  <p class="mut keys"><kbd>A</kbd> <kbd>D</kbd> puertas · <kbd>Q</kbd> <kbd>E</kbd> luces · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>7</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados. Con mando: <kbd>LB</kbd> <kbd>RB</kbd> puertas, <kbd>LT</kbd> <kbd>RT</kbd> luces, <kbd>A</kbd> cámaras, <kbd>X</kbd> señuelo.</p></details>
+  <p class="mut keys"><kbd>A</kbd> <kbd>D</kbd> puertas · <kbd>Q</kbd> <kbd>E</kbd> luces · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>8</kbd> elegir cámara (la 8 es el taller) · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>W</kbd> (mantener) dar cuerda a la cajita del taller, en la cámara 8, noches 5 y 6 · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados. Con mando: <kbd>LB</kbd> <kbd>RB</kbd> puertas, <kbd>LT</kbd> <kbd>RT</kbd> luces, <kbd>A</kbd> cámaras, <kbd>X</kbd> señuelo (mantenido en la cámara 8, dar cuerda).</p></details>
   <div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
 
 <section id="extras" class="screen" hidden aria-labelledby="ex-t">

@@ -887,6 +887,12 @@ export class Sound {
     this.hiss({ d: 0.3, g: 0.6, f: 300, type: 'lowpass' });
   }
   // Nana original en modo menor, como de cajita de música gastada
+  // la cajita del taller, nota a nota: quien llama marca el paso, y así suena más lenta según se acaba
+  cajita(i, g = 0.1) {
+    const n = [587, 698, 880, 831, 698, 587, 554, 659, 784, 698, 587, 440, 466, 587, 698, 659, 554, 587][i % 18];
+    this.tone({ f: n, d: 0.9, g, pan: 0.2, wet: 0.7, type: 'triangle' });
+    this.tone({ f: n * 3.01, d: 0.25, g: g * 0.2, pan: 0.2, wet: 0.7 });
+  }
   musicBox(t = 0) {
     if (this.play('nana', { pan: 0.6, g: 0.8, t })) return;
     const n = [

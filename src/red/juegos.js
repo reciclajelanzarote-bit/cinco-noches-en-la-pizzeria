@@ -2,7 +2,7 @@
 // Cada juego: input(quién, mensaje), tick(dt), view(quién), bot(quién, dt) y result cuando acaba.
 import { Juego } from './base.js';
 import { MUNDO } from './abierto.js';
-import { Night, CAMS, KINDS, ADJACENT, HOURS, LURE_COOLDOWN, seededRng } from '../engine.js';
+import { Night, CAMS_SALAS as CAMS, KINDS, ADJACENT, HOURS, LURE_COOLDOWN, seededRng } from '../engine.js';
 
 export const ROOMS = CAMS.map((c) => c.room);
 export const ROOM_NAME = Object.fromEntries(CAMS.map((c) => [c.room, c.name]));

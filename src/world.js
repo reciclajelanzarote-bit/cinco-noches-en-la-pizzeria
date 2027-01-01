@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CLIPS, GAIT, key } from './clips.js';
 import { Quinto } from './turno/quinto.js';
+import { salaTaller, SILLA, BOMBILLA } from './taller.js';
 import { materialEscena } from './abierto/escena.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
@@ -87,6 +88,15 @@ const V = {
     amb: ['#3c4c50', 0.7],
     key: [[0.6, 2.8, -2.4], '#cfeae2', 15],
     rim: [[-1.5, 1.3, -4.4], '#ff5a14', 26],
+  },
+  // el taller de la cámara 8: la única luz buena es la bombilla; detrás, un frío que recorta las piezas
+  taller: {
+    h: 2.2,
+    fov: 54,
+    pitch: -15,
+    amb: ['#39424a', 0.6],
+    key: [BOMBILLA, '#ffc178', 22],
+    rim: [[-1.9, 2.1, -4.1], '#4f8f7a', 7],
   },
 };
 // Dónde y cómo se coloca cada personaje: [x, z, giro, postura]
@@ -683,7 +693,11 @@ export class World {
       l.shadow.autoUpdate = n > 0 && l.intensity > 0.02 && this.quality > 0;
       if (l.shadow.autoUpdate) l.shadow.needsUpdate = true;
     }
-    if (n) this.key.target.position.set(x / n, y / n - (this.jump ? 0 : 0.5), z / n);
+    if (this.view === 'taller' && this.quality > 0) {
+      // aquí la sombra la hacen la silla y las piezas
+      this.key.shadow.autoUpdate = this.key.shadow.needsUpdate = true;
+      this.key.target.position.set(SILLA[0], 0.8, SILLA[1]);
+    } else if (n) this.key.target.position.set(x / n, y / n - (this.jump ? 0 : 0.5), z / n);
     else this.key.target.position.set(0, 1, -3.5);
     if (best) this.fill.target.position.copy(best);
     this.key.target.updateMatrixWorld();
@@ -1055,7 +1069,28 @@ export class World {
     t.minFilter = THREE.LinearFilter;
     return t;
   }
+  // el taller no tiene panorama: se arma por piezas y refleja un ambiente casi negro
+  tallerRoom() {
+    const v = { ...DEF, ...V.taller },
+      T = salaTaller(),
+      c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 128;
+    const g = c.getContext('2d'),
+      d = g.createLinearGradient(0, 0, 0, 128);
+    d.addColorStop(0, '#4a3a28');
+    d.addColorStop(0.5, '#1c1a1c');
+    d.addColorStop(1, '#080706');
+    g.fillStyle = d;
+    g.fillRect(0, 0, 256, 128);
+    T.group.visible = false;
+    const room = { ...T, v, uni: { uK: { value: new THREE.Vector3(1, 1, 1) }, tA: { value: null } }, env: this.envOf(c, v) };
+    this.scene.add(T.group);
+    this.rooms.taller = room;
+    return room;
+  }
   async loadRoom(k) {
+    if (k === 'taller') return this.tallerRoom();
     const off = k === 'office',
       names = off ? ['office_base', 'office_L', 'office_R', 'office_cerrada'] : [k];
     const [g, ...tx] = await Promise.all([
@@ -1823,6 +1858,13 @@ export class World {
         this.walkIn(this.chars[k]);
       }
     if (game.c.quinto?.at === this.view && SPOT5[this.view]) this.pon5(...SPOT5[this.view]);
+    if (this.view === 'taller') {
+      // si ya se ha levantado, la silla está vacía
+      const R = this.rooms.taller,
+        q = game.c.quinto;
+      R.sentado.visible = !q || q.at === 'taller';
+      R.sienta(!!q, this.t);
+    }
     const t = game.c.tiko;
     if (this.view === 'reef' && t.at === 'reef') this.place('tiko', REEF[Math.min(2, t.stage)]);
     if (this.view === 'hallL' && t.at === 'hallL') {
@@ -2530,7 +2572,8 @@ export class World {
       this.cam.updateProjectionMatrix();
     }
     this.cam.rotation.order = 'YXZ';
-    const pit = rad(v.pitch * (fov > 66 && !office ? 0.9 : 1));
+    // en vertical el plano tapa media pantalla: en el taller se mira más abajo para que Remiendo quede por encima
+    const pit = rad(v.pitch * (fov > 66 && !office ? 0.9 : 1) - (this.view === 'taller' && asp < 0.75 ? 10 : 0));
     this.cam.position.set(0, v.h, -v.y);
     if (office) {
       this.cam.rotation.set(pit + L.pitch + Math.sin(t * 0.9) * 0.0025, -L.yaw, Math.sin(t * 0.45) * 0.002);
@@ -2550,6 +2593,14 @@ export class World {
       k *= [0.06, 0.6, 0.1, 0.35][Math.floor(this.t / 0.18) % 4];
     }
     if (this.watchT > 0) this.watchT -= dt;
+    if (this.view === 'taller') {
+      // la bombilla se mece, y a veces falla
+      const vaiven = this.reduced ? 0 : Math.sin(t * 1.3) * 0.09;
+      if (!this.reduced && Math.sin(t * 2.3) + Math.sin(t * 7.1) > 1.7) k *= 0.3;
+      room.lampara.rotation.z = vaiven;
+      room.vidrio.material.color.setRGB(5 * k, 3.6 * k, 1.7 * k);
+      this.key.position.set(BOMBILLA[0] + vaiven * 0.6, BOMBILLA[1], BOMBILLA[2]);
+    }
     const P = office ? this.power : 1,
       low = night && night.power < 20 && !night.blackout && office ? 0.8 + 0.2 * Math.sin(t * 5.5) : 1;
     const b = k * low * (0.012 + 0.988 * P);

@@ -1,5 +1,5 @@
 // Pantallas del juego para tres: sala, reglas, un panel por juego y resultados. Aquí no se decide nada: manda el servidor.
-import { CAMS, CAST, KINDS } from './engine.js';
+import { CAMS_SALAS as CAMS, CAST, KINDS } from './engine.js';
 import { JUEGOS, ORDEN, POWERS, FALLOS, SABOTAJES, LINKS, ROOM_NAME, ING, FC, FR } from './red/juegos.js';
 import { COLORES } from './red/sala.js';
 import { voz } from './voz.js';

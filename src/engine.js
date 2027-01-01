@@ -11,7 +11,11 @@ export const CAMS = [
   { id: 'CAM-05', room: 'cornerL', name: 'Trastero izquierdo' },
   { id: 'CAM-06', room: 'hallR', name: 'Pasillo derecho' },
   { id: 'CAM-07', room: 'kitchen', name: 'Cocina' },
+  // el taller de Remiendo: solo en el modo normal, sin altavoz para el señuelo y sin averías
+  { id: 'CAM-08', room: 'taller', name: 'Partes y Servicio' },
 ];
+// las siete salas por las que andan los demás (lo que usa el multijugador)
+export const CAMS_SALAS = CAMS.filter((c) => c.room !== 'taller');
 
 export const CAST = {
   bruno: { name: 'Bruno', role: 'El toro pizzero' },
@@ -60,6 +64,7 @@ export const ADJACENT = {
   cornerL: ['hallL', 'DL'],
   hallR: ['dining', 'kitchen', 'DR'],
   kitchen: ['dining', 'hallR'],
+  taller: [], // apartado: el señuelo no llega desde ni hasta él
 };
 
 // Tres maneras de jugar las noches: con ayuda, normal y experta (todos más activos y algo más de gasto)
@@ -89,6 +94,10 @@ export const NIGHT_LEVELS = {
 };
 // en las dos últimas, Remiendo no se levanta hasta bien entrada la noche (hora), como a pie
 const SILLA = { 5: 3, 6: 2 };
+// La cajita de música del taller (cámara 8): segundos que tarda en vaciarse y en llenarse dándole cuerda
+export const CUERDA = { 5: 40, 6: 35, 7: 40 };
+export const DAR_CUERDA = 4;
+export const POCA_CUERDA = 0.3;
 
 // Cada noche el Sistema añade un truco. 1: Tima muerde los cables del trastero hasta que la alejas con el señuelo. 2: Tiko. 3: Bruno y cámaras que se caen. 4: puertas que se calientan. 5 y 6: además miente y abre puertas. Desde la 3 hay amagos: hace como que se va y vuelve.
 export const RULES = {
@@ -108,7 +117,7 @@ export const LURE_COST = 1.2;
 export const TOQUE = 0.05;
 const STEP = 0.05;
 // Margen extra ante la puerta (segundos) y gasto de base (% por segundo) de cada noche. La 7 es la personalizada
-const MARGEN = [0, 3.2, 2.9, 2.6, 2.4, 2.7, 2.5, 0],
+const MARGEN = [0, 3.2, 2.9, 2.6, 2.4, 3.4, 3.0, 0],
   BASE = [0, 0.122, 0.13, 0.142, 0.15, 0.142, 0.134];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -160,11 +169,20 @@ export class Night {
       this.c[k] = { at: k === 'tiko' ? 'reef' : 'stage', next: 4 + rng() * 3, wait: 0, leave: 0 };
     }
     Object.assign(this.c.tiko, { stage: 0, seen: 0, run: 0, hits: 0 });
-    // el quinto traje solo sale en la personalizada: espera en el taller, fuera de las cámaras
+    // el quinto traje solo sale en la personalizada: espera en el taller (cámara 8)
     const q = clamp(Math.round(Number(base.quinto) || 0), 0, 20);
     if (q) {
       this.levels.quinto = q;
-      this.c.quinto = { at: 'taller', next: (SILLA[night] ? SILLA[night] * hourSeconds : 14) + rng() * 6, wait: 0, leave: 0 };
+      // desde: cuándo echa a andar la cajita; cuerda: de 0 a 1; cuenta: lo que tarda en irse con ella parada
+      this.c.quinto = {
+        at: 'taller',
+        next: rng() * 6,
+        wait: 0,
+        leave: 0,
+        desde: (SILLA[night] || 0) * hourSeconds,
+        cuerda: 1,
+        cuenta: null,
+      };
     }
   }
 
@@ -230,6 +248,7 @@ export class Night {
   setCam(open) {
     if (!this.active || this.camOpen === open) return false;
     this.camOpen = open;
+    this.winding = false;
     if (this.fault) this.fault.fix = 0;
     if (open) this.light.L = this.light.R = false;
     this.emit('monitor', { open });
@@ -239,6 +258,7 @@ export class Night {
     if (!this.active || !CAMS[i]) return false;
     if (this.fault && i !== this.cam) this.fault.fix = 0;
     this.cam = i;
+    this.winding = false;
     this.emit('cam', { i });
     return true;
   }
@@ -248,11 +268,16 @@ export class Night {
     this.emit('fixing');
     return true;
   }
+  // se mantiene pulsado: solo sirve mirando la cámara 8 con él en la silla
+  wind(on) {
+    this.winding = !!on && this.active && this.room === 'taller' && this.c.quinto?.at === 'taller';
+    return this.winding;
+  }
   lureChance() {
     return clamp(0.95 - this.lures * 0.05, 0.4, 0.95);
   }
   lure() {
-    if (!this.active || !this.room || this.lureCd > 0) return false;
+    if (!this.active || !this.room || !ADJACENT[this.room].length || this.lureCd > 0) return false;
     const room = CAMS[this.cam].room;
     const chance = this.lureChance(); // el Sistema aprende: cada uso funciona un poco peor
     this.lures += 1;
@@ -345,7 +370,7 @@ export class Night {
     if (!this.result) this.stepSuit(dt);
   }
 
-  // El quinto traje: no hace caso al señuelo ni se para porque lo mires. Arrastra una pierna y, si le cierras, golpea.
+  // El quinto traje: no hace caso al señuelo y, ya de pie, no se para porque lo mires. Arrastra una pierna y, si le cierras, golpea.
   stepSuit(dt) {
     const c = this.c.quinto;
     if (!c) return;
@@ -359,20 +384,46 @@ export class Night {
           this.power = Math.max(0.01, this.power - drain);
           this.stats.repelled += 1;
           this.emit('golpe', { side, drain });
-          this.move('quinto', 'dining');
-          c.next = this.between(12, 18);
+          // y vuelve a su silla: la cajita empieza otra vez llena
+          this.move('quinto', 'taller');
+          c.cuerda = 1;
+          c.cuenta = null;
         }
       } else if ((c.wait -= dt) <= 0) this.attack('quinto');
       return;
     }
+    if (c.at === 'taller') return this.stepBox(dt);
     c.next -= dt;
     if (c.next > 0) return;
     c.next = this.between(6, 7.5);
     if (this.rng() * 20 >= this.level('quinto')) return;
-    const to = { taller: ['stage'], stage: ['dining'], dining: ['hallL', 'hallR'], hallL: ['DL'], hallR: ['DR'] }[c.at];
+    const to = { stage: ['dining'], dining: ['hallL', 'hallR'], hallL: ['DL'], hallR: ['DR'] }[c.at];
     const next = to[Math.floor(this.rng() * to.length)];
     if ((next === 'DL' && this.atDoor('L')) || (next === 'DR' && this.atDoor('R'))) return;
     this.move('quinto', next);
+  }
+
+  // En la silla solo le sujeta la cajita: con cuerda no sale; parada, cuenta unos segundos y se va
+  stepBox(dt) {
+    const c = this.c.quinto;
+    if (this.time < c.desde) return;
+    if (this.time - dt < c.desde) this.emit('cuerda', { estado: 'marcha' });
+    const era = c.cuerda;
+    if (this.winding && this.watching('taller')) c.cuerda = Math.min(1, c.cuerda + dt / DAR_CUERDA);
+    else c.cuerda = Math.max(0, c.cuerda - dt / (CUERDA[this.night] || CUERDA[7]));
+    if (c.cuerda > 0) {
+      if (era >= POCA_CUERDA && c.cuerda < POCA_CUERDA) this.emit('cuerda', { estado: 'poca' });
+      c.cuenta = null;
+      return;
+    }
+    if (c.cuenta === null) {
+      c.cuenta = this.between(5, 8);
+      this.emit('cuerda', { estado: 'vacia' });
+    }
+    if ((c.cuenta -= dt) > 0) return;
+    this.winding = false;
+    c.next = this.between(6, 7.5);
+    this.move('quinto', 'stage');
   }
 
   forceOpen(side) {
@@ -412,7 +463,7 @@ export class Night {
         }
       } else if ((this.nextFault -= dt) <= 0) {
         // la que más falta hace es la que más falla
-        this.fault = { cam: this.levels.tiko > 0 && this.rng() < 0.5 ? 2 : Math.floor(this.rng() * CAMS.length), fix: 0 };
+        this.fault = { cam: this.levels.tiko > 0 && this.rng() < 0.5 ? 2 : Math.floor(this.rng() * CAMS_SALAS.length), fix: 0 };
         this.emit('fault', { cam: this.fault.cam });
       }
     }

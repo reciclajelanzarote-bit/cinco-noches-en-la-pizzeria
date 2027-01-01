@@ -672,6 +672,11 @@ h1 {
 .map button {
   width: max(52px, 23%) !important;
 }
+/* el taller (cámara 8) no está en las partidas en compañía */
+.map.sin8 button:nth-of-type(8),
+.map.sin8 .p8 {
+  display: none;
+}
 .map button[aria-pressed='true'] {
   background: var(--sea);
   color: #04211f;
@@ -686,6 +691,72 @@ h1 {
   height: 4px;
   width: 0;
   background: var(--moon);
+}
+/* la manivela de la cajita ocupa el sitio del señuelo, que en el taller no sirve */
+.cuerda {
+  position: relative;
+  overflow: hidden;
+  justify-content: center;
+  min-height: 60px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  border-color: var(--moon);
+}
+.cuerda span {
+  position: relative;
+  white-space: nowrap;
+}
+.cuerda kbd {
+  position: relative;
+}
+.cuerda em {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: rgba(255, 190, 80, 0.3);
+}
+.cuerda.poca em {
+  background: rgba(255, 60, 40, 0.55);
+}
+.cuerda[hidden],
+.lure[hidden] {
+  display: none;
+}
+#aviso-c {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  top: calc(52px + var(--st));
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 17px;
+  padding: 3px 12px;
+  background: #b01c0c;
+  color: #fff;
+  border-radius: 4px;
+  pointer-events: none;
+}
+#aviso-c[hidden] {
+  display: none;
+}
+@media (orientation: portrait) and (max-width: 760px) {
+  #aviso-c {
+    top: calc(200px + var(--st));
+  }
+}
+/* en la oficina, la llamada baja para dejar sitio al aviso */
+@media not all and (orientation: portrait) {
+  body:has(#aviso-c:not([hidden])):has(#cams[hidden]) .phone {
+    top: calc(90px + var(--st));
+  }
+}
+@media (max-height: 520px) {
+  body:has(#aviso-c:not([hidden])):has(#cams:not([hidden])):has(#phone:not([hidden])) #cap {
+    top: calc(80px + var(--st));
+  }
 }
 .ctrl:disabled {
   opacity: 0.55;
@@ -1408,7 +1479,8 @@ dd {
     margin: auto 0 0;
     align-items: center;
   }
-  .lure {
+  .lure,
+  .cuerda {
     width: 100%;
   }
   .map {

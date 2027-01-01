@@ -106,7 +106,7 @@ export const HOW = {
   tima: 'Izquierda. Muerde los cables del trastero: llévatela con el señuelo desde la cámara 4.',
   otto: 'Derecha. Iluminarlo con la puerta cerrada lo echa antes.',
   tiko: 'Izquierda. Corre si no vigilas la cámara 3.',
-  quinto: 'Noches 5, 6 y personalizada. Va por cualquier lado, ignora el señuelo y golpea la puerta cerrada: te quita energía.',
+  quinto: 'Noches 5, 6 y personalizada. Dale cuerda a la cajita en la cámara 8: mientras suene, no se levanta. Si lo rechazas en la puerta, vuelve a su silla. Ya de pie va por cualquier lado, ignora el señuelo y golpea la puerta cerrada: te quita energía.',
 };
 export const WHY = {
   bruno: 'Bruno ha entrado por la puerta derecha.',
@@ -121,7 +121,7 @@ export const TIP = {
   tima: 'Enciende la luz izquierda cada pocos segundos. Si la ves, cierra.',
   otto: 'Oirás pasos a la derecha antes de que ataque. Ilumina y cierra.',
   tiko: 'Pasa por la cámara 3 cada diez segundos y no saldrá.',
-  quinto: 'No se para porque lo mires ni sigue la música. Mira las dos puertas con la luz y cierra solo cuando esté.',
+  quinto: 'No dejes que se pare la cajita: en la cámara 8, mantén pulsado «Dar cuerda». Ya de pie no se para porque lo mires ni sigue la música. Mira las dos puertas con la luz y cierra solo cuando esté.',
   dark: 'Abre las puertas en cuanto se vayan y no dejes la luz encendida.',
 };
 export const MEDALS = {

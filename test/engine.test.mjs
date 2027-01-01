@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Night, seededRng, HOUR_SECONDS, NIGHT_LEVELS, CAMS, modo } from '../src/engine.js';
+import { Night, seededRng, HOUR_SECONDS, NIGHT_LEVELS, CAMS, CUERDA, DAR_CUERDA, modo } from '../src/engine.js';
 import { play } from './bots.mjs';
 
 const off = { bruno: 0, tima: 0, otto: 0, tiko: 0 };
@@ -137,7 +137,7 @@ test('no hay dos en la misma puerta, ni posiciones imposibles, ni energía fuera
       if (a < 0.02) g.toggleDoor(r() < 0.5 ? 'L' : 'R');
       else if (a < 0.04) g.toggleLight(r() < 0.5 ? 'L' : 'R');
       else if (a < 0.06) g.setCam(!g.camOpen);
-      else if (a < 0.07) g.selectCam(Math.floor(r() * 7));
+      else if (a < 0.07) g.selectCam(Math.floor(r() * CAMS.length));
       else if (a < 0.08) g.lure();
       assert.ok(Object.values(g.c).every((c) => ok.has(c.at)));
       assert.ok(g.power >= 0 && g.power <= 100);
@@ -294,7 +294,90 @@ test('en la oficina Remiendo sale en las noches 5 y 6, y no antes de su hora', (
     [6, 2],
   ]) {
     const g = new Night({ night: n, rng: seededRng(n) });
-    assert.ok(g.c.quinto.next >= h * HOUR_SECONDS);
+    assert.equal(g.c.quinto.desde, h * HOUR_SECONDS);
     assert.ok(modo(n, 'experto').levels.quinto > g.levels.quinto);
+  }
+});
+
+const OCHO = CAMS.findIndex((c) => c.room === 'taller');
+const conCaja = (lv = 20, night = 7) => new Night({ night, levels: { ...off, quinto: lv }, rng: seededRng(3) });
+const mira8 = (g) => {
+  g.setCam(true);
+  g.selectCam(OCHO);
+};
+test('cajita: se gasta sola y, parada, Remiendo se levanta a los pocos segundos', () => {
+  assert.equal(CAMS[OCHO].id, 'CAM-08');
+  const g = conCaja(1);
+  const vistos = [];
+  run(g, CUERDA[7] - 1, (q) => vistos.push(...q.drain().filter((e) => e.type === 'cuerda').map((e) => e.estado)));
+  assert.equal(g.c.quinto.at, 'taller');
+  assert.ok(g.c.quinto.cuerda < 0.05);
+  run(g, 1.5, (q) => vistos.push(...q.drain().filter((e) => e.type === 'cuerda').map((e) => e.estado)));
+  assert.deepEqual(vistos, ['poca', 'vacia']);
+  assert.equal(g.c.quinto.at, 'taller', 'aún quedan unos segundos');
+  run(g, 9);
+  assert.notEqual(g.c.quinto.at, 'taller');
+  assert.ok(CUERDA[6] < CUERDA[5], 'en la noche 6 se gasta antes');
+});
+test('cajita: darle cuerda en la cámara 8 la llena en unos 4 s y lo deja en la silla', () => {
+  const g = conCaja();
+  assert.equal(g.wind(true), false, 'sin monitor no hay cuerda');
+  run(g, CUERDA[7] * 0.9);
+  assert.equal(g.wind(true), false);
+  mira8(g);
+  assert.equal(g.lure(), false, 'en el taller no hay señuelo');
+  const p = g.power;
+  assert.equal(g.wind(true), true);
+  run(g, DAR_CUERDA);
+  assert.ok(g.c.quinto.cuerda > 0.99);
+  assert.ok(g.power < p, 'mirar gasta energía');
+  // con cuerda de sobra no sale nunca
+  run(g, 90);
+  assert.equal(g.c.quinto.at, 'taller');
+  // bajar el monitor o cambiar de cámara suelta la manivela
+  g.selectCam(0);
+  assert.equal(g.winding, false);
+  run(g, 10);
+  assert.ok(g.c.quinto.cuerda < 1);
+  // mirar sin dar cuerda no le sujeta
+  const h = conCaja();
+  mira8(h);
+  run(h, CUERDA[7] + 10);
+  assert.notEqual(h.c.quinto.at, 'taller');
+});
+test('cajita: rechazado en la puerta, vuelve a su silla con ella llena', () => {
+  const g = conCaja();
+  g.move('quinto', 'DL');
+  g.c.quinto.cuerda = 0;
+  g.toggleDoor('L');
+  run(g, 9);
+  assert.equal(g.c.quinto.at, 'taller');
+  assert.ok(g.c.quinto.cuerda > 0.9);
+});
+test('cajita: solo en las noches en que Remiendo se mueve, y no antes de su hora', () => {
+  for (let n = 1; n <= 4; n++) {
+    const g = new Night({ night: n });
+    mira8(g);
+    assert.equal(g.wind(true), false);
+  }
+  const g = new Night({ night: 5, rng: seededRng(1) });
+  g.tick(1);
+  assert.equal(g.c.quinto.cuerda, 1);
+  for (let n = 5; n <= 6; n++) {
+    let sin = 0;
+    // quien no le da cuerda lo tiene encima
+    for (let s = 0; s < 100; s++) {
+      const h = new Night({ night: n, levels: { ...off, quinto: 3 }, rng: seededRng(s) });
+      run(h, HOUR_SECONDS * 6 + 1);
+      sin += h.result.by === 'quinto';
+    }
+    assert.ok(sin > 50, `noche ${n}: ${sin}`);
+  }
+});
+test('cámara 8: no se avería ni existe para las noches sin Remiendo', () => {
+  for (let s = 0; s < 40; s++) {
+    const g = new Night({ night: 3, rng: seededRng(s) });
+    run(g, HOUR_SECONDS * 6, (q) => q.drain().forEach((e) => e.type === 'fault' && assert.ok(e.cam < 7)));
+    assert.equal(g.c.quinto, undefined);
   }
 });
