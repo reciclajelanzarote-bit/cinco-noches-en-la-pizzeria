@@ -294,7 +294,7 @@ const POSE = {
 };
 export const JUMP = 2; // lo que dura el ataque, después de la espera a oscuras
 const CAPAS = [0, 6, 12]; // capas de pelo, como mucho, según la calidad; de lejos bastan dos o tres
-const EYE = { bruno: ['#ff5a14', 0.33], tima: ['#ffcf1f', 0.32], otto: ['#9ff2ff', 0.36], tiko: ['#ff2020', 0.34] };
+const EYE = { bruno: ['#ff3a8a', 0.33], tima: ['#c8ff2a', 0.32], otto: ['#b9d8ff', 0.36], tiko: ['#ff8a1a', 0.34] };
 
 const PANO_VERT = `varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position,1.); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`;
 const PANO_FRAG = `
@@ -451,7 +451,7 @@ function eyeTexture(col, size, ciego) {
 
 // Mugre, desgaste y aceite sobre los muñecos. Crece con las noches (uG) y se calcula en espacio del modelo en reposo.
 // bisagra de la mandíbula, vista desde la cabeza
-const BISAGRA = { bruno: [0, 0.03, 0.03], tima: [0, 0.06, 0.05], otto: [0, 0.05, 0.06], tiko: [0, 0.09, 0.02] };
+const BISAGRA = { bruno: [0, 0.06, 0.03], tima: [0, 0.01, -0.02], otto: [0, 0.06, 0.03], tiko: [0, 0.06, 0.03] };
 const DECAY = `
 float dh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float dn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(dh(i),dh(i+vec3(1,0,0)),f.x),mix(dh(i+vec3(0,1,0)),dh(i+vec3(1,1,0)),f.x),f.y),mix(mix(dh(i+vec3(0,0,1)),dh(i+vec3(1,0,1)),f.x),mix(dh(i+vec3(0,1,1)),dh(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -496,7 +496,7 @@ vec3 leg(vec3 p,inout vec3 n,vec3 q0){ // cadera y rodilla: solo la pieza del cu
   p.xy=rz*p.xy; p.zx=ry*p.zx; p.yz=rx*p.yz; n.xy=rz*n.xy; n.zx=ry*n.zx; n.yz=rx*n.yz; return p+o;
 }`;
 // cada uno con su planta: Bruno ancho, Tima alta y flaca, Otto bajo y redondo, Tiko grande. En el ataque manda el encuadre y van a tamaño natural
-const PLANTA = { bruno: [1.16, 0.99, 1.14], tima: [0.86, 1.07, 0.9], otto: [1.13, 0.87, 1.12], tiko: [1.05, 1.06, 1.05] };
+const PLANTA = { bruno: [1.08, 0.99, 1.08], tima: [0.96, 0.92, 0.96], otto: [1, 1, 1], tiko: [1.02, 0.96, 1.02] };
 const ROTULO = {
   office: ['EL SISTEMA TE VE', -0.55, 2.3, -3.3, 0.66, 0.13, '#ff3a22', '#120303'],
   stage: ['LA LUNA DE QUESO', 0, 2.47, -4.95, 1.62, 0.3, '#ff4a2e', '#2a0803'],
@@ -1500,7 +1500,7 @@ export class World {
     root.visible = false;
     this.scene.add(root);
     this.chars[k] = c;
-    if (esNavidad()) viste(c);
+    // de momento sin gorros de Navidad: están medidos para los muñecos del primer juego
     return c;
   }
   decay(o, c, scene) {

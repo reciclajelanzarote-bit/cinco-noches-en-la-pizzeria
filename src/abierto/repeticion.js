@@ -3,7 +3,7 @@ const { sin, cos, max, min, atan2, exp, abs, PI } = Math;
 const ANTES = 1.1,
   DESPUES = 1.7,
   LENTO = 0.6;
-const QUIEN = { bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko', muneca: 'la muñeca' };
+const QUIEN = { bruno: 'Berta', tima: 'Jacinta', otto: 'Vico', tiko: 'Pingo', muneca: 'la muñeca' };
 export class Repeticion {
   constructor(C) {
     this.C = C;

@@ -18,10 +18,10 @@ export const CAMS = [
 export const CAMS_SALAS = CAMS.filter((c) => c.room !== 'taller');
 
 export const CAST = {
-  bruno: { name: 'Bruno', role: 'El toro pizzero' },
-  tima: { name: 'Tima', role: 'La cabra del timple' },
-  otto: { name: 'Otto', role: 'El búho batería' },
-  tiko: { name: 'Tiko', role: 'El tiburón marinero' },
+  bruno: { name: 'Berta', role: 'La hipopótama pastelera' },
+  tima: { name: 'Jacinta', role: 'La jirafa' },
+  otto: { name: 'Vico', role: 'El murciélago' },
+  tiko: { name: 'Pingo', role: 'El pingüino de cuerda' },
 };
 export const KINDS = Object.keys(CAST);
 

@@ -22,7 +22,7 @@ const { sin, cos, PI, exp, max, min, hypot, abs, atan2, floor, random } = Math;
 const am = (a, b, k, dt) => a + (b - a) * (1 - exp(-k * dt)),
   giro = (a, b) => atan2(sin(a - b), cos(a - b)),
   az = (L) => L[Math.floor(random() * L.length)];
-const NOMBRE = { bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko', quinto: 'Remiendo' },
+const NOMBRE = { bruno: 'Berta', tima: 'Jacinta', otto: 'Vico', tiko: 'Pingo', quinto: 'Remiendo' },
   ESCALA = { bruno: 1.27, tima: 1.2, otto: 1.24, tiko: 1.24, quinto: 1.17 };
 const JUEGO = {
   presion: 'dale toques y aguanta la presión en la marca',

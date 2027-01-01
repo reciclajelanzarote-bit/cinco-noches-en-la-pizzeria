@@ -172,7 +172,7 @@ export class Cliente {
       { bruno: 0.68, tima: 0.96, otto: 0.76, tiko: 0.84 }[b.k] || 0.8,
     );
     if (hypot(b.x - this.me.x, b.z - this.me.z) < 22)
-      this.hud.sub(`${{ bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko' }[b.k] || 'Alguien'}: ${TEXTO[k]}`);
+      this.hud.sub(`${{ bruno: 'Berta', tima: 'Jacinta', otto: 'Vico', tiko: 'Pingo' }[b.k] || 'Alguien'}: ${TEXTO[k]}`);
   }
   // ---------- escenario ----------
   monta(seed) {
@@ -469,7 +469,7 @@ export class Cliente {
             this.giba = max(this.giba, 0.9);
             this.hud.arana(this.world.reduced);
             navigator.vibrate?.(90);
-            H.pop(`Zarpazo de ${{ bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko' }[e.zk]}`, 'mal');
+            H.pop(`Zarpazo de ${{ bruno: 'Berta', tima: 'Jacinta', otto: 'Vico', tiko: 'Pingo' }[e.zk]}`, 'mal');
           }
           break;
         }
@@ -684,7 +684,7 @@ export class Cliente {
       case 'destroza':
         this.son('pum', e.x, 1.2, e.z, 1.3);
         this.E.corte = 0.7;
-        H.aviso(`${{ bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko' }[e.k]} ha entrado en la oficina`, 'mal', 2.4);
+        H.aviso(`${{ bruno: 'Berta', tima: 'Jacinta', otto: 'Vico', tiko: 'Pingo' }[e.k]} ha entrado en la oficina`, 'mal', 2.4);
         break;
       case 'pasa':
         if (q) this.son('boing', q.x, q.y + 1, q.z);
@@ -847,7 +847,7 @@ export class Cliente {
         } else this.hud.pop(e.n > 0 ? (e.n === 1 ? '¡Uno más y cae!' : 'De frente aguanta. ¡Por detrás!') : '¡Toma!', 'aviso');
       } else if (ko && q)
         this.hud.pop(
-          `${this.name(e.p)} tumba a ${{ bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko', muneca: 'la muñeca' }[e.k]}`,
+          `${this.name(e.p)} tumba a ${{ bruno: 'Berta', tima: 'Jacinta', otto: 'Vico', tiko: 'Pingo', muneca: 'la muñeca' }[e.k]}`,
           'aviso',
         );
       void h;
