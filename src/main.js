@@ -53,6 +53,7 @@ const fresh = () => ({
   reduced: matchMedia('(prefers-reduced-motion:reduce)').matches,
   fps: false,
   guia: false,
+  lecc: [], // peligros que ya ha aprendido a parar
   grande: false,
   dif: 'normal',
   teclas: { ...TECLAS },
@@ -99,9 +100,10 @@ function clean(s) {
     pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
     mejoras: arr(s.mejoras, (k) => typeof k === 'string' && Object.hasOwn(TAQUILLA, k)),
     sabe: arr(s.sabe, (k) => typeof k === 'string' && Object.hasOwn(MANIAS, k)).slice(0, 1),
+    lecc: arr(s.lecc, (k) => /^(entrada|conducto|tiburon|trasto|cuerda|pingo|risco|chispa|risa)$/.test(k)),
     cintas: arr(s.cintas, (k) => typeof k === 'string' && Object.hasOwn(CINTAS, k)),
     recuerdos: arr(s.recuerdos, (k) => /^r[1-6]$/.test(k)),
-    sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko)[01]$/.test(v)),
+    sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko|risco|viejo_(bruno|tima|otto|tiko))[01]$/.test(v)),
     historia: {
       hechos: arr(s.historia?.hechos, (n) => n >= 1 && n <= CAPITULOS.length && Number.isInteger(n)),
       paso: Object.fromEntries(
@@ -215,6 +217,7 @@ function open(id, onClose) {
   const d = $(id);
   if (d.open) return;
   d.showModal();
+  d.scrollTop = 0;
   d.onclose = onClose || null;
   snd.click();
 }
@@ -711,11 +714,14 @@ function extras(k = xk, sec = xs) {
   show('extras');
 }
 const OTROS = {
-  risco: { n: 'Risco', r: 'La hiena rota', b: 'Los niños la desmontaron en un cumpleaños para ver por dónde le salía la risa. Nadie la volvió a montar bien.', h: 'Desde la noche 3. La máscara no le engaña. Búscala en las cámaras y alúmbrala un momento: se vuelve a su cuarto.' },
+  risco: { n: 'Risco', r: 'La hiena rota', b: 'Los niños la desmontaron en un cumpleaños para ver por dónde le salía la risa. Nadie la volvió a montar bien.', h: 'Desde la noche 3. Búscala en las cámaras y alúmbrala un momento: se vuelve a su cuarto. En la entrada la máscara la engaña, pero te muerde las pilas.' },
   trasto: { n: 'Trasto', r: 'El mapache de las pilas', b: 'Recogía las fichas que se caían bajo las mesas. Ahora recoge otra cosa.', h: 'Desde la noche 2. Entra por un conducto: alúmbralo antes de que te robe pilas.' },
   viejos: { n: 'Los viejos', r: 'La primera función', b: 'Los cuatro de antes. Tomás no quiso tirarlos y siguen en Partes y Servicio.', h: 'Desde la noche 3. Si llega uno, máscara.' },
   tiburon: { n: 'El tiburón viejo', r: 'El del pasillo', b: 'De todos, el único que aprendió que debajo de la máscara hay alguien.', h: 'Desde la noche 2. La máscara no sirve: enfócale en la entrada hasta que se vaya.' },
 };
+// todos los que atacan
+const SUSTOS = [...KINDS, 'risco', 'viejo_bruno', 'viejo_tima', 'viejo_otto', 'viejo_tiko'];
+const NOMBRE = { risco: 'Risco', viejo_bruno: 'El toro viejo', viejo_tima: 'La cabra vieja', viejo_otto: 'El búho viejo', viejo_tiko: 'El tiburón viejo' };
 const RELLENA = {
   munecos() {
     const k = xk,
@@ -745,7 +751,8 @@ const RELLENA = {
   },
   sustos() {
     $('x-sus').replaceChildren(
-      ...KINDS.map((k) => {
+      ...SUSTOS.map((k) => {
+        const quien = CAST[k]?.name ?? NOMBRE[k];
         const c = nodo('div', null, 'ex-sus'),
           im = nodo('img'),
           f = nodo('div', null, 'chips');
@@ -758,10 +765,10 @@ const RELLENA = {
             b = boton(t, () => demo([k + v]));
           b.dataset.v = k + v;
           b.classList.toggle('visto', visto);
-          b.setAttribute('aria-label', `${CAST[k].name}, ${t.toLowerCase()}${visto ? ', visto' : ''}`);
+          b.setAttribute('aria-label', `${quien}, ${t.toLowerCase()}${visto ? ', visto' : ''}`);
           f.append(b);
         }
-        c.append(im, nodo('h4', CAST[k].name), f);
+        c.append(im, nodo('h4', quien), f);
         return c;
       }),
     );
@@ -780,7 +787,7 @@ const RELLENA = {
         li.innerHTML = COPA;
         const v = {
           apie: [save.pie.filter((q) => q < 6).length, 5],
-          nervios: [save.sustos.length, 8],
+          nervios: [save.sustos.length, SUSTOS.length * 2],
           finales: [save.endings.length, 2],
           historia: [save.historia.hechos.length, CAPITULOS.length],
           recuerdos: [save.historia.notas.length, RECUERDOS],
@@ -862,7 +869,7 @@ function demo(L) {
         world.fx.fadeT = 1;
         snd.level('ambient', 0.45);
         extras(antes, sec);
-        if (save.sustos.length === 8) medal('nervios');
+        if (save.sustos.length >= SUSTOS.length * 2) medal('nervios');
         (document.getElementById(foco) || document.querySelector(`[data-v="${foco}"]`))?.focus();
       },
       v.at(-1) === '1' ? 0 : 1,
@@ -1303,6 +1310,7 @@ function beginNight() {
   curso?.quita();
   curso = null;
   paso = night === 1 && !save.guia && !TEST ? 0 : -1;
+  leccion = null;
   pintaGuia();
   avisoX = '';
   if (window.__guia) // la guía del primer juego habla de puertas: fuera hasta escribir la nueva
@@ -1355,7 +1363,7 @@ function stepCall(dt) {
     call.wait -= dt;
     if (call.wait <= 0) {
       $('phone').hidden = false;
-      $('phone-txt').textContent = '';
+      $('phone-txt').textContent = 'Está sonando…';
       snd.ring();
       call.hold = 1.6;
     }
@@ -1638,6 +1646,44 @@ const PASOS = [
   ['Si oyes pasos, ponte la máscara. Pruébala.', (g) => g.mask],
   ['Quítatela. Aguanta hasta las 6 y no gastes pilas de más.', (g) => !g.mask],
 ];
+// cada peligro se explica la primera vez que aparece, en el momento y con el tiempo a medio gas; se va al resolverlo
+const LECCIONES = {
+  entrada: ['Hay alguien en la entrada. Ponte la máscara y espera a que se vaya.', (g) => !g.atDoor('F') || g.mask],
+  conducto: ['Alguien viene por un conducto. Máscara.', (g) => !(g.atDoor('L') || g.atDoor('R')) || g.mask],
+  tiburon: ['El tiburón viejo no se cree la máscara. Alumbra la entrada hasta que se vaya.', (g) => !g.tiburon],
+  trasto: ['Trasto viene a por tus pilas. Alumbra el conducto donde rasca.', (g) => !g.trasto.side],
+  cuerda: ['A Pingo se le acaba la cuerda. Tele, cámara 3, y mantén «Dar cuerda».', (g) => g.c.tiko.cuerda > 0.6 || g.c.tiko.at !== 'reef'],
+  pingo: ['Pingo está despierto y la máscara no le engaña. Alúmbrale sin parar.', (g) => g.atDoor('F') !== 'tiko'],
+  risco: ['Risco ha salido. Búscala en la tele y alúmbrala hasta que vuelva a su cuarto.', (g) => g.c.risco.at === 'guarida' || g.c.risco.at[0] === 'D'],
+  chispa: ['Saltan chispas en una sala. Pon ese canal y alúmbralo.', (g) => g.chispa?.cam == null],
+  risa: ['Se ríen en una sala. Pon ese canal y toca «Señuelo».', (g) => g.risa?.cam == null],
+};
+let leccion = null,
+  leccionT = 0;
+function aprende(k) {
+  if (TEST && !window.__lecciones) return;
+  if (leccion || paso >= 0 || save.lecc.includes(k) || night === 7) return;
+  leccion = k;
+  leccionT = performance.now();
+  pintaGuia();
+}
+const ritmoLeccion = () => (leccion && performance.now() - leccionT < 7000 ? 0.5 : 1);
+function lecciona(g) {
+  if (!leccion) return;
+  const pasado = performance.now() - leccionT;
+  if ((LECCIONES[leccion][1](g) && pasado > 1500) || pasado > 20000) {
+    if (pasado <= 20000) save.lecc.push(leccion);
+    persist();
+    leccion = null;
+    pintaGuia();
+  }
+}
+$('how-otra').onclick = () => {
+  save.lecc = [];
+  save.guia = false;
+  persist();
+  toast('Hecho. Los avisos volverán a salir.');
+};
 let paso = -1;
 let pasoT = 0;
 function guiado(g) {
@@ -1657,11 +1703,15 @@ function guiado(g) {
   }
 }
 function pintaGuia() {
-  $('guia2').hidden = paso < 0;
+  $('guia2').hidden = paso < 0 && !leccion;
+  $('guia2').classList.toggle('urge', !!leccion && paso < 0);
+  if (leccion && paso < 0) $('guia2').firstElementChild.textContent = LECCIONES[leccion][0];
   if (paso >= 0) $('guia2').firstElementChild.textContent = paso < PASOS.length ? PASOS[paso][0] : 'Muy bien. Suerte.';
 }
 $('guia2').querySelector('button').onclick = () => {
   paso = -1;
+  if (leccion) save.lecc.push(leccion);
+  leccion = null;
   save.guia = true;
   persist();
   pintaGuia();
@@ -1777,6 +1827,7 @@ function events() {
         caption('[la linterna no enciende: no quedan pilas]');
         break;
       case 'tiburon':
+        aprende('tiburon');
         snd.creak();
         snd.voz('tiko', 0, { g: 0.35, t: 1.4, lpf: 900 });
         caption('[algo grande se arrastra por el pasillo de delante]');
@@ -1784,10 +1835,15 @@ function events() {
         break;
       case 'trasto':
         if (e.estado === 'llega') {
+          aprende('trasto');
           snd.steps(e.side === 'L' ? -0.9 : 0.9, 5, 0.5, 0.16);
           caption(`[arañazos rápidos en el conducto ${e.side === 'L' ? 'izquierdo' : 'derecho'}]`);
-        } else if (e.estado === 'huye') snd.steps(e.side === 'L' ? -0.9 : 0.9, 6, 0.35, 0.12);
+        } else if (e.estado === 'huye') {
+          world.huir('trasto', e.side, true);
+          snd.steps(e.side === 'L' ? -0.9 : 0.9, 6, 0.35, 0.12);
+        }
         else {
+          world.huir('trasto', e.side, true);
           snd.laugh(e.side === 'L' ? -0.7 : 0.7);
           caption(`[Trasto te ha robado pilas: −${e.robo} %]`);
           vib([50, 40, 50]);
@@ -1829,6 +1885,7 @@ function events() {
         break;
       case 'chispa':
         if (e.estado === 'llega') {
+          aprende('chispa');
           snd.glitch();
           caption(`[chispazos en el canal ${e.cam + 1}: alúmbralo con la linterna]`);
           vib([30, 40, 30]);
@@ -1845,6 +1902,7 @@ function events() {
         break;
       case 'risa':
         if (e.estado === 'llega') {
+          aprende('risa');
           snd.laugh(0);
           caption(`[una risa en el canal ${e.cam + 1}: pon allí el señuelo]`);
           vib([50, 60, 50]);
@@ -1875,6 +1933,7 @@ function events() {
         if (game.room === 'reef' || game.room === 'hallL') world.fx.stat = 1;
         break;
       case 'cuerda':
+        aprende('cuerda');
         if (e.estado === 'poca') caption('[la música de Pingo va cada vez más despacio: cámara 3]');
         else {
           caption('[la música de Pingo se ha parado]');
@@ -2018,9 +2077,11 @@ function moved(e) {
   if (e.who === 'risco' && e.from === 'guarida') {
     snd.creak();
     caption('[algo se arrastra: Risco ha salido de su cuarto]');
+    aprende('risco');
   }
   if (at(e.to)) snd.steps(0.12, 3, 0.7, 0.5, { who: e.who });
   if (game.toggleMask && (e.to === 'DL' || e.to === 'DR' || e.to === 'DF')) {
+    aprende(e.who === 'tiko' ? 'pingo' : e.to === 'DF' ? 'entrada' : 'conducto');
     const pan = e.to === 'DL' ? -0.85 : e.to === 'DR' ? 0.85 : 0;
     snd.steps(pan, 4, 0.95, 0.42, { who: e.who.replace('viejo_', '') });
     snd.voz(e.who.replace('viejo_', ''), pan, { t: 1.4 });
@@ -2479,6 +2540,7 @@ function drawHud() {
     });
     avisos(g);
     guiado(g);
+    lecciona(g);
     put('vaho', Math.round(g.fog * 20), (v) => $('vaho').style.setProperty('--v', v / 20));
     intruso(g);
   }
@@ -2965,6 +3027,17 @@ function motivos(dt) {
 }
 let cpuT = 0,
   cpuN = 0;
+// si un dibujo falla, se pierde esa imagen y no la noche: el reloj, las teclas y el final siguen
+let fallos = 0;
+function aSalvo(f) {
+  try {
+    f();
+  } catch (e) {
+    if (TEST) throw e;
+    if (fallos++ < 5) console.error(e);
+  }
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const t0 = performance.now();
@@ -2975,7 +3048,7 @@ function frame(now) {
   const dt = Math.min(raw, 0.1);
   if (phase === 'play' && !paused) {
     stepCall(raw);
-    if (!curso) game.tick(raw * speed);
+    if (!curso) game.tick(raw * speed * ritmoLeccion());
     else game.lureCd = 0;
     events();
     if (hold > 0) {
@@ -2996,8 +3069,8 @@ function frame(now) {
   } else lee(dt);
   if (phase === 'turno') {
     // lo pinta la noche a pie
-  } else if (M.frame(dt) !== 'mundo') world.render(paused ? 0 : dt, phase === 'play' ? game : null);
-  if (phase === 'scare' || phase === 'demo') stepScare();
+  } else if (M.frame(dt) !== 'mundo') aSalvo(() => world.render(paused ? 0 : dt, phase === 'play' ? game : null));
+  if (phase === 'scare' || phase === 'demo') aSalvo(stepScare);
   cpuT += performance.now() - t0;
   cpuN++;
   fpsN++;

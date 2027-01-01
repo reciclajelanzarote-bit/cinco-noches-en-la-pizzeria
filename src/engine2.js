@@ -4,20 +4,22 @@ import { Night, ADJACENT, GNAW_WAIT, CAMS, LURE_COST, modo } from './engine.js';
 
 export { modo };
 export const SPOTS = { L: 'DL', R: 'DR', F: 'DF' };
-export const GASTO_LUZ = 1.3; // % de pilas por segundo con la linterna encendida
+export const GASTO_LUZ = 1.15; // % de pilas por segundo con la linterna encendida
 export const GASTO_TELE = 0.05; // % por segundo con la tele puesta
 export const TOQUE_LUZ = 0.25; // % por cada encendido
 export const VAHO = 9; // segundos seguidos que se aguanta la máscara
 export const DESEMPAÑAR = 4;
-export const CUERDA_PINGO = { 2: 42, 3: 36, 4: 32, 5: 28, 6: 25, 7: 25 };
+export const CUERDA_PINGO = { 2: 44, 3: 40, 4: 37, 5: 34, 6: 30, 7: 25 };
 export const DAR_CUERDA_PINGO = 4;
+export const DORMIR_PINGO = 2; // segundos de luz en la entrada para mandarlo a su rincón
+export const COSTE_PINGO = 7; // % de pilas que cuesta, además de la luz
 export const ESPANTAR = 0.6; // segundos de luz para echar al tiburón
 export const ESPANTAR_TRASTO = 0.5;
-export const MORDISCO = 10; // % de pilas que se lleva Risco si llega hasta la máscara
+export const MORDISCO = 7; // % de pilas que se lleva Risco si llega hasta la máscara
 const NIVEL_RISCO = [0, 0, 0, 2, 3, 4, 5, 5]; // la hiena, desde la noche 3
 export const VIEJOS = ['bruno', 'tima', 'otto'];
 const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
-const ROBO = [0, 14, 20, 22, 24, 25, 25, 25];
+const ROBO = [0, 12, 16, 17, 18, 18, 19, 22];
 const AIRE = [0, 2.6, 2.1, 1.7, 1.4, 1.2, 1, 1.2]; // margen extra al empezar
 
 const CAMINOS = {
@@ -262,7 +264,7 @@ export class Night2 extends Night {
         const k = ['bruno', 'tima', 'otto'].find((k) => this.levels[k] && !DENTRO.has(this.c[k].at));
         const to = k === 'otto' ? 'DL' : 'DF';
         if (k && this.libre(to)) this.move(k, to);
-        if (this.levels.tiko) this.c.tiko.cuerda = Math.max(0, this.c.tiko.cuerda - 0.4); // la risa le quita cuerda a Pingo
+        if (this.levels.tiko) this.c.tiko.cuerda = Math.max(0, this.c.tiko.cuerda - 0.25); // la risa le quita cuerda a Pingo
         this.finRisa('mal');
       }
     }
@@ -330,8 +332,9 @@ export class Night2 extends Night {
     const base = k === 'viejo' ? this.viejoK : k === 'risco' ? this.riscoK : this.levels[k];
     if (!base) return;
     if (DENTRO.has(c.at)) return this.stepInside(k, dt);
-    if (k === 'bruno' && this.watching(c.at)) {
-      c.next = Math.max(c.next, 1.2);
+    // debajo de la linterna los nuevos se quedan quietos
+    if (k.length < 6 && k !== 'viejo' && k !== 'risco' && this.light.C && this.watching(c.at)) {
+      c.next = Math.max(c.next, 1.5);
       return;
     }
     // a la hiena la deja clavada la linterna por la cámara
@@ -358,7 +361,18 @@ export class Night2 extends Night {
   stepPingo(dt) {
     const c = this.c.tiko;
     if (!this.levels.tiko) return;
-    if (DENTRO.has(c.at)) return this.stepInside('tiko', dt);
+    if (DENTRO.has(c.at)) {
+      // la máscara no le engaña, pero deslumbrado se vuelve a dormir: sale caro
+      if (this.light.F && (c.luz = (c.luz || 0) + dt) >= DORMIR_PINGO) {
+        this.power = Math.max(0, this.power - COSTE_PINGO);
+        this.stats.repelled += 1;
+        this.move('tiko', 'reef');
+        Object.assign(c, { luz: 0, cuerda: 0.5, cuenta: null });
+        this.emit('repelled', { who: 'tiko', side: 'F' });
+        return;
+      }
+      return this.stepInside('tiko', dt * (this.light.F ? 0.5 : 1));
+    }
     const era = c.cuerda;
     if (this.winding && this.watching('reef')) c.cuerda = Math.min(1, c.cuerda + dt / DAR_CUERDA_PINGO);
     else c.cuerda = Math.max(0, c.cuerda - dt / CUERDA_PINGO[Math.max(2, Math.min(7, this.night))]);

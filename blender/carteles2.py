@@ -21,7 +21,7 @@ def estrella(d, x, y, r, col):
 for nm, bg, lema in (('berta', '#5a1830', '¡PASTEL RECIÉN HECHO!'), ('jacinta', '#6a4510', '¡CANTA CONTIGO!'), ('vico', '#241a55', '¡NO SE DUERME!'), ('pingo', '#0d4356', '¡DAME CUERDA!')):
     im = Image.new('RGB', (W, H), bg); d = ImageDraw.Draw(im)
     for _ in range(60): estrella(d, random.uniform(20, W - 20), random.uniform(90, 680), random.uniform(3, 11), '#e9c46a')
-    r = Image.open(f'{BAKE}/{nm}_cara.png').convert('RGB'); r = ImageEnhance.Brightness(r).enhance(1.35).resize((460, int(460 * r.height / r.width)))
+    r = Image.open(f'{BAKE}/{nm}_cara.png').convert('RGBA'); fondo = Image.new('RGBA', r.size, '#f2b63c'); fondo.alpha_composite(r); r = fondo.convert('RGB'); r = ImageEnhance.Brightness(r).enhance(1.35).resize((460, int(460 * r.height / r.width)))
     r = r.crop((0, 0, 460, 560)); m = Image.new('L', r.size, 0); ImageDraw.Draw(m).ellipse((6, 6, 454, 554), fill=255)
     d.ellipse((60, 105, 540, 685), fill='#f2b63c'); im.paste(r, (70, 115), m)
     d.rectangle((0, 690, W, H), fill='#0b0d14'); d.rectangle((0, 690, W, 700), fill='#c9772a')
@@ -31,3 +31,19 @@ for nm, bg, lema in (('berta', '#5a1830', '¡PASTEL RECIÉN HECHO!'), ('jacinta'
 im = Image.new('RGB', (W, H), '#d9cfae'); d = ImageDraw.Draw(im); d.rectangle((0, 0, W, 130), fill='#0d4356'); d.text((W / 2, 66), 'NORMAS', font=F('bungee', 84), fill=C, anchor='mm')
 for j, t in enumerate(('1. NO CORRER', '2. NO SUBIR A LA TARIMA', '3. NO TOCAR LA LLAVE', '    DE PINGO', '4. NO QUEDARSE A', '    OSCURAS')): d.text((44, 200 + j * 100), t, font=F('bungee', 34), fill='#1a1510', anchor='lm')
 d.rectangle((8, 8, W - 9, H - 9), outline='#1a1510', width=5); gastar(im).save(f'{OUT}/posters/c_normas.png')
+
+# el corcho del vigilante de antes: fotos de los muñecos, hilo rojo y notas a mano (letra Caveat)
+im = Image.new('RGB', (W, H), '#8a5f35'); d = ImageDraw.Draw(im, 'RGBA')
+for _ in range(26000):
+    x, y, r = random.uniform(0, W), random.uniform(0, H), random.uniform(.6, 3); d.ellipse((x, y, x + r, y + r), fill=random.choice(((60, 34, 14, 110), (190, 140, 84, 110), (110, 72, 38, 120))))
+def pega(hoja, x, y, a):
+    h = hoja.convert('RGBA').rotate(a, expand=True, resample=Image.BICUBIC); som = Image.new('RGBA', h.size, (0, 0, 0, 0)); som.putalpha(h.getchannel('A').point(lambda v: v * .5)); im.paste(som, (x + 7, y + 9), som.filter(ImageFilter.GaussianBlur(4))); im.paste(h, (x, y), h)
+def foto(nm, pie, x, y, a):
+    f = Image.new('RGB', (190, 235), '#e4dcc4'); r = Image.open(f'{BAKE}/{nm}_cara.png').convert('RGBA'); g = Image.new('RGBA', r.size, '#10151c'); g.alpha_composite(r); g = ImageEnhance.Color(g.convert('RGB').crop((40, 0, 420, 380)).resize((166, 166))).enhance(.45); f.paste(g, (12, 12)); ImageDraw.Draw(f).text((95, 206), pie, font=F('caveat', 40 if len(pie) < 15 and not pie.isupper() else 31), fill='#1b1512', anchor='mm'); pega(f, x, y, a)
+def nota(t, x, y, a, col='#e9dfae', z=38):
+    L = t.split('\n'); f = Image.new('RGB', (225, 34 + 36 * len(L)), col); q = ImageDraw.Draw(f); [q.text((14, 12 + i * 36), l, font=F('caveat', z), fill='#7a1410' if l.isupper() else '#1b2440') for i, l in enumerate(L)]; pega(f, x, y, a)
+foto('berta', 'huele el horno', 40, 40, 5); foto('jacinta', 'canta bajito', 340, 30, -6); foto('vico', 'por el techo', 50, 400, -4); foto('pingo', 'DALE CUERDA', 350, 420, 7)
+nota('Entran por los\nconductos.\nOIGO PASOS', 190, 285, -3); nota('no mires atrás', 60, 690, 4); nota('¿Quién lleva\nel traje?', 330, 700, -5, '#cfd8d2')
+for a, b in (((135, 52), (440, 46)), ((440, 46), (150, 412)), ((150, 412), (455, 436)), ((135, 52), (300, 300)), ((455, 436), (430, 712))): d.line((a, b), fill=(150, 16, 14, 255), width=5)
+for x, y in ((135, 52), (440, 46), (150, 412), (455, 436), (300, 300), (430, 712), (160, 700)): d.ellipse((x - 9, y - 9, x + 9, y + 9), fill='#c9241c')
+d.rectangle((0, 0, W - 1, H - 1), outline='#3a2412', width=14); im.save(f'{OUT}/posters/c_corcho.png')

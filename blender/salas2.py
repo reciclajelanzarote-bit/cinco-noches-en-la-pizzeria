@@ -152,6 +152,38 @@ def office(B):
     box((0, 1.13, .8), (.52, .18, .03), (6, 0, 0), .008, B['plastic']); [box((-.22 + i * .049, 1.08 + j * .036, .817 + j * .004), (.04, .028, .014), (6, 0, 0), .004, B['white']) for i in range(10) for j in range(4)]
     pizza((-.5, 1.18, .79), .15, (B['crust'], B['cheese'], B['pep'])); cone_hat((.5, 1.15, .785), B['teal'], B['gold'])
     cyl((1.05, 1.15, .785), (1.05, 1.15, .885), .042, seg=24, mat=B['red'], bevel=.006)
+    # paredes con historia: zócalo de tablas, carteles enmarcados, el corcho del vigilante de antes, baldas y apliques
+    mad = M_('zocalo', '#4a2b1a', '#2a170d', .5, 0, .8, wood=(4, 4, .7)); papel = lambda y, z, s, t=0: box((s * (W - .012), y, z), (.006, .15, .2), (t, 0, 0), mat=B['paper'])
+    for s in (1, -1):
+        for y0, y1 in ((-1.8, 1.43), (2.67, 3.38)):
+            n_ = max(1, round((y1 - y0) / .23)); box((s * (W - .02), (y0 + y1) / 2, 1.0), (.05, y1 - y0, .06), bevel=.012, mat=mad); box((s * (W - .02), (y0 + y1) / 2, .08), (.05, y1 - y0, .16), bevel=.012, mat=mad)
+            for i in range(n_):
+                if random.random() > .93: continue  # alguna tabla falta
+                box((s * (W - .01), y0 + (i + .5) * (y1 - y0) / n_, .56), (.028, (y1 - y0) / n_ - .012, .84), (random.uniform(-.5, .5), 0, 0), .006, mad)
+        def marco(nm, y, z, w, t=0):
+            poster(nm, (s * (W - .03), y, z), w, '-X' if s > 0 else '+X', t); h_ = w * 1.4
+            for q in (1, -1): box((s * (W - .025), y + q * w / 2, z), (.045, .035, h_ + .035), bevel=.008, mat=B['dwood']); box((s * (W - .025), y, z + q * h_ / 2), (.045, w + .035, .035), bevel=.008, mat=B['dwood'])
+        marco('c_berta' if s < 0 else 'c_vico', .98, 1.74, .68); marco('c_corcho' if s < 0 else 'c_jacinta', .12 if s < 0 else .14, 1.72, .8 if s < 0 else .68)
+        # aplique encima de los cuadros
+        cyl((s * W, .62, 2.46), (s * (W - .2), .62, 2.5), .012, mat=B['gold'], seg=10); cyl((s * (W - .2), .62, 2.4), (s * (W - .2), .62, 2.52), .1, .04, 24, mat=B['teal'] if s < 0 else B['red']); ell((s * (W - .2), .62, 2.41), .035, mat=E_('aplique', '#ffb765', 9), seg=14)
+        area((s * (W - .2), .62, 2.38), (s * (W - .02), .55, 1.5), 26 if s < 0 else 17, .08, '#ffb26a', spot=130)
+        # balda encima del conducto, con trastos
+        box((s * (W - .14), 2.05, 1.72), (.28, 1.2, .03), bevel=.006, mat=mad); [box((s * (W - .1), y, 1.65), (.18, .025, .12), mat=B['steel']) for y in (1.6, 2.5)]
+        zb = 1.735
+        if s < 0:
+            box((-2.06, 1.66, zb + .1), (.2, .26, .2), (0, 0, 6), .006, B['card']); cone_hat((-2.06, 1.93, zb), B['teal'], B['gold']); cone_hat((-2.0, 2.07, zb), B['red'], B['gold'])
+            cyl((-2.07, 2.24, zb), (-2.07, 2.24, zb + .17), .05, seg=20, mat=B['steel'], bevel=.006); cyl((-2.07, 2.42, zb), (-2.07, 2.42, zb + .05), .05, seg=20, mat=B['dwood']); cyl((-2.07, 2.42, zb + .05), (-2.07, 2.42, zb + .14), .012, mat=B['gold'], seg=10); ell((-2.07, 2.42, zb + .19), .05, mat=B['gold'], seg=18)
+        else:
+            box((2.06, 1.7, zb + .1), (.16, .32, .2), (0, 0, -5), .02, B['plastic']); cyl((1.975, 1.64, zb + .1), (1.968, 1.64, zb + .1), .06, seg=24, mat=B['dark']); [cyl((1.975, 1.78, zb + z), (1.955, 1.78, zb + z), .016, seg=14, mat=B['gold']) for z in (.06, .13)]; cyl((2.08, 1.82, zb + .2), (2.1, 1.95, zb + .55), .004, mat=B['steel'], seg=6)
+            # un pingüinito de juguete, sentado y mirando a la mesa
+            osc = M_('jug', '#101a2e', None, .4, 0, .4); ell((2.06, 2.12, zb + .09), .085, mat=osc, seg=24); ell((2.0, 2.12, zb + .085), .055, mat=B['white'], seg=20); ell((2.05, 2.12, zb + .215), .062, mat=osc, seg=24); [ell((1.998, 2.12 + q * .025, zb + .23), .015, mat=B['white'], seg=12) for q in (1, -1)]; [ell((1.985, 2.12 + q * .025, zb + .23), .006, mat=B['dark'], seg=10) for q in (1, -1)]; cyl((2.0, 2.12, zb + .205), (1.96, 2.12, zb + .2), .016, .002, 12, mat=B['gold']); cyl((2.05, 2.12, zb + .265), (2.05, 2.12, zb + .31), .035, mat=B['red'], seg=18)
+            [box((2.07, 2.33 + i * .05, zb + .11), (.16, .04, .22), (random.uniform(-4, 4), 0, 0), .003, m_) for i, m_ in enumerate((B['red'], B['teal'], B['card'], B['dwood']))]
+        # tubo de la luz con su caja, y un cable que se ha soltado
+        cyl((s * (W - .03), 1.38, 1.05), (s * (W - .03), 1.38, 2.75), .016, mat=B['steel'], seg=10); box((s * (W - .04), 1.38, 1.18), (.07, .12, .17), bevel=.01, mat=B['steel']); box((s * (W - .08), 1.38, 1.19), (.012, .02, .045), (0, 18, 0), .003, B['dark'])
+        pc = [Vector((s * (W - .03), 2.62 + .09 * i, 2.66 - .55 * math.sin(i / 8 * math.pi) * (.6 if s < 0 else 1))) for i in range(9)]; [cyl(a, b, .009, seg=8, mat=B['dark']) for a, b in zip(pc, pc[1:])]
+    [papel(y, z, 1, t) for y, z, t in ((-.42, 1.86, 5), (-.45, 1.58, -4), (-.62, 1.74, 9))]
+    for i, x in enumerate((-1.72, 1.74)): poster('c_pingo' if i == 0 else 'c_normas', (x, 3.385, 2.2 if i == 0 else 1.62), .46, tilt=-3 if i == 0 else 2)
+    area((-1.7, 2.5, 2.6), (-1.72, 3.4, 2.1), 5, .2, '#ffb26a'); area((1.5, 2.4, 2.5), (1.74, 3.4, 1.6), 5, .2, '#7fa8ff')
     # rincones: taquilla, cajas, planeta y estrellas
     occ(box((-1.9, 3.05, .9), (.55, .5, 1.8), bevel=.02, mat=B['teal'])); [box((-1.9, 2.79, z), (.3, .012, .02), mat=B['dark']) for z in (1.45, 1.52, 1.59)]
     occ(box((1.85, 3.05, .3), (.6, .5, .6), (0, 0, 8), .008, B['card']), box((1.82, 3.07, .74), (.44, .4, .28), (0, 0, -10), .008, B['card']))

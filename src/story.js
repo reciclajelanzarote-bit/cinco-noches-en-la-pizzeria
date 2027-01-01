@@ -106,16 +106,16 @@ export const TIP_PIE = {
   esc: 'Cuando uno se pare ante tu escondite, mantén la respiración hasta que se vaya.',
 };
 export const BIO = {
-  bruno: 'Berta repartía tartas a los niños. Su boca llena la entrada entera. Se queda quieta mientras la miras.',
+  bruno: 'Berta repartía tartas a los niños. Su boca llena la entrada entera. Con la luz encima no se mueve.',
   tima: 'Jacinta contaba a los niños asomando el cuello por encima de las paredes. Todavía cuenta.',
   otto: 'Vico volaba sobre el salón colgado de un cable. No ve: entra por los conductos siguiendo el ruido.',
   tiko: 'Pingo es de cuerda. Mientras suena su música, duerme.',
 };
 export const HOW = {
-  bruno: 'Entra por delante. Máscara. Quieta si la miras por cámara.',
+  bruno: 'Entra por delante. Máscara. Si la alumbras por la cámara, no se mueve.',
   tima: 'Entra por delante. Máscara en cuanto la oigas.',
   otto: 'Entra por los conductos. Alumbra y, si está dentro, máscara.',
-  tiko: 'Noches 2 en adelante. Dale cuerda en la cámara 3.',
+  tiko: 'Noches 2 en adelante. Dale cuerda en la cámara 3. Si llega a la entrada, deslúmbralo dos segundos.',
   quinto: 'No sale en esta pizzería.',
 };
 export const WHY = {
@@ -135,7 +135,7 @@ export const TIP = {
   bruno: 'Si está en la entrada, ponte la máscara y aguanta hasta que se vaya.',
   tima: 'Ponte la máscara en cuanto la oigas. No la lleves siempre: se empaña.',
   otto: 'Alumbra los conductos. Si está dentro, máscara.',
-  tiko: 'Dale cuerda en la cámara 3 antes de que se pare su música.',
+  tiko: 'Dale cuerda en la cámara 3. Si ya está en la entrada, alúmbralo sin parar: cuesta pilas, pero se vuelve a dormir.',
   viejo_bruno: 'A los viejos también les engaña la máscara.',
   viejo_tima: 'A los viejos también les engaña la máscara.',
   viejo_otto: 'A los viejos también les engaña la máscara.',
@@ -154,7 +154,7 @@ export const MEDALS = {
   timple: ['Flautista', 'Desvía a diez con el señuelo en una noche'],
   maximo: ['5 × 20', 'Supera la noche personalizada al máximo'],
   finales: ['Las dos salidas', 'Descubre los dos finales'],
-  nervios: ['Nervios de acero', 'Mira los ocho sustos en Extras'],
+  nervios: ['Nervios de acero', 'Mira los dieciocho sustos en Extras'],
 };
 export const END = {
   ask: [

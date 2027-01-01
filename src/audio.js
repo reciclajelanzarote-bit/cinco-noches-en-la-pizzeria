@@ -20,6 +20,11 @@ export const FILES = [
   'goteo',
   'grito_bruno',
   'grito_otto',
+  'grito_risco',
+  'grito_viejo_bruno',
+  'grito_viejo_tima',
+  'grito_viejo_otto',
+  'grito_viejo_tiko',
   'grito_tiko',
   'grito_tima',
   'hora',
@@ -1125,7 +1130,15 @@ export class Sound {
       this.tone({ t: s, f: 1330, to: 2600, type: 'sawtooth', d: 0.7, a: 0.02, g: 0.05, vib: 60, vibF: 29 });
       return;
     }
-    // los que no tienen grito propio usan el de otro, más grave, con chirrido de metal encima
+    // la hiena y los viejos: su grito ya lleva dentro los golpes de su ataque
+    if (/^(risco|viejo_)/.test(kind) && this.buf['grito_' + kind]) {
+      const A = { risco: [-0.5, -1.1, -1.4], viejo_bruno: [-0.6, 0, -2.4], viejo_tima: [1.1, 0, -2.2], viejo_otto: [0, 0.4, -1.6], viejo_tiko: [0.3, 0, -4.5] }[kind];
+      this.play('grito_' + kind, { g: 1, at: A, path: [[A[0] * 0.5, A[1] * 0.5, A[2] * 0.6], [0, 0, -0.7], [0, 0, -0.6]], dur: 0.75, t: s });
+      this.play('grito_' + kind, { g: 0.35, t: s });
+      this.play('golpe_susto', { g: 0.5, rate: kind === 'viejo_tiko' ? 0.55 : 0.75, t: s + (kind === 'viejo_tiko' ? 0.72 : 0) });
+      return;
+    }
+    // si su grito aún no ha cargado, se usa el de otro, más grave, con chirrido de metal encima
     const otro = { risco: ['otto', 0.62], viejo_bruno: ['bruno', 0.66], viejo_tima: ['tima', 0.72], viejo_otto: ['otto', 0.7], viejo_tiko: ['tiko', 0.58] }[kind];
     if (otro && this.buf['grito_' + otro[0]]) {
       const [q, r] = otro;

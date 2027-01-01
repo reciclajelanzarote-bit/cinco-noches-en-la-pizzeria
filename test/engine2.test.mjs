@@ -22,7 +22,7 @@ function play(night, seed, react = 0.6) {
     if ((next -= 0.05) > 0) continue;
     next = react;
     const dentro = ['F', 'L', 'R'].find((s) => g.atDoor(s));
-    const urgente = g.tiburon ? 'F' : g.trasto.side;
+    const urgente = g.tiburon || g.atDoor('F') === 'tiko' ? 'F' : g.trasto.side;
     if (urgente) {
       if (g.mask) g.toggleMask();
       else if (g.camOpen) g.setCam(false);

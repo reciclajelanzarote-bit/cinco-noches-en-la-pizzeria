@@ -2923,7 +2923,7 @@ export class World {
     } else if (!this.isMenu && !this.jump) {
       this.fill.position.set(-0.85, (v.h || 2.3) - 0.2, -(v.y || 0) - 0.1);
       this.fill.color.set('#d3e2da');
-      this.fill.intensity = 7 * k * F;
+      this.fill.intensity = 7 * k * F * (this.oscuro ? 0.03 + 0.97 * this.lights.C : 1); // sin linterna, casi solo los ojos
     } // el foco de la propia cámara: se ve la cara y no solo la silueta
     if (this.eyesOnly) {
       this.amb.intensity = 0;
