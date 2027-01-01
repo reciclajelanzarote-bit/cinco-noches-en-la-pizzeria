@@ -249,6 +249,13 @@ export class Cliente {
   son(k, x, y, z, g = 1) {
     this.mu.fx(k, this.rel(x, y, z), g * (this.tapado(x, z) ? 0.55 : 1.5));
   }
+  zarpa(e, fase) {
+    const dx = e.x - this.cam.position.x,
+      dz = e.z - this.cam.position.z,
+      l = hypot(dx, dz),
+      a = atan2(dx, dz) - (this.cyS ?? this.cy);
+    if (l < 22) this.snd.zarpa(fase, -sin(a) * 0.8, min(1, 5 / max(l, 1)) * (this.tapado(e.x, e.z) ? 0.5 : 1));
+  }
   // ---------- lo que llega ----------
   recibe(V, ev) {
     if (V.k !== 'mundo') return;
@@ -433,7 +440,25 @@ export class Cliente {
         Object.assign(this.me, { vx: e.x, vy: e.y, vz: e.z, suelo: false, vuela: 0.6, caido: 0, lanza: 0 });
         this.fovK = 14;
         break;
+      case 'zarpazo':
+        // el aviso: se oye armar el brazo y, si va por ti, la vista se te va hacia él
+        this.zarpa(e, 'aviso');
+        if (mia) this.zar = { t: 0, k: e.k, x: e.x, z: e.z };
+        break;
       case 'golpe':
+        if (e.zk) {
+          // zarpazo: ni chispas ni polvo de empujón entre amigos
+          this.zarpa(e, 'araña');
+          if (q) q.cae = Math.random() < 0.5 ? 1 : -1;
+          this.dice(e.p, az(['ay', 'au']));
+          if (mia) {
+            this.giba = max(this.giba, 0.9);
+            this.hud.arana(this.world.reduced);
+            navigator.vibrate?.(90);
+            H.pop(`Zarpazo de ${{ bruno: 'Bruno', tima: 'Tima', otto: 'Otto', tiko: 'Tiko' }[e.zk]}`, 'mal');
+          }
+          break;
+        }
         this.son('golpe', e.x, e.y + 1, e.z);
         F.echa(e.x, e.y + 1.1, e.z, 12, { col: ['#fff', '#ffe27a'], tipo: 3, v: 4, tam: 0.24, vida: 0.6, luz: 1.4 });
         F.echa(e.x, e.y + 0.6, e.z, 8, { col: ['#b8b0a0'], tipo: 1, v: 2, tam: 0.6, g: -0.5, vida: 0.7 });
@@ -1353,6 +1378,14 @@ export class Cliente {
       V = this.V,
       c = this.cam;
     if (!q) return;
+    const za = this.zar;
+    if (za) {
+      za.t += dt;
+      const b = this.bi[za.k] || za;
+      this.cy += dang(atan2(b.x - q.x, b.z - q.z), this.cy) * (1 - exp(-(this.world.reduced ? 5 : 12) * dt));
+      this.cp += (0.08 - this.cp) * (1 - exp(-6 * dt));
+      if (za.t > 1 || V.yo.fuera) this.zar = null;
+    }
     // cada juego se mira a su manera: pegada al hombro en los pasillos, desde arriba donde el peligro es el suelo
     const [cd, ca, cl, cf, cx] = (V.f === 'ronda' && CAMARA[V.m]) || CAMARA.libre;
     let dist = cd,
@@ -1392,6 +1425,8 @@ export class Cliente {
       Z = (Z + bic[2]) / 2;
     } else if (V.p[this.yo][9] >= 0) alto = 1.25;
     else if (V.p[this.yo][8] === 7) ((dist = 7.4), (alto = 3));
+    // durante el zarpazo, un poco más de hombro: que el cuerpo propio no tape el brazo
+    if (this.zar) ((lado += 0.55), (alto += 0.15));
     if (!this.bailo) this.orb = 0;
     // tras tumbar a uno la cámara se abre a un lado para ver bien la caída
     this.koT = max(0, (this.koT || 0) - dt);
@@ -1537,7 +1572,7 @@ export class Cliente {
     const k = this.aspecto(this.yo);
     if (this.mano1 && this.mano1.name !== k) (this.mano1.removeFromParent(), (this.mano1 = null));
     if (!this.mano1) {
-      this.s.add((this.mano1 = manos(k, this.matMano, this.bate)));
+      this.s.add((this.mano1 = manos(k, this.matMano)));
       this.mano1.name = k;
     }
     const g = this.mano1,
@@ -1549,8 +1584,8 @@ export class Cliente {
     g.visible = true;
     g.position.copy(c.position);
     g.quaternion.copy(c.quaternion);
-    der.position.set(0.22 * an, -0.18 + paso, -0.55);
-    izq.position.set((-0.3 + u * 0.4) * an, -0.21 - paso + u * 0.1, -0.6 - u * 0.15);
+    der.position.set(0.235 * an, -0.172 + paso, -0.55);
+    izq.position.set((-0.3 + u * 0.4) * an, -0.205 - paso + u * 0.1, -0.6 - u * 0.15);
     giro.rotation.set(-0.35 - u * 1.1, 0, 0.22 - u * 1.4);
   }
   // en vertical la pantalla es estrecha: las manos se juntan

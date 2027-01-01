@@ -1002,6 +1002,17 @@ export class Sound {
       });
     else this.steps(p, 1, 0.25);
   }
+  // el zarpazo: primero el brazo que se arma (motor que sube), luego el aire cortado, las uñas y el golpe seco
+  zarpa(fase, pan = 0, v = 1) {
+    if (fase === 'aviso') {
+      this.tone({ f: 90, to: 520, type: 'sawtooth', a: 0.28, d: 0.08, g: 0.16 * v, pan, lp: 1500, vib: 24, vibF: 38 });
+      this.hiss({ a: 0.3, d: 0.05, g: 0.22 * v, f: 350, to: 2400, q: 3, pan });
+      return;
+    }
+    this.hiss({ a: 0.03, d: 0.14, g: 0.6 * v, f: 4200, to: 500, q: 1.2, pan });
+    for (let i = 0; i < 3; i++) this.hiss({ t: 0.05 + i * 0.045, d: 0.2, g: 0.4 * v, f: 6200 - i * 700, to: 1800, q: 7, type: 'bandpass', pan });
+    this.tone({ f: 120, to: 38, t: 0.05, d: 0.28, g: 0.7 * v, pan, dist: true, lp: 600 });
+  }
   sting() {
     if (this.play('golpe_susto', { g: 0.95, rate: 0.95 + Math.random() * 0.1 })) return;
     [196, 207.6, 277.2, 293.7].forEach((f) => this.tone({ f: f * 2, type: 'sawtooth', a: 0.01, d: 1.1, g: 0.09, wet: 0.8, lp: 2600 }));

@@ -285,7 +285,7 @@ export class Abierto extends Juego {
     this.aceT = (17 + this.rng() * 13) * (1 - 0.45 * Math.max(0, pr));
     const lejos = (x, z, d) => this.ids.every((p) => hyp(this.c[p].x - x, this.c[p].z - z) > d),
       // el que esté más lejos; en una sala cerrada no hace falta que esté lejísimos, basta con que no lo tengan encima
-      suelto = (q) => !q.e && !q.des && !(q.hielo > 0) && !(q.vete > this.time) && !q.ace && !q.ronda && !q.asa,
+      suelto = (q) => !q.e && !q.des && !(q.hielo > 0) && !(q.vete > this.time) && !q.ace && !q.ronda && !q.zarp && !q.asa,
       b = this.bichos.find((q) => suelto(q) && lejos(q.x, q.z, 15)) || this.bichos.find((q) => suelto(q) && lejos(q.x, q.z, 7)),
       L = this.ids.filter((p) => {
         const c = this.c[p];
@@ -321,7 +321,7 @@ export class Abierto extends Juego {
     if (!a) {
       if (!ASALTOS.includes(this.modo) || !(this.M.ci >= 0) || this.t < 14 || (this.asT = (this.asT ?? 16) - dt) > 0) return;
       this.asT = 0.6;
-      const b = this.bichos.find((q) => !q.e && !q.des && !(q.hielo > 0) && !(q.vete > this.time) && !q.ace && !q.ronda),
+      const b = this.bichos.find((q) => !q.e && !q.des && !(q.hielo > 0) && !(q.vete > this.time) && !q.ace && !q.ronda && !q.zarp),
         L = this.ids.filter((p) => !this.c[p].fuera);
       if (!b || !L.length) return;
       const c = this.c[this.pick(L)],
@@ -652,7 +652,7 @@ export class Abierto extends Juego {
     if (!(c.alto > this.time)) c.pre = Math.min(40, (c.pre ?? 16) + 22);
     c.alto = this.time + t;
   }
-  tira(p, x, z, f, de = null, y = 5.4) {
+  tira(p, x, z, f, de = null, y = 5.4, zk) {
     const c = this.c[p],
       n = hyp(x, z) || 1;
     if (c.prot > 0 || c.fuera || c.efe === 'burbuja' || c.efe === 'gigante') return false;
@@ -666,7 +666,7 @@ export class Abierto extends Juego {
     Object.assign(c, { vx: v.x, vy: v.y, vz: v.z, suelo: false, vuela: 0.5, lanza: 0 });
     this.impulso(c, 3);
     this.emit(p, 'imp', { x: r2(v.x), y, z: r2(v.z), de });
-    this.emit(null, 'golpe', { p, de, x: r1(c.x), y: r1(c.y), z: r1(c.z) });
+    this.emit(null, 'golpe', { p, de, zk, x: r1(c.x), y: r1(c.y), z: r1(c.z) });
     this['golpe_' + this.modo]?.(p, de);
     if (this.fase === 'ronda' && de && c.lleva && this.modo === 'reparto') this.suelta(p);
     return true;
@@ -906,7 +906,7 @@ export class Abierto extends Juego {
     // un golpe de rescate lo espanta; cualquier otro lo encara
     if (b.e === 3) this.libera(b, p);
     else b.vete = 0;
-    b.ronda = null;
+    b.ronda = b.zarp = null;
     b.e = 2;
     b.t = 0.75;
     b.dir = a;
@@ -922,7 +922,7 @@ export class Abierto extends Juego {
     b.fv = con === 'granada' || con === 'gigante' ? 12 : con === 'espalda' ? 10 : 8;
     b.dir = a;
     b.hielo = 0;
-    b.ronda = null;
+    b.ronda = b.zarp = null;
     b.ruta = null;
     b.va = null;
     c.ko++;
@@ -1986,6 +1986,10 @@ export class Abierto extends Juego {
         continue;
       }
       if (b.k === 'tiko') this.huellas();
+      if (b.zarp) {
+        this.paso_zarpa(b, dt);
+        continue;
+      }
       if (b.ronda) {
         if (!b.des) this.ronda(b, dt);
         continue;
@@ -2078,16 +2082,32 @@ export class Abierto extends Juego {
       this.anda(b, ma * (b.e || cebo ? 6.5 : 2.9) * b.v * (0.9 + this.dif * 0.05) * dt);
     }
   }
-  // En la tregua no se lleva a nadie, pero tampoco es de adorno: un zarpazo y se queda rondando
+  // En la tregua no se lleva a nadie, pero tampoco es de adorno: un zarpazo y se queda rondando.
+  // Arma el brazo 0,35 s antes de pegar (se ve y se oye: quien se aparta a tiempo se libra)
   zarpazo(b, p) {
     const c = this.c[p];
-    // como mucho un zarpazo cada tanto a la misma persona: si no, es un pimpón
-    if (!(c.zar > this.time) && this.tira(p, c.x - b.x, c.z - b.z, 8, null, 4)) {
-      c.zar = this.time + 8;
-      this.emit(null, 'levanta', { k: b.k, x: r1(b.x), z: r1(b.z) }); // el grito
-    }
     b.r = Math.atan2(c.x - b.x, c.z - b.z);
-    Object.assign(b, { e: 0, va: null, ruta: null, des: 0.35, quieta: false });
+    Object.assign(b, { e: 0, va: null, ruta: null, des: 0, quieta: false });
+    // como mucho un zarpazo cada tanto a la misma persona: si no, es un pimpón
+    if (c.zar > this.time || c.prot > 0 || c.efe === 'burbuja' || c.efe === 'gigante') return this.acorrala(b, p);
+    c.zar = this.time + 8;
+    b.zarp = { p, t: 0, dado: false };
+    this.emit(null, 'zarpazo', { p, k: b.k, x: r1(b.x), z: r1(b.z) });
+    this.emit(null, 'levanta', { k: b.k, x: r1(b.x), z: r1(b.z) }); // el grito
+  }
+  paso_zarpa(b, dt) {
+    const Z = b.zarp,
+      c = this.c[Z.p];
+    if (!c || c.fuera) return ((b.zarp = null), this.seVa(b, 4));
+    b.r = Math.atan2(c.x - b.x, c.z - b.z);
+    Z.t += dt;
+    if (!Z.dado && Z.t >= 0.35) {
+      Z.dado = true;
+      if (hyp(c.x - b.x, c.z - b.z) < 2.4 && c.y < 1.6) this.tira(Z.p, c.x - b.x, c.z - b.z, 8, null, 4, b.k);
+    }
+    if (Z.t >= 0.75) ((b.zarp = null), this.acorrala(b, Z.p));
+  }
+  acorrala(b, p) {
     b.ronda = { p, t: 4 + this.rng() * 2, lado: this.rng() < 0.5 ? 1 : -1 };
   }
   // Da vueltas a 4-6 m sin quitarle la vista de encima, y al rato se va. Mientras, no descubre a nadie
@@ -2098,8 +2118,8 @@ export class Abierto extends Juego {
     const d = hyp(b.x - c.x, b.z - c.z),
       a = Math.atan2(b.x - c.x, b.z - c.z);
     if (d > 12) return this.seVa(b, 4);
-    // de cerca se echa atrás deprisa; ya a distancia, gira despacio. Si hay pared, prueba hacia el otro lado
-    const v = (d < 4 ? 4.5 : 2) * dt;
+    // de cerca retrocede agazapado; ya a distancia, gira de lado, despacio. Si hay pared, prueba hacia el otro lado
+    const v = (d < 4 ? 1.9 : 1.2) * dt;
     for (const lado of [R.lado, -R.lado]) {
       const g = a + (lado * (d < 4 ? 0.3 : 0.9)),
         tx = c.x + Math.sin(g) * 5 - b.x,
@@ -2117,7 +2137,7 @@ export class Abierto extends Juego {
   }
   // Suelta la presa y se larga un rato: ni se queda encima ni vuelve a fijarse en nadie
   seVa(b, s) {
-    Object.assign(b, { e: 0, va: null, ruta: null, vete: this.time + s, des: 0.6, quieta: false, ronda: null });
+    Object.assign(b, { e: 0, va: null, ruta: null, vete: this.time + s, des: 0.6, quieta: false, ronda: null, zarp: null });
   }
   retira(b, dt) {
     if (!b.ruta?.length) {
@@ -2532,8 +2552,8 @@ export class Abierto extends Juego {
         r2(b.z),
         r2(b.r),
         b.e,
-        b.hielo > 0 ? 1 : b.quieta ? 2 : (b.ace || b.ronda) && !b.e ? 3 : 0,
-        b.va ?? b.ace ?? b.ronda?.p,
+        b.hielo > 0 ? 1 : b.quieta ? 2 : b.zarp ? 5 : b.ronda && !b.e ? 4 : b.ace && !b.e ? 3 : 0,
+        b.va ?? b.ace ?? b.ronda?.p ?? b.zarp?.p,
         r2(b.dir),
         r1(b.t),
       ]);

@@ -553,50 +553,195 @@ export const linterna = (mat) =>
     P.esf(0, 0.028, 0.02, 0.007, T.luz, '#ff5a30', { ex: 1.2, n: 8, n2: 6 });
     P.esf(0, 0, LENTE - 0.002, 0.034, T.luz, '#ffe6b8', { ex: 1.1, n: 14, n2: 8, s: [1, 1, 0.2] });
   });
-// puño cerrado alrededor de un mango que va por z
-const puno = (mat, piel) =>
-  hecho(mat, (P) => {
-    P.esf(0.018, -0.012, -0.004, 0.036, T.liso, piel, { s: [0.9, 1, 1.35] });
-    for (let i = 0; i < 4; i++) P.toro(0, 0, -0.036 + i * 0.024, 0.031, 0.0125, T.liso, piel, { n: 16 });
-    P.cil(-0.012, -0.027, 0.018, 0.012, 0.054, T.liso, piel, { rx: Math.PI / 2, n: 10 });
-    P.esf(-0.012, 0, 0.046, 0.012, T.liso, piel, { n: 8, n2: 6 });
-  });
-// antebrazo con su manga, de la muñeca al codo
-function antebrazo(mat, [piel, manga], desde, hasta) {
+// mugre y grano pintados en los vértices: van pegados a la pieza (el dibujo del material va por el mundo y resbalaría)
+const azar = (x, y, z) => {
+  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+function ruido(x, y, z) {
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    k = Math.floor(z),
+    u = paso(0, 1, x - i),
+    v = paso(0, 1, y - j),
+    w = paso(0, 1, z - k),
+    l = (a, b, t) => a + (b - a) * t,
+    c = (b, d) => l(azar(i, j + b, k + d), azar(i + 1, j + b, k + d), u);
+  return l(l(c(0, 0), c(1, 0), v), l(c(0, 1), c(1, 1), v), w);
+}
+function mugre(m, mancha = 0.6, grano = 0.35, f = [70, 70, 70], tinte = [0.5, 0.36, 0.24]) {
+  const P = m.geometry.attributes.position,
+    C = m.geometry.attributes.aC;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i) * f[0],
+      y = P.getY(i) * f[1],
+      z = P.getZ(i) * f[2],
+      s = mancha * paso(0.42, 0.68, ruido(x, y, z)),
+      g = 1 + grano * (ruido(x * 4.3 + 9, y * 4.3, z * 4.3) - 0.5) * 2;
+    C.setXYZ(i, ...[C.getX(i), C.getY(i), C.getZ(i)].map((c, k) => c * g * (1 - s * (1 - tinte[k]))));
+  }
+  return m;
+}
+// un hueso de dedo (o un tramo de cualquier cosa) entre dos puntos
+const ARRIBA = new V3(0, 1, 0);
+function tramo(P, a, b, r1, r2, col) {
+  const d = new V3().subVectors(b, a),
+    L = d.length(),
+    e = new THREE.Euler().setFromQuaternion(new Q4().setFromUnitVectors(ARRIBA, d.normalize()), 'YXZ'),
+    m = new V3().addVectors(a, b).multiplyScalar(0.5);
+  P.mete(new THREE.CylinderGeometry(r2, r1, L, 12, 5, true), m.x, m.y, m.z, T.liso, col, { rx: e.x, ry: e.y, rz: e.z });
+  P.esf(a.x, a.y, a.z, r1, T.liso, col, { n: 12, n2: 8 });
+  P.esf(b.x, b.y, b.z, r2, T.liso, col, { n: 12, n2: 8 });
+}
+const oscurece = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
+// Puño enguantado (mitones de faena, las puntas al aire) alrededor de un mango de radio R que va por z
+const puno = (mat, tez, R) =>
+  mugre(
+    hecho(mat, (P) => {
+      const cuero = '#4a3626',
+        borde = '#1c140e',
+        piel = oscurece(tez, 0.72),
+        una = oscurece(tez, 0.34),
+        en = (g, r, z) => new V3(Math.cos((g * Math.PI) / 180) * r, Math.sin((g * Math.PI) / 180) * r, z),
+        muneca = new V3(-R - 0.024, -0.004, -0.008);
+      for (let i = 0; i < 4; i++) {
+        const z = -0.031 + i * 0.0208,
+          f = i === 0 ? 0.88 : i === 3 ? 0.96 : 1, // el meñique, más fino; el índice, algo menos
+          r = R + 0.0085,
+          q = [en(208, r + 0.004, z), en(262, r + 0.002, z), en(318, r, z * 1.02), en(366 - (i === 0 ? 14 : 0), r - 0.001, z * 1.03)];
+        tramo(P, muneca, q[0], 0.015, 0.0105 * f, cuero); // cada dedo arranca de su tendón
+        P.esf(q[0].x, q[0].y, q[0].z, 0.0115 * f, T.liso, cuero, { n: 12, n2: 8 });
+        tramo(P, q[0], q[1], 0.0102 * f, 0.0096 * f, cuero);
+        const m = q[1].clone().lerp(q[2], 0.16);
+        tramo(P, q[1], m, 0.0106 * f, 0.0104 * f, borde); // el dobladillo del mitón
+        tramo(P, m, q[2], 0.0089 * f, 0.0087 * f, piel);
+        tramo(P, q[2], q[3], 0.0087 * f, 0.0073 * f, piel);
+        const u = q[2].clone().lerp(q[3], 0.68),
+          fuera = new V3(u.x, u.y, 0).normalize();
+        u.addScaledVector(fuera, 0.0056 * f);
+        P.esf(u.x, u.y, u.z, 0.0052 * f, T.liso, una, { n: 10, n2: 8, s: [1, 1, 1.1] });
+      }
+      // el pulgar, cerrando por arriba
+      const t = [muneca.clone().add(new V3(0.004, 0.008, -0.012)), en(138, R + 0.018, 0.012), en(96, R + 0.011, 0.034), en(62, R + 0.008, 0.052)];
+      tramo(P, t[0], t[1], 0.018, 0.0135, cuero);
+      tramo(P, t[1], t[2], 0.0128, 0.0112, cuero);
+      const m = t[2].clone().lerp(t[3], 0.2);
+      tramo(P, t[2], m, 0.012, 0.0115, borde);
+      tramo(P, m, t[3], 0.0098, 0.008, piel);
+      const u = t[2].clone().lerp(t[3], 0.72);
+      P.esf(u.x - 0.003, u.y + 0.0062, u.z, 0.0056, T.liso, una, { n: 10, n2: 8 });
+      // correa en la muñeca
+      tramo(P, muneca.clone().add(new V3(0.002, 0, -0.018)), muneca.clone().add(new V3(0.002, 0, 0.018)), 0.0165, 0.0165, borde);
+    }),
+    0.55,
+    0.28,
+    [95, 95, 95],
+  );
+// antebrazo con su manga arrugada, de la muñeca al codo
+function antebrazo(mat, [, manga], desde, hasta) {
   const d = new V3(...hasta).sub(new V3(...desde)),
     L = d.length(),
+    ropa = oscurece(manga, 0.6),
     m = hecho(mat, (P) => {
-      P.cil(0, 0.02, 0, 0.026, 0.09, T.liso, piel, { r2: 0.03, n: 14 });
-      P.cil(0, 0.09, 0, 0.04, 0.025, T.liso, manga, { n: 14 });
-      P.cil(0, 0.105, 0, 0.037, L - 0.105, T.liso, manga, { r2: 0.062, n: 14 });
+      P.cil(0, -0.012, 0, 0.021, 0.07, T.liso, '#4a3626', { r2: 0.025, n: 16 });
+      const p = [[0.025, 0.045]];
+      for (let i = 0; i <= 44; i++) {
+        const t = i / 44,
+          y = 0.05 + t * (L - 0.05);
+        p.push([0.033 + t * 0.018 + (i < 5 ? 0.004 : 0.0045 * Math.sin(t * 38 + 2 * Math.sin(t * 11))), y]);
+      }
+      P.mete(new THREE.LatheGeometry(p.map((v) => new THREE.Vector2(...v)), 28), 0, 0, 0, T.liso, ropa);
+      P.toro(0, 0.052, 0, 0.034, 0.0045, T.liso, oscurece(ropa, 0.55), { rx: Math.PI / 2, n: 24 });
     });
+  mugre(m, 0.7, 0.3, [38, 38, 38]);
   m.position.set(...desde);
-  m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize());
+  m.quaternion.setFromUnitVectors(ARRIBA, d.normalize());
+  return m;
+}
+// el bate de cerca: madera oscura y veteada, cinta negra sucia, clavos roñosos y sangre seca
+const PALO_R = 0.0135;
+const bateMano = (mat) => {
+  const perfil = [
+    [0, -0.07],
+    [0.019, -0.068],
+    [0.019, -0.056],
+    [PALO_R, -0.045],
+  ];
+  for (let i = 1; i <= 30; i++) {
+    const y = -0.045 + i * 0.0138;
+    perfil.push([PALO_R + 0.0155 * paso(0.06, 0.3, y), y]);
+  }
+  perfil.push([0.025, 0.378], [0, 0.382]);
+  const madera = mugre(
+    hecho(mat, (P) =>
+      P.mete(new THREE.LatheGeometry(perfil.map((v) => new THREE.Vector2(...v)), 32), 0, 0, 0, T.liso, '#5c3418'),
+    ),
+    0.85,
+    0.55,
+    [120, 9, 120], // la veta, a lo largo
+    [0.3, 0.14, 0.1],
+  );
+  const resto = mugre(
+    hecho(mat, (P) => {
+      P.cil(0, -0.046, 0, PALO_R + 0.0012, 0.125, T.liso, '#1c1815', { n: 18, ab: true });
+      for (let i = 0; i < 8; i++) P.toro(0, -0.04 + i * 0.016, 0, PALO_R + 0.0012, 0.0017, T.liso, '#2e2721', { rx: Math.PI / 2 + 0.16, n: 20 });
+      for (let i = 0; i < 6; i++) {
+        const a = i * 2.4,
+          y = 0.25 + i * 0.019;
+        P.mete(new THREE.ConeGeometry(0.0038, 0.032, 6), Math.sin(a) * 0.04, y, Math.cos(a) * 0.04, T.metal, '#6d5a4c', {
+          rx: Math.PI / 2,
+          ry: a,
+        });
+      }
+    }),
+    0.6,
+    0.3,
+    [110, 110, 110],
+  );
+  const g = new THREE.Group();
+  g.add(madera, resto);
+  return g;
+};
+// van pegadas a la cara, donde no llega ninguna luz de la sala: su luz propia sigue al color y a la forma
+// (un relleno parejo las dejaba lisas y color crema)
+const PROPIA = new WeakMap();
+function materialMano(base) {
+  let m = PROPIA.get(base);
+  if (m) return m;
+  PROPIA.set(base, (m = base.clone()));
+  m.emissive.setRGB(0, 0, 0);
+  m.userData.luz = { value: 0.9 };
+  m.customProgramCacheKey = () => 'mano' + base.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    base.onBeforeCompile(s, r);
+    s.uniforms.uMano = m.userData.luz;
+    s.fragmentShader = 'uniform float uMano;\n' + s.fragmentShader.replace(
+      'totalEmissiveRadiance+=gE;',
+      'totalEmissiveRadiance+=gE;{float cl=max(dot(normal,normalize(vec3(-.25,.8,.55))),0.),bo=pow(1.-abs(normal.z),3.);totalEmissiveRadiance+=uMano*(diffuseColor.rgb*(.12+cl*cl)+vec3(.012,.01,.009)*bo);}',
+    );
+  };
   return m;
 }
 // primera persona: dos manos en el espacio de la cámara
-export function manos(k, mat, bate) {
-  const col = tonos(k),
+export function manos(k, base) {
+  const mat = materialMano(base),
+    col = tonos(k),
     g = new THREE.Group(),
     der = new THREE.Group(),
     izq = new THREE.Group(),
     foco = new THREE.Group(),
-    palo = sinSombra(bate.clone()),
-    agarre = puno(mat, col[0]);
-  palo.material = mat;
-  const mano = puno(mat, col[0]);
+    agarre = puno(mat, col[0], PALO_R);
+  const mano = puno(mat, col[0], 0.024);
   mano.position.z = -0.055; // agarrada por detrás: asoman el cuerpo y la cabeza de la linterna
   foco.add(linterna(mat), mano);
   foco.rotation.set(0.04, Math.PI + 0.42, 0, 'YXZ');
-  der.add(foco, antebrazo(mat, col, [0.04, -0.015, 0.075], [0.22, -0.31, 0.38]));
-  palo.scale.setScalar(0.52);
-  palo.position.y = -0.075;
+  der.add(foco, antebrazo(mat, col, [0.054, -0.012, 0.042], [0.2, -0.24, 0.3]));
   agarre.rotation.x = -Math.PI / 2;
   const giro = new THREE.Group();
-  giro.add(palo, agarre);
-  izq.add(giro, antebrazo(mat, col, [-0.02, -0.02, 0.02], [-0.2, -0.32, 0.34]));
+  giro.add(bateMano(mat), agarre);
+  izq.add(giro, antebrazo(mat, col, [-0.038, -0.01, 0.01], [-0.2, -0.26, 0.28]));
   g.add(der, izq);
-  g.userData = { der, izq, giro };
+  g.userData = { der, izq, giro, mat };
   return g;
 }
 // el cuerpo de un jugador: el bate pasa a la mano izquierda y la derecha sostiene la linterna por delante

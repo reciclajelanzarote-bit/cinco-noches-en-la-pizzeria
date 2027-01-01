@@ -93,7 +93,10 @@ export class Bicho {
       e = d[4],
       hielo = d[5] === 1 ? 1 : 0,
       ace = d[5] === 3, // se acerca por la espalda
-      fijo = d[5] === 2; // lo están mirando: ni respira
+      fijo = d[5] === 2, // lo están mirando: ni respira
+      acorrala = e === 0 && d[5] === 4, // tregua: retrocede agazapado sin quitarte ojo
+      zarpa = e === 0 && d[5] === 5; // tregua: arma el brazo y barre
+    this.zt = zarpa ? (this.zt ?? 0) + dt : null;
     if (this.nuevo) {
       [this.x, this.z, this.r] = [d[1], d[2], d[3]];
       this.nuevo = false;
@@ -122,6 +125,8 @@ export class Bicho {
     this.z += (d[2] - this.z) * k;
     this.r += Math.atan2(sin(d[3] - this.r), cos(d[3] - this.r)) * (this.carne && e < 2 ? 1 - exp(-(e ? 10 : 6) * dt) : k); // pesa: gira con inercia
     this.v = am(this.v, Math.hypot(this.x - ox, this.z - oz) / max(dt, 1e-3), 9, dt);
+    // con signo: hacia dónde va respecto a donde mira
+    this.vf = am(this.vf || 0, ((this.x - ox) * sin(this.r) + (this.z - oz) * cos(this.r)) / max(dt, 1e-3), 9, dt);
     const v = min(this.v, 9),
       t = T + c.seed,
       u = this.t;
@@ -134,7 +139,7 @@ export class Bicho {
     const s = sin(this.f),
       cf = cos(this.f),
       an = sv(0.2, 1.4, v),
-      co = this.carne ? sv(2.3, 3.4, v) : sv(3.5, 6, v);
+      co = acorrala || zarpa ? 0 : this.carne ? sv(2.3, 3.4, v) : sv(3.5, 6, v);
     const p = { b: [0, 0, 0], h: [0, 0, 0], j: 0.05, L: [0, 0, 0.1], R: [0, 0, -0.1], l: -0.3, r: -0.3 };
     let y = 0,
       rx = 0,
@@ -306,7 +311,7 @@ export class Bicho {
         lz = cam ? cam.position.z - this.z : 99,
         ang = Math.atan2(lx, lz) - this.r,
         fr = Math.atan2(sin(ang), cos(ang)),
-        ve = this.carne && !g && !fijo && abs(fr) < 1.9 ? sv(12, 7, Math.hypot(lx, lz)) * (1 - 0.6 * an) : 0;
+        ve = this.carne && !g && !fijo && !acorrala && !zarpa && abs(fr) < 1.9 ? sv(12, 7, Math.hypot(lx, lz)) * (1 - 0.6 * an) : 0;
       this.ace = am(this.ace || 0, ve, 2.2, dt);
       if (this.ace > 0.02) {
         const q = this.ace,
@@ -323,6 +328,41 @@ export class Bicho {
         p.j = mz(p.j, 0.35 + 0.2 * abs(sin(t * 1.1)));
         y -= 0.1 * q;
         rot = 26;
+      }
+      if (acorrala) {
+        // agazapado, las zarpas abiertas por delante y la cabeza clavada en ti aunque los pies vayan de lado
+        const res = sin(t * 2.1),
+          pa = sin(this.f) * an;
+        p.b = [0.72 + 0.03 * res, 0.07 * pa, 0.04 * pa];
+        p.h = [-0.68 + ta * 0.2, -p.b[1], -p.b[2] + tc * 0.15];
+        p.L = [-0.95 - 0.12 * pa, 0, 0.95 + 0.05 * res];
+        p.R = [-0.95 + 0.12 * pa, 0, -0.95 - 0.05 * res];
+        p.l = p.r = -0.85;
+        p.j = 0.4 + 0.08 * res;
+        y = -0.44;
+        rx = rz = ry = 0;
+        rot = 16;
+      }
+      if (zarpa) {
+        // 0 a 0,35 s: el brazo izquierdo (el que no tapa tu cuerpo) sube abierto; de golpe cruza por delante; y recoge
+        const z = this.zt,
+          ar = sv(0, 0.2, z),
+          ba = sv(0.35, 0.48, z),
+          re = sv(0.6, 0.75, z),
+          mz = (a, b, c) => (a + (b - a) * ba) * (1 - re) + c * re;
+        p.b = [mz(0.05 - 0.15 * ar, 0.5, 0.45), mz(0.6 * ar, -0.8, 0), mz(-0.16 * ar, 0.24, 0)];
+        p.h = [-p.b[0] * 0.8, -p.b[1] * 0.9, -p.b[2]];
+        p.L = [mz(-0.6 * ar, -1.5, -0.75), 0, mz(0.1 + 2.4 * ar, -0.95, 0.5)];
+        p.l = mz(-1 * ar, -0.05, -0.85);
+        p.R = [mz(-0.4 * ar, 0.5, -0.75), 0, mz(-0.1 - 0.35 * ar, -0.7, -0.5)];
+        p.r = -0.6;
+        p.j = mz(0.4 + 0.65 * ar, 0.9, 0.4);
+        y = -0.08 - 0.14 * ba;
+        const paso = 0.4 * ba * (1 - re); // el golpe lleva un paso dentro
+        ox1 = sin(this.r) * paso;
+        oz1 = cos(this.r) * paso;
+        rx = rz = ry = 0;
+        rot = 42;
       }
     } else if (e === 3) {
       // zarandea a la presa
@@ -570,7 +610,7 @@ export class Bicho {
       cab = u < 5.4 ? 0.85 * exp(-u * 1.25) * abs(sin(u * 7.5)) + 0.05 : 0.05 * (1 - re);
       rot = 30;
     }
-    if (W && !fijo) {
+    if (W && !fijo && !zarpa && !acorrala) {
       // los brazos y la cabeza llegan tarde: muelle con la aceleración del cuerpo
       const C = this.col,
         ac = max(-30, min(30, (v - C.v) / max(dt, 0.004))),
@@ -671,7 +711,7 @@ export class Bicho {
         X = this.x + ox1,
         Z = this.z + oz1,
         be = 0.64 - 0.24 * co, // qué parte del paso va apoyado
-        S = min(0.47, (((2 * PI) / w) * be) / 2 / esc) * an,
+        S = min(0.47, (((2 * PI) / w) * be) / 2 / esc) * an * (acorrala && this.vf < -0.15 ? -1 : acorrala && this.vf < 0.4 ? 0.35 : 1),
         P = (this.pies ||= [{}, {}]);
       this.pisa = 0;
       pies = P.map((q, i) => {
@@ -700,7 +740,7 @@ export class Bicho {
           const g = (ph - be) / (1 - be),
             su = g * g * (3 - 2 * g);
           zl = q.z0 + (S * mala - q.z0) * su;
-          sube = sin(PI * g ** 0.8) * (0.09 + 0.13 * co) * (W?.alza || 1) * an * mala;
+          sube = sin(PI * g ** 0.8) * (0.09 + 0.13 * co) * (acorrala ? 0.8 : W?.alza || 1) * an * mala;
           en(zl);
         }
         return [zl, sube];
@@ -758,12 +798,12 @@ export class Bicho {
               ? 9
               : fijo
                 ? 7
-                : ace
+                : ace || acorrala || zarpa
                   ? 5
                   : sin(T * 0.9 + c.seed) > 0.93
                     ? 0.1
                     : 4;
-    c.eyeMat.emissive.set(e === 1 || e === 3 || ace || fijo ? '#ff5a3c' : '#ffffff');
+    c.eyeMat.emissive.set(e === 1 || e === 3 || ace || acorrala || zarpa || fijo ? '#ff5a3c' : '#ffffff');
     if (this.carne && this.k === 'otto') {
       // ciego: ojos lechosos y rayados, que laten apenas con el sonar
       c.eyeMat.emissive.set('#c4ccb4');

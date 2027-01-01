@@ -1311,6 +1311,11 @@ export class Local {
       const d = hypot(x - c.x, z - c.z);
       B.frame(dt, [b.k, x, z, r, e, u, null, b.dir || 0, 0], this.t, this.cam, d < 9);
       B.c.root.scale.setScalar(ESCALA[b.k]);
+      // muriendo, los ojos de Tiko asoman lo justo y casi sin brillo: salidos y encendidos eran dos canicas rojas
+      if (G && !G.vive && b.k === 'tiko') {
+        B.salta(0.45);
+        B.c.eyeMat.emissiveIntensity = 0.45;
+      }
       if (G?.rem) B.c.root.position.y -= G.rem.baja;
       B.c.root.visible = d < 26 && !(b.k === 'quinto' && b.e === 'casa' && !b.pose); // en casa está sentado en su silla
       if (b.e !== 'casa') malos.push(b);
@@ -1859,7 +1864,8 @@ export class Local {
         li.position.z += (c.position.z - h.z) * k;
       }
       li.angle -= 0.22 * (this.encima || 0); // y el haz, sólo a la cara: las manos de delante se comían la foto
-      li.intensity *= 1 + 0.35 * (this.encima || 0);
+      // el hocico claro de Bruno y el pico de Otto se quemaban con la cara encima: a ellos, menos luz
+      li.intensity *= 1 + ({ bruno: -0.36, otto: -0.55 }[G.who] ?? 0.35) * (this.encima || 0);
     } else {
       li.angle = 0.62;
       const b = this.vm * 0.02;

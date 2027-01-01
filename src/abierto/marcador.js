@@ -453,6 +453,22 @@ export class Marcador {
     void this.el.offsetWidth;
     this.el.classList.add('zas');
   }
+  // tres arañazos cruzando la pantalla; con «Reducir destellos» entran suaves y sin barrido
+  arana(calma) {
+    this.ar?.remove();
+    const a = (this.ar = el('div', 'w-arana' + (calma ? ' calma' : '')));
+    a.setAttribute('aria-hidden', 'true');
+    // tajos desiguales y de borde roto, con sangre que chorrea: tres formas limpias parecen un dibujo
+    const tajos = [
+      'M86 4 Q66 22 55 39 L57 41 Q34 66 13 91 Q30 62 49 38 L50 34 Q66 17 86 4Z',
+      'M118 9 Q98 27 85 47 L88 47 Q68 72 47 97 Q61 69 78 45 L79 42 Q97 22 118 9Z',
+      'M141 20 Q126 33 115 50 L117 51 Q103 69 87 86 Q97 66 110 48 Q124 30 141 20Z',
+    ];
+    const gotas = 'M40 62q1.6 9 .3 13q-1.8 1-1.7-1.5q.9-5 .4-10zM72 68q1.2 12 .1 17q-1.7 1.4-1.6-1.4q.8-7 .5-14zM104 63q1 6 0 9q-1.4.8-1.3-1q.6-3 .4-7z';
+    a.innerHTML = `<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet"><filter id="w-roto" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter><g filter="url(#w-roto)"><path class="halo" d="${tajos.join('')}"/><path d="${tajos.join('')}${gotas}"/><path class="hondo" d="M81 9 Q58 32 47 48 Q33 66 21 81 M112 15 Q92 36 82 52 Q68 72 55 87 M136 24 Q120 40 111 56 Q103 66 95 76"/></g></svg>`;
+    a.onanimationend = (e) => e.target === a && a.remove();
+    this.el.append(a);
+  }
   habil(k) {
     this.hk = null;
     if (this.carta.hidden) this.pop(`${HAB[k].n}: ${HAB[k].q}`, 'hab');
@@ -849,7 +865,7 @@ export class Marcador {
     this.agu.classList.toggle('mal', !!me.cansado);
     this.agu.classList.toggle('no', me.aguante > 0.99);
     this.mira.hidden = V.f === 'podio' || !!C.bailo;
-    this.velo.style.opacity = min(0.85, C.miedo * 0.8).toFixed(2);
+    this.velo.style.opacity = min(0.5, C.miedo * 0.5).toFixed(2);
     this.controles(dt);
   }
 }
