@@ -164,3 +164,23 @@ dialog .modos button span, dialog .modos button b { color: var(--crema); }
 .clock, .clock * { font-family: Cometa, sans-serif !important; }
 /* ajustes del primer juego que aquí no existen */
 label:has(#o-fov), label:has(#o-dal), label:has(#o-nav), #d-options details:has(#mun-tks), #d-options details:has(#pie-tks) { display: none; }
+
+/* intruso en la oficina: apagones cortos (menos de tres por segundo) */
+body.intruso:not(.mascara)::after, body.intruso.mascara::after { content: ''; position: fixed; inset: 0; pointer-events: none; background: #000; opacity: 0; z-index: 1; animation: apagon 1.8s steps(1) infinite; }
+@keyframes apagon { 0% { opacity: 0 } 18% { opacity: .82 } 30% { opacity: 0 } 58% { opacity: .55 } 66% { opacity: 0 } }
+
+/* modo historia */
+#recuerdo { position: fixed; inset: 0; display: block; padding: 0; background: none; z-index: 5; pointer-events: none; }
+#recuerdo[hidden] { display: none; }
+#recuerdo .r-caja { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); width: min(620px, 94vw); max-height: 46vh; overflow: auto; box-sizing: border-box; padding: 10px 16px 14px; border-radius: 20px; background: #f6ead2; color: #172038; text-align: center; pointer-events: auto; box-shadow: 0 8px 30px #0009; }
+#recuerdo h2 { margin: 0 0 4px; color: #b4481a; font-size: 1.15rem; }
+#recuerdo p { margin: 0 0 8px; color: #172038; line-height: 1.35; }
+#recuerdo .r-acc { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#recuerdo .r-acc .btn { margin: 0; padding: 7px 14px; min-height: 40px; width: auto; font-size: .92rem; }
+#recuerdo .btn:disabled { opacity: .4; }
+#recuerdo.lista { background: #0b1022cc; pointer-events: auto; }
+#recuerdo.lista .r-caja { top: 50%; bottom: auto; transform: translate(-50%, -50%); max-height: 92vh; }
+.r-punto { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 3px solid #ff9a3d; background: #172038d9; color: #f6ead2; font: 600 .95rem Rubik, sans-serif; }
+.r-punto.visto { border-color: #8fd8a0; opacity: .6; }
+#recuerdo .btn { color: #f6ead2; background: #172038; border-radius: 999px; aspect-ratio: auto; height: auto; }
+#recuerdo .btn.main { background: #ff8a2a; color: #172038; }

@@ -41,8 +41,7 @@
   <nav aria-label="Menú principal">
     <button id="m-play" class="btn main"></button>
     <div id="m-nights" class="nights" role="group" aria-label="Elegir noche"></div>
-    <button id="m-multi" class="btn mm" hidden>Jugar en compañía <small>dentro de la pizzería, de 2 a 4</small></button>
-    <button id="m-historia" class="btn mm" hidden>Modo historia <small id="m-his-s"></small></button>
+    <button id="m-historia" class="btn mm">Modo historia <small id="m-his-s"></small></button>
     <button id="m-custom" class="link">Noche personalizada</button>
     <button id="m-how" class="link">Cómo se juega</button>
     <button id="m-extras" class="link">Extras <small>sustos, trofeos, muñecos y finales</small></button>
@@ -69,6 +68,7 @@
   </div>
 </section>
 
+<section id="recuerdo" class="screen" hidden aria-label="Modo historia"><div class="r-puntos"></div><div class="r-caja"><h2></h2><p aria-live="polite"></p><div class="r-acc"></div></div></section>
 <section id="turno" class="screen" hidden aria-label="La noche a pie"></section>
 
 <section id="cams" class="screen" hidden aria-label="Cámaras de seguridad">
@@ -157,8 +157,8 @@
 </section>
 
 <dialog id="d-pause"><form method="dialog"><h2>Pausa</h2><div class="stack"><button class="btn main">Reanudar</button><button id="p-options" type="button" class="btn">Opciones</button><button id="p-how" type="button" class="btn">Cómo se juega</button><button id="p-exit" type="button" class="link">Salir al menú</button></div></form></dialog>
-<dialog id="d-mpausa"><form method="dialog"><h2>Menú</h2><p class="mut">La partida sigue mientras tanto.</p><div class="stack"><button class="btn main">Seguir jugando</button><button id="mq-op" type="button" class="btn">Opciones</button><button id="mq-lista" type="button" class="btn">Dejar este juego y elegir otro</button><button id="mq-salir" type="button" class="link">Salir de la sala</button></div></form></dialog>
-<dialog id="d-voz"><form method="dialog"><h2>Chat de voz</h2><p id="v-msg" role="status"></p><p><a id="v-seg" hidden>Abrir esta sala en la dirección segura</a></p><div id="v-solo"><div class="mbar"><i id="v-niv"></i></div><label class="row">Micrófono<select id="v-sel"></select></label><label class="row">Volumen de las voces<input id="v-vol" type="range" min="0" max="100" step="5"></label></div><div class="acts"><button class="btn main">Cerrar</button></div></form></dialog>
+
+
 <dialog id="d-instala"><form method="dialog"><h2>Instalar el juego</h2><p id="in-msg"></p><ol id="in-pasos"></ol><div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
 <dialog id="d-rotate"><form method="dialog"><h2>Gira el móvil</h2><p>En horizontal cabe todo: se ve más sala y los mandos no se estorban.</p><div class="acts"><button class="link">Jugar así de todos modos</button></div></form></dialog>
 <dialog id="d-reset"><form method="dialog"><h2>¿Borrar la partida?</h2><p>Se pierden las noches superadas y los logros. No se puede deshacer.</p><div class="acts"><button class="link">Cancelar</button><button id="r-yes" type="button" class="btn bad">Borrar la partida</button></div></form></dialog>

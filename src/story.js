@@ -36,6 +36,12 @@ export const CALLS = {
   6: ['Has vuelto. Ellos se acuerdan de ti.', 'Esta noche no te voy a poder ayudar.'],
   '6b': ['Te quedaste con la llave. Gracias.', 'Ahora dar cuerda es cosa tuya.'],
   7: ['Turno a medida. Tú lo has pedido.'],
+  // modo historia: la entrada de cada recuerdo
+  r1: ['El día que abrimos. Yo tenía más pelo y menos miedo.'],
+  r2: ['Mira el rincón. Aquí dormía Pingo.'],
+  r3: ['Este cuarto no lo enseñaba. Entra despacio.'],
+  r4: ['Agosto. El salón. Mira bien lo que hice mal.'],
+  r5: ['La sala de atrás. Aquí sigo.'],
   // segunda llamada, a las dos de la madrugada
   '1m': ['Se me olvidaba. La hiena del cuarto de atrás no anda. Los niños la desmontaron.', 'No sé quién la vuelve a juntar cada noche.'],
   '2m': ['Jacinta asomaba el cuello para contar a los niños antes de cerrar.', 'Sigue contando. Siempre le falta uno.'],

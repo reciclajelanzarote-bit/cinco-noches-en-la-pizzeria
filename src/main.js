@@ -6,7 +6,7 @@ import { Night2, modo } from './engine2.js';
 import { CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN, POCA_CUERDA } from './engine.js';
 import { World, JUMP } from './world.js';
 import { Sound } from './audio.js';
-import { multi } from './multi.js';
+import { historia } from './recuerdos.js';
 import { instala } from './instala.js';
 import { guia } from './guia.js';
 import { mando } from './mando.js';
@@ -30,7 +30,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KEY = 'noche_sistema_v2',
   OLD = 'noche_sistema_3d_v1';
 const TECLAS = { dL: 'a', dR: 'd', lL: 'q', lR: 'e', lure: 's', fix: 'r', plano: 't' },
-  FIJAS = ' cpm12345678'; // las que se pueden cambiar y las que no se pueden usar
+  FIJAS = ' cpm123456789'; // las que se pueden cambiar y las que no se pueden usar
 const teclasOk = (t) => {
   const v = Object.keys(TECLAS).map((k) => t?.[k]);
   return v.every((x) => typeof x === 'string' && /^[a-zñ0-9]$/.test(x) && !FIJAS.includes(x)) && new Set(v).size === v.length;
@@ -180,7 +180,7 @@ const later = (fn, ms) => {
   timer = setTimeout(fn, ms);
 };
 
-const SCREENS = ['boot', 'menu', 'intro', 'hud', 'turno', 'cams', 'lost', 'won', 'ending', 'extras', 'mp', 'cuentos', 'cuento'];
+const SCREENS = ['boot', 'menu', 'intro', 'hud', 'turno', 'cams', 'lost', 'won', 'ending', 'extras', 'mp', 'cuentos', 'cuento', 'recuerdo'];
 function show(...ids) {
   for (const s of SCREENS) $(s).hidden = !ids.includes(s);
   $('cap').classList.remove('on');
@@ -348,7 +348,7 @@ function toMenu() {
   $('hud').classList.remove('out');
   const n = save.unlocked,
     done = save.beaten.includes(5);
-  $('m-his-s').textContent = save.historia.hechos.length === CAPITULOS.length ? 'completado' : 'cómo se crearon y quién los hizo';
+  $('m-his-s').textContent = save.historia.hechos.length === CAPITULOS.length ? 'completado' : 'cinco recuerdos de Tomás';
   $('m-play').textContent = n === 1 && !save.beaten.length ? 'Empezar la noche 1' : `Jugar la noche ${n}`;
   $('m-nights').replaceChildren(
     ...Array.from({ length: done ? 6 : 5 }, (_, i) => {
@@ -1226,16 +1226,49 @@ async function empieza(n, desde) {
   checkRotate();
   if (document.hidden && !paused) pause();
 }
+// ---------- modo historia: los recuerdos de Tomás ----------
+let recuerdos = null;
+const saleHistoria = () => {
+  recuerdos?.para();
+  recuerdos = null;
+  snd.hangUp();
+  toMenu();
+};
 $('m-historia').onclick = () => {
   snd.click();
-  cuentos();
+  snd.start();
+  snd.voices(CALLS, 'r1');
+  phase = 'recuerdo';
+  world.isMenu = false;
+  world.zoom = 1;
+  Object.assign(world.look, { ty: 0, tp: 0 });
+  show('recuerdo');
+  recuerdos = historia({
+    world,
+    capa: $('recuerdo'),
+    hechos: () => save.historia.hechos,
+    click: () => snd.click(),
+    salir: saleHistoria,
+    elegir: (n) => {
+      const id = 'r' + n;
+      snd.voices(CALLS, id);
+      snd.voices(CALLS, 'r' + Math.min(5, n + 1));
+      setTimeout(() => phase === 'recuerdo' && snd.say(`voz_${id}_0`), 900);
+    },
+    acabado: (n) => {
+      if (!save.historia.hechos.includes(n)) save.historia.hechos.push(n);
+      persist();
+    },
+  });
 };
 $('cu-back').onclick = () => {
   snd.click();
   toMenu();
 };
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !anyDialog() && phase === 'cuentos') $('cu-back').click();
+  if (e.key !== 'Escape' || anyDialog()) return;
+  if (phase === 'cuentos') $('cu-back').click();
+  else if (phase === 'recuerdo') saleHistoria();
 });
 function beginNight() {
   clasica = true; // Pizza Cometa aún no tiene noche a pie: se juega desde la oficina
@@ -1552,6 +1585,24 @@ $('map').append(
   }),
 );
 
+// alguien se ha metido en la oficina: las luces fallan, suena un zumbido grave y el corazón se acelera
+let latido = 0;
+let jadeo = 0;
+function intruso(g) {
+  const hay = !g.result && ['DL', 'DR', 'DF'].some((d) => g.atDoor(d[1]));
+  document.body.classList.toggle('intruso', hay && !save.reduced);
+  const t = performance.now();
+  if (hay && t > latido) {
+    latido = t + 900;
+    snd.heart(1.2);
+    snd.tone({ f: 46, to: 41, type: 'sawtooth', d: 0.9, g: 0.07, wet: 0.6 });
+    if (!g.mask) vib(25);
+  }
+  if (g.mask && t > jadeo) {
+    jadeo = t + (hay ? 1300 : 2100);
+    snd.hiss({ a: 0.25, d: 0.55, g: hay ? 0.09 : 0.06, f: 620, to: 380 });
+  }
+}
 const sideName = (s) => (s === 'L' ? 'izquierda' : 'derecha');
 // en compañía no hay taller: se quedan las siete de siempre
 const camaras = () => (game?.remote ? CAMS.length - 1 : CAMS.length);
@@ -2268,6 +2319,7 @@ function drawHud() {
       document.body.classList.toggle('mascara', v);
     });
     put('vaho', Math.round(g.fog * 20), (v) => $('vaho').style.setProperty('--v', v / 20));
+    intruso(g);
   }
   for (const s of ['L', 'R']) {
     put('h' + s, Math.round(g.jam[s] > 0 ? 100 : (g.heat[s] / HEAT_MAX) * 100), (v) => {
@@ -2775,110 +2827,8 @@ function frame(now) {
   }
 }
 
-// ---------- en compañía ----------
-const M = multi({
-  snd,
-  save,
-  persist,
-  toast,
-  caption,
-  show,
-  options,
-  test: TEST,
-  world: () => world,
-  toMenu,
-  game(g) {
-    game = g;
-    if (!g && phase === 'play') {
-      phase = 'multi';
-      world.setView('office');
-      $('hud').classList.remove('out');
-      $('ctl').hidden = false;
-      for (const n of ['fan', 'cam', 'buzz', 'breath', 'dread', ...KINDS.map((k) => 'tema_' + k)]) snd.level(n, 0);
-      world.powerT = 1;
-      world.dead = false;
-      world.eyesOnly = false;
-    }
-  },
-  enter() {
-    snd.start();
-    snd.ensureLoops();
-    clearTimeout(timer);
-    phase = 'multi';
-  },
-  bg(v, solo) {
-    phase = 'multi';
-    world.jump && world.endJump();
-    world.dead = false;
-    world.isMenu = true;
-    world.zoom = solo ? 1.3 : 1.12;
-    world.power = world.powerT = 1;
-    world.fx.fadeT = 1;
-    world.setView(v);
-    if (solo) world.showOne(solo);
-    else world.showStage();
-  },
-  back() {
-    phase = 'multi';
-    world.isMenu = false;
-    world.zoom = 1;
-    world.fx.fadeT = 1;
-  },
-  stopScare() {
-    jumpEnd = null;
-    screamed = null;
-    if (world.jump) world.endJump();
-    world.fx.fadeT = 1;
-  },
-  susto(k, end) {
-    phase = 'scare';
-    show();
-    world.isMenu = false;
-    world.zoom = 1;
-    world.powerT = world.power = 1;
-    scare(k, () => {
-      world.endJump();
-      world.fx.fadeT = 1;
-      world.fx.stat = 1;
-      end();
-    });
-  },
-  async playRemote(g) {
-    night = 3;
-    game = g;
-    phase = 'play';
-    world.jump && world.endJump();
-    world.isMenu = false;
-    world.zoom = 1;
-    world.on = { L: false, R: false };
-    world.closed = { L: false, R: false };
-    world.lights = { L: 0, R: 0, F: 0, C: 0 };
-    world.doors = { L: 0, R: 0 };
-    world.power = world.powerT = 1;
-    Object.assign(world.look, { yaw: 0, pitch: 0, ty: 0, tp: 0 });
-    world.fx.fade = 0;
-    world.fx.fadeT = 1;
-    world.setView('office');
-    hud = {};
-    fright = 22;
-    risen.clear();
-    revealed.clear();
-    world.clearBlood();
-    world.stains(3);
-    world.setDecay(0.85);
-    $('hud').classList.remove('out');
-    $('ctl').hidden = false;
-    for (const c of Object.values(world.chars)) c.singing = false;
-    show('hud');
-    snd.level('ambient', 0.5);
-    nextAmb = 9;
-    beat = 0;
-  },
-});
-$('m-multi').onclick = () => {
-  snd.click();
-  M.open();
-};
+// esta segunda parte no tiene juego en compañía
+const M = { on: false, code: () => null, open() {}, event() {}, menu() {}, blur() {}, key: () => false, keyup() {}, frame: () => null };
 
 const lee = mando({
   despierta() {
