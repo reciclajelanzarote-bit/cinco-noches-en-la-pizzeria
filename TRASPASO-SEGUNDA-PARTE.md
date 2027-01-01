@@ -1,0 +1,80 @@
+# Traspaso: «5 Noches en el Sistema 2»
+
+Escrito el 1 de enero de 2027 para seguir en otra cuenta de Claude. Léelo entero antes de tocar nada.
+
+**El repositorio es público.** No escribas correos, contraseñas, identificadores de cuenta, tokens ni datos privados.
+
+## Estado
+
+- Rama: `claude/project-thread-wxtquw` (la del primer juego es otra; ver `TRASPASO.md`, que no va en el comprimido).
+- **La segunda parte NO está publicada.** El primer juego sigue en su web y no se toca: https://noche-en-el-sistema.luna-de-queso.workers.dev
+- Pizzería nueva, «Pizza Cometa» (nombre puesto por Claude, sin confirmar).
+- Pruebas: 176 pasan (`npm test`). `web/` está construido.
+
+## Qué pidió la persona
+
+- Juego nuevo aparte, con enlace nuevo en la cuenta de Cloudflare de Yerover.
+- Pizzería y robots nuevos, todos animales: Pingo (pingüino de cuerda), Berta (hipopótama), Jacinta (jirafa), Vico (murciélago), Risco (hiena rota, en su sala sin cortinas, lenta) y Trasto (mapache que roba pilas por los conductos).
+- Los robots nuevos se ven nuevos. Solo la hiena está destrozada. Los cuatro antiguos, viejos, en «Partes y Servicio».
+- Oficina abierta sin puertas: dos conductos sin rejas y una gran entrada delante.
+- Máscara contra nuevos y viejos; el tiburón viejo (pasillo, desde la noche 2) solo se va con la luz.
+- Linterna con pilas que no se recargan. Cámaras y salas oscuras. En los conductos, tumbados y mirando al jugador.
+- Pasillos sin pared al fondo (conectan con otro).
+- Parecido a Five Nights at Freddy's 2 en mecánicas y tensión, con personajes propios.
+- Con modo historia y sin multijugador.
+- Todo distinto del primer juego: intro, escenarios, pantallas.
+
+## Jueces (dos, Sonnet 5.6, misma escala)
+
+| Ronda | Notas |
+| --- | --- |
+| 1 | 5,6 y 5,5 |
+| 2 | 6,0 y 5,6 |
+| 3 | 6,2 y 6,3 |
+| 4 | 6,3 y 6,3 |
+| 5 | 6,85 y 6,3 |
+| 6 | 7,2 y 6,4 (uno la daba por publicable, el otro no hasta arreglar la hiena) |
+
+Meta pedida: 8 (o 8,5). En una tarjeta eligió «Seguir hasta el 8» antes de publicar. Después de la ronda 6 se arregló la hiena en la entrada y otras quejas; **esos cambios no están puntuados**.
+
+Método: encargo sin notas anteriores (`herramientas/ENCARGO-JUECES.md` es el del primer juego; quitar el multijugador y poner el modo historia como séptimo papel), fotos nuevas de la versión actual y dos jueces por separado.
+
+## Lo que más pedían los jueces y falta
+
+1. Andar de los muñecos (deslizan y cabecean).
+2. Ataque propio para los viejos, Risco y el tiburón, y verlos marcharse.
+3. Historia: minijuegos más distintos.
+4. Aprender jugando en vez de un texto largo en «Cómo se juega».
+5. Composición de algunas cámaras, paredes de la oficina, máscara con más volumen.
+6. Que la linterna de las cámaras haga más falta. Las noches 5 y 6 son duras para quien reacciona despacio.
+
+**Sin probar:** sonido oído por alguien, móviles reales, fluidez y una noche entera ganada a mano en el navegador.
+
+## Compilar y probar
+
+```
+npm ci
+npm run build      # genera web/
+npm test
+```
+
+Reglas de la oficina: `src/engine2.js`. Historia: `src/recuerdos.js`. Textos: `src/story.js`. Estilos propios: `src/cometa.css`. Salas: `blender/salas2.py` (Blender como módulo de Python, `bpy`) y `blender/comprime.py`. Voces: `blender/voces2.py`. Fotos: `cd herramientas && node juego.mjs guion.mjs`.
+
+## Publicar
+
+1. `wrangler.jsonc` ya apunta a un Worker nuevo, `noche-en-el-sistema-2`: no pisa el primero.
+2. `npx wrangler login --device --browser=false --scopes account:read user:read workers_scripts:write pages:write`; la persona escribe el código con la cuenta de Yerover abierta.
+3. `npx wrangler whoami` para comprobar la cuenta, y `npm run publicar`.
+4. Abrir el enlace antes de pasarlo (tarda un par de minutos en tener https).
+5. Si la nube no deja entrar, hay que permitir `api.cloudflare.com` y `dash.cloudflare.com` en los ajustes de red.
+
+## Cómo trabaja la persona
+
+- En español llano, mensajes cortos, sin palabras técnicas ni rayas largas, con fotos de cada avance.
+- Trabajadores y jueces en Sonnet 5.6, no Opus. Le preocupa gastar uso.
+- Avisar al empezar cada ronda de jueces y dar las notas reales. Jueces siempre antes de publicar.
+- No parar a esperar sin necesidad.
+- No comprar nada sin preguntar. No copiar personajes ni usar Fall Guys o Gang Beasts de referencia.
+- No usar el MacBook Air. Si hace falta un ordenador suyo, solo el MacBook Neo.
+- El juego nunca va en la cuenta de Cloudflare de su otro negocio.
+- Terror, y que vaya fluido en móviles (60 imágenes por segundo).
