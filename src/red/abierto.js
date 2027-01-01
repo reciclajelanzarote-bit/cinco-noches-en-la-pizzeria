@@ -2104,6 +2104,7 @@ export class Abierto extends Juego {
     if (!Z.dado && Z.t >= 0.35) {
       Z.dado = true;
       if (hyp(c.x - b.x, c.z - b.z) < 2.4 && c.y < 1.6) this.tira(Z.p, c.x - b.x, c.z - b.z, 8, null, 4, b.k);
+      else this.emit(null, 'falla', { p: Z.p, k: b.k, x: r1(b.x), z: r1(b.z), cx: r1(c.x), cz: r1(c.z) });
     }
     if (Z.t >= 0.75) ((b.zarp = null), this.acorrala(b, Z.p));
   }

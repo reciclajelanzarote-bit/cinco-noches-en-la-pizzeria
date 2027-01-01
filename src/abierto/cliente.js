@@ -445,6 +445,19 @@ export class Cliente {
         this.zarpa(e, 'aviso');
         if (mia) this.zar = { t: 0, k: e.k, x: e.x, z: e.z };
         break;
+      case 'falla': {
+        // el zarpazo al aire: las uñas pasan junto al oído y acaban en la pared o en el suelo
+        const a = atan2(e.cx - e.x, e.cz - e.z),
+          x = e.cx + sin(a) * 0.9,
+          z = e.cz + cos(a) * 0.9,
+          pared = !libre(this.M, x, z),
+          px = pared ? e.cx : x,
+          pz = pared ? e.cz : z;
+        this.zarpa(e, mia ? 'roza' : 'falla');
+        F.echa(px, pared ? 1.1 : 0.1, pz, 9, { col: ['#6e675d', '#8a8276'], tipo: 1, v: 2.4, up: 0.6, tam: 0.45, g: -0.2, vida: 0.7 });
+        if (mia) this.giba = max(this.giba, 0.5);
+        break;
+      }
       case 'golpe':
         if (e.zk) {
           // zarpazo: ni chispas ni polvo de empujón entre amigos
@@ -1385,7 +1398,10 @@ export class Cliente {
       za.t += dt;
       const b = this.bi[za.k] || za,
         k = min(1, za.t / (this.world.reduced ? 0.4 : 0.18)) * max(0, min(1, (1.1 - za.t) / 0.35));
-      giro = dang(atan2(b.x - q.x, b.z - q.z), this.cy) * k * k * (3 - 2 * k);
+      // con el muñeco justo a la espalda el ángulo saltaría de +180 a -180: se sigue por el lado elegido al empezar
+      const a = dang(atan2(b.x - q.x, b.z - q.z), this.cy);
+      za.a = za.a == null ? a : za.a + dang(a, za.a);
+      giro = za.a * k * k * (3 - 2 * k);
       if (za.t > 1.1 || V.yo.fuera) this.zar = null;
     }
     // cada juego se mira a su manera: pegada al hombro en los pasillos, desde arriba donde el peligro es el suelo
@@ -2078,6 +2094,10 @@ export class Cliente {
       }
       const dd = hypot(b.x - this.cam.position.x, b.z - this.cam.position.z);
       b.frame(ld, d, this.T, this.cam, dd < 14);
+      if (b.ruido) {
+        this.zarpa(b, b.ruido);
+        b.ruido = null;
+      }
       if (b.suena != null && b.e === 4 && b.t > 0.8) {
         // el porrazo contra el suelo
         const a = b.suena,

@@ -121,8 +121,12 @@ export class Bicho {
       ox = this.x,
       oz = this.z;
     if (Math.hypot(d[1] - this.x, d[2] - this.z) > 6) [this.x, this.z] = [d[1], d[2]];
-    this.x += (d[1] - this.x) * k;
-    this.z += (d[2] - this.z) * k;
+    // en una parada en seco se queda clavado; luego recupera de un tirón lo que ha andado
+    this.para = acorrala ? max(0, (this.para || 0) - dt) : 0;
+    if (!this.para) {
+      this.x += (d[1] - this.x) * k;
+      this.z += (d[2] - this.z) * k;
+    }
     this.r += Math.atan2(sin(d[3] - this.r), cos(d[3] - this.r)) * (this.carne && e < 2 ? 1 - exp(-(e ? 10 : 6) * dt) : k); // pesa: gira con inercia
     this.v = am(this.v, Math.hypot(this.x - ox, this.z - oz) / max(dt, 1e-3), 9, dt);
     // con signo: hacia dónde va respecto a donde mira
@@ -330,27 +334,82 @@ export class Bicho {
         rot = 26;
       }
       if (acorrala) {
-        // encorvado y hundido, las zarpas al frente, la cabeza ladeada fija en ti; cada poco, un amago de lanzarse
-        const res = sin(t * 2.1),
+        // cabeza baja y adelantada, zarpas colgando casi hasta el suelo; cada uno con su silueta.
+        // Los amagos salen cuando les da la gana: lanzada entera, falso arranque o parada en seco
+        const A = (this.amago ||= { esp: 0.6 + Math.random() * 1.2, m: 9, tipo: 'lanza' });
+        A.m += dt;
+        if ((A.esp -= dt) <= 0) {
+          const q = Math.random();
+          A.tipo = q < 0.5 ? 'lanza' : q < 0.75 ? 'falso' : 'seco';
+          A.m = 0;
+          A.esp = 0.8 + Math.random() ** 1.5 * 2.8;
+          if (A.tipo === 'seco') this.para = 0.5 + Math.random() * 0.4;
+          this.ruido = A.tipo;
+        }
+        if (!this.para) this.ta = t;
+        const ta2 = this.ta ?? t, // el reloj de la pose: se congela en la parada
+          res = sin(ta2 * 2.1),
           pa = sin(this.f) * an,
-          m = (t + c.seed) % 2.3,
-          am2 = m < 0.42 ? sin((m / 0.42) * PI) : 0,
-          lado = sin(c.seed * 7) < 0 ? -1 : 1;
-        // el torso doblado arrastra los brazos: para tenderlos hacia ti hay que levantarlos otro tanto
-        p.b = [0.82 + 0.03 * res + 0.16 * am2, 0.07 * pa + 0.12 * lado, 0.04 * pa - 0.12 * lado];
-        p.h = [-p.b[0] * 0.92 + ta * 0.15, -p.b[1] * 0.8, -p.b[2] + 0.5 * lado + tc * 0.12];
-        p.L = [-2.05 - 0.12 * pa + 0.08 * res - 0.55 * am2, 0, 0.14];
-        p.R = [-1.65 + 0.12 * pa - 0.08 * res - 0.75 * am2, 0, -0.1];
-        p.l = -0.95 + 0.75 * am2;
-        p.r = -1.3 + 0.9 * am2;
-        p.j = 0.4 + 0.08 * res + 0.55 * am2;
-        cab = -0.07; // la cabeza metida entre los hombros
-        y = -0.46 - 0.04 * am2;
-        ox1 = sin(this.r) * 0.32 * am2;
-        oz1 = cos(this.r) * 0.32 * am2;
+          dur = this.k === 'tima' ? 0.28 : this.k === 'bruno' ? 0.6 : 0.42,
+          am2 =
+            A.tipo === 'lanza' && A.m < dur ? sin((A.m / dur) * PI) : A.tipo === 'falso' && A.m < 0.24 ? 0.55 * sin((A.m / 0.24) * PI) : 0,
+          lado = sin(c.seed * 7) < 0 ? -1 : 1,
+          tc2 = this.para ? 0 : tc * 0.12;
+        let lanza = 0.35;
+        if (this.k === 'bruno') {
+          // pesado: la mole volcada hacia delante, brazos abiertos, se balancea despacio y embiste con todo
+          const ba = sin(ta2 * 1.7);
+          p.b = [1.02 + 0.03 * res + 0.28 * am2, 0.08 * pa, 0.13 * ba];
+          p.h = [-0.78 * p.b[0], -p.b[1], -0.5 * p.b[2] + tc2];
+          p.L = [-1.5 - 0.16 * pa - 0.35 * am2, 0, 0.42];
+          p.R = [-1.5 + 0.16 * pa - 0.35 * am2, 0, -0.42];
+          p.l = p.r = -0.35;
+          p.j = 0.28 + 0.5 * am2;
+          y = -0.46 - 0.06 * am2;
+          lanza = 0.65;
+        } else if (this.k === 'tima') {
+          // agazapada y rápida: casi en cuclillas, torcida, una zarpa por delante y la otra atrás, a tirones
+          const ti = this.para ? 0 : sin(ta2 * 11) * max(0, sin(ta2 * 2.7));
+          p.b = [0.95 + 0.04 * ti + 0.15 * am2, 0.5 * lado + 0.05 * ti, -0.22 * lado];
+          p.h = [-0.85 * p.b[0], -0.8 * p.b[1], -p.b[2] + 0.75 * lado + 0.12 * ti + tc2];
+          const del = [-2.15 - 0.1 * pa - 0.6 * am2, 0, 0.1],
+            atr = [-0.15 + 0.2 * pa - 1.5 * am2, 0, -0.55];
+          p.L = lado > 0 ? del : atr;
+          p.R = lado > 0 ? atr : [del[0], 0, -0.1];
+          if (lado < 0) p.L[2] = 0.55;
+          p.l = p.r = -0.45 + 0.4 * am2;
+          p.j = 0.2 + 0.7 * am2;
+          y = -0.64;
+          lanza = 0.5;
+        } else if (this.k === 'otto') {
+          // erguido y quieto de cuerpo: los brazos muertos colgando y la cabeza que no para de girar
+          p.b = [0.14 + 0.5 * am2, 0, 0.03 * res];
+          p.h = [0.12 - 0.3 * am2, 2.5 * sin(ta2 * 1.25 + c.seed) * (1 - am2), 0.22 * sin(ta2 * 0.8)];
+          p.L = [-0.22 - 0.06 * pa - 1.7 * am2, 0, 0.16];
+          p.R = [-0.22 + 0.06 * pa - 1.2 * am2, 0, -0.16];
+          p.l = p.r = -0.08;
+          p.j = 0.12 + 0.6 * am2;
+          y = -0.06;
+        } else {
+          // tiko: la boca abierta del todo y el cuerpo entero de lado a lado
+          const ba = sin(ta2 * 2.4);
+          p.b = [0.72 + 0.2 * am2, 0.08 * pa, 0.34 * ba];
+          p.h = [-0.9 * p.b[0], -p.b[1], -0.25 * p.b[2] + tc2];
+          p.L = [-1.05 - 0.6 * am2, 0, 0.5 + 0.2 * ba];
+          p.R = [-1.05 - 0.6 * am2, 0, -0.5 + 0.2 * ba];
+          p.l = p.r = -0.5;
+          p.j = 1.15 + 0.1 * res + 0.2 * am2;
+          y = -0.48;
+          ox1 = cos(this.r) * 0.16 * ba;
+          oz1 = -sin(this.r) * 0.16 * ba;
+        }
+        cab = this.k === 'otto' ? 0 : -0.09; // la cabeza metida entre los hombros
+        ox1 += sin(this.r) * lanza * am2;
+        oz1 += cos(this.r) * lanza * am2;
         rx = rz = ry = 0;
-        rot = 18;
-      }
+        if (this.k === 'tiko') rz = 0.1 * sin(ta2 * 2.4);
+        rot = this.k === 'tima' ? 30 : this.k === 'bruno' ? 13 : 18;
+      } else this.amago = null;
       if (zarpa) {
         // 0 a 0,35 s: se yergue, retuerce el torso y levanta la zarpa izquierda muy atrás; de golpe barre en arco hasta el otro lado
         const z = this.zt,
@@ -749,7 +808,7 @@ export class Bicho {
           const g = (ph - be) / (1 - be),
             su = g * g * (3 - 2 * g);
           zl = q.z0 + (S * mala - q.z0) * su;
-          sube = sin(PI * g ** 0.8) * (0.09 + 0.13 * co) * (acorrala ? 0.8 : W?.alza || 1) * an * mala;
+          sube = sin(PI * g ** 0.8) * (0.09 + 0.13 * co) * (acorrala ? 0.16 : W?.alza || 1) * an * mala;
           en(zl);
         }
         return [zl, sube];

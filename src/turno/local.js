@@ -1847,12 +1847,18 @@ export class Local {
     if (G) {
       // cae al suelo y le da desde abajo
       // desde abajo y de un lado, pero sin quedarse en el suelo cuando estás en alto
-      li.position.set(c.position.x + cos(yaw) * 0.45, max(0.75, c.position.y * 0.6), c.position.z - sin(yaw) * 0.45);
+      // a Tima, desde el otro lado: por este le quemaba un mechón pegado al foco
+      const lado = G.who === 'tima' && !G.vive ? -0.45 : 0.45,
+        medio = max(0, min(1, (G.t - G.pre - 0.7) / 0.4)); // la segunda mitad de la muerte
+      li.position.set(c.position.x + cos(yaw) * lado, max(0.75, c.position.y * 0.6), c.position.z - sin(yaw) * lado);
       const h = this.hv;
       if (h) li.target.position.set(h.x, h.y, h.z);
       li.angle = 0.5; // solo él: lo demás, negro
       // con la cara encima, la luz le da de frente; y al final de Otto y Tiko, que son oscuros, se acerca a tus ojos
-      const tarde = G.who === 'otto' || G.who === 'tiko' ? 0.65 * max(0, min(1, (G.t - G.pre - 1.6) / 0.5)) : 0,
+      const tarde =
+          G.who === 'otto' || G.who === 'tiko'
+            ? max(G.who === 'otto' ? 0.3 * medio : 0, 0.65 * max(0, min(1, (G.t - G.pre - 1.6) / 0.5)))
+            : 0,
         e = max(this.encima || 0, G.vive ? 0 : tarde);
       li.position.y += (c.position.y - li.position.y) * e;
       li.angle += 0.35 * e;
@@ -1866,6 +1872,7 @@ export class Local {
       li.angle -= 0.22 * (this.encima || 0); // y el haz, sólo a la cara: las manos de delante se comían la foto
       // el hocico claro de Bruno y el pico de Otto se quemaban con la cara encima: a ellos, menos luz
       li.intensity *= 1 + ({ bruno: -0.36, otto: -0.55 }[G.who] ?? 0.35) * (this.encima || 0);
+      if (G.who === 'otto' && !G.vive) li.intensity *= 1 + 0.6 * medio; // es el más oscuro
     } else {
       li.angle = 0.62;
       const b = this.vm * 0.02;
@@ -1921,6 +1928,8 @@ export class Local {
         re.position.set(h.x + (ux / n) * 0.8 - (uz / n) * 0.7, min(2.9, h.y + 0.75), h.z + (uz / n) * 0.8 + (ux / n) * 0.7);
         re.color.set('#a9c4ff');
         re.intensity = 11 * G.rem.contra * (1 - 0.9 * (this.encima || 0)); // con la cara encima no hay pared detrás
+        // pasado el primer golpe de vista, el contraluz afloja: a toda potencia encendía la pared de detrás
+        if (!G.elec && G.who !== 'quinto') re.intensity *= 1 - 0.75 * max(0, min(1, (G.t - G.pre - 0.7) / 0.4));
         if (G.elec) this.electro(G, re, li);
       }
     }

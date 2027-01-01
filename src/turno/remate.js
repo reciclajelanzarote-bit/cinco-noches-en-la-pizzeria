@@ -34,7 +34,7 @@ export function remate(who, m, y) {
     r.av = 1.3 * ca;
     r.d += 0.12 * ca; // al final la boca cabe entera
     r.ay = mez(r.ay, 0.02, sua((t - 2.1) / 0.15));
-    r.negro = sua((t - 2.74) / 0.05);
+    r.negro = sua((t - 2.34) / 0.05);
   } else if (who === 'tima') {
     // el primer tirón ya te pone de lado; luego te balancea, ladeado, delante de su cara (derecho, para que se le lea)
     const k0 = sua(m / 0.22),
@@ -53,14 +53,14 @@ export function remate(who, m, y) {
     r.rol = mez(r.rol, 0.7, s);
     r.ay = mez(r.ay, 0.05, s);
     r.baja = 0.85 * sua((t - 2.32) / 0.3); // se agacha a mirarte
-    r.negro = sua((t - 2.72) / 0.05);
+    r.negro = sua((t - 2.4) / 0.05);
   } else if (who === 'otto') {
     // te rodea la cara despacio y te gira la cabeza: un poco, más, y la vuelta entera
     const c = sua((t - 1.5) / 0.45),
       v = sua((t - 1.1) / 0.24);
     r.d = mez(1.3, 1.36, sua(m / 0.6)) - 0.12 * c;
     r.orb = 0.5 * sua(m / 0.85) - 0.9 * sua((t - 0.55) / 0.09) * (1 - c);
-    r.gy = 0.36 * sua(t / 0.06) + 0.1 * sua((t - 0.5) / 0.05) - 0.92 * sua((t - 0.55) / 0.06) + 0.46 * v;
+    r.gy = 0.16 * sua(t / 0.06) + 0.06 * sua((t - 0.5) / 0.05) - 0.5 * sua((t - 0.55) / 0.06) + 0.28 * v; // sin echarlo al borde
     r.rol = -0.38 * sua(t / 0.07) + 0.85 * sua((t - 0.55) / 0.07) - 1.35 * v + 0.55 * c + 2 * PI * v; // la vuelta entera, sin perderlo de vista
     r.ax = 0.06 * c;
     r.libre = c;
@@ -68,7 +68,7 @@ export function remate(who, m, y) {
     r.ay = mez(0.12, 0.02, c);
     r.baja = 0.6 * sua((t - 1.75) / 0.4); // se posa encima, de medio lado, con la cara vuelta hacia ti
     r.cu = 0.8 * sua((t - 1.35) / 0.4);
-    r.negro = sua((t - 2.74) / 0.05);
+    r.negro = sua((t - 2.22) / 0.05);
   } else if (who === 'quinto') {
     // te alza despacio hasta su cara, se le ladea la cabeza a golpes y abre la boca hasta que no hay otra cosa
     const al = sua((m - 0.2) / 1.0),
@@ -99,7 +99,7 @@ export function remate(who, m, y) {
     r.ay = mez(0.1, -0.3, c * (1 - l)) - 0.1 * l + 0.24 * b; // el mordisco, centrado
     r.va = 1.7 * ar * (0.35 + 0.65 * p);
     r.baja = 0.92 * l;
-    r.negro = sua((t - 2.7) / 0.06);
+    r.negro = sua((t - 2.3) / 0.06);
   }
   return r;
 }
@@ -173,14 +173,14 @@ export const GOLPES = {
     [1.5, 'carne', 1.05, 0.8],
     [1.8, 'carne', 0.9, 1],
     [2.3, 'puerta_cierra', 0.55, 1.5],
-    [2.72, 'carne', 0.7, 1],
+    [2.42, 'carne', 0.7, 1],
   ],
   otto: [
     [0.02, 'crujido4', 0.8, 0.7],
     [0.56, 'crujido2', 0.7, 0.8],
     [1.16, 'crujido4', 0.5, 1.3],
     [1.95, 'puerta_cierra', 0.7, 0.7],
-    [2.74, 'crujido4', 0.45, 1],
+    [2.24, 'crujido4', 0.45, 1],
   ],
   quinto: [
     [0.02, 'crujido4', 0.55, 0.6],

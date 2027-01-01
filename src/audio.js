@@ -1009,6 +1009,26 @@ export class Sound {
       this.hiss({ a: 0.3, d: 0.05, g: 0.22 * v, f: 350, to: 2400, q: 3, pan });
       return;
     }
+    // amagos de la ronda: chirrido corto de servo y uñas que arrastran; en la parada en seco, un chasquido
+    if (fase === 'lanza' || fase === 'falso') {
+      const d = fase === 'lanza' ? 0.3 : 0.12;
+      this.tone({ f: 130, to: fase === 'lanza' ? 340 : 210, type: 'sawtooth', a: 0.03, d, g: 0.11 * v, pan, lp: 1200, vib: 30, vibF: 45 });
+      this.hiss({ a: 0.02, d, g: 0.16 * v, f: 2600, to: 900, q: 5, pan });
+      return;
+    }
+    if (fase === 'seco') {
+      this.tone({ f: 75, to: 40, type: 'square', d: 0.09, g: 0.22 * v, pan, lp: 700 });
+      this.hiss({ d: 0.04, g: 0.25 * v, f: 1900, q: 6, pan });
+      return;
+    }
+    // al aire: silbido de garras (pegado al oído si iban por ti) y porrazo seco contra pared o suelo
+    if (fase === 'roza' || fase === 'falla') {
+      const oido = fase === 'roza' ? (pan < 0 ? -0.9 : 0.9) : pan;
+      for (let i = 0; i < 3; i++) this.hiss({ t: i * 0.035, a: 0.04, d: 0.13, g: 0.45 * v, f: 2200 + i * 900, to: 6800, q: 6, pan: oido });
+      this.tone({ f: 105, to: 34, t: 0.17, d: 0.25, g: 0.6 * v, pan, lp: 500 });
+      this.hiss({ t: 0.17, d: 0.18, g: 0.35 * v, f: 900, to: 200, type: 'lowpass', pan });
+      return;
+    }
     this.hiss({ a: 0.03, d: 0.14, g: 0.6 * v, f: 4200, to: 500, q: 1.2, pan });
     for (let i = 0; i < 3; i++) this.hiss({ t: 0.05 + i * 0.045, d: 0.2, g: 0.4 * v, f: 6200 - i * 700, to: 1800, q: 7, type: 'bandpass', pan });
     this.tone({ f: 120, to: 38, t: 0.05, d: 0.28, g: 0.7 * v, pan, dist: true, lp: 600 });
