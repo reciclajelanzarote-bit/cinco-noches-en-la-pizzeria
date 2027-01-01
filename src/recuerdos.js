@@ -140,6 +140,7 @@ export function historia(d) {
       b.onclick = () => {
         d.click();
         vistas.add(k);
+        if (vistas.size === 2) susto(r);
         b.classList.add('visto');
         q('p').textContent = texto;
         d.voz(i + 1, k + 1);
@@ -166,6 +167,26 @@ export function historia(d) {
     };
     para();
     sigue();
+  }
+  // a mitad del recuerdo se va la luz y alguien aparece pegado a la cara
+  function susto(r) {
+    espera = setTimeout(() => {
+      const [n, s] = r.pon.length ? r.pon[Math.floor(Math.random() * r.pon.length)] : ['viejo_tima', [0, -3, 0, 'loom', 0]];
+      capa.classList.add('fogonazo');
+      d.crujido();
+      espera = setTimeout(() => {
+        world.chars[n] && world.place(n, [0, -1.25, 0, 'lunge', -0.25]);
+        capa.classList.remove('fogonazo', 'busca');
+        world.fx.stat = 1.3;
+        d.susto();
+        espera = setTimeout(() => {
+          world.hideAll();
+          for (const [m, q2] of r.pon) world.chars[m] && world.place(m, q2);
+          if (r.sala === 'taller') world.rooms.taller.sentado.visible = false;
+          capa.classList.add('busca');
+        }, 750);
+      }, 700);
+    }, 2600);
   }
   // cada recuerdo acaba con un juego distinto
   function hecho(i) {

@@ -217,3 +217,4 @@ body.mascara #vaho svg { animation: baja .22s ease-out, respira 3.2s ease-in-out
 #b-mapa { position: fixed; right: 8px; top: 62px; left: auto; bottom: auto; width: auto; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 999px; z-index: 4; }
 #plano { top: 108px; }
 @media (max-height: 500px) { #plano { left: 8px; right: auto; top: 60px; height: 52vh; } }
+@media (max-height: 500px) { #recuerdo .r-caja { padding: 6px 12px 8px; width: min(660px, 94vw); } #recuerdo h2 { font-size: .95rem; margin: 0; } #recuerdo p { font-size: .85rem; margin: 0 0 5px; } #recuerdo.lista p { margin-bottom: 8px; } #recuerdo .r-acc .btn { min-height: 36px; padding: 4px 12px; } }
