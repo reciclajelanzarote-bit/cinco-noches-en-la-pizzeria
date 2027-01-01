@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#07060a">
+<meta name="theme-color" content="#081126">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,7 +12,7 @@
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="5 Noches en el Sistema 2">
 <meta property="og:title" content="5 Noches en el Sistema 2">
-<meta property="og:description" content="Cinco noches de guardia en La Luna de Queso. Aguanta hasta las 6.">
+<meta property="og:description" content="Cinco noches de guardia en Pizza Cometa. Aguanta hasta las 6.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icono.png">
 <link rel="apple-touch-icon" href="assets/icono-192.png">
@@ -20,6 +20,7 @@
 <meta name="apple-mobile-web-app-title" content="Noche">
 <title>5 Noches en el Sistema 2: terror en Pizza Cometa</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="cometa.css">
 </head>
 <body>
 <canvas id="view" aria-hidden="true"></canvas>
@@ -36,7 +37,7 @@
 </section>
 
 <section id="menu" class="screen" hidden>
-  <header><h1>5 Noches en<br>el Sistema 2</h1><p>Pizza Cometa. Cuida la pizzería hasta las 6. Los animales no duermen, y los de antes siguen en Partes y Servicio. <a id="m-sobre" href="el-juego.html">Sobre el juego</a></p><p id="m-gente" hidden></p></header>
+  <header><h1>5 Noches en <br>el Sistema 2</h1><p>Pizza Cometa. Cuida la pizzería hasta las 6. Los animales no duermen, y los de antes siguen en Partes y Servicio. <a id="m-sobre" href="el-juego.html">Sobre el juego</a></p><p id="m-gente" hidden></p></header>
   <nav aria-label="Menú principal">
     <button id="m-play" class="btn main"></button>
     <div id="m-nights" class="nights" role="group" aria-label="Elegir noche"></div>
@@ -62,7 +63,7 @@
   <div class="phone guia" id="guia" hidden><small id="guia-n"></small><p id="guia-txt" role="status"></p><button id="guia-no" class="link">Saltar</button></div>
   <div class="ctl" id="ctl">
     <div class="side"><button id="b-mask" class="ctrl door" aria-pressed="false"><i></i><span>Máscara</span><kbd>A</kbd></button><button id="b-lL" class="ctrl lamp" aria-pressed="false"><i></i><span>Luz conducto</span><kbd>Q</kbd></button></div>
-    <button id="b-cam" class="ctrl camb"><span>Cámaras</span><kbd>Espacio</kbd></button>
+    <button id="b-cam" class="ctrl camb"><span>Ver la tele</span><kbd>Espacio</kbd></button>
     <div class="side r"><button id="b-lR" class="ctrl lamp" aria-pressed="false"><i></i><span>Luz conducto</span><kbd>E</kbd></button><button id="b-lF" class="ctrl lamp" aria-pressed="false"><i></i><span>Entrada</span><kbd>D</kbd></button></div>
     <button id="b-dL" hidden><span></span><kbd></kbd><em class="heat"></em></button><button id="b-dR" hidden><span></span><kbd></kbd><em class="heat"></em></button>
   </div>
@@ -73,14 +74,14 @@
 <section id="cams" class="screen" hidden aria-label="Cámaras de seguridad">
   <div class="cam-l"><span class="rec">REC</span><b id="c-name"></b><small id="c-id"></small></div>
   <div class="cam-r">
-    <button id="b-plano" class="ctrl plano" aria-controls="map" aria-expanded="true"><span>Plano</span><kbd>T</kbd></button>
-    <div class="map" id="map" role="group" aria-label="Plano de cámaras"><svg viewBox="0 0 200 150" aria-hidden="true"><path class="ln" d="M100 20v38M100 58h74M100 58L62 98M100 58L138 98M174 58L138 98M26 48L62 98M62 98L24 132M24 132h60M62 98l26 24M138 98l-26 24M38 18L100 58"/><path class="ln p8" d="M100 20h74"/><rect x="82" y="118" width="36" height="26" rx="3"/><text x="100" y="135">TÚ</text></svg></div>
+    <button id="b-plano" class="ctrl plano" aria-controls="map" aria-expanded="true"><span>Canales</span><kbd>T</kbd></button>
+    <div class="map" id="map" role="group" aria-label="Canales de las cámaras"></div>
     <button id="b-lure" class="ctrl lure"><span>Señuelo</span><kbd>S</kbd><em id="lure-cd"></em></button>
     <button id="b-torch" class="ctrl lamp" aria-pressed="false"><i></i><span>Linterna</span><kbd>D</kbd></button>
     <button id="b-cuerda" class="ctrl cuerda" type="button" hidden><em id="cuerda-bar"></em><span>Dar cuerda</span><kbd id="cuerda-k">W</kbd></button>
   </div>
   <button id="b-fix" class="ctrl fix" hidden><span>Reiniciar cámara</span><kbd>R</kbd><em id="fix-bar"></em></button>
-  <button id="b-close" class="ctrl camb"><span>Bajar el monitor</span><kbd>Espacio</kbd></button>
+  <button id="b-close" class="ctrl camb"><span>Apagar la tele</span><kbd>Espacio</kbd></button>
 </section>
 
 <section id="mp" class="screen" hidden aria-label="En compañía"></section>

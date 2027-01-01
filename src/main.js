@@ -1541,23 +1541,10 @@ function cuerdaPingo() {
     snd.cajita(nota++, aqui ? 0.11 : q.cuerda < 0.3 ? 0.05 : 0.012);
   }
 }
-const MAPXY = [
-  [50, 13],
-  [50, 39],
-  [13, 32],
-  [31, 65],
-  [12, 88],
-  [69, 65],
-  [87, 39],
-  [87, 13],
-  [19, 12],
-];
 $('map').append(
   ...CAMS.map((c, i) => {
     const b = document.createElement('button');
-    b.innerHTML = `${i + 1}<small>${['Escenario', 'Comedor', 'Pingo', 'Pasillo I', 'Almacén', 'Pasillo D', 'Obrador', 'Taller', 'Risco'][i]}</small>`;
-    b.style.left = MAPXY[i][0] + '%';
-    b.style.top = MAPXY[i][1] + '%';
+    b.innerHTML = `<img src="assets/mini_${c.room}.webp" alt=""><b>${i + 1}</b><small>${['Escenario', 'Comedor', 'Pingo', 'Pasillo I', 'Almacén', 'Pasillo D', 'Obrador', 'Taller', 'Risco'][i]}</small>`;
     b.setAttribute('aria-label', `Cámara ${i + 1}, ${c.name}`);
     b.setAttribute('aria-pressed', 'false');
     b.onclick = () => pick(i);
@@ -1574,7 +1561,7 @@ function showCam() {
   world.distract();
   world.setView(c.room);
   $('c-name').textContent = c.name;
-  $('c-id').textContent = c.id;
+  $('c-id').textContent = `CANAL ${game.cam + 1}`;
   [...$('map').querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-pressed', i === game.cam));
   if (c.room === 'taller') tallerSuena();
 }

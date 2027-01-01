@@ -6,7 +6,7 @@ self.addEventListener('install', (e) =>
   e.waitUntil(
     (async () => {
       const c = await caches.open(CACHE);
-      await c.addAll(['./', 'style.css', 'game.js', 'manifest.webmanifest']);
+      await c.addAll(['./', 'style.css', 'cometa.css', 'game.js', 'manifest.webmanifest']);
       self.skipWaiting();
     })(),
   ),
