@@ -183,7 +183,7 @@ const later = (fn, ms) => {
 const SCREENS = ['boot', 'menu', 'intro', 'hud', 'turno', 'cams', 'lost', 'won', 'ending', 'extras', 'mp', 'cuentos', 'cuento', 'recuerdo'];
 function show(...ids) {
   if (!ids.includes('hud')) {
-    $('aviso-x').hidden = $('guia2').hidden = $('plano').hidden = true;
+    $('aviso-x').hidden = $('guia2').hidden = $('plano').hidden = $('pingo-mini').hidden = true;
     avisoX = '';
   }
   for (const s of SCREENS) $(s).hidden = !ids.includes(s);
@@ -711,7 +711,7 @@ function extras(k = xk, sec = xs) {
   show('extras');
 }
 const OTROS = {
-  risco: { n: 'Risco', r: 'La hiena rota', b: 'Los niños la desmontaron en un cumpleaños para ver por dónde le salía la risa. Nadie la volvió a montar bien.', h: 'Desde la noche 3. Anda muy despacio: alúmbrala por la cámara y se queda quieta. En la entrada, máscara.' },
+  risco: { n: 'Risco', r: 'La hiena rota', b: 'Los niños la desmontaron en un cumpleaños para ver por dónde le salía la risa. Nadie la volvió a montar bien.', h: 'Desde la noche 3. La máscara no le engaña. Búscala en las cámaras y alúmbrala un momento: se vuelve a su cuarto.' },
   trasto: { n: 'Trasto', r: 'El mapache de las pilas', b: 'Recogía las fichas que se caían bajo las mesas. Ahora recoge otra cosa.', h: 'Desde la noche 2. Entra por un conducto: alúmbralo antes de que te robe pilas.' },
   viejos: { n: 'Los viejos', r: 'La primera función', b: 'Los cuatro de antes. Tomás no quiso tirarlos y siguen en Partes y Servicio.', h: 'Desde la noche 3. Si llega uno, máscara.' },
   tiburon: { n: 'El tiburón viejo', r: 'El del pasillo', b: 'De todos, el único que aprendió que debajo de la máscara hay alguien.', h: 'Desde la noche 2. La máscara no sirve: enfócale en la entrada hasta que se vaya.' },
@@ -1562,6 +1562,11 @@ function cuerdaPingo() {
     b.setAttribute('aria-label', v < 0 ? 'Pingo no está' : `Dar cuerda, mantén pulsado. Queda ${v} %`);
   });
   put('ck', teclaCuerda(), (v) => ($('cuerda-k').textContent = v.toUpperCase()));
+  put('pm', hay && night >= 2 && dentro && !game.result ? Math.ceil(q.cuerda * 10) : -1, (v) => {
+    $('pingo-mini').hidden = v < 0;
+    $('pingo-mini').classList.toggle('poca', v < 4);
+    $('pingo-mini').querySelector('b').style.width = v * 10 + '%';
+  });
   const now = performance.now();
   if (hay && dentro && q.cuerda > 0 && now > notaT) {
     notaT = now + 280 + 900 * (1 - q.cuerda) ** 2;
@@ -2000,6 +2005,10 @@ function moved(e) {
     if (e.to === 'taller') caption('[vuelve a su silla; la cajita suena otra vez]');
     const lado = e.to === 'hallL' || e.to === 'DL' ? -0.7 : e.to === 'hallR' || e.to === 'DR' ? 0.7 : 0;
     for (const t of [0, 0.55, 1.1]) snd.tone({ f: 760, to: 190, type: 'sawtooth', t, d: 0.3, g: e.to[0] === 'D' ? 0.07 : 0.035, pan: lado, wet: 0.7 });
+  }
+  if (e.who === 'risco' && e.from === 'guarida') {
+    snd.creak();
+    caption('[algo se arrastra: Risco ha salido de su cuarto]');
   }
   if (at(e.to)) snd.steps(0.12, 3, 0.7, 0.5, { who: e.who });
   if (game.toggleMask && (e.to === 'DL' || e.to === 'DR' || e.to === 'DF')) {

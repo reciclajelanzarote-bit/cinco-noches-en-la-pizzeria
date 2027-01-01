@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { seededRng, HOUR_SECONDS } from '../src/engine.js';
+import { seededRng, HOUR_SECONDS, CAMS } from '../src/engine.js';
 import { Night2 } from '../src/engine2.js';
 
 const off = { bruno: 0, tima: 0, otto: 0, tiko: 0 };
@@ -29,7 +29,7 @@ function play(night, seed, react = 0.6) {
       else if (!g.light[urgente]) g.toggleLight(urgente);
       continue;
     }
-    if (g.usage && !(g.light.C && g.camOpen && g.chispa?.cam === g.cam)) {
+    if (g.usage && !(g.light.C && g.camOpen && (g.chispa?.cam === g.cam || g.c.risco.at === CAMS[g.cam].room))) {
       g.apagar();
       continue;
     }
@@ -57,6 +57,14 @@ function play(night, seed, react = 0.6) {
       g.setCam(true);
       g.selectCam(2);
       tarea = 'cuerda';
+      continue;
+    }
+    const donde = g.riscoK && ['dining', 'kitchen', 'hallR'].includes(g.c.risco.at) ? { dining: 1, kitchen: 6, hallR: 5 }[g.c.risco.at] : null;
+    if (donde !== null) {
+      if (!g.camOpen) g.setCam(true);
+      else if (g.dead) g.repair();
+      else if (g.cam !== donde) g.selectCam(donde);
+      else if (!g.light.C) g.toggleLight('C');
       continue;
     }
     const x = g.risa?.cam ?? null,
@@ -154,6 +162,21 @@ test('chispazos desde la noche 4 y risas desde la 5: sin cámaras se pagan', () 
   g.selectCam(g.risa.cam);
   g.lure();
   assert.equal(g.risa.cam, null);
+});
+test('a Risco no le engaña la máscara: se la echa alumbrándola por la cámara', () => {
+  const make = () => new Night2({ night: 7, levels: off, rng: seededRng(3), viejo: 0, risco: 10, tib: 0, trasto: 0 });
+  let g = make();
+  g.move('risco', 'DF');
+  g.toggleMask();
+  run(g, 12);
+  assert.equal(g.result.by, 'risco');
+  g = make();
+  g.move('risco', 'kitchen');
+  g.setCam(true);
+  g.selectCam(6);
+  g.toggleLight('C');
+  run(g, 2.5);
+  assert.equal(g.c.risco.at, 'guarida');
 });
 test('al tiburón no le engaña la máscara: hay que enfocarle', () => {
   const make = () => {

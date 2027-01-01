@@ -88,6 +88,7 @@ export function historia(d) {
   const para = () => {
     cancelAnimationFrame(raf);
     clearTimeout(espera);
+    capa.classList.remove('fogonazo');
   };
   const salir = () => {
     para();

@@ -1928,6 +1928,7 @@ export class World {
         // pisa fuerte mientras se acerca, se balancea y al final echa los brazos
         const c2 = this.chars[who],
           andar = n < 0.75 ? 1 : 0.25;
+        c2.walk = n < 0.75 ? 1 : 0;
         c2.root.position.y = Math.abs(Math.sin(this.t * 4.2)) * 0.09 * andar;
         c2.root.rotation.z = Math.sin(this.t * 4.2) * 0.07 * andar + (Math.random() < 0.02 ? 0.12 : 0);
         c2.root.rotation.y = Math.sin(this.t * 1.3) * 0.22 * (1 - n);
@@ -2751,7 +2752,7 @@ export class World {
         // la linterna hacia la entrada
         this.fill.position.set(0, 1.7, -2.2);
         this.fill.color.set('#fff1d6');
-        this.fill.intensity = 16 * this.lights.F;
+        this.fill.intensity = 9 * this.lights.F;
         this.key.intensity = 0.4;
         this.amb.intensity = 0.2 * this.lights.F;
       } else if (!this.jump) this.fill.intensity = 0;

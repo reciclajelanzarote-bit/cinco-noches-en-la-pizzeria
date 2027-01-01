@@ -72,6 +72,7 @@
 <section id="turno" class="screen" hidden aria-label="La noche a pie"></section>
 
 <div id="aviso-x" role="status" hidden></div>
+<div id="pingo-mini" aria-label="Cuerda de Pingo" hidden>Pingo <i><b></b></i></div>
 <div id="guia2" role="status" hidden><p></p><button class="link">Saltar guía</button></div>
 <section id="cams" class="screen" hidden aria-label="Cámaras de seguridad">
   <div id="plano" hidden></div>
@@ -95,7 +96,7 @@
 <div id="mp-net" role="status" hidden></div>
 
 <div id="aviso-c" role="alert" hidden></div>
-<div id="vaho" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><path fill-rule="evenodd" fill="#16100c" stroke="#3a2a1c" stroke-width=".5" d="M0 0H100V60H0Z M10 27C12 15 30 13 41 21C45 24 45 31 40 35C30 42 12 40 10 27Z M90 27C88 15 70 13 59 21C55 24 55 31 60 35C70 42 88 40 90 27Z"/><path fill="none" stroke="#7a5a38" stroke-width=".35" stroke-dasharray="1.4 1.1" d="M50 0V20M46 40C48 46 52 46 54 40M4 6C20 2 38 8 50 5S82 3 96 7M8 55C25 48 40 58 50 52S80 50 92 55"/></svg></div>
+<div id="vaho" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><path fill-rule="evenodd" fill="#16100c" stroke="#3a2a1c" stroke-width=".5" d="M0 0H100V60H0Z M5 26C8 9 33 8 46 20C49 23 49 33 44 39C31 49 8 46 5 26Z M95 26C92 9 67 8 54 20C51 23 51 33 56 39C69 49 92 46 95 26Z"/><path fill="none" stroke="#7a5a38" stroke-width=".35" stroke-dasharray="1.4 1.1" d="M50 0V20M46 40C48 46 52 46 54 40M4 6C20 2 38 8 50 5S82 3 96 7M8 55C25 48 40 58 50 52S80 50 92 55"/></svg></div>
 <div id="cap" role="status" aria-live="polite"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="fps" hidden></div>
@@ -140,7 +141,7 @@
   <div class="acts"><button class="link">Volver</button></div></form></dialog>
 
 <dialog id="d-how"><form method="dialog"><h2>Cómo se juega</h2>
-  <ol><li><b>Aguanta de 12 a 6</b> sentado en la oficina. No hay puertas.</li><li><b>Máscara.</b> Si oyes a alguien en la entrada o en un conducto, póntela y aguanta hasta que se vaya. Se empaña: no puedes llevarla siempre.</li><li><b>Linterna.</b> Las pilas no se recargan y las cámaras también gastan. Alumbra la entrada, los conductos o la sala de la cámara solo lo justo.</li><li><b>El tiburón viejo</b> (desde la noche 2) no se cree la máscara: enfócale en la entrada hasta que se marche.</li><li><b>Pingo</b> (desde la noche 2) duerme mientras tenga cuerda: dásela en la cámara 3. Si llega a la entrada, la máscara ya no le engaña.</li><li><b>Trasto</b>, el mapache, entra por los conductos a robar pilas: alúmbralo.</li><li><b>Risco</b> (desde la noche 3), la hiena rota, sale de su cuarto muy despacio: alúmbrala por la cámara y se queda quieta.</li><li><b>Chispazos y risas</b> (desde las noches 4 y 5): alumbra el canal que chispea y pon el señuelo donde se rían.</li><li><b>Señuelo.</b> Suena en la sala que miras y atrae a quien esté al lado.</li></ol>
+  <ol><li><b>Aguanta de 12 a 6</b> sentado en la oficina. No hay puertas.</li><li><b>Máscara.</b> Si oyes a alguien en la entrada o en un conducto, póntela y aguanta hasta que se vaya. Se empaña: no puedes llevarla siempre.</li><li><b>Linterna.</b> Las pilas no se recargan y las cámaras también gastan. Alumbra la entrada, los conductos o la sala de la cámara solo lo justo.</li><li><b>El tiburón viejo</b> (desde la noche 2) no se cree la máscara: enfócale en la entrada hasta que se marche.</li><li><b>Pingo</b> (desde la noche 2) duerme mientras tenga cuerda: dásela en la cámara 3. Si llega a la entrada, la máscara ya no le engaña.</li><li><b>Trasto</b>, el mapache, entra por los conductos a robar pilas: alúmbralo.</li><li><b>Risco</b> (desde la noche 3), la hiena rota, sale de su cuarto muy despacio. La máscara no le engaña: búscala en las cámaras y alúmbrala un momento para que vuelva.</li><li><b>Chispazos y risas</b> (desde las noches 4 y 5): alumbra el canal que chispea y pon el señuelo donde se rían.</li><li><b>Averías</b> (noches 3, 5 y 6): si una cámara se cae, reiníciala.</li><li><b>Señuelo.</b> Suena en la sala que miras y atrae a quien esté al lado.</li></ol>
   <dl id="how-cast"></dl>
   <p class="mut keys"><kbd>A</kbd> máscara · <kbd>D</kbd> linterna · <kbd>Q</kbd> <kbd>E</kbd> conductos · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>9</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>W</kbd> (mantener) dar cuerda a Pingo · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados.</p>
   <div class="acts"><button class="btn main">Entendido</button></div></form></dialog>

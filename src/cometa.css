@@ -218,3 +218,7 @@ body.mascara #vaho svg { animation: baja .22s ease-out, respira 3.2s ease-in-out
 #plano { top: 108px; }
 @media (max-height: 500px) { #plano { left: 8px; right: auto; top: 60px; height: 52vh; } }
 @media (max-height: 500px) { #recuerdo .r-caja { padding: 6px 12px 8px; width: min(660px, 94vw); } #recuerdo h2 { font-size: .95rem; margin: 0; } #recuerdo p { font-size: .85rem; margin: 0 0 5px; } #recuerdo.lista p { margin-bottom: 8px; } #recuerdo .r-acc .btn { min-height: 36px; padding: 4px 12px; } }
+#pingo-mini { position: fixed; left: 50%; bottom: auto; top: 44px; transform: translateX(calc(-50% + 150px)); z-index: 3; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #172038e6; color: #f6ead2; font: 600 .75rem Rubik, sans-serif; pointer-events: none; }
+#pingo-mini[hidden] { display: none; } #pingo-mini i { width: 44px; height: 7px; border-radius: 4px; background: #ffffff33; overflow: hidden; } #pingo-mini b { display: block; height: 100%; background: #8fd8a0; }
+#pingo-mini.poca { background: #b32626; } #pingo-mini.poca b { background: #fff; }
+@media (max-width: 600px) { #pingo-mini { transform: translateX(-50%); } }

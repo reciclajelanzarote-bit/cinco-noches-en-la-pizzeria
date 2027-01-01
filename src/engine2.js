@@ -4,8 +4,8 @@ import { Night, ADJACENT, GNAW_WAIT, CAMS, LURE_COST, modo } from './engine.js';
 
 export { modo };
 export const SPOTS = { L: 'DL', R: 'DR', F: 'DF' };
-export const GASTO_LUZ = 1.7; // % de pilas por segundo con la linterna encendida
-export const GASTO_TELE = 0.07; // % por segundo con la tele puesta
+export const GASTO_LUZ = 1.3; // % de pilas por segundo con la linterna encendida
+export const GASTO_TELE = 0.05; // % por segundo con la tele puesta
 export const TOQUE_LUZ = 0.25; // % por cada encendido
 export const VAHO = 9; // segundos seguidos que se aguanta la máscara
 export const DESEMPAÑAR = 4;
@@ -285,7 +285,7 @@ export class Night2 extends Night {
     const c = this.c[k];
     const who = k === 'viejo' ? 'viejo_' + c.who : k;
     const side = c.at === 'DL' ? 'L' : c.at === 'DR' ? 'R' : 'F';
-    if (this.mask && k !== 'tiko') { // a Pingo, sin cuerda, no le engaña la máscara
+    if (this.mask && k !== 'tiko' && k !== 'risco') { // a Pingo, sin cuerda, no le engaña la máscara
       c.leave -= dt;
       if (c.leave > 0) return;
       this.stats.repelled += 1;
@@ -321,13 +321,19 @@ export class Night2 extends Night {
       return;
     }
     // a la hiena la deja clavada la linterna por la cámara
+    // dos segundos de luz seguidos y se vuelve a su cuarto: es la única manera de echarla
     if (k === 'risco' && this.light.C && this.watching(c.at)) {
       c.next = Math.max(c.next, 5);
+      if (c.at !== 'guarida' && (c.luz = (c.luz || 0) + dt) >= 1.2) {
+        c.luz = 0;
+        this.move('risco', 'guarida');
+        c.next = this.between(50, 70);
+      }
       return;
     }
     c.next -= dt;
     if (c.next > 0) return;
-    c.next = k === 'risco' ? this.between(9, 12) * this.ritmoRisco : this.night > 1 ? this.between(3.9, 4.9) : this.between(4.6, 5.8); // la hiena va arrastrándose
+    c.next = k === 'risco' ? this.between(13, 17) * this.ritmoRisco : this.night > 1 ? this.between(3.9, 4.9) : this.between(4.6, 5.8); // la hiena va arrastrándose
     if (!c.amago && k !== 'risco' && this.rng() * 20 >= (k === 'viejo' ? this.viejoK : this.level(k))) return;
     const opts = CAMINOS[k][c.at];
     const to = opts[Math.floor(this.rng() * opts.length)];
