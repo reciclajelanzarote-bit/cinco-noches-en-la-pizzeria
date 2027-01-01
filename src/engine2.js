@@ -4,11 +4,12 @@ import { Night, ADJACENT, GNAW_WAIT, modo } from './engine.js';
 
 export { modo };
 export const SPOTS = { L: 'DL', R: 'DR', F: 'DF' };
-export const GASTO_LUZ = 1.25; // % de pilas por segundo con la linterna encendida
+export const GASTO_LUZ = 2.6; // % de pilas por segundo con la linterna encendida
+export const GASTO_TELE = 0.16; // % por segundo con la tele puesta
 export const TOQUE_LUZ = 0.25; // % por cada encendido
 export const VAHO = 9; // segundos seguidos que se aguanta la máscara
 export const DESEMPAÑAR = 4;
-export const CUERDA_PINGO = { 2: 60, 3: 54, 4: 48, 5: 44, 6: 40, 7: 40 };
+export const CUERDA_PINGO = { 2: 42, 3: 36, 4: 32, 5: 28, 6: 25, 7: 25 };
 export const DAR_CUERDA_PINGO = 4;
 export const ESPANTAR = 0.6; // segundos de luz para echar al tiburón
 export const ESPANTAR_TRASTO = 0.5;
@@ -16,7 +17,7 @@ const NIVEL_RISCO = [0, 0, 0, 2, 3, 4, 5, 5]; // la hiena, desde la noche 3
 export const VIEJOS = ['bruno', 'tima', 'otto'];
 const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
 const ROBO = [0, 14, 20, 22, 24, 25, 25, 25];
-const AIRE = [0, 3.2, 2.9, 2.6, 2.4, 2.4, 2.2, 2.4]; // margen extra al empezar
+const AIRE = [0, 2.6, 2.1, 1.7, 1.4, 1.2, 1, 1.2]; // margen extra al empezar
 
 const CAMINOS = {
   bruno: {
@@ -68,7 +69,8 @@ export class Night2 extends Night {
     this.c.viejo = { at: 'taller', next: this.between(20, 40), wait: 0, leave: 0, who: this.sortearViejo() };
     this.riscoK = opts.risco ?? NIVEL_RISCO[Math.min(7, n)];
     this.c.risco = { at: 'guarida', next: this.between(45, 70), wait: 0, leave: 0 };
-    this.tib = n >= 2 ? { dentro: false, next: this.between(14, 24), wait: 0, luz: 0 } : null;
+    this.tib = n >= 2 && opts.tib !== 0 ? { dentro: false, next: this.between(14, 24), wait: 0, luz: 0 } : null;
+    this.trastoOff = opts.trasto === 0;
     this.trasto = { side: null, next: n === 1 ? this.between(45, 70) : this.between(24, 40), wait: 0, luz: 0 };
     this.stats = { repelled: 0, lured: 0, camTime: 0, maskTime: 0, lightTime: 0, robos: 0 };
   }
@@ -168,7 +170,10 @@ export class Night2 extends Night {
       this.emit('hour', { hour: h });
     }
     this.lureCd = Math.max(0, this.lureCd - dt);
-    if (this.camOpen) this.stats.camTime += dt;
+    if (this.camOpen) {
+      this.stats.camTime += dt;
+      this.power = Math.max(0, this.power - GASTO_TELE * this.drainK * dt);
+    }
     if (this.mask) {
       this.stats.maskTime += dt;
       this.fog = Math.min(1, this.fog + dt / VAHO);
@@ -200,7 +205,7 @@ export class Night2 extends Night {
     const c = this.c[k];
     const who = k === 'viejo' ? 'viejo_' + c.who : k;
     const side = c.at === 'DL' ? 'L' : c.at === 'DR' ? 'R' : 'F';
-    if (this.mask) {
+    if (this.mask && k !== 'tiko') { // a Pingo, sin cuerda, no le engaña la máscara
       c.leave -= dt;
       if (c.leave > 0) return;
       this.stats.repelled += 1;
@@ -212,10 +217,6 @@ export class Night2 extends Night {
       } else if (k === 'risco') {
         this.move(k, 'guarida');
         c.next = this.between(35, 50);
-      } else if (k === 'tiko') {
-        this.move(k, 'reef');
-        c.cuerda = 1;
-        c.cuenta = null;
       } else {
         c.amago = !c.amago && this.rng() < (this.rules.amago || 0);
         this.move(k, c.amago ? (k === 'tima' ? 'cornerL' : 'hallR') : 'dining');
@@ -301,6 +302,7 @@ export class Night2 extends Night {
   // Trasto, el mapache: entra por un conducto y, si no le enfocas, se lleva pilas.
   stepTrasto(dt) {
     const t = this.trasto;
+    if (this.trastoOff) return;
     if (!t.side) {
       if ((t.next -= dt) > 0 || this.power <= 0) return;
       const libres = ['L', 'R'].filter((s) => !this.atDoor(s));

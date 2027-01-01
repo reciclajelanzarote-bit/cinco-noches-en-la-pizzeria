@@ -125,7 +125,7 @@ function clean(s) {
   o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
   for (const k of ['muted', 'captions', 'gore', 'oye', 'oyeMovil', 'reduced', 'fps', 'guia', 'grande', 'inv', 'dal'])
     o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
-  for (const k of [...KINDS, 'quinto']) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));
+  for (const k of [...KINDS, 'viejo', 'risco', 'tib', 'trasto']) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));
   return o;
 }
 function load() {
@@ -557,22 +557,8 @@ $('m-play').onclick = () => elige(save.unlocked);
 // cada noche se puede jugar de dos maneras
 let elegida = 1;
 function elige(n) {
-  if (TEST && !window.__elige) return startNight(n, !window.__pie);
-  // cerró la página sin elegir final: eso va antes que otra noche 6
-  if (n === 6 && !save.endings.length && save.beaten.includes(5)) return startNight(n, true);
-  elegida = n;
-  $('mo-t').textContent = n === 7 ? 'Noche personalizada' : `Noche ${n}`;
-  open('d-modo');
-  $(save.modo === 'normal' ? 'mo-normal' : 'mo-libre').focus();
+  startNight(n, !(TEST && window.__pie));
 }
-for (const m of ['libre', 'normal'])
-  $('mo-' + m).onclick = () => {
-    save.modo = m;
-    persist();
-    $('d-modo').close();
-    startNight(elegida, m === 'normal');
-  };
-$('mo-no').onclick = () => $('d-modo').close();
 $('how-cast').replaceChildren(
   ...KINDS.flatMap((k) => {
     const a = document.createElement('dt'),
@@ -585,11 +571,11 @@ $('how-cast').replaceChildren(
 
 $('m-custom').onclick = () => {
   $('cu-list').replaceChildren(
-    ...KINDS.map((k) => {
+    ...[...KINDS, 'viejo', 'risco', 'tib', 'trasto'].map((k) => {
       const l = document.createElement('label');
       l.className = 'row';
       l.innerHTML = `<b></b><input type="range" min="0" max="20" step="1"><output></output>`;
-      l.firstChild.textContent = CAST[k]?.name ?? 'Remiendo';
+      l.firstChild.textContent = CAST[k]?.name ?? { viejo: 'Los viejos', risco: 'Risco', tib: 'Tiburón viejo (0 = no sale)', trasto: 'Trasto (0 = no sale)' }[k];
       const i = l.querySelector('input'),
         o = l.querySelector('output');
       i.dataset.k = k;
@@ -822,7 +808,6 @@ const RELLENA = {
         continue;
       }
       if (CALLS[n]) L.push(pista(`Noche ${n}`, String(n), CALLS[n]));
-      if (CALLS['t' + n]) L.push(pista(`Noche ${n}, modo libre`, 't' + n, CALLS['t' + n]));
     }
     $('x-lla').replaceChildren(...L);
   },
@@ -1248,6 +1233,8 @@ $('m-historia').onclick = () => {
     capa: $('recuerdo'),
     hechos: () => save.historia.hechos,
     click: () => snd.click(),
+    crujido: () => snd.creak(),
+    susto: () => snd.sting(),
     salir: saleHistoria,
     elegir: (n) => {
       const id = 'r' + n;
@@ -1273,7 +1260,7 @@ addEventListener('keydown', (e) => {
 function beginNight() {
   clasica = true; // Pizza Cometa aún no tiene noche a pie: se juega desde la oficina
   const md = modo(night, save.dif);
-  game = new Night2({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain, margen: md.margen });
+  game = new Night2({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain, margen: md.margen, ...(night === 7 ? { viejo: save.custom.viejo, risco: save.custom.risco, tib: save.custom.tib, trasto: save.custom.trasto } : {}) });
   phase = 'play';
   world.jump && world.endJump();
   world.isMenu = false;
@@ -1589,7 +1576,7 @@ $('map').append(
 let latido = 0;
 let jadeo = 0;
 function intruso(g) {
-  const hay = !g.result && ['DL', 'DR', 'DF'].some((d) => g.atDoor(d[1]));
+  const hay = !g.result && (g.tiburon || ['DL', 'DR', 'DF'].some((d) => g.atDoor(d[1])));
   document.body.classList.toggle('intruso', hay && !save.reduced);
   const t = performance.now();
   if (hay && t > latido) {
@@ -1728,10 +1715,9 @@ function events() {
         if (game.room === 'reef' || game.room === 'hallL') world.fx.stat = 1;
         break;
       case 'cuerda':
-        if (e.estado === 'marcha') caption('[en el taller empieza a sonar una cajita de música]');
-        else if (e.estado === 'poca') caption('[la cajita del taller va cada vez más despacio]');
+        if (e.estado === 'poca') caption('[la música de Pingo va cada vez más despacio: cámara 3]');
         else {
-          caption('[la cajita del taller se ha parado]');
+          caption('[la música de Pingo se ha parado]');
           snd.sting();
           vib([40, 60, 40]);
         }
@@ -1749,10 +1735,14 @@ function events() {
         if (!save.reduced) world.fx.shake = 0.05;
         vib([90, 60, 90]);
         break;
-      case 'repelled':
+      case 'repelled': {
+        const pan = e.side === 'L' ? -0.8 : e.side === 'R' ? 0.8 : 0;
+        snd.steps(pan, 4, 0.6, 0.4);
+        caption('[se aleja]');
         break;
+      }
       case 'amago':
-        caption(`[unos pasos se alejan de la puerta ${sideName(e.side)} y se paran]`);
+        caption(e.side === 'F' ? '[los pasos se alejan de la entrada y se paran]' : `[algo retrocede por el conducto ${e.side === 'L' ? 'izquierdo' : 'derecho'} y se para]`);
         break;
       case 'stuck':
         snd.denied();
@@ -2715,14 +2705,14 @@ function atmosphere(dt) {
   snd.sala(out ? null : g.room);
   snd.acustica(g.camOpen ? ECO_CAM[g.room] || 'local' : 'seco'); // la oficina es pequeña; por la cámara suena la sala que miras
   snd.level('buzz', g.light.L || g.light.R ? 0.035 : 0, 0.02);
-  const near = g.atDoor('L') || g.atDoor('R');
+  const near = g.atDoor('L') || g.atDoor('R') || g.atDoor('F') || g.tiburon;
   snd.level('breath', near && !g.camOpen ? 0.16 : 0, 0.8);
-  const danger = (near ? 0.3 : 0) + (g.c.tiko.at === 'hallL' ? 0.5 : 0) + (g.power < 15 ? 0.3 : 0);
+  const danger = (near ? 0.3 : 0) + (g.levels.tiko && g.c.tiko.cuerda < 0.25 ? 0.5 : 0) + (g.power < 15 ? 0.3 : 0);
   snd.level('dread', out ? 0 : Math.min(0.7, danger) * 0.35, 1.2);
   if (danger > 0.45 || out) {
     beat -= dt;
     if (beat <= 0) {
-      beat = g.c.tiko.at === 'hallL' ? 0.5 : 0.95;
+      beat = g.levels.tiko && g.c.tiko.cuerda === 0 ? 0.5 : 0.95;
       snd.heart(0.7);
     }
   }

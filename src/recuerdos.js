@@ -14,7 +14,7 @@ export const RECUERDOS = [
       [-1.45, 2.15, -3.65, 'Jacinta', 'Jacinta contaba a los niños al entrar y al salir. Nunca se equivocaba. Para eso la hicimos.'],
       [1.32, 1.7, -3.4, 'Vico', 'Vico no veía bien, así que le enseñamos a escuchar. Oía caer una moneda desde la cocina.'],
     ],
-    fin: 'Aquel año no cerramos ni un día.',
+    acc: 'Encender el escenario', fin: 'Aquel año no cerramos ni un día.',
   },
   {
     t: 'La caja de Pingo',
@@ -26,7 +26,7 @@ export const RECUERDOS = [
       [-1.2, 0.8, -3.4, 'La cuerda', 'Cada noche, a las nueve, yo le daba cuerda. Si paraba la música, Lucía decía que Pingo se sentía solo.'],
       [1.2, 0.8, -3.4, 'El rincón', 'Puse su rincón lejos del escenario. No le gustaba el ruido.'],
     ],
-    fin: 'Lucía creció. Pingo siguió esperando las nueve.',
+    acc: 'Dar cuerda', fin: 'Lucía creció. Pingo siguió esperando las nueve.',
   },
   {
     t: 'Lo que le hicieron a Risco',
@@ -38,7 +38,7 @@ export const RECUERDOS = [
       [-1.1, 1.5, -3.6, 'Los dibujos', 'Después lo dibujaron así, a trozos. Nadie les riñó. Yo tampoco.'],
       [1.1, 0.35, -2.8, 'Las piezas', 'Quise arreglarlo y nunca tuve un sábado libre. Lo dejé en el cuarto, sin cortina, para acordarme.'],
     ],
-    fin: 'Algunas noches se levanta solo. Anda despacio porque le faltan cosas.',
+    acc: 'Juntar las piezas', fin: 'Algunas noches se levanta solo. Anda despacio porque le faltan cosas.',
   },
   {
     t: 'La noche de agosto',
@@ -51,7 +51,7 @@ export const RECUERDOS = [
       [0.9, 2.0, -4.2, 'El reloj', 'Las nueve y cuarto. Yo estaba al teléfono. No había dado cuerda a Pingo.'],
       [0.2, 0.25, -2.6, 'El suelo', 'Saltaron los plomos. Los animales siguieron andando a oscuras, buscando a quién cuidar.'],
     ],
-    fin: 'Los niños salieron. Los animales no han dejado de buscarlos.',
+    acc: 'Subir los plomos', fin: 'Los niños salieron. Los animales no han dejado de buscarlos.',
   },
   {
     t: 'La sala de atrás',
@@ -63,7 +63,7 @@ export const RECUERDOS = [
       [0.1, 1.6, -3.7, 'La silla', 'Cuando cerramos, me quedé a vigilarlos. Dije que solo hasta las seis.'],
       [1.1, 1.4, -3.1, 'La llave', 'Quien se queda la llave, se queda el turno. Ahora la tienes tú.'],
     ],
-    fin: 'Ahora ya lo sabes. Dale cuerda a Pingo.',
+    acc: 'Coger la llave', fin: 'Ahora ya lo sabes. Dale cuerda a Pingo.',
   },
 ];
 
@@ -92,6 +92,7 @@ export function historia(d) {
   function lista() {
     para();
     const hechos = d.hechos();
+    capa.classList.remove('busca');
     capa.classList.add('lista');
     q('.r-puntos').replaceChildren();
     q('h2').textContent = 'Modo historia';
@@ -117,8 +118,16 @@ export function historia(d) {
     world.on = { C: true };
     world.fx.stat = 0.6;
     d.elegir(i + 1, true);
+    // a oscuras: la linterna va donde está el dedo y las cosas solo aparecen si las alumbras
+    capa.classList.add('busca');
+    let lx = capa.clientWidth / 2,
+      ly = capa.clientHeight / 3;
+    capa.onpointermove = capa.onpointerdown = (e) => {
+      lx = e.clientX;
+      ly = e.clientY;
+    };
     q('h2').textContent = r.t;
-    q('p').textContent = 'Toca las tres cosas marcadas.';
+    q('p').textContent = 'Está a oscuras. Pasa el dedo o el ratón para alumbrar y toca lo que encuentres.';
     q('.r-acc').replaceChildren(boton('Salir', lista));
     const puntos = r.c.map(([x, y, z, nombre, texto], k) => {
       const b = document.createElement('button');
@@ -129,8 +138,7 @@ export function historia(d) {
         vistas.add(k);
         b.classList.add('visto');
         q('p').textContent = texto;
-        if (vistas.size === r.c.length)
-          q('.r-acc').replaceChildren(boton('Terminar el recuerdo', () => fin(i), true), boton('Salir', lista));
+        if (vistas.size === r.c.length) q('.r-acc').replaceChildren(accion(i, r), boton('Salir', lista));
       };
       return { b, x, y, z };
     });
@@ -140,16 +148,67 @@ export function historia(d) {
         v.set(p.x, p.y, p.z).project(world.cam);
         const ancho = capa.clientWidth,
           alto = capa.clientHeight;
-        p.b.style.left = Math.max(60, Math.min(ancho - 60, ((v.x + 1) / 2) * ancho)) + 'px';
-        p.b.style.top = Math.max(90, Math.min(alto * 0.62, ((1 - v.y) / 2) * alto)) + 'px';
+        const x = Math.max(60, Math.min(ancho - 60, ((v.x + 1) / 2) * ancho)),
+          y = Math.max(90, Math.min(q('.r-caja').offsetTop - 30, ((1 - v.y) / 2) * alto));
+        p.b.style.left = x + 'px';
+        p.b.style.top = y + 'px';
+        const cerca = p.b.classList.contains('visto') ? 1 : Math.max(0, Math.min(1, (170 - Math.hypot(x - lx, y - ly)) / 80));
+        p.b.style.opacity = document.activeElement === p.b ? 1 : cerca;
       }
+      capa.style.setProperty('--lx', lx + 'px');
+      capa.style.setProperty('--ly', ly + 'px');
       raf = requestAnimationFrame(sigue);
     };
     para();
     sigue();
   }
+  // la acción del recuerdo se mantiene pulsada; mientras, los muñecos se acercan
+  function accion(i, r) {
+    const b = document.createElement('button');
+    b.className = 'btn main r-hacer';
+    b.textContent = `Mantén pulsado: ${r.acc}`;
+    let t0 = 0,
+      id = 0;
+    const paso = () => {
+      const k = Math.min(1, (performance.now() - t0) / 2600);
+      b.style.setProperty('--k', k);
+      for (const [n, s] of r.pon) world.chars[n] && world.place(n, [s[0] * (1 - 0.25 * k), s[1] + 1.1 * k * k, s[2], k > 0.6 ? 'loom' : s[3], (s[4] || 0) * (1 - k)]);
+      if (r.sala === 'taller') world.rooms.taller.sentado.visible = false;
+      if (Math.random() < 0.08) d.crujido();
+      if (k < 1) id = requestAnimationFrame(paso);
+      else {
+        d.susto();
+        world.fx.stat = 1.4;
+        capa.classList.add('fogonazo');
+        setTimeout(() => {
+          capa.classList.remove('fogonazo');
+          fin(i);
+        }, 900);
+        b.disabled = true;
+      }
+    };
+    const baja = (e) => {
+      e.preventDefault();
+      if (id || b.disabled) return;
+      t0 = performance.now();
+      id = requestAnimationFrame(paso);
+    };
+    const sube = () => {
+      if (b.disabled) return;
+      cancelAnimationFrame(id);
+      id = 0;
+      b.style.setProperty('--k', 0);
+      for (const [n, s] of r.pon) world.chars[n] && world.place(n, s);
+    };
+    b.onpointerdown = baja;
+    b.onpointerup = b.onpointerleave = b.onpointercancel = sube;
+    b.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && !e.repeat && baja(e);
+    b.onkeyup = sube;
+    return b;
+  }
   function fin(i) {
     para();
+    capa.classList.remove('busca');
     q('.r-puntos').replaceChildren();
     q('p').textContent = RECUERDOS[i].fin;
     d.acabado(i + 1);

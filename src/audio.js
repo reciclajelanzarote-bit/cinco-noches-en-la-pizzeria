@@ -1101,6 +1101,15 @@ export class Sound {
       this.tone({ t: s, f: 1330, to: 2600, type: 'sawtooth', d: 0.7, a: 0.02, g: 0.05, vib: 60, vibF: 29 });
       return;
     }
+    // los que no tienen grito propio usan el de otro, más grave, con chirrido de metal encima
+    const otro = { risco: ['otto', 0.62], viejo_bruno: ['bruno', 0.66], viejo_tima: ['tima', 0.72], viejo_otto: ['otto', 0.7], viejo_tiko: ['tiko', 0.58] }[kind];
+    if (otro && this.buf['grito_' + otro[0]]) {
+      const [q, r] = otro;
+      for (const [t, k, g] of [[0, 1, 1], [0.07, 1.12, 0.6], [0.45, 0.86, 0.75]]) this.play('grito_' + q, { t: s + t, rate: r * k, g, lpf: 3200 });
+      this.play('golpe_susto', { g: 0.7, rate: 0.6, t: s });
+      this.tone({ t: s, f: 1700, to: 620, type: 'square', d: 1, a: 0.01, g: 0.07, vib: 90, vibF: 37 });
+      return;
+    }
     if (this.buf['grito_' + kind]) {
       const A = { bruno: [1.8, 0, -1.2], tima: [0, -1.2, -0.8], otto: [0, 1.8, -0.4], tiko: [-2.4, 0, -1.6] }[kind];
       this.play('grito_' + kind, {

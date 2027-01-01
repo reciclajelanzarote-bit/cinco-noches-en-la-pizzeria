@@ -42,7 +42,11 @@ function play(night, seed, react = 0.6) {
       continue;
     }
     if (tarea === 'cuerda') {
-      if (g.c.tiko.at === 'reef' && g.c.tiko.cuerda < 0.99) g.wind(true);
+      if (g.dead) g.repair();
+      else if (!g.camOpen) {
+        g.setCam(true);
+        g.selectCam(2);
+      } else if (g.c.tiko.at === 'reef' && g.c.tiko.cuerda < 0.99) g.wind(true);
       else {
         tarea = null;
         g.setCam(false);
@@ -93,7 +97,6 @@ test('la máscara ahuyenta a los nuevos y a los viejos; sin ella atacan', () => 
     ['DF', 'tima', 'tima'],
     ['DL', 'otto', 'otto'],
     ['DF', 'viejo', 'viejo_'],
-    ['DF', 'tiko', 'tiko'],
   ]) {
     const lv = { ...off, ...(k === 'viejo' ? {} : { [k]: 1 }) };
     const make = () => {
@@ -113,6 +116,13 @@ test('la máscara ahuyenta a los nuevos y a los viejos; sin ella atacan', () => 
     assert.equal(g.result.type, 'loss');
     assert.ok(g.result.by.startsWith(quien));
   }
+});
+test('a Pingo sin cuerda no le engaña la máscara', () => {
+  const g = new Night2({ night: 3, levels: { ...off, tiko: 5 }, rng: seededRng(3), viejo: 0, risco: 0, tib: 0, trasto: 0 });
+  g.move('tiko', 'DF');
+  g.toggleMask();
+  run(g, 12);
+  assert.equal(g.result.by, 'tiko');
 });
 test('al tiburón no le engaña la máscara: hay que enfocarle', () => {
   const make = () => {

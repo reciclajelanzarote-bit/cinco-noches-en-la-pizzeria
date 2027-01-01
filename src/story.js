@@ -181,53 +181,11 @@ export const END = {
 };
 // Papel del corcho: cambia cada noche. Se puede tocar para leerlo.
 export const NOTES = {
-  1: [
-    ['TURNO DE NOCHE', 34],
-    ['12 A 6', 60],
-    ['', 10],
-    ['PREGUNTA POR', 28],
-    ['MARGA', 54],
-  ],
-  2: [
-    ['SE BUSCA', 54, '#8f1d12'],
-    ['GUARDIA', 44],
-    ['', 10],
-    ['EL ANTERIOR', 30],
-    ['NO SALIÓ', 44],
-  ],
-  3: [
-    ['NO LO', 56],
-    ['DEJES DE', 50],
-    ['MIRAR', 70, '#8f1d12'],
-    ['', 10],
-    ['BRUNO', 34],
-  ],
-  4: [
-    ['CONTRATO', 48],
-    ['MARGA R.', 38],
-    ['12-3-2017', 50, '#8f1d12'],
-    ['', 10],
-    ['SIN BAJA', 40],
-  ],
-  5: [
-    ['CONTRATO', 48],
-    ['TU NOMBRE', 40, '#8f1d12'],
-    ['', 10],
-    ['DURACIÓN', 32],
-    ['SIEMPRE', 58],
-  ],
-  6: [
-    ['HAS VUELTO', 46, '#8f1d12'],
-    ['', 10],
-    ['HAS VUELTO', 46, '#8f1d12'],
-    ['', 10],
-    ['HAS VUELTO', 46, '#8f1d12'],
-  ],
-  '6b': [
-    ['EMPLEADO', 46],
-    ['DEL MES', 46],
-    ['', 10],
-    ['TÚ', 90, '#8f1d12'],
-    ['', 10],
-  ],
+  1: [['TURNO DE NOCHE', 34], ['12 A 6', 60], ['', 10], ['PIZZA', 40], ['COMETA', 48]],
+  2: [['DAR CUERDA', 40], ['A PINGO', 50, '#8f1d12'], ['', 10], ['A LAS 9', 40]],
+  3: [['NO LO', 56], ['DEJES DE', 50], ['MIRAR', 70, '#8f1d12'], ['', 10], ['TOMÁS', 34]],
+  4: [['FIESTA', 54], ['17 DE AGOSTO', 32, '#8f1d12'], ['', 10], ['SALÓN', 44]],
+  5: [['LA LLAVE', 50], ['ES TUYA', 50, '#8f1d12'], ['', 10], ['HASTA', 32], ['LAS SEIS', 48]],
+  6: [['HAS VUELTO', 46, '#8f1d12'], ['', 10], ['HAS VUELTO', 46, '#8f1d12']],
+  '6b': [['LA SILLA', 46], ['ES TUYA', 46], ['', 10], ['TÚ', 90, '#8f1d12']],
 };

@@ -186,6 +186,9 @@ def cruce(y0, y1, w, h, wall, floor, ceil, texto, B):
         c = '#ffb56a' if s < 0 else '#6fc8ff'
         area((s * (w / 2 + 1.6), (y0 + y1) / 2, h - .1), (s * .2, (y0 + y1) / 2, 0), 90, .5, c)
         for y in (y0, y1): box((s * w / 2, y, h / 2), (.07, .07, h), bevel=.015, mat=B['gold'])
+    negro = bpy.data.materials.new('negro'); negro.use_nodes = True
+    n = negro.node_tree.nodes.get('Principled BSDF'); n.inputs['Base Color'].default_value = (0, 0, 0, 1); n.inputs['Roughness'].default_value = 1; n.inputs['Specular IOR Level'].default_value = 0
+    occ(quad((0, fin, h / 2), w, h, '-Y', negro))
     # bombillas que siguen, cada vez más apagadas
     for k, e in enumerate((2.0, 1.0, .45)):
         y = y1 + 1.2 + k * 2.6

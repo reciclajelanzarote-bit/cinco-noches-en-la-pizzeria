@@ -55,7 +55,7 @@
 <section id="hud" class="screen" hidden aria-label="Oficina">
   <div class="top">
     <div class="read"><b id="h-time">12 AM</b><span id="h-night"></span></div>
-    <div class="power" id="h-pow"><span>Pilas</span><b id="h-power">100%</b><div class="use" id="h-use" title="Consumo" role="img"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="power" id="h-pow"><span>Pilas</span><b id="h-power">100%</b><div class="use" id="h-use" hidden title="Consumo" role="img"><i></i><i></i><i></i><i></i><i></i></div></div>
     <div class="sys"><button id="b-full" class="ic" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="b-pause" class="ic" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></div>
   </div>
   <div class="phone" id="phone" hidden><p id="phone-txt" aria-hidden="true"></p><span id="phone-sr" class="sr" aria-live="polite"></span><button id="phone-skip" class="link">Colgar</button></div>
@@ -91,7 +91,7 @@
 <div id="mp-net" role="status" hidden></div>
 
 <div id="aviso-c" role="alert" hidden></div>
-<div id="vaho" aria-hidden="true"></div>
+<div id="vaho" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><path fill="#16100c" stroke="#3a2a1c" stroke-width=".5" d="M0 0H100V60H0Z M10 27C12 15 30 13 41 21C45 24 45 31 40 35C30 42 12 40 10 27Z M90 27C88 15 70 13 59 21C55 24 55 31 60 35C70 42 88 40 90 27Z"/><path fill="none" stroke="#7a5a38" stroke-width=".35" stroke-dasharray="1.4 1.1" d="M50 0V20M46 40C48 46 52 46 54 40M4 6C20 2 38 8 50 5S82 3 96 7M8 55C25 48 40 58 50 52S80 50 92 55"/></svg></div>
 <div id="cap" role="status" aria-live="polite"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="fps" hidden></div>
@@ -128,20 +128,15 @@
   <details class="teclas"><summary>Cambiar las teclas </summary><div class="tks"><label>Máscara<input id="k-dL" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Conducto izquierdo<input id="k-lL" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Linterna<input id="k-dR" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Conducto derecho<input id="k-lR" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Señuelo<input id="k-lure" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Reiniciar cámara<input id="k-fix" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Ocultar los canales<input id="k-plano" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div><p id="o-kerr" class="mal" role="alert" hidden>Hay teclas repetidas, vacías o que ya usa el juego. No se guardarán.</p><button id="k-reset" type="button" class="link">Volver a las de siempre</button></details>
   <div class="acts"><button id="o-reset" type="button" class="link bad">Borrar la partida</button><button class="btn main">Guardar y cerrar</button></div></form></dialog>
 
-<dialog id="d-modo" aria-labelledby="mo-t"><h2 id="mo-t">Noche 1</h2>
-  <div class="modos">
-    <button type="button" id="mo-libre"><img src="assets/juegos/modo_libre.webp" alt="" width="640" height="360"><b>Modo libre</b><span>Anda por todo el restaurante. Haz los encargos, escóndete y que no te cojan.</span></button>
-    <button type="button" id="mo-normal"><img src="assets/juegos/modo_normal.webp" alt="" width="640" height="360"><b>Modo normal</b><span>Quédate en la oficina. Vigila las cámaras y cierra las puertas a tiempo.</span></button>
-  </div>
-  <div class="acts"><button type="button" id="mo-no" class="link">Volver</button></div></dialog>
+
 
 <dialog id="d-custom"><form method="dialog"><h2>Noche personalizada</h2><p class="mut">0 lo apaga. 20 no perdona.</p><div id="cu-list"></div>
   <div class="chips"><button type="button" class="chip" data-p="3">Suave</button><button type="button" class="chip" data-p="10">Dura</button><button type="button" class="chip" data-p="20">Todos a 20</button></div>
-  <div class="modos chicos"><button type="button" id="cu-libre"><img src="assets/juegos/modo_libre.webp" alt="" width="640" height="360"><b>Modo libre</b><span>A pie por todo el restaurante.</span></button><button type="button" id="cu-go"><img src="assets/juegos/modo_normal.webp" alt="" width="640" height="360"><b>Modo normal</b><span>En la oficina, con cámaras y puertas.</span></button></div>
+  <div class="acts"><button type="button" id="cu-go" class="btn main">Empezar</button></div>
   <div class="acts"><button class="link">Volver</button></div></form></dialog>
 
 <dialog id="d-how"><form method="dialog"><h2>Cómo se juega</h2>
-  <ol><li><b>Aguanta de 12 a 6</b> sentado en la oficina. No hay puertas.</li><li><b>Máscara.</b> Si oyes a alguien en la entrada o en un conducto, póntela y aguanta hasta que se vaya. Se empaña: no puedes llevarla siempre.</li><li><b>Linterna.</b> Las pilas no se recargan. Alumbra la entrada, los conductos o la sala de la cámara solo lo justo.</li><li><b>El tiburón viejo</b> (desde la noche 2) no se cree la máscara: enfócale en la entrada hasta que se marche.</li><li><b>Pingo</b> (desde la noche 2) duerme mientras tenga cuerda: dásela en la cámara 3.</li><li><b>Trasto</b>, el mapache, entra por los conductos a robar pilas: alúmbralo.</li><li><b>Risco</b> (desde la noche 3), la hiena rota, sale de su cuarto muy despacio: alúmbrala por la cámara y se queda quieta.</li><li><b>Señuelo.</b> Suena en la sala que miras y atrae a quien esté al lado.</li></ol>
+  <ol><li><b>Aguanta de 12 a 6</b> sentado en la oficina. No hay puertas.</li><li><b>Máscara.</b> Si oyes a alguien en la entrada o en un conducto, póntela y aguanta hasta que se vaya. Se empaña: no puedes llevarla siempre.</li><li><b>Linterna.</b> Las pilas no se recargan y las cámaras también gastan. Alumbra la entrada, los conductos o la sala de la cámara solo lo justo.</li><li><b>El tiburón viejo</b> (desde la noche 2) no se cree la máscara: enfócale en la entrada hasta que se marche.</li><li><b>Pingo</b> (desde la noche 2) duerme mientras tenga cuerda: dásela en la cámara 3. Si llega a la entrada, la máscara ya no le engaña.</li><li><b>Trasto</b>, el mapache, entra por los conductos a robar pilas: alúmbralo.</li><li><b>Risco</b> (desde la noche 3), la hiena rota, sale de su cuarto muy despacio: alúmbrala por la cámara y se queda quieta.</li><li><b>Señuelo.</b> Suena en la sala que miras y atrae a quien esté al lado.</li></ol>
   <dl id="how-cast"></dl>
   <p class="mut keys"><kbd>A</kbd> máscara · <kbd>D</kbd> linterna · <kbd>Q</kbd> <kbd>E</kbd> conductos · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>9</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>W</kbd> (mantener) dar cuerda a Pingo · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados.</p>
   <div class="acts"><button class="btn main">Entendido</button></div></form></dialog>

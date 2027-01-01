@@ -169,6 +169,9 @@ label:has(#o-fov), label:has(#o-dal), label:has(#o-nav), #d-options details:has(
 body.intruso:not(.mascara)::after, body.intruso.mascara::after { content: ''; position: fixed; inset: 0; pointer-events: none; background: #000; opacity: 0; z-index: 1; animation: apagon 1.8s steps(1) infinite; }
 @keyframes apagon { 0% { opacity: 0 } 18% { opacity: .82 } 30% { opacity: 0 } 58% { opacity: .55 } 66% { opacity: 0 } }
 
+#vaho svg { position: absolute; inset: -2%; width: 104%; height: 104%; opacity: .97; animation: respira 3.2s ease-in-out infinite; }
+@keyframes respira { 50% { transform: scale(1.015) translateY(.4%) } }
+@media (prefers-reduced-motion: reduce) { #vaho svg { animation: none } }
 /* modo historia */
 #recuerdo { position: fixed; inset: 0; display: block; padding: 0; background: none; z-index: 5; pointer-events: none; }
 #recuerdo[hidden] { display: none; }
@@ -184,3 +187,8 @@ body.intruso:not(.mascara)::after, body.intruso.mascara::after { content: ''; po
 .r-punto.visto { border-color: #8fd8a0; opacity: .6; }
 #recuerdo .btn { color: #f6ead2; background: #172038; border-radius: 999px; aspect-ratio: auto; height: auto; }
 #recuerdo .btn.main { background: #ff8a2a; color: #172038; }
+#recuerdo.busca { pointer-events: auto; touch-action: none; }
+#recuerdo.busca::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--lx, 50%) var(--ly, 33%), transparent 0 90px, #000c 190px, #000e 100%); }
+#recuerdo .r-caja, #recuerdo .r-punto { z-index: 1; }
+#recuerdo.fogonazo::before { background: #000; }
+#recuerdo .r-hacer { background: linear-gradient(90deg, #8fd8a0 calc(var(--k, 0) * 100%), #ff8a2a 0); touch-action: none; user-select: none; }
