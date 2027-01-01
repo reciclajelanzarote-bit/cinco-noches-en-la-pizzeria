@@ -78,6 +78,7 @@ export class Night2 extends Night {
     if (n === 7) this.rules = { gnaw: true, fault: true, amago: 0.2 };
     this.trasto = { side: null, next: n === 1 ? this.between(45, 70) : this.between(24, 40), wait: 0, luz: 0 };
     // desde la noche 4, chispazos en una sala: hay que alumbrarla por la cámara. Desde la 5, risas: señuelo allí
+    this.sinTele = 0;
     this.chispa = n >= 4 && n < 7 ? { cam: null, t: 0, next: this.between(30, 45), luz: 0 } : null;
     this.risa = n >= 5 && n < 7 ? { cam: null, t: 0, next: this.between(50, 70) } : null;
     this.stats = { repelled: 0, lured: 0, camTime: 0, maskTime: 0, lightTime: 0, robos: 0 };
@@ -130,6 +131,10 @@ export class Night2 extends Night {
   }
   setCam(open) {
     if (open && this.mask) return false;
+    if (open && this.sinTele > 0) {
+      this.emit('sintele');
+      return false;
+    }
     const r = super.setCam(open); // al subir el monitor ya apaga los conductos
     if (r) this.light.F = this.light.C = false;
     return r;
@@ -156,6 +161,7 @@ export class Night2 extends Night {
       c.gnaw = 0;
     }
     c.at = to;
+    c.visita = (c.visita || 0) + 1;
     if (DENTRO.has(to)) {
       const l = k === 'viejo' ? this.viejoK : k === 'risco' ? this.riscoK : k === 'tiko' ? this.levels.tiko : this.level(k);
       c.wait = this.between(5.5, 7.5) - l * 0.07 - Math.max(0, l - 12) * 0.1 + AIRE[Math.min(7, this.night)] + this.margen + (c.amago ? 2 : 0);
@@ -211,6 +217,7 @@ export class Night2 extends Night {
   }
 
   stepCamaras(dt) {
+    this.sinTele = Math.max(0, this.sinTele - dt);
     const c = this.chispa;
     if (c) {
       if (c.cam === null) {
@@ -225,6 +232,8 @@ export class Night2 extends Night {
         else if ((c.t -= dt) <= 0) {
           this.power = Math.max(0, this.power - 9);
           this.finChispa('mal');
+          this.sinTele = 7; // sin tele no hay cuerda para Pingo
+          if (this.camOpen) this.setCam(false);
         }
       }
     }
@@ -242,6 +251,7 @@ export class Night2 extends Night {
         const k = ['bruno', 'tima', 'otto'].find((k) => this.levels[k] && !DENTRO.has(this.c[k].at));
         const to = k === 'otto' ? 'DL' : 'DF';
         if (k && this.libre(to)) this.move(k, to);
+        if (this.levels.tiko) this.c.tiko.cuerda = Math.max(0, this.c.tiko.cuerda - 0.4); // la risa le quita cuerda a Pingo
         this.finRisa('mal');
       }
     }
@@ -317,7 +327,7 @@ export class Night2 extends Night {
     }
     c.next -= dt;
     if (c.next > 0) return;
-    c.next = k === 'risco' ? this.between(10, 14) * this.ritmoRisco : this.night > 1 ? this.between(3.9, 4.9) : this.between(4.6, 5.8); // la hiena va arrastrándose
+    c.next = k === 'risco' ? this.between(9, 12) * this.ritmoRisco : this.night > 1 ? this.between(3.9, 4.9) : this.between(4.6, 5.8); // la hiena va arrastrándose
     if (!c.amago && k !== 'risco' && this.rng() * 20 >= (k === 'viejo' ? this.viejoK : this.level(k))) return;
     const opts = CAMINOS[k][c.at];
     const to = opts[Math.floor(this.rng() * opts.length)];

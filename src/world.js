@@ -1823,6 +1823,12 @@ export class World {
     c.mira = false;
     c.shadow.visible = true;
   }
+  // cada vez que llega a una sala se planta de otra manera: de lado, asomado, medio de espaldas o echándose encima
+  variar(s, visita = 0, k = '') {
+    const n = (visita * 7 + k.length * 3 + (this.view || '').length) % 5;
+    const [dx, dz, giro, postura] = [[0, 0, 0, s[3]], [-0.28, 0.25, 0.75, 'tilt'], [0.25, 0.45, -0.2, 'reach'], [0.15, -0.35, 2.5, 'tilt'], [-0.1, 0.65, 0.15, 'loom']][n];
+    return [s[0] + dx, s[1] + dz, s[2] + giro, postura, s[4] || 0];
+  }
   // Al abrir una cámara, a veces no te miran todavía
   distract() {
     for (const c of Object.values(this.chars)) {
@@ -1871,12 +1877,12 @@ export class World {
     }
     for (const k of ['bruno', 'tima', 'otto'])
       if (game.c[k].at === this.view && !(game.levels[k] === 0 && this.view !== 'stage')) {
-        this.place(k, this.spot(k));
+        this.place(k, this.view === 'stage' ? this.spot(k) : this.variar(this.spot(k), game.c[k].visita, k));
         this.walkIn(this.chars[k]);
       }
     if (game.c.quinto?.at === this.view && SPOT5[this.view]) this.pon5(...SPOT5[this.view]);
     const v = game.c.viejo; // el muñeco viejo que anda suelto, y en Partes y Servicio los que quedan
-    if (v && v.at === this.view && SPOT[this.view]) this.place('viejo_' + v.who, SPOT[this.view][v.who]);
+    if (v && v.at === this.view && SPOT[this.view]) this.place('viejo_' + v.who, this.variar(SPOT[this.view][v.who], v.visita, v.who));
     if (v && this.view === 'taller') {
       const P = { bruno: [-1.0, -3.0, 0.4, 'tilt'], tima: [0.1, -3.7, 0, 'tilt'], otto: [1.1, -3.1, -0.4, 'loom'] };
       for (const k in P) if (v.at === 'taller' || v.who !== k) this.place('viejo_' + k, P[k]);
@@ -1891,7 +1897,7 @@ export class World {
       R.despierta(q, this.t);
     }
     const hiena = game.c.risco;
-    if (hiena && hiena.at === this.view && SPOT[this.view]?.risco) this.place('risco', SPOT[this.view].risco);
+    if (hiena && hiena.at === this.view && SPOT[this.view]?.risco) this.place('risco', this.variar(SPOT[this.view].risco, hiena.visita, 'risco'));
     const t = game.c.tiko;
     if (this.view === 'reef' && t.at === 'reef') this.place('tiko', REEF[Math.min(2, t.stage)]);
     if (this.view === 'hallL' && t.at === 'hallL') {

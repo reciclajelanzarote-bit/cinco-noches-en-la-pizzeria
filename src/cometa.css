@@ -216,3 +216,4 @@ body.mascara #vaho svg { animation: baja .22s ease-out, respira 3.2s ease-in-out
 @keyframes asoman { 25%, 70% { opacity: 1 } }
 #b-mapa { position: fixed; right: 8px; top: 62px; left: auto; bottom: auto; width: auto; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 999px; z-index: 4; }
 #plano { top: 108px; }
+@media (max-height: 500px) { #plano { left: 8px; right: auto; top: 60px; height: 52vh; } }

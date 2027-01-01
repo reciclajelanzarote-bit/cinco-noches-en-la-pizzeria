@@ -1583,7 +1583,13 @@ $('map').append(
 let latido = 0;
 let jadeo = 0;
 function intruso(g) {
-  const hay = !g.result && (g.tiburon || ['DL', 'DR', 'DF'].some((d) => g.atDoor(d[1])));
+  const hay =
+    !g.result &&
+    ((g.tiburon && g.tib.wait < 5) ||
+      ['DL', 'DR', 'DF'].some((d) => {
+        const w = g.atDoor(d[1]);
+        return w && g.c[w.startsWith('viejo_') ? 'viejo' : w].wait < 4;
+      }));
   document.body.classList.toggle('intruso', hay && !save.reduced);
   const t = performance.now();
   if (hay && t > latido) {
@@ -1652,7 +1658,7 @@ $('guia2').querySelector('button').onclick = () => {
   pintaGuia();
 };
 // plano de la pizzería: se ve qué sala toca con cuál (por ahí atrae el señuelo)
-const SITIOS = { taller: [12, 10], stage: [50, 10], guarida: [88, 10], reef: [20, 32], dining: [50, 32], kitchen: [80, 32], cornerL: [12, 60], hallL: [34, 56], hallR: [66, 56], DL: [36, 86], DR: [64, 86] };
+const SITIOS = { taller: [12, 10], stage: [50, 10], guarida: [88, 10], reef: [20, 32], dining: [50, 32], kitchen: [80, 32], cornerL: [10, 60], hallL: [32, 56], hallR: [68, 56], DL: [20, 84], DF: [50, 76], DR: [80, 84] };
 function planoPinta(g) {
   [...$('plano').querySelectorAll('button')].forEach((b) => {
     const i = Number(b.dataset.i);
@@ -1667,7 +1673,8 @@ function planoPinta(g) {
   svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('preserveAspectRatio', 'none');
   const vistas = new Set();
-  for (const [a, l] of Object.entries(ADJACENT))
+  const salas = Object.entries(ADJACENT).map(([a, l]) => [a, l.filter((b) => b[0] !== 'D')]);
+  for (const [a, l] of [...salas, ['cornerL', ['DF']], ['hallL', ['DF', 'DL']], ['hallR', ['DF', 'DR']]])
     for (const b of l) {
       const k = [a, b].sort().join();
       if (vistas.has(k) || !SITIOS[a] || !SITIOS[b]) continue;
@@ -1690,13 +1697,17 @@ function planoPinta(g) {
     b.dataset.i = i;
     b.textContent = i + 1;
     b.setAttribute('aria-label', `Canal ${i + 1}, ${c.name}`);
-    b.onclick = () => pick(i);
+    b.onclick = () => {
+      pick(i);
+      $('plano').hidden = true;
+      $('b-mapa').setAttribute('aria-expanded', false);
+    };
     pon(b, SITIOS[c.room]);
   });
-  for (const [k, t] of [['DL', 'Cond.'], ['DR', 'Cond.'], ['tu', 'Tú']]) {
+  for (const [k, t] of [['DL', 'Cond.'], ['DF', 'Entrada'], ['DR', 'Cond.'], ['tu', 'Tú']]) {
     const s = document.createElement('span');
     s.textContent = t;
-    pon(s, k === 'tu' ? [50, 90] : SITIOS[k]);
+    pon(s, k === 'tu' ? [50, 92] : SITIOS[k]);
   }
   $('b-mapa').onclick = () => {
     const v = $('plano').hidden;
@@ -1816,8 +1827,12 @@ function events() {
         else {
           snd.glitch();
           world.fx.stat = 1.2;
-          caption('[salta un plomo: se van pilas]');
+          caption('[salta un plomo: la tele se apaga y se van pilas]');
         }
+        break;
+      case 'sintele':
+        snd.denied();
+        caption('[la tele no enciende todavía]');
         break;
       case 'risa':
         if (e.estado === 'llega') {
@@ -1892,7 +1907,7 @@ function events() {
           world.fx.stat = 0.8;
           snd.glitch();
         }
-        if (e.first) caption('[Jacinta muerde los cables del almacén: se van las pilas. Señuelo desde la cámara 5]');
+        if (e.first) caption('[Jacinta muerde los cables del almacén: se van las pilas. Señuelo desde la cámara 4]');
         break;
       case 'gnawend':
         snd.monitor(true);
@@ -2842,7 +2857,7 @@ function atmosphere(dt) {
   snd.level('cam', g.camOpen ? 0.025 : 0, 0.05);
   snd.sala(out ? null : g.room);
   snd.acustica(g.camOpen ? ECO_CAM[g.room] || 'local' : 'seco'); // la oficina es pequeña; por la cámara suena la sala que miras
-  snd.level('buzz', g.light.L || g.light.R ? 0.035 : 0, 0.02);
+  snd.level('buzz', g.light.L || g.light.R || g.light.F ? 0.035 : 0, 0.02);
   const near = g.atDoor('L') || g.atDoor('R') || g.atDoor('F') || g.tiburon;
   snd.level('breath', near && !g.camOpen ? 0.16 : 0, 0.8);
   const danger = (near ? 0.3 : 0) + (g.levels.tiko && g.c.tiko.cuerda < 0.25 ? 0.5 : 0) + (g.power < 15 ? 0.3 : 0);
@@ -2864,8 +2879,20 @@ function atmosphere(dt) {
   // además de respirar, de vez en cuando roza la puerta
   if (near && (roce -= dt) <= 0) {
     roce = 2.5 + Math.random() * 3;
-    const s = g.atDoor('L') ? 'L' : 'R';
-    snd.play('roce', { pan: s === 'L' ? -0.8 : 0.8, g: 0.5, rate: 0.85 + Math.random() * 0.3, lpf: g.door[s] ? 700 : 0 });
+    const s = g.atDoor('L') ? 'L' : g.atDoor('R') ? 'R' : 'F';
+    snd.play('roce', { pan: s === 'L' ? -0.8 : s === 'R' ? 0.8 : 0, g: 0.5, rate: 0.85 + Math.random() * 0.3, lpf: g.door[s] ? 700 : 0 });
+  }
+  if (g.toggleMask) {
+    const apura = ['DL', 'DR', 'DF'].some((d) => {
+      const w = g.atDoor(d[1]),
+        c = w && g.c[w.startsWith('viejo_') ? 'viejo' : w];
+      return c && c.wait < 3;
+    });
+    if (apura && !risen.has('ya')) {
+      risen.add('ya');
+      snd.riser();
+      caption('[un zumbido que crece]');
+    } else if (!apura) risen.delete('ya');
   }
   for (const s of g.toggleMask ? [] : ['L', 'R']) {
     const w = g.atDoor(s),

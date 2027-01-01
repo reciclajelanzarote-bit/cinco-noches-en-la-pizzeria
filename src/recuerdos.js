@@ -291,12 +291,15 @@ export function historia(d) {
     },
     // cuatro plomos; cada uno mueve también los de al lado
     plomos(i, r, pon, tecla) {
-      const on = [false, false, false, false];
+      // cinco en corro, desordenados: cada uno mueve también a sus dos vecinos
+      const on = [true, true, true, true, true];
+      const al = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).slice(0, 3);
+      for (const k of al) for (const j of [k + 4, k, k + 1]) on[j % 5] = !on[j % 5];
       let tocado = false;
       const botones = on.map((_, k) =>
         tecla(`Plomo ${k + 1}`, () => {
           tocado = true;
-          for (const j of [k - 1, k, k + 1]) if (j >= 0 && j < 4) on[j] = !on[j];
+          for (const j of [k + 4, k, k + 1]) on[j % 5] = !on[j % 5];
           d.crujido();
           pinta();
           if (on.every(Boolean)) {
@@ -307,9 +310,10 @@ export function historia(d) {
       );
       const pinta = () => {
         botones.forEach((b, k) => b.classList.toggle('subido', on[k]));
-        if (tocado) q('p').textContent = `Subidos: ${on.filter(Boolean).length} de 4. Cada plomo mueve a sus vecinos.`;
+        if (tocado) q('p').textContent = `Subidos: ${on.filter(Boolean).length} de 5. Cada plomo mueve a sus vecinos.`;
       };
-      pon('Súbelos los cuatro a la vez. Cada plomo mueve a sus vecinos.', ...botones);
+      pinta();
+      pon('Súbelos los cinco a la vez. Van en corro: cada uno mueve a sus vecinos.', ...botones);
     },
     // contar los que hay en la sala de atrás
     contar(i, r, pon, tecla) {
@@ -326,8 +330,9 @@ export function historia(d) {
             q('.r-puntos').replaceChildren();
             hecho(i);
           } else {
-            d.crujido();
-            q('p').textContent = 'Cuéntalos bien. Mira también en lo oscuro.';
+            d.susto();
+            world.fx.stat = 1.2;
+            q('p').textContent = 'No. Cuéntalos bien, mira también en lo oscuro.';
             ojos.replaceWith(ojos);
             q('.r-puntos').replaceChildren(ojos.cloneNode(true));
           }
