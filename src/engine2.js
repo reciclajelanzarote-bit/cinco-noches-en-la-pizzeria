@@ -4,8 +4,8 @@ import { Night, ADJACENT, GNAW_WAIT, modo } from './engine.js';
 
 export { modo };
 export const SPOTS = { L: 'DL', R: 'DR', F: 'DF' };
-export const GASTO_LUZ = 2.6; // % de pilas por segundo con la linterna encendida
-export const GASTO_TELE = 0.16; // % por segundo con la tele puesta
+export const GASTO_LUZ = 2.4; // % de pilas por segundo con la linterna encendida
+export const GASTO_TELE = 0.17; // % por segundo con la tele puesta
 export const TOQUE_LUZ = 0.25; // % por cada encendido
 export const VAHO = 9; // segundos seguidos que se aguanta la máscara
 export const DESEMPAÑAR = 4;
@@ -70,7 +70,7 @@ export class Night2 extends Night {
     this.riscoK = opts.risco ?? NIVEL_RISCO[Math.min(7, n)];
     this.c.risco = { at: 'guarida', next: this.between(45, 70), wait: 0, leave: 0 };
     this.tib = n >= 2 && opts.tib !== 0 ? { dentro: false, next: this.between(14, 24), wait: 0, luz: 0 } : null;
-    this.trastoOff = opts.trasto === 0;
+    this.trastoOff = opts.trasto === 0 || n === 1;
     this.trasto = { side: null, next: n === 1 ? this.between(45, 70) : this.between(24, 40), wait: 0, luz: 0 };
     this.stats = { repelled: 0, lured: 0, camTime: 0, maskTime: 0, lightTime: 0, robos: 0 };
   }
@@ -191,6 +191,7 @@ export class Night2 extends Night {
       }
     }
     this.stepTricks(dt);
+    if (this.gnawing) this.power = Math.max(0, this.power - 0.35 * dt); // Jacinta en los cables
     for (const k of ['bruno', 'tima', 'otto', 'viejo', 'risco']) {
       this.stepWalker(k, dt);
       if (this.result) return;
@@ -247,7 +248,7 @@ export class Night2 extends Night {
     }
     c.next -= dt;
     if (c.next > 0) return;
-    c.next = k === 'risco' ? this.between(11, 15) : this.between(4.6, 5.8); // va arrastrándose
+    c.next = k === 'risco' ? this.between(10, 14) : this.night > 1 ? this.between(3.9, 4.9) : this.between(4.6, 5.8); // la hiena va arrastrándose
     if (!c.amago && k !== 'risco' && this.rng() * 20 >= (k === 'viejo' ? this.viejoK : this.level(k))) return;
     const opts = CAMINOS[k][c.at];
     const to = opts[Math.floor(this.rng() * opts.length)];

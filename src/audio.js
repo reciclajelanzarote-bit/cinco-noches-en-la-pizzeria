@@ -256,7 +256,7 @@ export class Sound {
   }
   breathAt(side) {
     const p = this.breathP,
-      q = this.spot(side === 'L' ? -0.8 : 0.8, 1.5),
+      q = this.spot(side === 'L' ? -0.8 : side === 'R' ? 0.8 : 0, 1.5),
       t = this.ctx?.currentTime;
     if (p?.positionX) {
       p.positionX.setTargetAtTime(q[0], t, 0.1);
@@ -937,6 +937,10 @@ export class Sound {
       this.hiss({ t, d: 0.18, g: 0.8, f: 500, type: 'lowpass', pan: -0.8, wet: 0.6 });
       this.tone({ f: 233, to: 190, type: 'square', t, d: 0.3, g: 0.1, pan: -0.8, wet: 0.6 });
     }
+  }
+  mascara(on) {
+    this.hiss({ a: 0.02, d: 0.3, g: 0.16, f: on ? 900 : 500, to: on ? 250 : 1100, q: 1.2 });
+    this.tone({ f: on ? 120 : 90, to: 55, type: 'triangle', t: on ? 0.16 : 0, d: 0.16, g: 0.2 });
   }
   monitor(open) {
     this.hiss({ d: 0.18, g: 0.2, f: open ? 700 : 2600, to: open ? 3600 : 500, wet: 0 });

@@ -172,6 +172,8 @@ body.intruso:not(.mascara)::after, body.intruso.mascara::after { content: ''; po
 #vaho svg { position: absolute; inset: -2%; width: 104%; height: 104%; opacity: .97; animation: respira 3.2s ease-in-out infinite; }
 @keyframes respira { 50% { transform: scale(1.015) translateY(.4%) } }
 @media (prefers-reduced-motion: reduce) { #vaho svg { animation: none } }
+body.mascara #vaho svg { animation: baja .22s ease-out, respira 3.2s ease-in-out .22s infinite; }
+@keyframes baja { from { transform: translateY(-100%) } }
 /* modo historia */
 #recuerdo { position: fixed; inset: 0; display: block; padding: 0; background: none; z-index: 5; pointer-events: none; }
 #recuerdo[hidden] { display: none; }
@@ -192,3 +194,10 @@ body.intruso:not(.mascara)::after, body.intruso.mascara::after { content: ''; po
 #recuerdo .r-caja, #recuerdo .r-punto { z-index: 1; }
 #recuerdo.fogonazo::before { background: #000; }
 #recuerdo .r-hacer { background: linear-gradient(90deg, #8fd8a0 calc(var(--k, 0) * 100%), #ff8a2a 0); touch-action: none; user-select: none; }
+.r-ritmo { position: relative; flex: 1 0 100%; height: 16px; border-radius: 9px; background: #172038; margin: 2px 0 4px; }
+.r-ritmo i { position: absolute; left: 36%; width: 28%; top: 0; bottom: 0; background: #8fd8a0; border-radius: 9px; }
+.r-ritmo b { position: absolute; top: -4px; width: 8px; height: 24px; margin-left: -4px; background: #ff8a2a; border-radius: 4px; }
+#recuerdo .btn.subido { background: #8fd8a0; color: #172038; }
+.r-ojos i { position: absolute; top: 24%; width: 46px; height: 12px; opacity: 0; background: radial-gradient(circle at 20% 50%, #ffe04a 0 5px, transparent 6px), radial-gradient(circle at 80% 50%, #ffe04a 0 5px, transparent 6px); animation: asoman 2.6s .5s both; }
+.r-ojos i:first-child { left: 7%; } .r-ojos i:last-child { right: 7%; top: 33%; animation-delay: 1.4s; }
+@keyframes asoman { 25%, 70% { opacity: 1 } }

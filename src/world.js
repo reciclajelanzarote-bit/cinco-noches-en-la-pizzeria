@@ -1913,6 +1913,18 @@ export class World {
       if (S === 'F') this.place(who, [game.tiburon ? -0.6 : 0, lerp(-4.9, -3.8, n), 0, n > 0.6 ? 'loom' : 'tilt'], 0);
       else this.tumbado(who, s, n, 0.78);
       this.chars[who].near = n;
+      if (S === 'F' && !this.reduced) {
+        // pisa fuerte mientras se acerca, se balancea y al final echa los brazos
+        const c2 = this.chars[who],
+          andar = n < 0.75 ? 1 : 0.25;
+        c2.root.position.y = Math.abs(Math.sin(this.t * 4.2)) * 0.09 * andar;
+        c2.root.rotation.z = Math.sin(this.t * 4.2) * 0.07 * andar + (Math.random() < 0.02 ? 0.12 : 0);
+        c2.root.rotation.y = Math.sin(this.t * 1.3) * 0.22 * (1 - n);
+        if (n > 0.82 && c2.pose !== 'lunge') {
+          c2.pose = 'lunge';
+          c2.cur = null;
+        }
+      }
     }
     const t = game.trasto;
     if (t.side && (this.lights[t.side] > 0.02 || game.mask) && this.chars.trasto)

@@ -37,11 +37,11 @@ export const CALLS = {
   '6b': ['Te quedaste con la llave. Gracias.', 'Ahora dar cuerda es cosa tuya.'],
   7: ['Turno a medida. Tú lo has pedido.'],
   // modo historia: la entrada de cada recuerdo
-  r1: ['El día que abrimos. Yo tenía más pelo y menos miedo.'],
-  r2: ['Mira el rincón. Aquí dormía Pingo.'],
-  r3: ['Este cuarto no lo enseñaba. Entra despacio.'],
-  r4: ['Agosto. El salón. Mira bien lo que hice mal.'],
-  r5: ['La sala de atrás. Aquí sigo.'],
+  r1: ['El día que abrimos. Yo tenía más pelo y menos miedo.', 'A Berta la pagué a plazos. La primera noche horneó cuarenta pizzas de mentira y los niños pidieron probarlas.', 'Jacinta contaba a los niños al entrar y al salir. Nunca se equivocaba. Para eso la hicimos.', 'Vico no veía bien, así que le enseñamos a escuchar. Oía caer una moneda desde la cocina.', 'Aquel año no cerramos ni un día.'],
+  r2: ['Mira el rincón. Aquí dormía Pingo.', 'Pingo fue para mi hija Lucía. Ella eligió el color de la bufanda.', 'Cada noche, a las nueve, yo le daba cuerda. Si paraba la música, Lucía decía que Pingo se sentía solo.', 'Puse su rincón lejos del escenario. No le gustaba el ruido.', 'Lucía creció. Pingo siguió esperando las nueve.'],
+  r3: ['Este cuarto no lo enseñaba. Entra despacio.', 'Risco hacía reír. Un cumpleaños, unos niños quisieron ver por dónde le salía la risa.', 'Después lo dibujaron así, a trozos. Nadie les riñó. Yo tampoco.', 'Quise arreglarlo y nunca tuve un sábado libre. Lo dejé en el cuarto, sin cortina, para acordarme.', 'Algunas noches se levanta solo. Anda despacio porque le faltan cosas.'],
+  r4: ['Agosto. El salón. Mira bien lo que hice mal.', 'Quedaban niños en el salón. Era una fiesta que se alargó.', 'Las nueve y cuarto. Yo estaba al teléfono. No había dado cuerda a Pingo.', 'Saltaron los plomos. Los animales siguieron andando a oscuras, buscando a quién cuidar.', 'Los niños salieron. Los animales no han dejado de buscarlos.'],
+  r5: ['La sala de atrás. Aquí sigo.', 'Antes de estos hubo otros cuatro. Los guardé aquí. No quise tirarlos.', 'Cuando cerramos, me quedé a vigilarlos. Dije que solo hasta las seis.', 'Quien se queda la llave, se queda el turno. Ahora la tienes tú.', 'Ahora ya lo sabes. Dale cuerda a Pingo.'],
   // segunda llamada, a las dos de la madrugada
   '1m': ['Se me olvidaba. La hiena del cuarto de atrás no anda. Los niños la desmontaron.', 'No sé quién la vuelve a juntar cada noche.'],
   '2m': ['Jacinta asomaba el cuello para contar a los niños antes de cerrar.', 'Sigue contando. Siempre le falta uno.'],

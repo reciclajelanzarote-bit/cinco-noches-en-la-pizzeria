@@ -1228,6 +1228,8 @@ $('m-historia').onclick = () => {
     hechos: () => save.historia.hechos,
     click: () => snd.click(),
     crujido: () => snd.creak(),
+    cuerda: (n) => snd.cajita(n * 2, 0.14),
+    voz: (n, k) => snd.say(`voz_r${n}_${k}`),
     susto: () => snd.sting(),
     salir: saleHistoria,
     elegir: (n) => {
@@ -1624,7 +1626,7 @@ function events() {
         break;
       case 'mask':
         world.on = { ...game.light };
-        snd.monitor(e.on);
+        snd.mascara(e.on);
         if (e.forced) caption('[la máscara se empaña: tienes que quitártela]');
         vib(20);
         break;
@@ -1750,7 +1752,7 @@ function events() {
           world.fx.stat = 0.8;
           snd.glitch();
         }
-        if (e.first) caption('[Tima muerde los cables del trastero: gastas más. Señuelo desde la cámara 4]');
+        if (e.first) caption('[Jacinta muerde los cables del almacén: se van las pilas. Señuelo desde la cámara 5]');
         break;
       case 'gnawend':
         snd.monitor(true);
@@ -1973,7 +1975,7 @@ function win(T = null) {
   if (g) $('won-t').textContent = g.blackout ? 'Son las 6. A oscuras, pero vivo.' : 'Son las 6. Has sobrevivido.';
   if (g)
     $('won-s').textContent =
-      `Energía: ${Math.ceil(g.power)} %. Rechazados: ${g.stats.repelled}. Desviados con el señuelo: ${g.stats.lured}.`;
+      `Pilas: ${Math.ceil(g.power)} %. Rechazados: ${g.stats.repelled}. Desviados con el señuelo: ${g.stats.lured}.`;
   $('w-next').textContent = night === 5 ? 'Continuar' : night < 5 ? `Ir a la noche ${night + 1}` : 'Repetir la noche';
   $('w-menu').hidden = night === 5;
   const L = T ? ofrece(save.mejoras, night) : [];
@@ -2716,7 +2718,7 @@ function atmosphere(dt) {
     if (!out) snd.creak();
   }
   snd.turn(g.camOpen ? 0 : world.look.yaw);
-  if (near) snd.breathAt(g.atDoor('L') ? 'L' : 'R');
+  if (near) snd.breathAt(g.atDoor('L') ? 'L' : g.atDoor('R') ? 'R' : 'F');
   // además de respirar, de vez en cuando roza la puerta
   if (near && (roce -= dt) <= 0) {
     roce = 2.5 + Math.random() * 3;

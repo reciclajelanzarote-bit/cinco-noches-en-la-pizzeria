@@ -14,7 +14,7 @@ export const RECUERDOS = [
       [-1.45, 2.15, -3.65, 'Jacinta', 'Jacinta contaba a los niños al entrar y al salir. Nunca se equivocaba. Para eso la hicimos.'],
       [1.32, 1.7, -3.4, 'Vico', 'Vico no veía bien, así que le enseñamos a escuchar. Oía caer una moneda desde la cocina.'],
     ],
-    acc: 'Encender el escenario', fin: 'Aquel año no cerramos ni un día.',
+    acc: 'Encender el escenario', juego: 'mantener', fin: 'Aquel año no cerramos ni un día.',
   },
   {
     t: 'La caja de Pingo',
@@ -26,7 +26,7 @@ export const RECUERDOS = [
       [-1.2, 0.8, -3.4, 'La cuerda', 'Cada noche, a las nueve, yo le daba cuerda. Si paraba la música, Lucía decía que Pingo se sentía solo.'],
       [1.2, 0.8, -3.4, 'El rincón', 'Puse su rincón lejos del escenario. No le gustaba el ruido.'],
     ],
-    acc: 'Dar cuerda', fin: 'Lucía creció. Pingo siguió esperando las nueve.',
+    acc: 'Dar cuerda', juego: 'ritmo', fin: 'Lucía creció. Pingo siguió esperando las nueve.',
   },
   {
     t: 'Lo que le hicieron a Risco',
@@ -38,7 +38,7 @@ export const RECUERDOS = [
       [-1.1, 1.5, -3.6, 'Los dibujos', 'Después lo dibujaron así, a trozos. Nadie les riñó. Yo tampoco.'],
       [1.1, 0.35, -2.8, 'Las piezas', 'Quise arreglarlo y nunca tuve un sábado libre. Lo dejé en el cuarto, sin cortina, para acordarme.'],
     ],
-    acc: 'Juntar las piezas', fin: 'Algunas noches se levanta solo. Anda despacio porque le faltan cosas.',
+    acc: 'Juntar las piezas', juego: 'orden', fin: 'Algunas noches se levanta solo. Anda despacio porque le faltan cosas.',
   },
   {
     t: 'La noche de agosto',
@@ -51,7 +51,7 @@ export const RECUERDOS = [
       [0.9, 2.0, -4.2, 'El reloj', 'Las nueve y cuarto. Yo estaba al teléfono. No había dado cuerda a Pingo.'],
       [0.2, 0.25, -2.6, 'El suelo', 'Saltaron los plomos. Los animales siguieron andando a oscuras, buscando a quién cuidar.'],
     ],
-    acc: 'Subir los plomos', fin: 'Los niños salieron. Los animales no han dejado de buscarlos.',
+    acc: 'Subir los plomos', juego: 'plomos', fin: 'Los niños salieron. Los animales no han dejado de buscarlos.',
   },
   {
     t: 'La sala de atrás',
@@ -63,7 +63,7 @@ export const RECUERDOS = [
       [0.1, 1.6, -3.7, 'La silla', 'Cuando cerramos, me quedé a vigilarlos. Dije que solo hasta las seis.'],
       [1.1, 1.4, -3.1, 'La llave', 'Quien se queda la llave, se queda el turno. Ahora la tienes tú.'],
     ],
-    acc: 'Coger la llave', fin: 'Ahora ya lo sabes. Dale cuerda a Pingo.',
+    acc: 'Coger la llave', juego: 'contar', fin: 'Ahora ya lo sabes. Dale cuerda a Pingo.',
   },
 ];
 
@@ -84,7 +84,11 @@ export function historia(d) {
     };
     return b;
   };
-  const para = () => cancelAnimationFrame(raf);
+  let espera = 0;
+  const para = () => {
+    cancelAnimationFrame(raf);
+    clearTimeout(espera);
+  };
   const salir = () => {
     para();
     d.salir();
@@ -138,7 +142,8 @@ export function historia(d) {
         vistas.add(k);
         b.classList.add('visto');
         q('p').textContent = texto;
-        if (vistas.size === r.c.length) q('.r-acc').replaceChildren(accion(i, r), boton('Salir', lista));
+        d.voz(i + 1, k + 1);
+        if (vistas.size === r.c.length) q('.r-acc').replaceChildren(boton(r.acc, () => juego(i, r), true), boton('Salir', lista));
       };
       return { b, x, y, z };
     });
@@ -162,55 +167,181 @@ export function historia(d) {
     para();
     sigue();
   }
-  // la acción del recuerdo se mantiene pulsada; mientras, los muñecos se acercan
-  function accion(i, r) {
-    const b = document.createElement('button');
-    b.className = 'btn main r-hacer';
-    b.textContent = `Mantén pulsado: ${r.acc}`;
-    let t0 = 0,
-      id = 0;
-    const paso = () => {
-      const k = Math.min(1, (performance.now() - t0) / 2600);
-      b.style.setProperty('--k', k);
-      for (const [n, s] of r.pon) world.chars[n] && world.place(n, [s[0] * (1 - 0.25 * k), s[1] + 1.1 * k * k, s[2], k > 0.6 ? 'loom' : s[3], (s[4] || 0) * (1 - k)]);
-      if (r.sala === 'taller') world.rooms.taller.sentado.visible = false;
-      if (Math.random() < 0.08) d.crujido();
-      if (k < 1) id = requestAnimationFrame(paso);
-      else {
-        d.susto();
-        world.fx.stat = 1.4;
-        capa.classList.add('fogonazo');
-        setTimeout(() => {
-          capa.classList.remove('fogonazo');
-          fin(i);
-        }, 900);
-        b.disabled = true;
-      }
-    };
-    const baja = (e) => {
-      e.preventDefault();
-      if (id || b.disabled) return;
-      t0 = performance.now();
-      id = requestAnimationFrame(paso);
-    };
-    const sube = () => {
-      if (b.disabled) return;
-      cancelAnimationFrame(id);
-      id = 0;
-      b.style.setProperty('--k', 0);
-      for (const [n, s] of r.pon) world.chars[n] && world.place(n, s);
-    };
-    b.onpointerdown = baja;
-    b.onpointerup = b.onpointerleave = b.onpointercancel = sube;
-    b.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && !e.repeat && baja(e);
-    b.onkeyup = sube;
-    return b;
+  // cada recuerdo acaba con un juego distinto
+  function hecho(i) {
+    d.susto();
+    world.fx.stat = 1.4;
+    capa.classList.add('fogonazo');
+    espera = setTimeout(() => {
+      capa.classList.remove('fogonazo');
+      fin(i);
+    }, 900);
   }
+  const acerca = (r, k) => {
+    for (const [n, s] of r.pon) world.chars[n] && world.place(n, [s[0] * (1 - 0.25 * k), s[1] + 1.1 * k * k, s[2], k > 0.6 ? 'loom' : s[3], (s[4] || 0) * (1 - k)]);
+    if (r.sala === 'taller') world.rooms.taller.sentado.visible = false;
+  };
+  function juego(i, r) {
+    para();
+    capa.classList.remove('busca');
+    q('.r-puntos').replaceChildren();
+    const pon = (texto, ...cosas) => {
+      q('p').textContent = texto;
+      q('.r-acc').replaceChildren(...cosas, boton('Salir', lista));
+    };
+    const tecla = (texto, fn) => {
+      const b = document.createElement('button');
+      b.className = 'btn main';
+      b.textContent = texto;
+      b.onclick = () => fn(b);
+      return b;
+    };
+    JUEGOS[r.juego](i, r, pon, tecla);
+  }
+  const JUEGOS = {
+    // mantener pulsado mientras los muñecos se acercan
+    mantener(i, r, pon) {
+      const b = document.createElement('button');
+      b.className = 'btn main r-hacer';
+      b.textContent = 'Mantén pulsado';
+      let t0 = 0,
+        id = 0;
+      const paso = () => {
+        const k = Math.min(1, (performance.now() - t0) / 2600);
+        b.style.setProperty('--k', k);
+        acerca(r, k);
+        if (Math.random() < 0.08) d.crujido();
+        if (k < 1) id = requestAnimationFrame(paso);
+        else {
+          b.disabled = true;
+          hecho(i);
+        }
+      };
+      b.onpointerdown = (e) => {
+        e.preventDefault();
+        if (id || b.disabled) return;
+        t0 = performance.now();
+        id = requestAnimationFrame(paso);
+      };
+      b.onpointerup = b.onpointerleave = b.onpointercancel = () => {
+        if (b.disabled) return;
+        cancelAnimationFrame(id);
+        id = 0;
+        b.style.setProperty('--k', 0);
+        acerca(r, 0);
+      };
+      b.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && !e.repeat && b.onpointerdown(e);
+      b.onkeyup = () => b.onpointerup();
+      pon('Enciende el escenario sin soltar.', b);
+    },
+    // dar cuerda al compás: pulsar cuando la llave está en la marca
+    ritmo(i, r, pon, tecla) {
+      const barra = document.createElement('div');
+      barra.className = 'r-ritmo';
+      barra.innerHTML = '<i></i><b></b>';
+      const aguja = barra.querySelector('b');
+      let n = 0,
+        x = 0;
+      const gira = (t) => {
+        x = (Math.sin(t / (520 - n * 55)) + 1) / 2;
+        aguja.style.left = x * 100 + '%';
+        raf = requestAnimationFrame(gira);
+      };
+      const b = tecla('Dar una vuelta', () => {
+        if (Math.abs(x - 0.5) < 0.14) {
+          n++;
+          d.cuerda(n);
+        } else {
+          n = Math.max(0, n - 1);
+          d.crujido();
+        }
+        q('p').textContent = `Vueltas: ${n} de 5. Pulsa cuando la marca pase por el centro.`;
+        if (n === 5) {
+          cancelAnimationFrame(raf);
+          b.disabled = true;
+          hecho(i);
+        }
+      });
+      pon('Vueltas: 0 de 5. Pulsa cuando la marca pase por el centro.', barra, b);
+      raf = requestAnimationFrame(gira);
+    },
+    // montar a Risco en su orden
+    orden(i, r, pon, tecla) {
+      const bien = ['Las patas', 'El cuerpo', 'Un brazo', 'La cabeza'];
+      let n = 0;
+      const botones = ['La cabeza', 'El cuerpo', 'Las patas', 'Un brazo'].map((nombre) =>
+        tecla(nombre, (b) => {
+          if (nombre !== bien[n]) {
+            n = 0;
+            botones.forEach((x) => (x.disabled = false));
+            d.susto();
+            world.fx.stat = 1;
+            acerca(r, 0);
+            q('p').textContent = 'Se ha caído todo. Empieza por lo que toca el suelo.';
+            return;
+          }
+          b.disabled = true;
+          d.crujido();
+          acerca(r, ++n / 8);
+          q('p').textContent = `Puesto: ${bien.slice(0, n).join(', ').toLowerCase()}.`;
+          if (n === bien.length) hecho(i);
+        }),
+      );
+      pon('Móntalo de abajo arriba.', ...botones);
+    },
+    // cuatro plomos; cada uno mueve también los de al lado
+    plomos(i, r, pon, tecla) {
+      const on = [false, false, false, false];
+      let tocado = false;
+      const botones = on.map((_, k) =>
+        tecla(`Plomo ${k + 1}`, () => {
+          tocado = true;
+          for (const j of [k - 1, k, k + 1]) if (j >= 0 && j < 4) on[j] = !on[j];
+          d.crujido();
+          pinta();
+          if (on.every(Boolean)) {
+            botones.forEach((b) => (b.disabled = true));
+            hecho(i);
+          }
+        }),
+      );
+      const pinta = () => {
+        botones.forEach((b, k) => b.classList.toggle('subido', on[k]));
+        if (tocado) q('p').textContent = `Subidos: ${on.filter(Boolean).length} de 4. Cada plomo mueve a sus vecinos.`;
+      };
+      pon('Súbelos los cuatro a la vez. Cada plomo mueve a sus vecinos.', ...botones);
+    },
+    // contar los que hay en la sala de atrás
+    contar(i, r, pon, tecla) {
+      // hay tres a la vista y dos pares de ojos que solo se ven un momento
+      const ojos = document.createElement('div');
+      ojos.className = 'r-ojos';
+      ojos.innerHTML = '<i></i><i></i>';
+      q('.r-puntos').replaceChildren(ojos);
+      d.susto();
+      const botones = [3, 4, 5].map((n) =>
+        tecla(String(n), () => {
+          if (n === 5) {
+            botones.forEach((b) => (b.disabled = true));
+            q('.r-puntos').replaceChildren();
+            hecho(i);
+          } else {
+            d.crujido();
+            q('p').textContent = 'Cuéntalos bien. Mira también en lo oscuro.';
+            ojos.replaceWith(ojos);
+            q('.r-puntos').replaceChildren(ojos.cloneNode(true));
+          }
+        }),
+      );
+      pon('Antes de coger la llave: ¿cuántos hay aquí contigo?', ...botones);
+    },
+  };
   function fin(i) {
     para();
     capa.classList.remove('busca');
     q('.r-puntos').replaceChildren();
     q('p').textContent = RECUERDOS[i].fin;
+    d.voz(i + 1, 4);
     d.acabado(i + 1);
     const sig = i + 1 < RECUERDOS.length;
     q('.r-acc').replaceChildren(...(sig ? [boton('Siguiente recuerdo', () => abrir(i + 1), true)] : []), boton('Todos los recuerdos', lista, !sig));
