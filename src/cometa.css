@@ -174,6 +174,19 @@ body.intruso:not(.mascara)::after, body.intruso.mascara::after { content: ''; po
 @media (prefers-reduced-motion: reduce) { #vaho svg { animation: none } }
 body.mascara #vaho svg { animation: baja .22s ease-out, respira 3.2s ease-in-out .22s infinite; }
 @keyframes baja { from { transform: translateY(-100%) } }
+#aviso-x { position: fixed; left: 50%; top: 52px; transform: translateX(-50%); z-index: 4; padding: 5px 14px; border-radius: 999px; background: #ff4d4d; color: #fff; font: 700 .85rem Rubik, sans-serif; max-width: 92vw; text-align: center; pointer-events: none; }
+#guia2 { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 4; width: min(460px, 82vw); padding: 10px 16px; border-radius: 18px; background: #f6ead2; color: #172038; text-align: center; font: 600 .95rem Rubik, sans-serif; box-shadow: 0 6px 24px #0008; }
+#guia2[hidden], #aviso-x[hidden], #plano[hidden] { display: none; }
+#guia2 p { margin: 0 0 4px; color: #172038; } #guia2 button { color: #b4481a; }
+#map button.chispa, #plano button.chispa { outline: 3px solid #ff4d4d; animation: late .7s infinite alternate; }
+#map button.risa, #plano button.risa { outline: 3px solid #ffd23f; animation: late .7s infinite alternate; }
+@keyframes late { to { outline-color: transparent } }
+#plano { position: fixed; right: 8px; top: 70px; width: min(300px, 44vw); height: min(220px, 40vh); z-index: 3; border-radius: 16px; background: #0b1022e6; border: 2px solid #f6ead2; pointer-events: auto; }
+#plano svg { position: absolute; inset: 0; width: 100%; height: 100%; } #plano line { stroke: #6fc8ff88; stroke-width: 1; }
+#plano button, #plano span { position: absolute; transform: translate(-50%, -50%); }
+#plano button { width: 30px; height: 30px; padding: 0; border-radius: 9px; border: 2px solid #f6ead2; background: #172038; color: #f6ead2; font: 700 .8rem Rubik, sans-serif; }
+#plano button[aria-pressed="true"] { background: #4fd6e8; color: #172038; }
+#plano span { color: #f6ead2; font: 600 .7rem Rubik, sans-serif; }
 /* modo historia */
 #recuerdo { position: fixed; inset: 0; display: block; padding: 0; background: none; z-index: 5; pointer-events: none; }
 #recuerdo[hidden] { display: none; }

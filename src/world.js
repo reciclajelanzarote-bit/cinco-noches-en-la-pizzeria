@@ -1914,9 +1914,10 @@ export class World {
       const c = game.c[who.startsWith('viejo_') ? 'viejo' : who],
         n = game.mask ? 1 : clamp(1 - c.wait / 7, 0, 1),
         s = S === 'L' ? -1 : 1;
-      if (S === 'F') this.place(who, [game.tiburon ? -0.6 : 0, lerp(-4.9, -3.8, n), 0, n > 0.6 ? 'loom' : 'tilt'], 0);
+      if (S === 'F') this.place(who, [game.tiburon ? -0.6 : 0, lerp(-4.9, -3.15, n), 0, n > 0.6 ? 'loom' : 'tilt'], 0);
       else this.tumbado(who, s, n, 0.78);
       this.chars[who].near = n;
+      if (S === 'F') this.chars[who].root.scale.multiplyScalar(1 + 0.14 * n);
       if (S === 'F' && !this.reduced) {
         // pisa fuerte mientras se acerca, se balancea y al final echa los brazos
         const c2 = this.chars[who],

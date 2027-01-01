@@ -71,9 +71,13 @@
 <section id="recuerdo" class="screen" hidden aria-label="Modo historia"><div class="r-puntos"></div><div class="r-caja"><h2></h2><p aria-live="polite"></p><div class="r-acc"></div></div></section>
 <section id="turno" class="screen" hidden aria-label="La noche a pie"></section>
 
+<div id="aviso-x" role="status" hidden></div>
+<div id="guia2" role="status" hidden><p></p><button class="link">Saltar guía</button></div>
 <section id="cams" class="screen" hidden aria-label="Cámaras de seguridad">
+  <div id="plano" hidden></div>
   <div class="cam-l"><span class="rec">REC</span><b id="c-name"></b><small id="c-id"></small></div>
   <div class="cam-r">
+    <button id="b-mapa" class="ctrl plano" aria-controls="plano" aria-expanded="false"><span>Plano</span></button>
     <button id="b-plano" class="ctrl plano" aria-controls="map" aria-expanded="true"><span>Canales</span><kbd>T</kbd></button>
     <div class="map" id="map" role="group" aria-label="Canales de las cámaras"></div>
     <button id="b-lure" class="ctrl lure"><span>Señuelo</span><kbd>S</kbd><em id="lure-cd"></em></button>
@@ -136,7 +140,7 @@
   <div class="acts"><button class="link">Volver</button></div></form></dialog>
 
 <dialog id="d-how"><form method="dialog"><h2>Cómo se juega</h2>
-  <ol><li><b>Aguanta de 12 a 6</b> sentado en la oficina. No hay puertas.</li><li><b>Máscara.</b> Si oyes a alguien en la entrada o en un conducto, póntela y aguanta hasta que se vaya. Se empaña: no puedes llevarla siempre.</li><li><b>Linterna.</b> Las pilas no se recargan y las cámaras también gastan. Alumbra la entrada, los conductos o la sala de la cámara solo lo justo.</li><li><b>El tiburón viejo</b> (desde la noche 2) no se cree la máscara: enfócale en la entrada hasta que se marche.</li><li><b>Pingo</b> (desde la noche 2) duerme mientras tenga cuerda: dásela en la cámara 3. Si llega a la entrada, la máscara ya no le engaña.</li><li><b>Trasto</b>, el mapache, entra por los conductos a robar pilas: alúmbralo.</li><li><b>Risco</b> (desde la noche 3), la hiena rota, sale de su cuarto muy despacio: alúmbrala por la cámara y se queda quieta.</li><li><b>Señuelo.</b> Suena en la sala que miras y atrae a quien esté al lado.</li></ol>
+  <ol><li><b>Aguanta de 12 a 6</b> sentado en la oficina. No hay puertas.</li><li><b>Máscara.</b> Si oyes a alguien en la entrada o en un conducto, póntela y aguanta hasta que se vaya. Se empaña: no puedes llevarla siempre.</li><li><b>Linterna.</b> Las pilas no se recargan y las cámaras también gastan. Alumbra la entrada, los conductos o la sala de la cámara solo lo justo.</li><li><b>El tiburón viejo</b> (desde la noche 2) no se cree la máscara: enfócale en la entrada hasta que se marche.</li><li><b>Pingo</b> (desde la noche 2) duerme mientras tenga cuerda: dásela en la cámara 3. Si llega a la entrada, la máscara ya no le engaña.</li><li><b>Trasto</b>, el mapache, entra por los conductos a robar pilas: alúmbralo.</li><li><b>Risco</b> (desde la noche 3), la hiena rota, sale de su cuarto muy despacio: alúmbrala por la cámara y se queda quieta.</li><li><b>Chispazos y risas</b> (desde las noches 4 y 5): alumbra el canal que chispea y pon el señuelo donde se rían.</li><li><b>Señuelo.</b> Suena en la sala que miras y atrae a quien esté al lado.</li></ol>
   <dl id="how-cast"></dl>
   <p class="mut keys"><kbd>A</kbd> máscara · <kbd>D</kbd> linterna · <kbd>Q</kbd> <kbd>E</kbd> conductos · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>9</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>W</kbd> (mantener) dar cuerda a Pingo · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados.</p>
   <div class="acts"><button class="btn main">Entendido</button></div></form></dialog>

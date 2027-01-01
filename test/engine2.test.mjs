@@ -29,7 +29,7 @@ function play(night, seed, react = 0.6) {
       else if (!g.light[urgente]) g.toggleLight(urgente);
       continue;
     }
-    if (g.usage) {
+    if (g.usage && !(g.light.C && g.camOpen && g.chispa?.cam === g.cam)) {
       g.apagar();
       continue;
     }
@@ -57,6 +57,17 @@ function play(night, seed, react = 0.6) {
       g.setCam(true);
       g.selectCam(2);
       tarea = 'cuerda';
+      continue;
+    }
+    const x = g.risa?.cam ?? null,
+      y = g.chispa?.cam ?? null;
+    if (x !== null || y !== null) {
+      const cam = x ?? y;
+      if (!g.camOpen) g.setCam(true);
+      else if (g.dead) g.repair();
+      else if (g.cam !== cam) g.selectCam(cam);
+      else if (x !== null) g.lure();
+      else if (!g.light.C) g.toggleLight('C');
       continue;
     }
     // sin cámaras no se sabe quién llega: de vez en cuando se miran los huecos
@@ -123,6 +134,26 @@ test('a Pingo sin cuerda no le engaña la máscara', () => {
   g.toggleMask();
   run(g, 12);
   assert.equal(g.result.by, 'tiko');
+});
+test('chispazos desde la noche 4 y risas desde la 5: sin cámaras se pagan', () => {
+  assert.equal(new Night2({ night: 3 }).chispa, null);
+  assert.equal(new Night2({ night: 4 }).risa, null);
+  const g = new Night2({ night: 5, levels: { ...off, bruno: 1 }, rng: seededRng(2), viejo: 0, risco: 0, tib: 0, trasto: 0 });
+  g.chispa.next = 0;
+  g.tick(0.05);
+  const cam = g.chispa.cam;
+  g.setCam(true);
+  g.selectCam(cam);
+  g.toggleLight('C');
+  run(g, 1.5);
+  assert.equal(g.chispa.cam, null);
+  g.chispa.next = 999;
+  g.risa.next = 0;
+  g.tick(0.05);
+  g.apagar();
+  g.selectCam(g.risa.cam);
+  g.lure();
+  assert.equal(g.risa.cam, null);
 });
 test('al tiburón no le engaña la máscara: hay que enfocarle', () => {
   const make = () => {

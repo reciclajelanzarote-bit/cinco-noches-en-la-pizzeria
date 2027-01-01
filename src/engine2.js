@@ -1,11 +1,11 @@
 // Reglas de la oficina de Pizza Cometa: sin puertas. Máscara, linterna con pilas que no se recargan y cuerda para Pingo.
 // DL y DR son los conductos de ventilación y DF la gran entrada de delante.
-import { Night, ADJACENT, GNAW_WAIT, modo } from './engine.js';
+import { Night, ADJACENT, GNAW_WAIT, CAMS, LURE_COST, modo } from './engine.js';
 
 export { modo };
 export const SPOTS = { L: 'DL', R: 'DR', F: 'DF' };
-export const GASTO_LUZ = 2.4; // % de pilas por segundo con la linterna encendida
-export const GASTO_TELE = 0.17; // % por segundo con la tele puesta
+export const GASTO_LUZ = 1.7; // % de pilas por segundo con la linterna encendida
+export const GASTO_TELE = 0.07; // % por segundo con la tele puesta
 export const TOQUE_LUZ = 0.25; // % por cada encendido
 export const VAHO = 9; // segundos seguidos que se aguanta la máscara
 export const DESEMPAÑAR = 4;
@@ -77,6 +77,9 @@ export class Night2 extends Night {
     this.ritmoRisco = opts.risco === undefined ? 1 : 1.4 - opts.risco / 25;
     if (n === 7) this.rules = { gnaw: true, fault: true, amago: 0.2 };
     this.trasto = { side: null, next: n === 1 ? this.between(45, 70) : this.between(24, 40), wait: 0, luz: 0 };
+    // desde la noche 4, chispazos en una sala: hay que alumbrarla por la cámara. Desde la 5, risas: señuelo allí
+    this.chispa = n >= 4 && n < 7 ? { cam: null, t: 0, next: this.between(30, 45), luz: 0 } : null;
+    this.risa = n >= 5 && n < 7 ? { cam: null, t: 0, next: this.between(50, 70) } : null;
     this.stats = { repelled: 0, lured: 0, camTime: 0, maskTime: 0, lightTime: 0, robos: 0 };
   }
   sortearViejo() {
@@ -204,6 +207,67 @@ export class Night2 extends Night {
     this.stepPingo(dt);
     if (!this.result) this.stepTiburon(dt);
     if (!this.result) this.stepTrasto(dt);
+    if (!this.result) this.stepCamaras(dt);
+  }
+
+  stepCamaras(dt) {
+    const c = this.chispa;
+    if (c) {
+      if (c.cam === null) {
+        if ((c.next -= dt) <= 0) {
+          c.cam = [0, 1, 3, 4, 5, 6][Math.floor(this.rng() * 6)];
+          c.t = 17 - this.night + this.margen;
+          c.luz = 0;
+          this.emit('chispa', { estado: 'llega', cam: c.cam });
+        }
+      } else {
+        if (this.light.C && this.watching(CAMS[c.cam].room) && (c.luz += dt) >= 1.2) this.finChispa('ok');
+        else if ((c.t -= dt) <= 0) {
+          this.power = Math.max(0, this.power - 9);
+          this.finChispa('mal');
+        }
+      }
+    }
+    const r = this.risa;
+    if (r) {
+      if (r.cam === null) {
+        if ((r.next -= dt) <= 0) {
+          const libres = [1, 3, 4, 5, 6].filter((i) => i !== this.chispa?.cam);
+          r.cam = libres[Math.floor(this.rng() * libres.length)];
+          r.t = 19 - this.night + this.margen;
+          this.emit('risa', { estado: 'llega', cam: r.cam });
+        }
+      } else if ((r.t -= dt) <= 0) {
+        // nadie la calló: uno de los de la función se planta delante
+        const k = ['bruno', 'tima', 'otto'].find((k) => this.levels[k] && !DENTRO.has(this.c[k].at));
+        const to = k === 'otto' ? 'DL' : 'DF';
+        if (k && this.libre(to)) this.move(k, to);
+        this.finRisa('mal');
+      }
+    }
+  }
+  finChispa(estado) {
+    const c = this.chispa;
+    this.emit('chispa', { estado, cam: c.cam });
+    c.cam = null;
+    c.next = this.between(32, 48);
+  }
+  finRisa(estado) {
+    const r = this.risa;
+    this.emit('risa', { estado, cam: r.cam });
+    r.cam = null;
+    r.next = this.between(45, 65);
+  }
+  // el señuelo, además de atraer, calla la risa
+  lure() {
+    const r = this.risa,
+      calla = r && r.cam !== null && this.room === CAMS[r.cam].room && this.lureCd <= 0;
+    const ok = super.lure();
+    if (ok && calla) {
+      this.power = Math.min(100, this.power + LURE_COST);
+      this.finRisa('ok');
+    }
+    return ok;
   }
 
   // En la entrada o en un conducto: la máscara le engaña; sin ella, ataca.

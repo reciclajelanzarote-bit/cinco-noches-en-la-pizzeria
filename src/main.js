@@ -3,7 +3,7 @@ import { nieva, tocaMenu } from './nieve.js';
 import './roto.js';
 import { gente } from './visitas.js';
 import { Night2, modo } from './engine2.js';
-import { CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN, POCA_CUERDA } from './engine.js';
+import { ADJACENT, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN, POCA_CUERDA } from './engine.js';
 import { World, JUMP } from './world.js';
 import { Sound } from './audio.js';
 import { historia } from './recuerdos.js';
@@ -182,6 +182,10 @@ const later = (fn, ms) => {
 
 const SCREENS = ['boot', 'menu', 'intro', 'hud', 'turno', 'cams', 'lost', 'won', 'ending', 'extras', 'mp', 'cuentos', 'cuento', 'recuerdo'];
 function show(...ids) {
+  if (!ids.includes('hud')) {
+    $('aviso-x').hidden = $('guia2').hidden = $('plano').hidden = true;
+    avisoX = '';
+  }
   for (const s of SCREENS) $(s).hidden = !ids.includes(s);
   $('cap').classList.remove('on');
   if (!ids.includes('hud')) {
@@ -706,20 +710,24 @@ function extras(k = xk, sec = xs) {
   RELLENA[sec]();
   show('extras');
 }
+const OTROS = {
+  risco: { n: 'Risco', r: 'La hiena rota', b: 'Los niños la desmontaron en un cumpleaños para ver por dónde le salía la risa. Nadie la volvió a montar bien.', h: 'Desde la noche 3. Anda muy despacio: alúmbrala por la cámara y se queda quieta. En la entrada, máscara.' },
+  trasto: { n: 'Trasto', r: 'El mapache de las pilas', b: 'Recogía las fichas que se caían bajo las mesas. Ahora recoge otra cosa.', h: 'Desde la noche 2. Entra por un conducto: alúmbralo antes de que te robe pilas.' },
+  viejos: { n: 'Los viejos', r: 'La primera función', b: 'Los cuatro de antes. Tomás no quiso tirarlos y siguen en Partes y Servicio.', h: 'Desde la noche 3. Si llega uno, máscara.' },
+  tiburon: { n: 'El tiburón viejo', r: 'El del pasillo', b: 'De todos, el único que aprendió que debajo de la máscara hay alguien.', h: 'Desde la noche 2. La máscara no sirve: enfócale en la entrada hasta que se vaya.' },
+};
 const RELLENA = {
   munecos() {
     const k = xk,
-      q = k === 'quinto',
+      q = k === 'quinto' || k in OTROS,
       // el quinto no está en el escenario ni en la oficina: sale su retrato y lo que se sabe de él
       // no se destripa: su ficha aparece al llegar a la noche 5
-      todos = KINDS,
-      nombre = (n) => CAST[n]?.name ?? 'Remiendo';
+      todos = [...KINDS, ...Object.keys(OTROS)],
+      nombre = (n) => CAST[n]?.name ?? OTROS[n].n;
     $('x-name').textContent = nombre(k);
-    $('x-role').textContent = q ? 'El robot de Partes y Servicio' : CAST[k].role;
-    $('x-bio').textContent = q
-      ? 'Acero oxidado dentro de media piel cosida a medida. Espera sentado en el taller, junto al escenario, y las dos últimas noches se levanta si se para la cajita de música: dale cuerda en la cámara 8.'
-      : BIO[k];
-    $('x-ofi').textContent = HOW[k];
+    $('x-role').textContent = q ? OTROS[k].r : CAST[k].role;
+    $('x-bio').textContent = q ? OTROS[k].b : BIO[k];
+    $('x-ofi').textContent = q ? OTROS[k].h : HOW[k];
     $('x-pie').textContent = PIE[k];
     $('x-pie').hidden = $('x-pie').previousElementSibling.hidden = true; // aún no hay noche a pie aquí
     $('x-scare').hidden = $('x-tema').hidden = q;
@@ -1290,6 +1298,9 @@ function beginNight() {
   beat = 0;
   curso?.quita();
   curso = null;
+  paso = night === 1 && !save.guia && !TEST ? 0 : -1;
+  pintaGuia();
+  avisoX = '';
   if (window.__guia) // la guía del primer juego habla de puertas: fuera hasta escribir la nueva
     curso = guia({
       click: () => snd.click(),
@@ -1586,6 +1597,113 @@ function intruso(g) {
     snd.hiss({ a: 0.25, d: 0.55, g: hay ? 0.09 : 0.06, f: 620, to: 380 });
   }
 }
+// chispazos y risas: se marca el canal y se dice arriba qué hacer
+let avisoX = '';
+function avisos(g) {
+  const x = g.chispa?.cam ?? null,
+    y = g.risa?.cam ?? null;
+  const k = `${x}|${y}|${g.cam}|${g.camOpen}`;
+  if (k === avisoX) return;
+  avisoX = k;
+  [...$('map').querySelectorAll('button')].forEach((b, i) => {
+    b.classList.toggle('chispa', i === x);
+    b.classList.toggle('risa', i === y);
+  });
+  const t = [x !== null && `Chispazos en el canal ${x + 1}: alúmbralo`, y !== null && `Risa en el canal ${y + 1}: señuelo`].filter(Boolean).join(' · ');
+  $('aviso-x').textContent = t;
+  $('aviso-x').hidden = !t;
+  planoPinta(g);
+}
+// primera noche guiada: cada paso se cumple haciéndolo
+const PASOS = [
+  ['Alumbra la entrada: pulsa «Entrada».', (g) => g.light.F],
+  ['Abre la tele para ver las cámaras.', (g) => g.camOpen],
+  ['Las salas están a oscuras: enciende la linterna un momento.', (g) => g.light.C],
+  ['Apaga la tele.', (g) => !g.camOpen],
+  ['Si oyes pasos, ponte la máscara. Pruébala.', (g) => g.mask],
+  ['Quítatela. Aguanta hasta las 6 y no gastes pilas de más.', (g) => !g.mask],
+];
+let paso = -1;
+let pasoT = 0;
+function guiado(g) {
+  if (paso < 0) return;
+  if (paso < PASOS.length && PASOS[paso][1](g) && performance.now() > pasoT) {
+    paso++;
+    pasoT = performance.now() + 700;
+    if (paso === PASOS.length) {
+      save.guia = true;
+      persist();
+      pasoT = performance.now() + 4000;
+    }
+    pintaGuia();
+  } else if (paso === PASOS.length && performance.now() > pasoT) {
+    paso = -1;
+    pintaGuia();
+  }
+}
+function pintaGuia() {
+  $('guia2').hidden = paso < 0;
+  if (paso >= 0) $('guia2').firstElementChild.textContent = paso < PASOS.length ? PASOS[paso][0] : 'Muy bien. Suerte.';
+}
+$('guia2').querySelector('button').onclick = () => {
+  paso = -1;
+  save.guia = true;
+  persist();
+  pintaGuia();
+};
+// plano de la pizzería: se ve qué sala toca con cuál (por ahí atrae el señuelo)
+const SITIOS = { taller: [12, 10], stage: [50, 10], guarida: [88, 10], reef: [20, 32], dining: [50, 32], kitchen: [80, 32], cornerL: [12, 60], hallL: [34, 56], hallR: [66, 56], DL: [36, 86], DR: [64, 86] };
+function planoPinta(g) {
+  [...$('plano').querySelectorAll('button')].forEach((b) => {
+    const i = Number(b.dataset.i);
+    b.setAttribute('aria-pressed', i === g.cam);
+    b.classList.toggle('chispa', i === g.chispa?.cam);
+    b.classList.toggle('risa', i === g.risa?.cam);
+  });
+}
+{
+  const ns = 'http://www.w3.org/2000/svg',
+    svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  const vistas = new Set();
+  for (const [a, l] of Object.entries(ADJACENT))
+    for (const b of l) {
+      const k = [a, b].sort().join();
+      if (vistas.has(k) || !SITIOS[a] || !SITIOS[b]) continue;
+      vistas.add(k);
+      const n = document.createElementNS(ns, 'line');
+      n.setAttribute('x1', SITIOS[a][0]);
+      n.setAttribute('y1', SITIOS[a][1]);
+      n.setAttribute('x2', SITIOS[b][0]);
+      n.setAttribute('y2', SITIOS[b][1]);
+      svg.append(n);
+    }
+  const pon = (el, [x, y]) => {
+    el.style.left = x + '%';
+    el.style.top = y + '%';
+    $('plano').append(el);
+  };
+  $('plano').append(svg);
+  CAMS.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.dataset.i = i;
+    b.textContent = i + 1;
+    b.setAttribute('aria-label', `Canal ${i + 1}, ${c.name}`);
+    b.onclick = () => pick(i);
+    pon(b, SITIOS[c.room]);
+  });
+  for (const [k, t] of [['DL', 'Cond.'], ['DR', 'Cond.'], ['tu', 'Tú']]) {
+    const s = document.createElement('span');
+    s.textContent = t;
+    pon(s, k === 'tu' ? [50, 90] : SITIOS[k]);
+  }
+  $('b-mapa').onclick = () => {
+    const v = $('plano').hidden;
+    $('plano').hidden = !v;
+    $('b-mapa').setAttribute('aria-expanded', v);
+  };
+}
 const sideName = (s) => (s === 'L' ? 'izquierda' : 'derecha');
 // en compañía no hay taller: se quedan las siete de siempre
 const camaras = () => (game?.remote ? CAMS.length - 1 : CAMS.length);
@@ -1688,6 +1806,28 @@ function events() {
         snd.cam();
         world.fx.stat = 0.75;
         if (game.hour >= 1 && Math.random() < 0.008 + night * 0.006) lens(any(['bruno', 'tima', 'otto']));
+        break;
+      case 'chispa':
+        if (e.estado === 'llega') {
+          snd.glitch();
+          caption(`[chispazos en el canal ${e.cam + 1}: alúmbralo con la linterna]`);
+          vib([30, 40, 30]);
+        } else if (e.estado === 'ok') snd.monitor(true);
+        else {
+          snd.glitch();
+          world.fx.stat = 1.2;
+          caption('[salta un plomo: se van pilas]');
+        }
+        break;
+      case 'risa':
+        if (e.estado === 'llega') {
+          snd.laugh(0);
+          caption(`[una risa en el canal ${e.cam + 1}: pon allí el señuelo]`);
+          vib([50, 60, 50]);
+        } else if (e.estado === 'mal') {
+          snd.sting();
+          caption('[la risa se ha acercado]');
+        }
         break;
       case 'lure':
         snd.lure(e.moved.length);
@@ -2304,6 +2444,8 @@ function drawHud() {
       $('b-mask').setAttribute('aria-pressed', v);
       document.body.classList.toggle('mascara', v);
     });
+    avisos(g);
+    guiado(g);
     put('vaho', Math.round(g.fog * 20), (v) => $('vaho').style.setProperty('--v', v / 20));
     intruso(g);
   }
