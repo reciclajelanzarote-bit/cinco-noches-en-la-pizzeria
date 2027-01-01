@@ -573,23 +573,19 @@ for (const m of ['libre', 'normal'])
     startNight(elegida, m === 'normal');
   };
 $('mo-no').onclick = () => $('d-modo').close();
-for (const [id, D] of [
-  ['how-cast', HOW],
-  ['how-pie', PIE],
-])
-  $(id).replaceChildren(
-    ...[...KINDS, ...(D.quinto ? ['quinto'] : [])].flatMap((k) => {
-      const a = document.createElement('dt'),
-        b = document.createElement('dd');
-      a.textContent = CAST[k]?.name ?? 'Remiendo';
-      b.textContent = D[k];
-      return [a, b];
-    }),
-  );
+$('how-cast').replaceChildren(
+  ...KINDS.flatMap((k) => {
+    const a = document.createElement('dt'),
+      b = document.createElement('dd');
+    a.textContent = CAST[k].name;
+    b.textContent = HOW[k];
+    return [a, b];
+  }),
+);
 
 $('m-custom').onclick = () => {
   $('cu-list').replaceChildren(
-    ...[...KINDS, 'quinto'].map((k) => {
+    ...KINDS.map((k) => {
       const l = document.createElement('label');
       l.className = 'row';
       l.innerHTML = `<b></b><input type="range" min="0" max="20" step="1"><output></output>`;
@@ -632,7 +628,7 @@ for (const [id, m] of [
   };
 
 // ---------- extras ----------
-const SECS = { munecos: 'Muñecos', recuerdos: 'Recuerdos', sustos: 'Sustos', trofeos: 'Trofeos', llamadas: 'Llamadas', finales: 'Finales' };
+const SECS = { munecos: 'Muñecos', sustos: 'Sustos', trofeos: 'Trofeos', llamadas: 'Llamadas', finales: 'Finales' };
 const COPA =
   '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v5h7v5c0 6-4 10-9 11-1 3-3 5-6 6v5h7v5H15v-5h7v-5c-3-1-5-3-6-6-5-1-9-5-9-11v-5h7zm0 9h-3v1c0 3 1 5 3 6zm20 0v7c2-1 3-3 3-6v-1z"/></svg>';
 let xk = 'bruno',
@@ -736,7 +732,7 @@ const RELLENA = {
       q = k === 'quinto',
       // el quinto no está en el escenario ni en la oficina: sale su retrato y lo que se sabe de él
       // no se destripa: su ficha aparece al llegar a la noche 5
-      todos = save.unlocked >= 5 ? [...KINDS, 'quinto'] : KINDS,
+      todos = KINDS,
       nombre = (n) => CAST[n]?.name ?? 'Remiendo';
     $('x-name').textContent = nombre(k);
     $('x-role').textContent = q ? 'El robot de Partes y Servicio' : CAST[k].role;
@@ -745,6 +741,7 @@ const RELLENA = {
       : BIO[k];
     $('x-ofi').textContent = HOW[k];
     $('x-pie').textContent = PIE[k];
+    $('x-pie').hidden = $('x-pie').previousElementSibling.hidden = true; // aún no hay noche a pie aquí
     $('x-scare').hidden = $('x-tema').hidden = q;
     $('x-tabs').replaceChildren(
       ...todos.map((n) => {
@@ -976,7 +973,39 @@ async function startNight(n, sentado) {
     $('intro-mic').hidden = true;
     if (phase !== 'intro') return;
   }
+  if (n === 1 && (!TEST || window.__prologo) && !(await prologo())) return;
   later(beginNight, TEST ? 150 : 2300);
+}
+// antes de la primera noche se cuenta qué pasó; un toque lo salta
+async function prologo() {
+  const h = $('intro-night'),
+    lineas = CALLS.pro;
+  let salta = false;
+  const toca = () => (salta = true);
+  $('intro').addEventListener('click', toca);
+  addEventListener('keydown', toca);
+  h.classList.add('pro');
+  $('intro-hour').textContent = 'Toca para saltar';
+  snd.voices(CALLS, 'pro');
+  const pausa = (s) =>
+    new Promise((ok) => {
+      const fin = performance.now() + s * 1000,
+        mira = () => (salta || phase !== 'intro' || performance.now() > fin ? ok() : setTimeout(mira, 80));
+      mira();
+    });
+  await pausa(0.9);
+  for (let i = 0; i < lineas.length && !salta && phase === 'intro'; i++) {
+    h.textContent = lineas[i];
+    const d = snd.say(`voz_pro_${i}`);
+    await pausa(d ? d + 0.7 : 3.2);
+  }
+  snd.hangUp();
+  $('intro').removeEventListener('click', toca);
+  removeEventListener('keydown', toca);
+  h.classList.remove('pro');
+  $('intro-hour').textContent = '12:00 AM';
+  h.textContent = 'Noche 1';
+  return phase === 'intro';
 }
 function beginTurno() {
   quitaTurno();
@@ -1263,7 +1292,7 @@ function beginNight() {
         }
       },
     });
-  else caption('Sin puertas: máscara en la cara, linterna en la mano. Las pilas no se recargan.');
+  else startCall();
   world.note(NOTES[night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night] || NOTES[1]);
   checkRotate();
   if (document.hidden && !paused) pause();
@@ -1274,7 +1303,7 @@ let curso = null,
 function startCall(mitad) {
   stopCall();
   const id =
-      !mitad && L3 && CALLS['t' + night] ? 't' + night : mitad ? night + 'm' : night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night,
+      !mitad && L3 && !game?.toggleMask && CALLS['t' + night] ? 't' + night : mitad ? night + 'm' : night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night,
     lines = CALLS[id];
   if (!lines) return;
   call = { id, lines, i: 0, c: 0, hold: 0, wait: 2.2 };
@@ -1743,7 +1772,7 @@ function events() {
       case 'hour':
         snd.hour();
         caption(`Son las ${HOURS[e.hour].replace(' AM', '')}`);
-        if (e.hour === 2 && !call && !game.remote && !game.toggleMask) startCall(true);
+        if (e.hour === 2 && !call && !game.remote) startCall(true);
         break;
       case 'blackout':
         world.on = { L: false, R: false };
@@ -1840,7 +1869,7 @@ function lose(k) {
 }
 function finNoche(k, why, tip) {
   // la primera vez que te coge cada uno, la recreativa se enciende sola
-  if (CINTAS[k] && !save.cintas.includes(k) && !window.__sinCinta) {
+  if (false) { // las cintas eran del primer juego
     save.cintas.push(k);
     persist();
     phase = 'cinta';
@@ -1927,8 +1956,8 @@ function win(T = null) {
   const L = T ? ofrece(save.mejoras, night) : [];
   taquilla(L);
   const r = night <= 6 ? 'r' + night : null;
-  $('w-rec').hidden = !r;
-  if (r) {
+  $('w-rec').hidden = true; // los recuerdos eran del primer juego
+  if (false) {
     $('w-rec').textContent = `Jugar el recuerdo: ${NOCHES_REC[r].titulo}`;
     $('w-rec').onclick = () => recuerdo(r, 'won', () => (show('won'), focus('w-next')));
   }

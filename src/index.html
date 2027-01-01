@@ -40,8 +40,8 @@
   <nav aria-label="Menú principal">
     <button id="m-play" class="btn main"></button>
     <div id="m-nights" class="nights" role="group" aria-label="Elegir noche"></div>
-    <button id="m-multi" class="btn mm">Jugar en compañía <small>dentro de la pizzería, de 2 a 4</small></button>
-    <button id="m-historia" class="btn mm">Modo historia <small id="m-his-s"></small></button>
+    <button id="m-multi" class="btn mm" hidden>Jugar en compañía <small>dentro de la pizzería, de 2 a 4</small></button>
+    <button id="m-historia" class="btn mm" hidden>Modo historia <small id="m-his-s"></small></button>
     <button id="m-custom" class="link">Noche personalizada</button>
     <button id="m-how" class="link">Cómo se juega</button>
     <button id="m-extras" class="link">Extras <small>sustos, trofeos, muñecos y finales</small></button>
@@ -140,13 +140,9 @@
   <div class="acts"><button class="link">Volver</button></div></form></dialog>
 
 <dialog id="d-how"><form method="dialog"><h2>Cómo se juega</h2>
-  <ol><li><b>Aguanta de 12 a 6.</b> Cada hora dura 45 segundos y andas suelto por todo el restaurante.</li><li><b>Haz los encargos.</b> Cada hora te piden algo en una sala. Si no llegas, ellos se enfadan y se gasta la luz.</li><li><b>No te oigan ni te vean.</b> Correr suena, agacharse casi no. Otto es ciego y Tiko es sordo, pero los dos huelen. La linterna te delata, pero sin ella no ves.</li><li><b>Si te persiguen,</b> rompe la línea de vista y métete en una taquilla o bajo una mesa. Cuando uno se pare delante, aguanta la respiración.</li><li><b>Coge botellas.</b> Tirada, una botella los atrae a otro sitio. Si te agarran con una en la mano, te sueltas.</li></ol>
-  <p class="mut keys"><kbd data-p="w">W</kbd> <kbd data-p="a">A</kbd> <kbd data-p="s">S</kbd> <kbd data-p="d">D</kbd> andar · ratón mirar · <kbd>Mayús</kbd> correr o no respirar · <kbd data-p="c">C</kbd> agacharse · <kbd data-p="e">E</kbd> usar · <kbd data-p="f">F</kbd> linterna · clic o <kbd data-p="g">G</kbd> botella · <kbd data-p="m">M</kbd> plano · <kbd>Esc</kbd> pausa. Con mando: palancas, <kbd>A</kbd> usar, <kbd>B</kbd> agacharse, <kbd>Y</kbd> linterna, <kbd>RT</kbd> botella, <kbd>LT</kbd> correr.</p>
-  <dl id="how-pie"></dl>
-  <details class="teclas"><summary>Modo normal: sin salir de la oficina</summary>
-  <ol><li><b>Vigila sentado.</b> Cada hora dura 45 segundos.</li><li><b>Mira los pasillos con la luz.</b> Si hay alguien, cierra esa puerta y espera a oír cómo se va.</li><li><b>Todo gasta energía.</b> Puertas, luces y cámaras. Si llega a cero, te quedas a oscuras.</li><li><b>Usa el señuelo.</b> Suena en la sala que estás viendo y atrae a quien esté en una sala contigua. Cada uso funciona un poco peor.</li><li><b>El Sistema hace trampas.</b> Desde la noche 3 se caen cámaras: reinícialas. Desde la 4, una puerta cerrada demasiado rato se atasca abierta. En la 5 imita pasos y abre puertas.</li></ol>
+  <ol><li><b>Aguanta de 12 a 6</b> sentado en la oficina. No hay puertas.</li><li><b>Máscara.</b> Si oyes a alguien en la entrada o en un conducto, póntela y aguanta hasta que se vaya. Se empaña: no puedes llevarla siempre.</li><li><b>Linterna.</b> Las pilas no se recargan. Alumbra la entrada, los conductos o la sala de la cámara solo lo justo.</li><li><b>El tiburón viejo</b> (desde la noche 2) no se cree la máscara: enfócale en la entrada hasta que se marche.</li><li><b>Pingo</b> (desde la noche 2) duerme mientras tenga cuerda: dásela en la cámara 3.</li><li><b>Trasto</b>, el mapache, entra por los conductos a robar pilas: alúmbralo.</li><li><b>Señuelo.</b> Suena en la sala que miras y atrae a quien esté al lado.</li></ol>
   <dl id="how-cast"></dl>
-  <p class="mut keys"><kbd>A</kbd> <kbd>D</kbd> puertas · <kbd>Q</kbd> <kbd>E</kbd> luces · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>8</kbd> elegir cámara (la 8 es el taller) · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>W</kbd> (mantener) dar cuerda a la cajita del taller, en la cámara 8, noches 5 y 6 · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados. Con mando: <kbd>LB</kbd> <kbd>RB</kbd> puertas, <kbd>LT</kbd> <kbd>RT</kbd> luces, <kbd>A</kbd> cámaras, <kbd>X</kbd> señuelo (mantenido en la cámara 8, dar cuerda).</p></details>
+  <p class="mut keys"><kbd>A</kbd> máscara · <kbd>D</kbd> linterna · <kbd>Q</kbd> <kbd>E</kbd> conductos · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>8</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>W</kbd> (mantener) dar cuerda a Pingo · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados.</p>
   <div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
 
 <section id="extras" class="screen" hidden aria-labelledby="ex-t">
@@ -155,7 +151,7 @@
   <div class="ex-p" data-s="recuerdos"><h3>Recuerdos</h3><p class="mut">Cada noche que superas abre un juego de la historia.</p><div id="x-recu" class="chips"></div></div>
   <div class="ex-p" data-s="sustos"><h3>Sustos</h3><p class="mut">Con sonido fuerte. Baja el volumen si llevas cascos.</p><div id="x-sus"></div><div class="chips"><button id="x-azar" class="chip">Uno al azar</button><button id="x-todos" class="chip">Los ocho seguidos</button></div></div>
   <div class="ex-p" data-s="trofeos"><h3>Trofeos <span id="x-cta"></span></h3><div class="ex-bar"><i id="x-bar"></i></div><ul id="x-med"></ul><p id="x-rec" class="mut"></p></div>
-  <div class="ex-p" data-s="llamadas"><h3>Llamadas de Marga</h3><p class="mut" id="x-lla-s"></p><div id="x-lla"></div></div>
+  <div class="ex-p" data-s="llamadas"><h3>Llamadas de Tomás</h3><p class="mut" id="x-lla-s"></p><div id="x-lla"></div></div>
   <div class="ex-p" data-s="finales"><h3>Finales</h3><div id="x-fin"></div></div>
 </section>
 

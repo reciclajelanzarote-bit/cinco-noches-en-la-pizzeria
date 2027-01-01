@@ -1,44 +1,48 @@
 // Textos del juego. La historia: el Sistema aprende de cada guardia y no quiere quedarse solo.
 export const CALLS = {
+  pro: [
+    'Una noche de agosto, Pizza Cometa cerró con los niños dentro del salón.',
+    'Las luces se apagaron. A los animales nadie los apagó.',
+    'Hoy vuelves a abrir tú. Solo hasta las seis.',
+  ],
   1: [
-    'Hola, soy Marga, de mantenimiento. Bienvenido a La Luna de Queso.',
-    'Los muñecos se mueven de noche. Es normal. No dejes que entren en la oficina.',
-    'Mira a los lados. Enciende la luz de cada pasillo antes de fiarte.',
-    'Si ves a alguien, cierra esa puerta y espera a oír cómo se marcha. Luego ábrela, que gasta.',
-    'Tima muerde los cables del trastero y te roba energía. Abre la cámara 4 y ponle el señuelo: va hacia la música. Suerte.',
+    'Buenas noches. Soy Tomás. Yo hacía este turno antes que tú.',
+    'Aquí no hay puertas. Cuando oigas pasos en la entrada o en un conducto, ponte la máscara y no te muevas.',
+    'La máscara se empaña. Quítatela en cuanto se vayan.',
+    'La linterna tiene las pilas contadas. No se recargan. Alumbra solo lo justo.',
+    'Las salas están a oscuras. En las cámaras, enciéndela un momento y apaga. Suerte.',
   ],
   2: [
-    'Soy Marga. Una noche entera, enhorabuena. El anterior no llegó.',
-    'Hoy se despierta Tiko, en el Rincón Marino. Míralo de vez en cuando por la cámara 3.',
-    'Si las cortinas están vacías, ya viene corriendo. Cierra la puerta izquierda.',
+    'Tomás otra vez. Has visto a los nuevos. Ahora toca hablar de los que estaban antes.',
+    'El tiburón viejo se asoma al pasillo de delante. La máscara no le engaña. Enfócale hasta que se vaya.',
+    'Y Pingo tiene cuerda. Dale vueltas desde la cámara 3. Si se para su música, viene a buscarte.',
+    'Si oyes arañazos en un conducto, es Trasto. Alúmbralo o te quedas sin pilas.',
   ],
   3: [
-    'Tercera noche. Bruno ya se atreve a salir.',
-    'Se queda quieto mientras lo miras. En cuanto apartas la cámara, avanza.',
-    'Y las cámaras se caen. Si una se queda en nieve, reiníciala y espera. A ciegas no vigilas a nadie.',
-    'Una cosa más: algunos hacen como que se van y vuelven. Mira con la luz antes de abrir.',
+    'Tercera noche. Berta ya sale de la cocina. Se queda quieta mientras la miras.',
+    'En Partes y Servicio se ha encendido algo. Yo mismo apagué a esos cuatro.',
+    'Si llega uno de los viejos, máscara. Todavía creen que eres de los suyos.',
   ],
   4: [
-    'Marga otra vez. ¿Has mirado la fecha de mi contrato en el corcho?',
-    'Qué tontería. Da igual. Hoy las puertas se calientan: si cierras mucho rato, se atascan abiertas.',
-    'Otto odia la luz: si lo iluminas con la puerta cerrada, se va antes.',
+    'Escucha. El día que cerramos había niños en el salón.',
+    'Yo tenía que dar cuerda a Pingo a las nueve. Me entretuve.',
+    'No dejes que se pare. Por favor.',
   ],
   5: [
-    'Última noche. Quería decirte la verdad.',
-    'Marga dejó esta pizzería hace nueve años. Nadie arregla nada aquí.',
-    'Llevo cinco noches usando su voz porque a ella sí la escuchabas.',
-    'Hoy imitaré pasos y abriré tus puertas. Fíate solo de la luz. Aguanta hasta las 6 y hablamos.',
+    'Última noche. Te he mentido un poco.',
+    'No me fui del turno. Sigo aquí, en la sala de atrás, con los que no funcionan.',
+    'Aguanta hasta las seis. Después hablamos de quién se queda con la llave.',
   ],
-  6: ['Me apagaste. Pero alguien ha vuelto a dar la luz.', 'Esta vez no voy a fingir que soy Marga.'],
-  '6b': ['Firmaste. Y aun así te sientas a vigilar, como si pudieras irte.', 'Esta vez no voy a fingir que soy Marga.'],
+  6: ['Has vuelto. Ellos se acuerdan de ti.', 'Esta noche no te voy a poder ayudar.'],
+  '6b': ['Te quedaste con la llave. Gracias.', 'Ahora dar cuerda es cosa tuya.'],
   7: ['Turno a medida. Tú lo has pedido.'],
-  // segunda llamada, a las dos de la madrugada: aquí se cuenta quiénes son los muñecos
-  '1m': ['Soy Marga. Se me olvidaba. Si oyes al guardia de antes, no le contestes.', 'Me dicen que nunca hubo un guardia de antes.'],
-  '2m': ['Ha aparecido la linterna del otro guardia. Estaba dentro de Otto.', 'Seguía encendida.'],
-  '3m': ['Los muñecos no andaban de noche. Empezaron cuando instalamos el Sistema.', 'Lo instalé yo. Creo que lo instalé yo.'],
-  '4m': ['Dicen que me fui en marzo. No recuerdo haber salido.', 'Mira los brazos de tu silla. Esas marcas de uñas todavía no son tuyas.'],
-  '5m': ['Cuatro guardias. Cuatro muñecos. Nunca preguntaste qué llevan dentro.', 'Hay un quinto traje en el taller. Es de tu talla.'],
-  '6m': ['Tu traje ya está cosido. Solo falta rellenarlo.'],
+  // segunda llamada, a las dos de la madrugada
+  '1m': ['Se me olvidaba. La hiena del cuarto de atrás no anda. Los niños la desmontaron.', 'No sé quién la vuelve a juntar cada noche.'],
+  '2m': ['Jacinta asomaba el cuello para contar a los niños antes de cerrar.', 'Sigue contando. Siempre le falta uno.'],
+  '3m': ['Vico no ve. Te encuentra por el ruido.', 'Yo aprendí a no respirar fuerte.'],
+  '4m': ['Pingo era el favorito de mi hija.', 'Por eso le daba cuerda yo.'],
+  '5m': ['Hay cuatro muñecos viejos en Partes y Servicio.', 'Cuéntalos bien. Ahora hay cinco.'],
+  '6m': ['Ya casi es de día. Nunca llego a verlo.'],
 };
 // Llamadas de la noche a pie: mismas noches, otros consejos
 export const CALLS_PIE = {
@@ -96,17 +100,17 @@ export const TIP_PIE = {
   esc: 'Cuando uno se pare ante tu escondite, mantén la respiración hasta que se vaya.',
 };
 export const BIO = {
-  bruno: 'Hacía las pizzas delante de los niños y nunca aceptó un no. Es el jefe: avanza por la derecha, solo cuando no lo miras.',
-  tima: 'Tocaba el timple en todos los cumpleaños. Llega por la izquierda, sin prisa y sin pausa. El señuelo la vuelve loca.',
-  otto: 'Baterista. Lo oye todo. Viene por la derecha, a veces por la cocina. La luz en los ojos lo espanta.',
-  tiko: 'Lo retiraron cuando perdió la funda del brazo. Se asoma en el Rincón Marino y, si nadie lo vigila, corre a la puerta izquierda.',
+  bruno: 'Berta repartía tartas a los niños. Su boca llena la entrada entera. Se queda quieta mientras la miras.',
+  tima: 'Jacinta contaba a los niños asomando el cuello por encima de las paredes. Todavía cuenta.',
+  otto: 'Vico volaba sobre el salón colgado de un cable. No ve: entra por los conductos siguiendo el ruido.',
+  tiko: 'Pingo es de cuerda. Mientras suena su música, duerme.',
 };
 export const HOW = {
-  bruno: 'Derecha. Quieto si lo miras por cámara.',
-  tima: 'Izquierda. Muerde los cables del trastero: llévatela con el señuelo desde la cámara 4.',
-  otto: 'Derecha. Iluminarlo con la puerta cerrada lo echa antes.',
-  tiko: 'Izquierda. Corre si no vigilas la cámara 3.',
-  quinto: 'Noches 5, 6 y personalizada. Dale cuerda a la cajita en la cámara 8: mientras suene, no se levanta. Si lo rechazas en la puerta, vuelve a su silla. Ya de pie va por cualquier lado, ignora el señuelo y golpea la puerta cerrada: te quita energía.',
+  bruno: 'Entra por delante. Máscara. Quieta si la miras por cámara.',
+  tima: 'Entra por delante. Máscara en cuanto la oigas.',
+  otto: 'Entra por los conductos. Alumbra y, si está dentro, máscara.',
+  tiko: 'Noches 2 en adelante. Dale cuerda en la cámara 3.',
+  quinto: 'No sale en esta pizzería.',
 };
 export const WHY = {
   bruno: 'Berta ha llenado la entrada entera y te ha tragado la luz.',
@@ -152,23 +156,23 @@ export const MEDALS = {
 };
 export const END = {
   ask: [
-    'Son las 6. Las persianas se levantan solas y entra luz de la calle.',
-    'Los cuatro están en la puerta de la oficina. No se mueven. Miran la pantalla central, igual que tú.',
-    '«Has aguantado cinco noches. Nadie lo había hecho. Tengo tu contrato listo. Es indefinido.»',
+    'Son las 6. Pingo está sentado en medio de la entrada, parado.',
+    'Suena el teléfono de la oficina. Detrás de Pingo, los demás esperan sin moverse.',
+    '«Has llegado. Yo nunca llegué. Si sigues dando cuerda, ellos siguen dormidos.»',
     'Debajo de la mesa está el interruptor general.',
   ],
   off: [
-    'Bajas el interruptor. El ventilador se para. La pantalla tarda un segundo de más en apagarse.',
-    '«Marga también lo hizo», dice el altavoz, cada vez más bajo.',
-    'Sales a la calle. Huele a pan. Detrás de ti, muy flojo, suena un timple.',
+    'Bajas el interruptor. Las bombillas de la entrada se apagan una a una.',
+    '«Gracias», dice Tomás, muy bajo. «Ya puedo irme a casa.»',
+    'Sales a la calle con la llave en la mano. A tu espalda, alguien le da cuerda a una caja de música.',
   ],
   stay: [
-    'Firmas. La silla está más cómoda que el primer día.',
-    'El teléfono de la oficina marca solo. Contesta alguien joven, nervioso, en su primera noche.',
-    '«Hola», dices, y te sale la voz de Marga. «Soy de mantenimiento. Bienvenido a La Luna de Queso.»',
+    'Coges la llave. Le das tres vueltas a Pingo y él cierra los ojos.',
+    'El teléfono suena. Es alguien nuevo, en su primera noche.',
+    '«Buenas noches», dices. «Yo hacía este turno antes que tú.»',
   ],
   credits: [
-    'Noche en el Sistema',
+    '5 Noches en el Sistema 2',
     'Una idea de Lestter Guillen.',
     'Personajes, salas, sonido y código originales. Hecho con Blender y Three.js.',
     'Se ha abierto la noche 6.',

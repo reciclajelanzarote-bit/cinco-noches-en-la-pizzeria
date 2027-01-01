@@ -1802,6 +1802,7 @@ export class World {
     c.over = null;
     c.spider = false;
     c.legs = null;
+    c.mira = false;
     c.shadow.visible = true;
   }
   // Al abrir una cámara, a veces no te miran todavía
@@ -1918,6 +1919,7 @@ export class World {
     // panza al suelo: los codos apoyados delante y las piernas estiradas detrás
     const a = this.reduced ? 0 : Math.sin(this.t * 5) * 0.3;
     c.over.arm = [-2.35 + a, -2.35 - a, 0.12];
+    c.mira = true;
     c.legs = [0.06 + a * 0.2, 0.06 - a * 0.2, 0.2, 0.2];
   }
   // Cada noche y cada hora se colocan un poco distinto: cerca, lejos, de espaldas o ladeados
@@ -2396,6 +2398,19 @@ export class World {
     gira(f, H.sub(E), G.sub(E));
   }
   // --- animación ---
+  // gira la cabeza para que la cara apunte al jugador, esté como esté el cuerpo
+  mirame(h) {
+    const v = (this._mv ||= new THREE.Vector3()),
+      q = (this._mq ||= new THREE.Quaternion()),
+      m = (this._mm ||= new THREE.Matrix4());
+    h.parent.updateWorldMatrix(true, false);
+    v.setFromMatrixPosition(h.parent.matrixWorld);
+    v.copy(h.position).applyMatrix4(h.parent.matrixWorld);
+    m.lookAt(this.cam.position, v, THREE.Object3D.DEFAULT_UP);
+    h.quaternion.setFromRotationMatrix(m);
+    h.parent.getWorldQuaternion(q).invert();
+    h.quaternion.premultiply(q);
+  }
   animate(c, dt) {
     const t = this.t + c.seed,
       libre = (c.pose === 'show' || c.pose === 'loom' || c.pose === 'tilt') && !c.singing && !c.over,
@@ -2509,6 +2524,7 @@ export class World {
     set('jaw', [O ? O.jaw : tr.jaw + near * 0.4, 0, 0]);
     c.bones.head.position.copy(c.headPos);
     c.bones.head.position.y += O ? O.neck : near * 0.07 + (c.crane || 0) * 0.1;
+    if (c.mira) this.mirame(c.bones.head);
     {
       const n = c.cuello,
         y0 = c.headPos.y - 0.12,
