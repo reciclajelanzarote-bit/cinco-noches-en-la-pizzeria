@@ -148,12 +148,12 @@ export class Cliente {
     // la megafonía suena como una cinta gastada, no a feria; va por su propio volumen para poder callarla a media frase
     const S = this.snd,
       { fx, fxWet } = S;
-    if (S.ctx && fx && !this.mega)
-      this.mega = [fx, fxWet].map((a) => {
+    if (S.ctx && fx && this.megaDe !== fx) // snd.cut() desconecta el canal: hay que rehacerlo
+      (this.megaDe = fx), (this.mega = [fx, fxWet].map((a) => {
         const g = S.ctx.createGain();
         if (a) g.connect(a);
         return g;
-      });
+      }));
     if (this.mega) ((S.fx = this.mega[0]), (S.fxWet = fxWet && this.mega[1]));
     const d = this.mu.voz(k, null, 0.55, 0.66, true);
     S.fx = fx;
