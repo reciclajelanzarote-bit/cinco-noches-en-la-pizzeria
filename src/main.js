@@ -249,7 +249,7 @@ function nextToast() {
   }, 2600);
 }
 function medal(id) {
-  if (save.medals.includes(id)) return;
+  if (!MEDALS[id] || save.medals.includes(id)) return;
   save.medals.push(id);
   persist();
   snd.medal();
@@ -2166,7 +2166,7 @@ addEventListener('keydown', (e) => {
   else if (k === ' ' || k === 'c') monitor(!game.camOpen);
   else if (k === save.teclas.lure) lure();
   else if (k === save.teclas.fix) fix();
-  else if (k >= '1' && k <= '8' && game.camOpen) pick(Number(k) - 1);
+  else if (k >= '1' && k <= '9' && game.camOpen) pick(Number(k) - 1);
 });
 addEventListener('blur', () => {
   sueltaCuerda();

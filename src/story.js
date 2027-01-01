@@ -142,18 +142,11 @@ export const MEDALS = {
   primera: ['Primer turno', 'Supera la noche 1'],
   contrato: ['Contrato cumplido', 'Supera la noche 5'],
   pesadilla: ['Pesadilla', 'Supera la noche 6'],
-  apagon: ['A oscuras', 'Llega a las 6 sin energía'],
   ahorro: ['Factura baja', 'Termina una noche con el 45 % o más'],
   ciego: ['De oído', 'Supera una noche sin abrir las cámaras'],
-  manitas: ['Manitas', 'Termina una noche a pie con todos los encargos hechos'],
-  sombra: ['Como una sombra', 'Supera una noche a pie sin que te vean'],
   timple: ['Flautista', 'Desvía a diez con el señuelo en una noche'],
   maximo: ['5 × 20', 'Supera la noche personalizada al máximo'],
   finales: ['Las dos salidas', 'Descubre los dos finales'],
-  apie: ['Suelas gastadas', 'Supera las cinco noches en modo libre'],
-  historia: ['Quién los hizo', 'Termina los cinco capítulos del modo historia'],
-  recuerdos: ['Caja de zapatos', 'Lee los quince papeles del modo historia'],
-  trajes: ['Cuatro trajes llenos', 'Juega las cuatro cintas de la recreativa. Se encienden cuando te cogen'],
   nervios: ['Nervios de acero', 'Mira los ocho sustos en Extras'],
 };
 export const END = {

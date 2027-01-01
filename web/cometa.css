@@ -162,3 +162,5 @@ dialog .modos button span, dialog .modos button b { color: var(--crema); }
 #ex-secs button[aria-pressed='true'], #x-tabs button[aria-pressed='true'] { background: var(--moon); border-color: var(--crema); color: #14082a; }
 #x-name { font-family: Cometa, sans-serif; color: var(--crema); text-shadow: 3px 3px 0 var(--sauce); }
 .clock, .clock * { font-family: Cometa, sans-serif !important; }
+/* ajustes del primer juego que aquí no existen */
+label:has(#o-fov), label:has(#o-dal), label:has(#o-nav), #d-options details:has(#mun-tks), #d-options details:has(#pie-tks) { display: none; }

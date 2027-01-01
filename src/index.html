@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="Aguanta 5 noches en el Sistema, de guardia en una pizzería donde los muñecos no duermen. Juego de terror en 3D, gratis, en el navegador y con amigos.">
+<meta name="description" content="Aguanta 5 noches de guardia en Pizza Cometa, donde los animales no duermen. Juego de terror en 3D, gratis, en el navegador.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="5 Noches en el Sistema 2">
@@ -37,7 +37,7 @@
 </section>
 
 <section id="menu" class="screen" hidden>
-  <header><h1>5 Noches en <br>el Sistema 2</h1><p>Pizza Cometa. Cuida la pizzería hasta las 6. Los animales no duermen, y los de antes siguen en Partes y Servicio. <a id="m-sobre" href="el-juego.html">Sobre el juego</a></p><p id="m-gente" hidden></p></header>
+  <header><h1>5 Noches en <br>el Sistema 2</h1><p>Pizza Cometa. Cuida la pizzería hasta las 6. Los animales no duermen, y los de antes siguen en Partes y Servicio.</p><p id="m-gente" hidden></p></header>
   <nav aria-label="Menú principal">
     <button id="m-play" class="btn main"></button>
     <div id="m-nights" class="nights" role="group" aria-label="Elegir noche"></div>
@@ -125,7 +125,7 @@
   <label class="row">Dificultad de las noches<select id="o-dif"><option value="ayuda">Con ayuda: vienen menos y hay más tiempo</option><option value="normal">Normal</option><option value="experto">Experta: todos te buscan más</option></select></label>
   <details class="teclas"><summary>Cambiar las teclas del multijugador</summary><div class="tks" id="mun-tks"></div><p id="o-merr" class="mal" role="alert" hidden>Hay teclas repetidas, vacías o que ya usa el juego. No se guardarán.</p><button id="mt-reset" type="button" class="link">Volver a las de siempre</button></details>
   <details class="teclas"><summary>Cambiar las teclas del modo libre</summary><div class="tks" id="pie-tks"></div><p id="o-perr" class="mal" role="alert" hidden>Hay teclas repetidas, vacías o que ya usa el juego. No se guardarán.</p><button id="p-reset" type="button" class="link">Volver a las de siempre</button></details>
-  <details class="teclas"><summary>Cambiar las teclas del modo normal</summary><div class="tks"><label>Puerta izquierda<input id="k-dL" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Luz izquierda<input id="k-lL" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Puerta derecha<input id="k-dR" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Luz derecha<input id="k-lR" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Señuelo<input id="k-lure" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Reiniciar cámara<input id="k-fix" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Ocultar el plano<input id="k-plano" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div><p id="o-kerr" class="mal" role="alert" hidden>Hay teclas repetidas, vacías o que ya usa el juego. No se guardarán.</p><button id="k-reset" type="button" class="link">Volver a las de siempre</button></details>
+  <details class="teclas"><summary>Cambiar las teclas </summary><div class="tks"><label>Máscara<input id="k-dL" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Conducto izquierdo<input id="k-lL" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Linterna<input id="k-dR" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Conducto derecho<input id="k-lR" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Señuelo<input id="k-lure" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Reiniciar cámara<input id="k-fix" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label>Ocultar los canales<input id="k-plano" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div><p id="o-kerr" class="mal" role="alert" hidden>Hay teclas repetidas, vacías o que ya usa el juego. No se guardarán.</p><button id="k-reset" type="button" class="link">Volver a las de siempre</button></details>
   <div class="acts"><button id="o-reset" type="button" class="link bad">Borrar la partida</button><button class="btn main">Guardar y cerrar</button></div></form></dialog>
 
 <dialog id="d-modo" aria-labelledby="mo-t"><h2 id="mo-t">Noche 1</h2>
@@ -143,7 +143,7 @@
 <dialog id="d-how"><form method="dialog"><h2>Cómo se juega</h2>
   <ol><li><b>Aguanta de 12 a 6</b> sentado en la oficina. No hay puertas.</li><li><b>Máscara.</b> Si oyes a alguien en la entrada o en un conducto, póntela y aguanta hasta que se vaya. Se empaña: no puedes llevarla siempre.</li><li><b>Linterna.</b> Las pilas no se recargan. Alumbra la entrada, los conductos o la sala de la cámara solo lo justo.</li><li><b>El tiburón viejo</b> (desde la noche 2) no se cree la máscara: enfócale en la entrada hasta que se marche.</li><li><b>Pingo</b> (desde la noche 2) duerme mientras tenga cuerda: dásela en la cámara 3.</li><li><b>Trasto</b>, el mapache, entra por los conductos a robar pilas: alúmbralo.</li><li><b>Risco</b> (desde la noche 3), la hiena rota, sale de su cuarto muy despacio: alúmbrala por la cámara y se queda quieta.</li><li><b>Señuelo.</b> Suena en la sala que miras y atrae a quien esté al lado.</li></ol>
   <dl id="how-cast"></dl>
-  <p class="mut keys"><kbd>A</kbd> máscara · <kbd>D</kbd> linterna · <kbd>Q</kbd> <kbd>E</kbd> conductos · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>8</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>W</kbd> (mantener) dar cuerda a Pingo · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados.</p>
+  <p class="mut keys"><kbd>A</kbd> máscara · <kbd>D</kbd> linterna · <kbd>Q</kbd> <kbd>E</kbd> conductos · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>9</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>W</kbd> (mantener) dar cuerda a Pingo · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados.</p>
   <div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
 
 <section id="extras" class="screen" hidden aria-labelledby="ex-t">
@@ -162,7 +162,7 @@
 <dialog id="d-instala"><form method="dialog"><h2>Instalar el juego</h2><p id="in-msg"></p><ol id="in-pasos"></ol><div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
 <dialog id="d-rotate"><form method="dialog"><h2>Gira el móvil</h2><p>En horizontal cabe todo: se ve más sala y los mandos no se estorban.</p><div class="acts"><button class="link">Jugar así de todos modos</button></div></form></dialog>
 <dialog id="d-reset"><form method="dialog"><h2>¿Borrar la partida?</h2><p>Se pierden las noches superadas y los logros. No se puede deshacer.</p><div class="acts"><button class="link">Cancelar</button><button id="r-yes" type="button" class="btn bad">Borrar la partida</button></div></form></dialog>
-<noscript><p class="noscript">Este juego necesita JavaScript. <a href="el-juego.html">Sobre el juego</a></p></noscript>
+<noscript><p class="noscript">Este juego necesita JavaScript.</p></noscript>
 <script type="module" src="game.js"></script>
 </body>
 </html>

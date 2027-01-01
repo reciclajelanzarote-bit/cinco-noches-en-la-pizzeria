@@ -11,6 +11,7 @@ export const modoNavidad = () => {
 };
 export const toca = (d) => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 7);
 export const esNavidad = () => {
+  return false; // Pizza Cometa no se decora de Navidad
   if (v !== null) return v;
   // en el servidor y en las pruebas, solo si se pide
   if (typeof window === 'undefined') return (v = globalThis.process?.env?.NAVIDAD === '1');
