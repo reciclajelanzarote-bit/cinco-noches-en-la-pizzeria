@@ -12,6 +12,7 @@ export const CUERDA_PINGO = { 2: 60, 3: 54, 4: 48, 5: 44, 6: 40, 7: 40 };
 export const DAR_CUERDA_PINGO = 4;
 export const ESPANTAR = 0.6; // segundos de luz para echar al tiburón
 export const ESPANTAR_TRASTO = 0.5;
+const NIVEL_RISCO = [0, 0, 0, 2, 3, 4, 5, 5]; // la hiena, desde la noche 3
 export const VIEJOS = ['bruno', 'tima', 'otto'];
 const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
 const ROBO = [0, 14, 20, 22, 24, 25, 25, 25];
@@ -45,6 +46,7 @@ const CAMINOS = {
     cornerL: ['hallL'],
     reef: ['dining'],
   },
+  risco: { guarida: ['dining'], dining: ['kitchen'], kitchen: ['hallR'], hallR: ['DF'] },
   viejo: { taller: ['dining'], dining: ['hallL', 'hallR'], hallL: ['DF'], hallR: ['DF'] },
 };
 const DENTRO = new Set(['DL', 'DR', 'DF']);
@@ -64,6 +66,8 @@ export class Night2 extends Night {
     this.c.tiko = { at: 'reef', next: 0, wait: 0, leave: 0, cuerda: 1, cuenta: null, stage: 0, run: 0, hits: 0 };
     this.viejoK = opts.viejo ?? NIVEL_VIEJO[Math.min(7, n)];
     this.c.viejo = { at: 'taller', next: this.between(20, 40), wait: 0, leave: 0, who: this.sortearViejo() };
+    this.riscoK = opts.risco ?? NIVEL_RISCO[Math.min(7, n)];
+    this.c.risco = { at: 'guarida', next: this.between(45, 70), wait: 0, leave: 0 };
     this.tib = n >= 2 ? { dentro: false, next: this.between(14, 24), wait: 0, luz: 0 } : null;
     this.trasto = { side: null, next: n === 1 ? this.between(45, 70) : this.between(24, 40), wait: 0, luz: 0 };
     this.stats = { repelled: 0, lured: 0, camTime: 0, maskTime: 0, lightTime: 0, robos: 0 };
@@ -127,7 +131,7 @@ export class Night2 extends Night {
   }
   atDoor(side) {
     const spot = SPOTS[side];
-    const k = ['bruno', 'tima', 'otto', 'viejo', 'tiko'].find((k) => this.c[k]?.at === spot);
+    const k = ['bruno', 'tima', 'otto', 'viejo', 'risco', 'tiko'].find((k) => this.c[k]?.at === spot);
     return k === 'viejo' ? 'viejo_' + this.c.viejo.who : k || null;
   }
   get tiburon() {
@@ -143,7 +147,7 @@ export class Night2 extends Night {
     }
     c.at = to;
     if (DENTRO.has(to)) {
-      const l = k === 'viejo' ? this.viejoK : k === 'tiko' ? this.levels.tiko : this.level(k);
+      const l = k === 'viejo' ? this.viejoK : k === 'risco' ? this.riscoK : k === 'tiko' ? this.levels.tiko : this.level(k);
       c.wait = this.between(5.5, 7.5) - l * 0.07 - Math.max(0, l - 12) * 0.1 + AIRE[Math.min(7, this.night)] + this.margen + (c.amago ? 2 : 0);
       c.leave = this.between(2.5, 4);
     }
@@ -182,7 +186,7 @@ export class Night2 extends Night {
       }
     }
     this.stepTricks(dt);
-    for (const k of ['bruno', 'tima', 'otto', 'viejo']) {
+    for (const k of ['bruno', 'tima', 'otto', 'viejo', 'risco']) {
       this.stepWalker(k, dt);
       if (this.result) return;
     }
@@ -205,6 +209,9 @@ export class Night2 extends Night {
         this.move(k, 'taller');
         c.who = this.sortearViejo();
         c.next = this.between(30, 45);
+      } else if (k === 'risco') {
+        this.move(k, 'guarida');
+        c.next = this.between(35, 50);
       } else if (k === 'tiko') {
         this.move(k, 'reef');
         c.cuerda = 1;
@@ -225,17 +232,22 @@ export class Night2 extends Night {
 
   stepWalker(k, dt) {
     const c = this.c[k];
-    const base = k === 'viejo' ? this.viejoK : this.levels[k];
+    const base = k === 'viejo' ? this.viejoK : k === 'risco' ? this.riscoK : this.levels[k];
     if (!base) return;
     if (DENTRO.has(c.at)) return this.stepInside(k, dt);
     if (k === 'bruno' && this.watching(c.at)) {
       c.next = Math.max(c.next, 1.2);
       return;
     }
+    // a la hiena la deja clavada la linterna por la cámara
+    if (k === 'risco' && this.light.C && this.watching(c.at)) {
+      c.next = Math.max(c.next, 5);
+      return;
+    }
     c.next -= dt;
     if (c.next > 0) return;
-    c.next = this.between(4.6, 5.8);
-    if (!c.amago && this.rng() * 20 >= (k === 'viejo' ? this.viejoK : this.level(k))) return;
+    c.next = k === 'risco' ? this.between(11, 15) : this.between(4.6, 5.8); // va arrastrándose
+    if (!c.amago && k !== 'risco' && this.rng() * 20 >= (k === 'viejo' ? this.viejoK : this.level(k))) return;
     const opts = CAMINOS[k][c.at];
     const to = opts[Math.floor(this.rng() * opts.length)];
     if (this.libre(to)) this.move(k, to);
@@ -249,6 +261,7 @@ export class Night2 extends Night {
     const era = c.cuerda;
     if (this.winding && this.watching('reef')) c.cuerda = Math.min(1, c.cuerda + dt / DAR_CUERDA_PINGO);
     else c.cuerda = Math.max(0, c.cuerda - dt / CUERDA_PINGO[Math.max(2, Math.min(7, this.night))]);
+    c.stage = c.cuerda > 0.6 ? 0 : c.cuerda > 0.25 ? 1 : 2; // cuanta menos cuerda, más cerca
     if (c.cuerda > 0) {
       if (era >= 0.3 && c.cuerda < 0.3) this.emit('cuerda', { estado: 'poca' });
       c.cuenta = null;

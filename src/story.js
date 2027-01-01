@@ -121,6 +121,7 @@ export const WHY = {
   viejo_tima: 'Uno de Partes y Servicio seguía despierto.',
   viejo_otto: 'Uno de Partes y Servicio seguía despierto.',
   viejo_tiko: 'El tiburón viejo llegó desde el fondo del pasillo.',
+  risco: 'La hiena rota llegó arrastrándose desde su cuarto.',
   quinto: 'Remiendo ha entrado por la puerta.',
   dark: 'Te quedaste a oscuras.',
 };
@@ -132,6 +133,7 @@ export const TIP = {
   viejo_bruno: 'A los viejos también les engaña la máscara.',
   viejo_tima: 'A los viejos también les engaña la máscara.',
   viejo_otto: 'A los viejos también les engaña la máscara.',
+  risco: 'Es lenta: alúmbrala por la cámara y se queda quieta. En la entrada, máscara.',
   viejo_tiko: 'La máscara no le engaña: enfoca la entrada con la linterna hasta que se vaya.',
   quinto: 'No dejes que se pare la cajita.',
   dark: 'Las pilas no se recargan: alumbra poco.',

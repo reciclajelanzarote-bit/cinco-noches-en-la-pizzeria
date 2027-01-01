@@ -1550,11 +1550,12 @@ const MAPXY = [
   [69, 65],
   [87, 39],
   [87, 13],
+  [19, 12],
 ];
 $('map').append(
   ...CAMS.map((c, i) => {
     const b = document.createElement('button');
-    b.innerHTML = `${i + 1}<small>${['Escenario', 'Comedor', 'Rincón', 'Pasillo I', 'Trastero', 'Pasillo D', 'Cocina', 'Taller'][i]}</small>`;
+    b.innerHTML = `${i + 1}<small>${['Escenario', 'Comedor', 'Pingo', 'Pasillo I', 'Almacén', 'Pasillo D', 'Obrador', 'Taller', 'Risco'][i]}</small>`;
     b.style.left = MAPXY[i][0] + '%';
     b.style.top = MAPXY[i][1] + '%';
     b.setAttribute('aria-label', `Cámara ${i + 1}, ${c.name}`);
@@ -2941,7 +2942,7 @@ async function boot() {
     return bootFail('No se han podido cargar las salas. Comprueba la conexión.', true);
   }
   loading = world
-    .load(['office', ...CAMS.map((c) => c.room)], [...KINDS, 'viejo_bruno', 'viejo_tima', 'viejo_otto', 'viejo_tiko', 'trasto'])
+    .load(['office', ...CAMS.map((c) => c.room)], [...KINDS, 'viejo_bruno', 'viejo_tima', 'viejo_otto', 'viejo_tiko', 'trasto', 'risco'])
     .then(() => world.warm())
     .then(() => {
       ready = true;

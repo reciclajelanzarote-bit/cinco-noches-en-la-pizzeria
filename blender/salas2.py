@@ -163,8 +163,201 @@ def office(B):
 def door_mesh(s):
     """Ya no hay persianas: una pieza escondida detrás de la pared, para que el juego no cambie de golpe."""
     return box((s * 4.6, 1.9, .1), (.05, .05, .05))
+
+# ------------------------------------------------- resto de salas de Pizza Cometa
+def pc_pared(top='#17314a', bot='#0f1c2e'): return wallmat(top, bot, 1.05, tile=True, stripe='#c9772a')
+def pc_suelo(rough=.46): return checker('#0d3b45', '#0b0d14', .46, .16)
+def rosco(x, y, z, r, col, B):
+    ell((x, y, z), r, mat=M_('plan' + col, col, None, .45, 0, .6)); torus((x, y, z), r * 1.6, r * .07, (18, 12, 0), B['gold'])
+def guirnalda(x0, x1, y, z, caida, n, B):
+    pts = [Vector((x0 + (x1 - x0) * i / n, y, z - caida * (1 - (2 * i / n - 1) ** 2))) for i in range(n + 1)]
+    [cyl(a, b, .005, seg=5, mat=B['dark']) for a, b in zip(pts, pts[1:])]
+    for i, p in enumerate(pts[1:-1]): ell(p + Vector((0, 0, -.04)), (.025, .025, .038), mat=E_('guir%d' % (i % 3), ('#ffc46a', '#4af0ff', '#ff5a9a')[i % 3], 4 if i % 7 != 3 else .05), seg=10)
+
+def dining(B):
+    shell(8.6, -1, 8, 3.1, pc_suelo(), pc_pared(), B['ceil']); skirting(8.6, -1, 8, B['skirt'])
+    mantel = M_('mantel', '#1b2748', '#0f1730', .85, 0, .8, bump=.2); st = M_('silla', '#b9762a', '#7c4a14', .4, .3, .5)
+    for tx, ty in ((-2.45, 3.3), (.15, 5.3), (2.6, 3.0), (-2.5, 6.3), (2.7, 6.2)):
+        occ(cyl((tx, ty, .73), (tx, ty, .77), .72, seg=48, mat=mantel, bevel=.01)); torus((tx, ty, .75), .72, .014, mat=B['gold'], seg=48)
+        cyl((tx, ty, 0), (tx, ty, .73), .06, mat=B['steel']); cyl((tx, ty, 0), (tx, ty, .04), .32, mat=B['dark'])
+        pizza((tx + .1, ty - .25, .772), .21, (B['crust'], B['cheese'], B['pep']))
+        cyl((tx - .25, ty + .2, .77), (tx - .25, ty + .2, .88), .03, .036, 16, mat=B['red'])
+        for k in range(8): estrella((tx + random.uniform(-.4, .4), ty + random.uniform(-.4, .4), .8), .03, B['gold'], random.random())
+        for k in range(3):
+            a = random.uniform(0, 6.28) if k else 1.2; q = (tx + math.cos(a + k * 2.1) * .95, ty + math.sin(a + k * 2.1) * .95)
+            c = chair((0, 0, 0), 0, st, B['steel'])
+            if random.random() < .25: c.rotation_euler = (math.radians(88), 0, random.uniform(0, 6)); c.location = (q[0], q[1], .2)
+            else: c.rotation_euler = (0, 0, math.atan2(q[1] - ty, q[0] - tx) - math.pi / 2); c.location = (q[0], q[1], 0)
+            occ(c)
+        cone_hat((tx + .35, ty + .3, .77), B['teal'], B['gold'])
+    for y, z, s in ((2.2, 2.95, .35), (4.4, 2.98, .45), (6.6, 2.95, .4)): guirnalda(-4.25, 4.25, y, z, s, 28, B)
+    for x, y, z, r, col in ((-3.3, 4.6, 2.35, .2, '#b9552a'), (3.4, 5.4, 2.45, .26, '#2a8a7a'), (1.6, 3.6, 2.6, .12, '#8a4ab9')):
+        cyl((x, y, z + r), (x, y, 3.1), .005, mat=B['dark']); rosco(x, y, z, r, col, B)
+    for x, y, on in ((-2.45, 3.3, 1), (.15, 5.3, 1), (2.6, 3.0, 0), (2.7, 6.2, 1)):
+        cyl((x, y, 2.35), (x, y, 3.1), .008, mat=B['dark'], seg=8); cyl((x, y, 2.12), (x, y, 2.36), .27, .07, 28, mat=M_('tulipa%s' % x, '#123a52', '#0a2436', .3, .6)); ell((x, y, 2.16), .06, mat=E_('bomb%s' % x, '#ffb866', 30 if on else .01)); on and area((x, y, 2.1), (x, y, 0), 38 if x < 0 else 24, .3, '#ffae5c', spot=125)
+    for nm, x in (('berta', -2.4), ('jacinta', 0), ('vico', 2.4)): poster('c_' + nm, (x, 7.97, 1.75), .75, tilt=random.uniform(-3, 3))
+    box((3.5, 7.9, 1.05), (.95, .1, 2.1), mat=B['teal']); torus((3.5, 7.83, 1.55), .17, .03, (90, 0, 0), B['gold']); ell((3.5, 7.85, 1.55), (.16, .02, .16), mat=B['glass']); text('OBRADOR', (3.5, 7.8, 2.32), .15, E_('coc', '#ffcf7a', 2)); point((3.5, 7.4, 2.2), 6, '#ff9e4a')
+    text('EL COMETA NUNCA SE APAGA', (-.3, 7.95, 2.72), .24, E_('neonc', '#4af0ff', 2.2)); area((0, 4, 3.05), (0, 4, 0), 14, 4, '#4668d8'); cam(2.5)
+
+def reef(B):
+    """El rincón de Pingo: tarima de hielo con cortinas y una caja de música enorme con manivela."""
+    hielo = M_('hielo', '#9fc9dd', '#5d8ca8', .18, 0, .5, bump=.25, bscale=25)
+    shell(6.6, -1, 5.6, 3.1, checker('#123648', '#7fa2ad', .42, .18), pc_pared('#123c58', '#0b2134'), B['ceil']); vel = M_('telonmar', '#14607a', '#0a3244', .85, 0, .5, bump=.3, bscale=120)
+    occ(box((0, 4.6, .15), (4.6, 2.0, .3), bevel=.04, mat=hielo))
+    for i in range(24): x = -2.25 + i * .195; cyl((x, 3.6, .29), (x, 3.6, .29 - random.uniform(.06, .24)), .022, .002, 10, mat=hielo)
+    for s in (1, -1):
+        x = s * 2.38; occ(cyl((x, 3.75, 0), (x, 3.75, 2.9), .14, seg=24, mat=B['white']))
+        [torus((x, 3.75, .15 + k * .19), .145, .028, (s * 14, 12, 0), B['teal'], seg=28) for k in range(14)]
+    occ(box((0, 3.7, 2.74), (5.1, .3, .46), bevel=.06, mat=hielo))
+    for i in range(34): x = -2.5 + i * .152; cyl((x, 3.56, 2.52), (x, 3.56, 2.52 - random.uniform(.05, .3)), .025, .002, 10, mat=hielo)
+    text('EL RINCÓN DE PINGO', (0, 3.52, 2.77), .27, E_('neonm', '#35e6ff', 4), ext=.02)
+    occ(curtain(-2.22, -.55, 3.85, .3, 2.52, vel, .08, 9, 140, 1), curtain(.55, 2.22, 3.85, .3, 2.52, vel, .08, 9, 140, 7)); occ(box((0, 5.45, 1.4), (4.6, .05, 2.4), mat=M_('fondo', '#050a10', None, .95)))
+    for i in range(22): estrella((random.uniform(-.9, .9), 5.38, random.uniform(.7, 2.4)), random.uniform(.015, .05), E_('estr', '#dff6ff', 2), random.random())
+    # caja de música con la manivela, a la derecha
+    rojo = M_('caja', '#8f1a22', '#571015', .35, 0, .6)
+    occ(box((2.35, 2.55, .42), (.8, .7, .84), (0, 0, -16), .04, rojo)); occ(box((2.35, 2.55, .87), (.86, .76, .07), (0, 0, -16), .02, B['gold']))
+    torus((2.25, 2.19, .45), .17, .022, (90, 0, -16), B['gold']); estrella((2.25, 2.17, .45), .13, B['gold'])
+    cyl((1.9, 2.66, .55), (1.74, 2.7, .55), .025, mat=B['steel']); cyl((1.74, 2.7, .55), (1.74, 2.7, .75), .022, mat=B['steel']); ell((1.74, 2.7, .78), .045, mat=B['red'])
+    torus((2.35, 2.55, 1.15), .13, .03, (90, 0, -16), B['gold']); cyl((2.35, 2.55, .9), (2.35, 2.55, 1.03), .03, mat=B['gold'])
+    # pingüinos de juguete, cubo de peces y un iglú de cartón
+    neg = M_('pg', '#10141c', None, .35, 0, .4)
+    for x, y, a in ((-2.6, 2.5, 0), (-2.25, 2.25, 0), (-2.55, 2.05, 1)):
+        if a: ell((x, y, .1), (.2, .1, .1), mat=neg); continue
+        ell((x, y, .2), (.12, .1, .2), mat=neg); ell((x, y - .075, .17), (.08, .05, .14), mat=B['white']); ell((x, y, .43), .09, mat=neg); cyl((x, y - .07, .42), (x, y - .16, .41), .028, .002, 12, mat=B['gold'])
+        [ell((x + s * .035, y - .075, .455), .016, mat=E_('ojito', '#ffffff', 1), seg=8) for s in (1, -1)]
+    dome = ell((-2.35, 4.9, .3), (.75, .6, .75), mat=hielo); box((-2.35, 4.32, .45), (.4, .1, .5), mat=B['dark'])
+    for x, z in ((-2.95, 1.9), (2.95, 1.9)): poster('c_pingo', (x, 5.57, z - .25), .55, tilt=x)
+    poster('c_normas', (3.27, 3.0, 1.45), .45, '-X')
+    for x, y, z, r, col in ((-1.7, 2.6, 2.5, .14, '#b9552a'), (1.6, 2.2, 2.65, .1, '#c9a23a')):
+        cyl((x, y, z + r), (x, y, 3.1), .005, mat=B['dark']); rosco(x, y, z, r, col, B)
+    area((0, 1.6, 3.0), (0, 3.6, 1), 70, .3, '#4fc3ff', spot=75); point((0, 3.3, 2.35), 10, '#2fb6ff'); area((-2.8, 1.2, 2.9), (-2.4, 3.2, .4), 34, .3, '#ffb067', spot=60); area((2.6, .8, 2.9), (2.3, 2.6, .5), 30, .3, '#ffb067', spot=50); area((0, 2, 3), (0, 2, 0), 10, 3, '#3f7dff'); cam(2.35)
+
+def hallL(B):
+    hall_common(B, 2.7, 9, pc_pared('#1d3a48', '#11222e'), pc_suelo())
+    door_flat((1.33, 2.6, 0), '-X', B, 'ASEOS'); door_flat((-1.33, 5.2, 0), '+X', B, 'ALMACÉN')
+    poster('c_berta', (-1.33, 2.9, 1.5), .55, '+X', 3); poster('c_jacinta', (1.33, 4.7, 1.5), .55, '-X', -4); poster('c_normas', (-1.33, 1.8, 1.45), .45, '+X'); poster('c_vico', (1.33, 6.6, 1.5), .55, '-X', 5)
+    tubelight(0, 2.3, 2.7, 0, 0, '#cfe8ff', B); tubelight(0, 4.8, 2.7, 1, 34, '#c9e6d8', B); tubelight(0, 7.6, 2.7, 0, 0, '#cfe8ff', B)
+    occ(box((0, 8.95, 1.05), (1.1, .08, 2.1), bevel=.01, mat=B['teal'])); torus((0, 8.9, 1.5), .18, .03, (90, 0, 0), B['gold']); ell((0, 8.92, 1.5), (.17, .02, .17), mat=B['glass']); text('SALIDA', (0, 8.88, 2.4), .17, E_('sal', '#1fff6a', 5)); point((0, 8.6, 2.35), 12, '#24ff70')
+    # triciclo volcado, globos desinflados, huellas de papel
+    for dx, dz, r in ((0, .22, .2), (.42, .12, .11), (.4, .34, .11)): torus((.8 + dx * .3, 6.8 + dx * .6, dz), r, .028, (75, 0, 60), B['dark'])
+    tube([(.82, 6.8, .22), (.95, 7.0, .35), (.93, 7.1, .18)], .022, 8, B['red'], 6)
+    for x, y, c in ((-.9, 3.6, '#a8181c'), (-1.05, 3.85, '#1c6f6a'), (.9, 5.6, '#c98f1e')): ell((x, y, .07), (.14, .17, .06), (0, 0, random.uniform(0, 90)), 20, M_('gl' + c, c, None, .2)); tube([(x, y + .15, .05), (x + .15, y + .35, .01), (x + .05, y + .6, .01)], .003, 6, B['paper'], 4)
+    [box((random.uniform(-1, 1), random.uniform(1.5, 7), .004), (.21, .3, .002), (0, 0, random.uniform(0, 180)), mat=B['paper']) for _ in range(9)]
+    guirnalda(-1.33, 1.33, 3.6, 2.75, .25, 12, B); area((0, 1.0, 2.7), (0, 3, 0), 7, 1.2, '#5a78d8'); cam(2.35, 1.0)
+
+def hallR(B):
+    """Galería de las máquinas de sorpresas y los cohetes de monedas."""
+    hall_common(B, 3.6, 9, wallmat('#2a1e4a', '#120f2a', 1.05, stripe='#2f8f9c'), checker('#0f1422', '#3c5a74', .42, .14))
+    vid = M_('burbuja', '#1a3038', None, .03, 0, .1); cols = ('#b81e2a', '#1c7a8a', '#c98f1e', '#6a2ab0')
+    for i in range(4):
+        for s in (1, -1):
+            if s == 1 and i == 3: continue
+            y = 2.3 + i * 1.25 + (.6 if s == 1 else 0); x = s * 1.46; c = cols[(i + (s > 0)) % 4]; on = not (i == 1 and s == 1); m = M_(f'maq{i}{s}', c, '#101018', .3, 0, .6)
+            if i % 2 == 0:  # máquina de bolas sorpresa
+                occ(box((x, y, .45), (.52, .55, .9), bevel=.04, mat=m)); occ(cyl((x, y, .9), (x, y, .97), .3, seg=32, mat=B['gold']))
+                torus((x, y, 1.62), .2, .018, mat=B['gold']); cyl((x, y, 1.6), (x, y, 1.72), .22, .06, 30, mat=m)
+                for k in range(34):
+                    a = random.uniform(0, 6.28); q = random.uniform(0, .19); ell((x + q * math.cos(a), y + q * math.sin(a), 1.02 + random.uniform(0, .3)), .055, mat=M_('bola%d' % (k % 4), cols[k % 4], None, .25), seg=14)
+                [cyl((x + .24 * math.cos(a), y + .24 * math.sin(a), .97), (x + .2 * math.cos(a), y + .2 * math.sin(a), 1.62), .008, mat=B['steel'], seg=8) for a in (0, 1.57, 3.14, 4.71)]
+                cyl((x - s * .27, y, .62), (x - s * .31, y, .62), .06, mat=B['steel'], seg=20)
+            else:  # cohete de monedas
+                occ(box((x, y, .14), (.6, .7, .28), bevel=.05, mat=m))
+                cyl((x, y, .28), (x, y, .45), .06, mat=B['steel']); occ(cyl((x, y - .34, .68), (x, y + .24, .68), .2, seg=28, mat=B['white'], bevel=.02)); cyl((x, y + .24, .68), (x, y + .52, .68), .2, .01, 28, mat=m)
+                [box((x, y - .28, .68 + dz), (.03, .22, .22), (dz * -160, 0, 0), .006, m) for dz in (.23, -.23)]
+                torus((x - s * .2, y, .72), .08, .018, (0, 90, 0), B['gold']); box((x - s * .05, y - .05, .9), (.25, .22, .05), bevel=.02, mat=B['dark'])
+            text(('SORPRESAS', 'AL ESPACIO', 'BOLAS', 'DESPEGUE')[i], (x - s * .34, y, .4 if i % 2 == 0 else .14), .07, E_(f'letra{i}{s}', '#ffe2a0', 3 if on else .05), (90, 0, -90 * s), .003)
+            on and point((x - s * .45, y, 1.5), 5, c, .15)
+    occ(box((0, 8.6, .5), (2.4, .5, 1.0), bevel=.02, mat=B['wood'])); text('PREMIOS', (0, 8.92, 2.2), .3, E_('prem', '#4af0ff', 4)); point((0, 8.2, 2.1), 9, '#4af0ff'); [estrella((-1 + i * .4, 8.65, 1.14), .13, B['gold'], i) for i in range(6)]
+    for i in range(20): estrella((random.uniform(-1.7, 1.7), 8.96, random.uniform(1.2, 2.7)), random.uniform(.02, .06), E_('estr', '#dff6ff', 1.5), i)
+    for z, s, y in ((1.6, 1, 7.75), (1.6, -1, 7.2)): poster('c_vico' if s > 0 else 'c_pingo', (s * 1.78, y, z), .6, '-X' if s > 0 else '+X')
+    guirnalda(-1.75, 1.75, 4.6, 2.75, .3, 16, B); tubelight(0, 3.2, 2.7, 0, 0, '#cfe8ff', B); area((0, 1.0, 2.75), (0, 4, 0), 14, 1.2, '#6a7aff'); cam(2.35, 1.0)
+
+def cornerL(B):
+    """Almacén de decorados: estanterías, planetas caídos y piezas sueltas."""
+    shell(4.6, -.8, 4.2, 2.7, M_('cemento', '#3f4448', '#2a2f33', .55, 0, .8, 1.5), pc_pared('#2a3a48', '#18242e'), B['ceil']); pipes((2.5, 2.42), -.8, 4.2, 1.7, B['pipe']); st = B['steel']
+    for sx in (-1, 1):
+        X = sx * 1.85
+        for z in (.5, 1.08, 1.66, 2.2): occ(box((X, 2.6, z), (.55, 2.4, .03), mat=st))
+        [cyl((X + dx, 2.6 + dy, 0), (X + dx, 2.6 + dy, 2.35), .018, mat=st, seg=8) for dx in (-.25, .25) for dy in (-1.17, 0, 1.17)]
+        for z in (.52, 1.68, 0.0, 2.22):
+            y = 1.6
+            while y < 3.6:
+                w = random.uniform(.3, .5); h = random.uniform(.2, .36); q = random.random()
+                if q < .55: occ(box((X + random.uniform(-.04, .04), y + w / 2, z + h / 2 + .01), (.42, w * .92, h), (0, 0, random.uniform(-6, 6)), .006, B['card']))
+                elif q < .72: ell((X, y + w / 2, z + .14), .13, mat=M_('pl%d' % int(y * 10), random.choice(['#b9552a', '#2a8a7a', '#8a4ab9']), None, .45, 0, .8))
+                elif q < .86: estrella((X, y + w / 2, z + .17), .17, B['gold'], random.random())
+                y += w + .04
+    # patas y brazos de repuesto colgados
+    for sx, y in ((-1, 1.85), (-1, 2.9), (1, 2.2), (1, 3.25)):
+        x = sx * 1.5; cyl((x, y, 1.66), (x, y, 1.35), .022, mat=st); ell((x, y, 1.33), .05, mat=st); cyl((x, y, 1.33), (x - sx * .03, y, 1.0), .045, .035, 14, mat=M_('piel%d' % int(y * 10), random.choice(['#6a4a5a', '#8a6a30', '#33304a']), None, .6, 0, .9)); ell((x - sx * .03, y, .95), .06, mat=B['dark'])
+    occ(box((0, 3.75, .42), (1.7, .6, .84), bevel=.02, mat=B['wood']))
+    [cyl((-.6 + i * .13, 3.6, .86), (-.5 + i * .13, 3.8, .86), .02, mat=st, seg=10) for i in range(4)]; box((.55, 3.72, .97), (.4, .22, .22), bevel=.02, mat=B['red'])
+    for x in (-.35, .02): ell((x, 3.68, .91), .055, mat=B['white']); ell((x, 3.628, .91), .022, mat=B['dark'])
+    # luna de cartón caída contra la pared
+    lu = cyl((-.75, 4.1, .75), (-.72, 4.03, .75), .55, seg=48, mat=M_('lunac', '#c9952f', '#8a6018', .6, 0, .8))
+    text('ALMACÉN', (0, 4.17, 1.95), .24, B['red'], ext=.004); poster('c_normas', (.95, 4.17, 1.5), .4, tilt=-4); occ(cyl((1.1, 1.5, 0), (1.1, 1.5, .34), .15, .19, 20, mat=M_('cubo', '#1c6f8a', '#0f4050', .4)))
+    cyl((0, 2.4, 2.05), (0, 2.4, 2.7), .006, mat=B['dark'], seg=6); ell((0, 2.4, 2.0), .05, mat=E_('bombi', '#ffd49a', 60)); point((0, 2.4, 1.93), 42, '#ffc07a', .05); area((0, 0, 2.6), (0, 3, .5), 6, 1, '#5a78d8'); cam(2.2)
+
+def kitchen(B):
+    """El obrador de Berta."""
+    shell(6.4, -1, 6, 3.0, checker('#2a3438', '#9aa6a2', .3, .16), wallmat('#aab8b8', '#5d7a80', 1.5, True, '#c9772a'), B['ceil']); st = B['steel']
+    acero = M_('horno', '#565e66', '#30363c', .35, .9, .7)
+    occ(box((-1.65, 5.35, .95), (2.2, 1.1, 1.9), bevel=.04, mat=acero))
+    for k, z in enumerate((.55, 1.05, 1.55)):
+        box((-1.8, 4.79, z), (1.5, .04, .4), bevel=.015, mat=st); box((-1.8, 4.765, z), (1.1, .02, .22), mat=E_('boca%d' % k, '#ff5a10', (2.2, 5, .4)[k])); cyl((-2.4, 4.73, z + .17), (-1.2, 4.73, z + .17), .015, mat=B['dark'])
+        [cyl((-.82, 4.8, z + d), (-.82, 4.76, z + d), .045, mat=B['red' if d > 0 else 'dark']) for d in (.08, -.08)]
+    point((-1.8, 4.55, 1.05), 30, '#ff6a1a', .2); cyl((-1.65, 5.4, 1.9), (-1.65, 5.4, 3.0), .18, mat=st)
+    occ(box((2.55, 3.4, .45), (.95, 3.4, .9), bevel=.015, mat=st), box((.15, 2.9, .84), (1.5, .85, .05), bevel=.01, mat=B['wood'])); [cyl((.15 + x, 2.9 + y, 0), (.15 + x, 2.9 + y, .82), .025, mat=st, seg=12) for x in (-.68, .68) for y in (-.36, .36)]; box((.15, 2.9, .3), (1.4, .75, .03), mat=st)
+    # tarta de tres pisos a medio hacer, rodillo, masa
+    for r, z0, z1, c in ((.27, .87, 1.0, '#c98a9a'), (.19, 1.0, 1.11, '#d9cbb0'), (.11, 1.11, 1.2, '#c98a9a')): cyl((-.2, 2.9, z0), (-.2, 2.9, z1), r, seg=36, mat=M_('tarta%d' % int(r * 100), c, None, .5, 0, .5), bevel=.015)
+    ell((-.2, 2.9, 1.23), .035, mat=B['red']); ell((.5, 2.95, .92), (.13, .13, .08), mat=M_('dough', '#d9c7a0', '#bda67a', .8, 0, .2)); cyl((.35, 2.65, .89), (.75, 2.58, .89), .035, mat=B['wood'], bevel=.006)
+    # amasadora grande
+    az = M_('amasadora', '#1c5b6a', '#0f3640', .3, .2, .7)
+    occ(box((1.35, 4.4, .12), (.75, .9, .24), bevel=.05, mat=az), box((1.35, 4.72, .85), (.4, .3, 1.35), bevel=.08, mat=az), box((1.35, 4.38, 1.55), (.46, .95, .34), bevel=.14, mat=az))
+    cyl((1.35, 4.2, .35), (1.35, 4.2, .8), .22, .34, 32, mat=st); torus((1.35, 4.2, .8), .34, .018, mat=st); cyl((1.35, 4.2, 1.38), (1.35, 4.2, .75), .025, mat=st); torus((1.35, 4.2, .78), .11, .012, (90, 0, 30), st)
+    saco = M_('saco', '#b9a87e', '#8a7850', .95, 0, .7, 18, bump=.4, bscale=90)
+    for x, y, z, a in ((-2.75, 2.5, .24, 0), (-2.7, 3.1, .22, 8), (-2.72, 2.8, .62, -12), (-2.75, 3.75, .24, 5)): occ(box((x, y, z), (.55, .52, .42), (0, 0, a), .13, saco)); text('HARINA', (x + .285, y, z), .09, B['dark'], (90, 0, 90 + a), .002)
+    ell((-2.1, 2.7, .006), (.5, .7, .004), mat=M_('harina', '#d8d4c8', None, .95, 0, .3))
+    [cyl((2.5, 2.2 + i * .55, .9), (2.5, 2.2 + i * .55, 1.12 + .08 * (i % 3)), .15 - .02 * (i % 2), seg=26, mat=st, bevel=.008) for i in range(5)]; cyl((2.0, 2.0, 2.2), (2.0, 5.0, 2.2), .014, mat=st, seg=8)
+    for i in range(7): y = 2.2 + i * .42; tube([(2.0, y, 2.2), (2.0, y, 2.08), (2.0, y, 1.95)], .006, 3, st, 4); cyl((1.97, y, 1.72), (2.03, y, 1.72), .15 - .012 * i, seg=28, mat=st, bevel=.008); box((2.0, y, 1.9), (.02, .03, .14), mat=B['dark'])
+    [box((-3.1, 3.2, z), (.28, 2.4, .03), mat=st) for z in (1.6, 2.05)]; [cyl((-3.1, 2.2 + i * .24, z), (-3.1, 2.2 + i * .24, z + .2), .07, seg=18, mat=B[('red', 'white', 'teal', 'gold')[(i + int(z)) % 4]], bevel=.006) for i in range(9) for z in (1.62, 2.07)]
+    poster('c_berta', (.05, 5.96, 1.65), .55, tilt=-5)
+    tubelight(.6, 3.2, 2.9, 1, 26, '#bfe0d8', B); area((0, .6, 2.9), (0, 3, .5), 7, 1.2, '#5a88c8'); text('NO TOQUES LA MASA', (-.3, 5.97, 2.55), .17, B['red'], ext=.004); cam(2.35)
+
+def guarida(B):
+    """El cuarto de la hiena: sin cortinas, desnudo, con lo que los niños le hicieron."""
+    shell(4.8, -.8, 4.4, 2.7, M_('cemento', '#433d36', '#2a251f', .6, 0, .9, 1.5), wallmat('#6a5a3c', '#3c3022', .9), B['ceil']); st = B['steel']; random.seed(5)
+    ceras = [M_('cera%d' % i, c, None, .8, 0, .5) for i, c in enumerate(('#a8181c', '#1c5f9a', '#c9a23a', '#2a7a3a'))]
+    # garabatos de cera en la pared del fondo y los lados
+    def trazo(pts, m, r=.006): [cyl(a, b, r, seg=5, mat=ceras[m]) for a, b in zip(pts, pts[1:])]
+    for cx, cz, m in ((-1.5, 1.5, 0), (1.35, 1.7, 1), (-.4, 1.95, 2), (1.7, 1.0, 3)):
+        trazo([Vector((cx + .17 * math.cos(a / 14 * 6.6) + random.uniform(-.02, .02), 4.385, cz + .17 * math.sin(a / 14 * 6.6) + random.uniform(-.02, .02))) for a in range(15)], m)
+        for dx in (-.06, .06): trazo([Vector((cx + dx - .025, 4.38, cz + .07)), Vector((cx + dx + .025, 4.38, cz + .02))], m); trazo([Vector((cx + dx + .025, 4.38, cz + .07)), Vector((cx + dx - .025, 4.38, cz + .02))], m)
+        trazo([Vector((cx - .1 + i * .033, 4.38, cz - .07 - .04 * (i % 2))) for i in range(7)], m)
+    text('RISCO NO MUERDE', (-.2, 4.37, 2.28), .27, ceras[0], ext=.003); trazo([Vector((.4 + i * .075, 4.36, 2.28 + .02 * (i % 2))) for i in range(9)], 2, .012); text('SÍ MUERDE', (.45, 4.37, 1.9), .22, ceras[1], ext=.003)
+    for i in range(22): x = -2.38 if i % 2 else 2.38; y = random.uniform(.8, 4); z = random.uniform(.3, 1.4); trazo([Vector((x, y + k * .07, z + random.uniform(-.06, .06))) for k in range(5)], i % 4, .005)
+    # banco de trabajo bajo con herramientas de juguete
+    occ(box((-1.55, 3.7, .3), (1.2, .6, .6), (0, 0, 6), .02, B['wood']))
+    cyl((-1.9, 3.5, .62), (-1.5, 3.6, .62), .02, mat=B['red']); box((-1.47, 3.61, .63), (.09, .16, .07), (0, 0, 15), .01, st); [ell((-1.3 + random.uniform(-.25, .25), 3.6 + random.uniform(-.15, .15), .615), .022, mat=B['gold']) for _ in range(12)]
+    # relleno, piezas y tuercas por el suelo
+    peluche = M_('relleno', '#c9bfa0', '#8f8566', .95, 0, .8, 30, bump=.5)
+    for _ in range(26):
+        x, y = random.uniform(-1.9, 1.9), random.uniform(1.4, 4.0)
+        if abs(x) < .5 and 2.2 < y < 3.2: continue
+        ell((x, y, .03), (random.uniform(.04, .11), random.uniform(.04, .1), .035), (0, 0, random.uniform(0, 180)), 10, peluche)
+    for _ in range(30): torus((random.uniform(-2, 2), random.uniform(1.2, 4), .008), .022, .007, mat=st, seg=10, ring=6)
+    for x, y, a in ((1.2, 2.2, 30), (-1.25, 2.3, -55)):
+        d = Vector((math.cos(math.radians(a)) * .22, math.sin(math.radians(a)) * .22, 0)); c = Vector((x, y, .06)); cyl(c - d, c + d, .055, .045, 14, mat=M_('brazo%d' % a, '#8a6a34', None, .7, 0, .9)); ell(c + d * 1.25, .065, mat=B['dark']); cyl(c - d, c - d * 1.5, .016, mat=st)
+        tube([c - d, c - d * 1.6 + Vector((0, .1, -.03)), c - d * 1.4 + Vector((0, .3, -.045))], .008, 6, B['red'], 6)
+    # cajón volcado con bloques
+    occ(box((1.75, 3.55, .22), (.55, .45, .44), (0, 22, -12), .02, M_('cajon', '#2a5a7a', '#163448', .6, 0, .8)))
+    for i in range(11): box((1.4 + random.uniform(-.4, .3), 3.1 + random.uniform(-.35, .25), .05), (.1, .1, .1), (0, 0, random.uniform(0, 90)), .012, ceras[i % 4])
+    for x, y in ((-2.0, 2.0), (2.05, 1.9)): tube([(x, y, 2.7), (x * .96, y + .1, 1.9), (x * .9, y - .05, 1.55)], .012, 8, B['dark'], 6)
+    poster('c_normas', (2.38, 2.7, 1.55), .42, '-X', 7)
+    cyl((1.05, 2.5, 2.1), (1.05, 2.5, 2.7), .006, mat=B['dark'], seg=6); ell((1.05, 2.5, 2.05), .05, mat=E_('bombi', '#ffc47a', 50)); point((.7, 2.5, 1.98), 38, '#ffb05c', .05); area((0, 0, 2.6), (0, 3, .5), 6, 1, '#5a78d8'); cam(2.2)
 '''
 _src = _src.replace("{'tuboL': 'L', 'tuboR': 'R'}", "{'tuboL': 'L', 'tuboR': 'R', 'tuboF': 'F'}").replace("lights('base'); render('office_cerrada', 56)", "lights('F'); render('office_cerrada', 56)")
 _src = _src.replace("for t in ('base', 'L', 'R'):", "for t in os.environ.get('PASES', 'base,L,R').split(','):")
+_src = _src.replace("'office': 1.2}", "'office': 1.2, 'guarida': 1.1}")
 _src = _src.replace("if __name__ == '__main__':", NUEVAS + "\nif __name__ == '__main__':")
 exec(compile(_src, _base, 'exec'))

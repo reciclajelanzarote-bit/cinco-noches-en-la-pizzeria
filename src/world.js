@@ -89,6 +89,15 @@ const V = {
     key: [[0.6, 2.8, -2.4], '#cfeae2', 15],
     rim: [[-1.5, 1.3, -4.4], '#ff5a14', 26],
   },
+  // el cuarto de la hiena: una sola bombilla
+  guarida: {
+    h: 2.2,
+    fov: 56,
+    pitch: -16,
+    amb: ['#3c3428', 0.55],
+    key: [[0.2, 2.0, -2.0], '#ffb35c', 10],
+    rim: [[-1.4, 2.2, -4], '#5a7ac8', 9],
+  },
   // el taller de la cámara 8: la única luz buena es la bombilla; detrás, un frío que recorta las piezas
   taller: {
     h: 2.2,
@@ -109,6 +118,10 @@ const SPOT = {
   hallR: { bruno: [0.25, -3.1, -0.05, 'loom'], otto: [-0.5, -4.2, 0.15, 'reach'], tima: [0.4, -5.3, -0.1, 'tilt'] },
   reef: { tima: [-1.55, -2.7, 0.4, 'tilt'], otto: [1.3, -2.6, -0.4, 'reach'], bruno: [0.9, -2.4, -0.3, 'loom'] },
 };
+SPOT.guarida = { risco: [0.1, -2.7, 0, 'tilt'] };
+SPOT.dining.risco = [-1.5, -3.2, 0.4, 'reach'];
+SPOT.kitchen.risco = [0.6, -3.2, -0.2, 'reach'];
+SPOT.hallR.risco = [-0.2, -3.4, 0.1, 'reach'];
 const REEF = [
   [0, -5.05, 0, 'show', 0.3],
   [0.18, -4.12, 0.12, 'tilt', 0.3],
@@ -294,7 +307,7 @@ const POSE = {
 };
 export const JUMP = 2; // lo que dura el ataque, después de la espera a oscuras
 const CAPAS = [0, 6, 12]; // capas de pelo, como mucho, según la calidad; de lejos bastan dos o tres
-const EYE = { bruno: ['#ff3a8a', 0.33], tima: ['#c8ff2a', 0.32], otto: ['#b9d8ff', 0.36], tiko: ['#ff8a1a', 0.34], trasto: ['#ffe04a', 0.34] };
+const EYE = { bruno: ['#ff3a8a', 0.33], tima: ['#c8ff2a', 0.32], otto: ['#b9d8ff', 0.36], tiko: ['#ff8a1a', 0.34], risco: ['#ffcf1a', 0.34], trasto: ['#ffe04a', 0.34] };
 
 const PANO_VERT = `varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position,1.); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`;
 const PANO_FRAG = `
@@ -451,7 +464,7 @@ function eyeTexture(col, size, ciego) {
 
 // Mugre, desgaste y aceite sobre los muñecos. Crece con las noches (uG) y se calcula en espacio del modelo en reposo.
 // bisagra de la mandíbula, vista desde la cabeza
-const BISAGRA = { bruno: [0, 0.06, 0.03], tima: [0, 0.01, -0.02], otto: [0, 0.06, 0.03], tiko: [0, 0.06, 0.03], trasto: [0, 0.06, 0.03] };
+const BISAGRA = { bruno: [0, 0.06, 0.03], tima: [0, 0.01, -0.02], otto: [0, 0.06, 0.03], tiko: [0, 0.06, 0.03], risco: [0, 0.06, 0.03], trasto: [0, 0.06, 0.03] };
 const DECAY = `
 float dh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float dn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(dh(i),dh(i+vec3(1,0,0)),f.x),mix(dh(i+vec3(0,1,0)),dh(i+vec3(1,1,0)),f.x),f.y),mix(mix(dh(i+vec3(0,0,1)),dh(i+vec3(1,0,1)),f.x),mix(dh(i+vec3(0,1,1)),dh(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -496,10 +509,10 @@ vec3 leg(vec3 p,inout vec3 n,vec3 q0){ // cadera y rodilla: solo la pieza del cu
   p.xy=rz*p.xy; p.zx=ry*p.zx; p.yz=rx*p.yz; n.xy=rz*n.xy; n.zx=ry*n.zx; n.yz=rx*n.yz; return p+o;
 }`;
 // cada uno con su planta: Bruno ancho, Tima alta y flaca, Otto bajo y redondo, Tiko grande. En el ataque manda el encuadre y van a tamaño natural
-const PLANTA = { bruno: [1.08, 0.99, 1.08], tima: [0.96, 0.92, 0.96], otto: [1, 1, 1], tiko: [1.02, 0.96, 1.02], trasto: [1, 1, 1] };
+const PLANTA = { bruno: [1.08, 0.99, 1.08], tima: [0.96, 0.92, 0.96], otto: [1, 1, 1], tiko: [1.02, 0.96, 1.02], risco: [1, 1, 1], trasto: [1, 1, 1] };
 const ROTULO = {
   stage: ['PIZZA COMETA', -0.35, 2.78, -4.95, 1.65, 0.3, '#4af0ff', '#04121c'],
-  reef: ['RINCÓN MARINO', 0, 2.72, -3.48, 1.5, 0.3, '#5fe9ff', '#03141c'],
+  reef: ['EL RINCÓN DE PINGO', 0, 2.77, -3.48, 2.2, 0.3, '#5fe9ff', '#03141c'],
 };
 const STAIN = `precision highp float;varying vec2 vUv;uniform float a,k,sd,l;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+sd)*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -1379,6 +1392,7 @@ export class World {
       root = new THREE.Group(),
       c = (root.rotation.order = 'YXZ') && {
         kind: tipo,
+        nuevo: k === tipo && k !== 'risco',
         root,
         bones: {},
         rest: {},
@@ -1500,7 +1514,7 @@ export class World {
   decay(o, c, scene) {
     if (!c.uG) {
       scene.updateMatrixWorld(true);
-      c.uG = { value: 0.8 };
+      c.uG = { value: c.nuevo ? 0 : 0.8 }; // los de Pizza Cometa están recién estrenados
       c.uL = { value: new THREE.Vector4() };
       c.uT = { value: new THREE.Vector3() }; // cintura al andar
       c.uB = { value: 0 }; // sangre: solo en el recinto abierto
@@ -1531,7 +1545,7 @@ export class World {
         uJ: { value: jaw },
         uB: c.uB,
         uW: { value: fore },
-        uS: { value: { bruno: 0, tima: 0, otto: 1, tiko: 2 }[c.kind] },
+        uS: { value: { bruno: 0, tima: 0, otto: 1, tiko: 2, risco: 0 }[c.kind] },
       });
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>' + LEGS)
@@ -1640,7 +1654,7 @@ export class World {
   }
   setDecay(g) {
     this.decayG = g;
-    for (const c of Object.values(this.chars)) c.uG.value = g;
+    for (const c of Object.values(this.chars)) c.uG.value = c.nuevo ? 0 : g;
   }
   async warm() {
     // compila shaders y sube texturas antes de jugar para que no haya tirones
@@ -1872,6 +1886,8 @@ export class World {
       R.sentado.visible = !q || q.at === 'taller';
       R.despierta(q, this.t);
     }
+    const hiena = game.c.risco;
+    if (hiena && hiena.at === this.view && SPOT[this.view]?.risco) this.place('risco', SPOT[this.view].risco);
     const t = game.c.tiko;
     if (this.view === 'reef' && t.at === 'reef') this.place('tiko', REEF[Math.min(2, t.stage)]);
     if (this.view === 'hallL' && t.at === 'hallL') {

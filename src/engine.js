@@ -6,16 +6,18 @@ export const HOURS = ['12 AM', '1 AM', '2 AM', '3 AM', '4 AM', '5 AM', '6 AM'];
 export const CAMS = [
   { id: 'CAM-01', room: 'stage', name: 'Escenario' },
   { id: 'CAM-02', room: 'dining', name: 'Comedor' },
-  { id: 'CAM-03', room: 'reef', name: 'Rincón Marino' },
+  { id: 'CAM-03', room: 'reef', name: 'Rincón de Pingo' },
   { id: 'CAM-04', room: 'hallL', name: 'Pasillo izquierdo' },
-  { id: 'CAM-05', room: 'cornerL', name: 'Trastero izquierdo' },
+  { id: 'CAM-05', room: 'cornerL', name: 'Almacén' },
   { id: 'CAM-06', room: 'hallR', name: 'Pasillo derecho' },
-  { id: 'CAM-07', room: 'kitchen', name: 'Cocina' },
+  { id: 'CAM-07', room: 'kitchen', name: 'Obrador' },
   // el taller de Remiendo: solo en el modo normal, sin altavoz para el señuelo y sin averías
   { id: 'CAM-08', room: 'taller', name: 'Partes y Servicio' },
+  // el cuarto de la hiena (segunda parte)
+  { id: 'CAM-09', room: 'guarida', name: 'Cuarto de Risco' },
 ];
 // las siete salas por las que andan los demás (lo que usa el multijugador)
-export const CAMS_SALAS = CAMS.filter((c) => c.room !== 'taller');
+export const CAMS_SALAS = CAMS.filter((c) => c.room !== 'taller' && c.room !== 'guarida');
 
 export const CAST = {
   bruno: { name: 'Berta', role: 'La hipopótama pastelera' },
@@ -64,6 +66,7 @@ export const ADJACENT = {
   cornerL: ['hallL', 'DL'],
   hallR: ['dining', 'kitchen', 'DR'],
   kitchen: ['dining', 'hallR'],
+  guarida: [],
   taller: [], // apartado: el señuelo no llega desde ni hasta él
 };
 

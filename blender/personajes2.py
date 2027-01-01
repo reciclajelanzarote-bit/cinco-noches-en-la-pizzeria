@@ -6,6 +6,39 @@ _base = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'personajes.py'
 exec(compile(open(_base, encoding='utf-8').read().split("EYE = {'bruno'")[0], _base, 'exec'))
 
 
+# ---- Nuevos de fábrica: sin roña ni roturas, dientes enteros y articulaciones tapadas. Solo la hiena va destrozada.
+NUEVO = [False]
+_surf, _teeth, _legs, _limb, _skel = surf, teeth, legs, limb, skeleton
+CUELLO = [1.55]
+def surf(name, col, col2=None, kind='fur', rough=.85, metal=0.0, grime=.55, wear=0.0, bump=.5, patch=None):
+    if NUEVO[0]:
+        grime, wear = grime * .12, 0.0
+        if kind == 'metal': kind = 'plastic'  # sin óxido
+        if name == 'dientes': col, col2 = '#f1ede0', '#ddd6c0'
+        col2 = col2 and '#%02x%02x%02x' % tuple((3 * int(col[i:i + 2], 16) + int(col2[i:i + 2], 16)) // 4 for i in (1, 3, 5))
+    return _surf(name, col, col2, kind, rough, metal, grime, wear, bump, patch)
+def teeth(cx, y, z, rx, ry, n, up, M, size=(.016, .012, .032), spread=150, pointy=False, jitter=.25):
+    if not (NUEVO[0] and pointy): return _teeth(cx, y, z, rx, ry, n, up, M, size, spread, pointy, 0 if NUEVO[0] else jitter)
+    out = []
+    for i in range(n):  # colmillos parejos y enteros
+        a = math.radians(-90 - spread / 2 + spread * i / (n - 1)); p = Vector((cx + rx * math.cos(a), y + ry * math.sin(a), z))
+        out.append(tube([p, p + Vector((0, 0, size[2] * (1 if up else -1)))], [size[0], .001], 4, mat=M['teeth']))
+    return out
+def skeleton(r, S, M, sh=(.36, 0.0, 1.36), hip=(.17, 0, .84), neck=1.55):
+    CUELLO[0] = neck; return _skel(r, S, M, sh=sh, hip=hip, neck=neck)
+def legs(r, fur, foot, M, hip=.17, w=.125, toes=3, hoof=False):
+    _legs(r, fur, foot, M, hip, w, toes, hoof)
+    if not NUEVO[0]: return
+    z = CUELLO[0]; r.add('body', cyl((0, .02, z - .17), (0, .02, z + .15), .085, mat=fur, bevel=.02))
+    for sx in (1, -1):
+        x = sx * hip; r.add('body', ell((x, 0, .475), w * .82, mat=fur), ell((x, 0, .11), w * .7, mat=fur), ell((x, 0, .8), w * .92, mat=fur))
+def limb(r, side, M, fur, sh=(.38, 0, 1.36), up=.31, lo=.29, w=.095, hand='paw', claws=None, bare=False):
+    wr, h = _limb(r, side, M, fur, sh=sh, up=up, lo=lo, w=w, hand=hand, claws=claws, bare=bare)
+    if NUEVO[0]:
+        sx = 1 if side == 'L' else -1; a = Vector((sx * sh[0], sh[1], sh[2])); e = a + Vector((sx * .07, .015, -up))
+        r.add('arm' + side, ell(a, w * .95, mat=fur), ell(e, w * .74, mat=fur)); r.add('fore' + side, ell(wr, w * .64, mat=fur))
+    return wr, h
+
 def base(M, r, H, y=.02):
     """Pivotes comunes: la mandíbula gira por detrás de la boca."""
     r.pivot(body=(0, 0, 0), head=(0, y, H - .18), jaw=(0, -.01, H - .12), extra=(0, 0, H))
@@ -53,7 +86,7 @@ def berta():
     r.add('body', fuse([ell((0, .02, 1.0), (.43, .36, .38)), ell((0, .02, 1.28), (.4, .29, .23)), ell((.29, 0, 1.36), (.15, .17, .13)), ell((-.29, 0, 1.36), (.15, .17, .13))], .016, 10, 4600, skin))
     a = fuse([ell((0, -.085, .95), (.37, .33, .36)), ell((0, -.04, 1.2), (.25, .28, .17))], .014, 6, 9000); a = cut(a, box((0, .38, 1), (2, .8, 2))); a = cut(a, box((0, 0, .2), (2, 2, 1.05))); r.add('body', setmat(a, apron))
     r.add('body', torus((0, 0, .98), .41, .022, mat=pink), tube([(-.2, -.25, 1.28), (-.17, -.1, 1.48), (.17, -.1, 1.48), (.2, -.25, 1.28)], .018, mat=pink),
-          *[ell((x, y, z), (s, .012, s * 1.4), mat=choc, seg=16) for x, y, z, s in ((.14, -.41, .98, .05), (.2, -.38, .9, .025), (-.15, -.39, 1.08, .035), (-.03, -.418, .84, .06))])
+          torus((0, -.425, .93), .085, .012, (90, 0, 0), pink), ell((0, -.42, .91), (.06, .012, .035), mat=pink), ell((0, -.425, .95), (.06, .012, .02), mat=apron), ell((0, -.432, .985), .02, mat=choc))
     H = 1.79
     head = fuse([ell((0, .04, H + .03), (.235, .2, .17)), ell((0, -.17, H - .04), (.27, .21, .11)), ell((.13, -.27, H + .02), (.1, .1, .08)), ell((-.13, -.27, H + .02), (.1, .1, .08)), ell((.11, -.07, H + .13), (.085, .08, .065)), ell((-.11, -.07, H + .13), (.085, .08, .065))], .0105, 6, 5600, None,
                 cuts=[ell((0, -.2, H - .12), (.23, .24, .05)), *[ell((sx * .11, -.14, H + .135), .05) for sx in (1, -1)]])
@@ -86,7 +119,7 @@ def jacinta():
     v = fuse([ell((0, .02, .96), (.25, .22, .21)), ell((0, .02, 1.17), (.26, .2, .18))], .012, 7, 6000); v = cut(v, tube([(0, -.3, 1.45), (0, -.3, 1.08), (0, -.3, .7)], [.15, .06, .11], mat=None)); r.add('body', setmat(v, vest))
     # el cuello larguísimo: va con el cuerpo; la cabeza gira arriba
     neck = [(0, .03, 1.3), (0, .06, 1.6), (0, .03, 1.9), (0, -.05, 2.14)]
-    r.add('body', tube(neck, [.13, .095, .078, .07], 14, fur, 12), *[torus((0, .055 - i * .012, 1.5 + i * .2), .094 - i * .006, .012, mat=M['steel']) for i in range(2)])
+    r.add('body', tube(neck, [.13, .095, .078, .07], 14, fur, 12), *[torus((0, .055 - i * .012, 1.5 + i * .2), .094 - i * .006, .012, mat=M['gold']) for i in range(2)])
     for i in range(34):  # manchas planas, pegadas al cuello
         t = random.uniform(.05, 2.7); k = min(int(t), 2); p = Vector(neck[k]).lerp(Vector(neck[k + 1]), t - k); a = random.uniform(0, math.tau)
         rr = [.13, .095, .078, .07][k] * (1 - (t - k)) + [.13, .095, .078, .07][k + 1] * (t - k) - .004; l = random.uniform(.026, .045)
@@ -140,7 +173,7 @@ def vico():
         def pano(bone, ps):  # membrana: un abanico fino entre varillas
             me = bpy.data.meshes.new('m'); me.from_pydata([Vector(p) for p in ps], [], [(0, i, i + 1) for i in range(1, len(ps) - 1)]); o = link(bpy.data.objects.new('m', me)); active([o])
             m = o.modifiers.new('s', 'SOLIDIFY'); m.thickness = .008; bpy.ops.object.convert(target='MESH'); r.add(bone, setmat(o, wing))
-            for p in ps[2:]: r.add(bone, cyl(ps[0], p, .007, mat=M['steel'], seg=8))
+            for p in ps[2:]: r.add(bone, cyl(ps[0], p, .007, mat=skin, seg=8))
         pano('arm' + side, [a, e, e + Vector((sx * .05, .14, -.2)), a + Vector((sx * -.02, .15, -.5)), a + Vector((sx * -.14, .1, -.55))])
         pano('fore' + side, [e, wr, wr + Vector((sx * .24, .06, -.06)), wr + Vector((sx * .17, .1, -.3)), e + Vector((sx * .05, .14, -.2))])
     return r
@@ -244,7 +277,7 @@ def trasto():
 EYE = {'pingo': '#ff8a1a', 'berta': '#ff3a8a', 'jacinta': '#c8ff2a', 'vico': '#b9d8ff', 'risco': '#ffcf1a', 'trasto': '#ffe04a'}
 os.makedirs(OUT, exist_ok=True)
 for name in ONLY or list(EYE):
-    reset(); BAKE.clear(); FUR.clear(); random.seed(7)
+    reset(); BAKE.clear(); FUR.clear(); random.seed(7); NUEVO[0] = name != 'risco'
     r = globals()[name]()
     if PREV: bpy.context.scene.render.engine = 'CYCLES'
     else: finish(name, r)
