@@ -44,7 +44,7 @@ const fresh = () => ({
   dal: false,
   muted: false,
   quality: 'auto',
-  captions: false,
+  captions: true,
   gore: true,
   oye: true,
   // en móviles el micrófono solo se abre si se pide: abrirlo corta la voz de una llamada (WhatsApp, teléfono)
@@ -1954,7 +1954,7 @@ function win(T = null) {
     if (T.apagon) medal('apagon');
     if (T.stats.fallos === 0) medal('manitas');
     if (T.stats.sustos === 0) medal('sombra');
-    if (night === 7 && [...KINDS, 'quinto'].every((k) => save.custom[k] === 20)) medal('maximo');
+    if (night === 7 && [...KINDS, 'viejo', 'risco', 'tib', 'trasto'].every((k) => save.custom[k] === 20)) medal('maximo');
     world.isMenu = true;
     world.zoom = 1.12;
     world.setView('stage');
@@ -1970,7 +1970,7 @@ function win(T = null) {
     if (g.blackout) medal('apagon');
     if (night <= 6 && g.power >= 45) medal('ahorro');
     if (night <= 6 && g.stats.camTime === 0) medal('ciego');
-    if ([...KINDS, 'quinto'].every((k) => g.levels[k] === 20)) medal('maximo');
+    if ([...KINDS, 'viejo', 'risco', 'tib', 'trasto'].every((k) => save.custom[k] === 20)) medal('maximo');
   }
   if (g) $('won-t').textContent = g.blackout ? 'Son las 6. A oscuras, pero vivo.' : 'Son las 6. Has sobrevivido.';
   if (g)

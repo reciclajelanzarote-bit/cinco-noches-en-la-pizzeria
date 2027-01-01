@@ -327,6 +327,10 @@ void main(){
     else { // con la puerta cerrada, la luz del pasillo solo entra por la mirilla
       float sL = vP.x<-2.3 ? 1. : 1.-.92*uShut.x, sR = vP.x>2.3 ? 1. : 1.-.92*uShut.y;
       c = luz(tA,uv)*uK + luz(tL,uv)*kL*sL + luz(tR,uv)*kR*sR + luz(tD,uv)*kF; // tD: la entrada con la linterna
+      // sin linterna, el hueco de la entrada se queda a oscuras: hay que alumbrar para ver
+      float az = atan(d.x,-d.z), el = asin(clamp(d.y/r,-1.,1.));
+      float hueco = (1.-smoothstep(.27,.37,abs(az))) * (1.-smoothstep(.2,.3,abs(el)));
+      c *= mix(1.-.82*hueco, 1.+.35*hueco, clamp(kF,0.,1.));
     }
   #else
     vec3 c = luz(tA,uv)*uK;

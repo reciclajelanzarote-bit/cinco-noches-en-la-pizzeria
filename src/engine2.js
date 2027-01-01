@@ -71,6 +71,11 @@ export class Night2 extends Night {
     this.c.risco = { at: 'guarida', next: this.between(45, 70), wait: 0, leave: 0 };
     this.tib = n >= 2 && opts.tib !== 0 ? { dentro: false, next: this.between(14, 24), wait: 0, luz: 0 } : null;
     this.trastoOff = opts.trasto === 0 || n === 1;
+    // en la personalizada, cuanto más alto el control, antes vuelven (10 es lo normal)
+    this.ritmoTib = 1.5 - (opts.tib ?? 10) / 20;
+    this.ritmoTrasto = 1.5 - (opts.trasto ?? 10) / 20;
+    this.ritmoRisco = opts.risco === undefined ? 1 : 1.4 - opts.risco / 25;
+    if (n === 7) this.rules = { gnaw: true, fault: true, amago: 0.2 };
     this.trasto = { side: null, next: n === 1 ? this.between(45, 70) : this.between(24, 40), wait: 0, luz: 0 };
     this.stats = { repelled: 0, lured: 0, camTime: 0, maskTime: 0, lightTime: 0, robos: 0 };
   }
@@ -248,7 +253,7 @@ export class Night2 extends Night {
     }
     c.next -= dt;
     if (c.next > 0) return;
-    c.next = k === 'risco' ? this.between(10, 14) : this.night > 1 ? this.between(3.9, 4.9) : this.between(4.6, 5.8); // la hiena va arrastrándose
+    c.next = k === 'risco' ? this.between(10, 14) * this.ritmoRisco : this.night > 1 ? this.between(3.9, 4.9) : this.between(4.6, 5.8); // la hiena va arrastrándose
     if (!c.amago && k !== 'risco' && this.rng() * 20 >= (k === 'viejo' ? this.viejoK : this.level(k))) return;
     const opts = CAMINOS[k][c.at];
     const to = opts[Math.floor(this.rng() * opts.length)];
@@ -292,7 +297,7 @@ export class Night2 extends Night {
     }
     if (this.light.F && (t.luz += dt) >= ESPANTAR) {
       t.dentro = false;
-      t.next = this.between(30, 46) - Math.min(6, this.night) * 2;
+      t.next = (this.between(30, 46) - Math.min(6, this.night) * 2) * this.ritmoTib;
       this.stats.repelled += 1;
       this.emit('repelled', { who: 'viejo_tiko', side: 'F' });
       return;
@@ -317,7 +322,7 @@ export class Night2 extends Night {
     const side = t.side;
     const fuera = () => {
       t.side = null;
-      t.next = this.between(32, 52) - Math.min(6, this.night) * 2;
+      t.next = (this.between(32, 52) - Math.min(6, this.night) * 2) * this.ritmoTrasto;
     };
     if (this.light[side] && (t.luz += dt) >= ESPANTAR_TRASTO) {
       fuera();
