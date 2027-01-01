@@ -1895,6 +1895,7 @@ function events() {
       case 'repelled': {
         const pan = e.side === 'L' ? -0.8 : e.side === 'R' ? 0.8 : 0;
         snd.steps(pan, 4, 0.6, 0.4);
+        world.huir(e.who, e.side, e.who === 'viejo_tiko');
         caption('[se aleja]');
         break;
       }

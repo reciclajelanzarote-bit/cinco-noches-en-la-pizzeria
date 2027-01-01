@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { LuzFina } from './luzfina.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { CLIPS, GAIT, key } from './clips.js';
+import { CLIPS, GAIT, PASO, key } from './clips.js';
 import { Quinto } from './turno/quinto.js';
 import { salaTaller, SILLA, BOMBILLA } from './taller.js';
 import { materialEscena } from './abierto/escena.js';
@@ -1397,6 +1397,7 @@ export class World {
       c = (root.rotation.order = 'YXZ') && {
         kind: tipo,
         nuevo: k === tipo && k !== 'risco',
+        id: k,
         root,
         bones: {},
         rest: {},
@@ -1821,7 +1822,61 @@ export class World {
     c.spider = false;
     c.legs = null;
     c.mira = false;
+    c.walk = 0;
+    c.paso = null;
     c.shadow.visible = true;
+  }
+  // Andar a pasos contados: recibe lo que lleva recorrido y devuelve dónde está el cuerpo de verdad. Entre paso y paso se para,
+  // y el pie apoyado no se mueve del suelo (las piernas salen de aquí, en animate)
+  pasos(c, d, total) {
+    const P = PASO[c.id] || PASO[c.kind] || PASO.bruno,
+      N = Math.max(1, Math.round(total / P.largo)),
+      S = total / N,
+      q = clamp(d / S, 0, N - 1e-4),
+      n = Math.floor(q),
+      f = q - n,
+      // la pierna mala tarda en arrancar y cae de golpe
+      mala = n % 2 === 1,
+      para = P.para + (mala ? P.coj * 0.3 : 0),
+      u = clamp((f - para) / (1 - para), 0, 1),
+      e = u * u * (3 - 2 * u);
+    c.paso = { S, e, mala, cae: n > 0 && f < para ? Math.sin((Math.PI * f) / para) * Math.exp((-3 * f) / para) * 2 : 0, P };
+    return (n + e) * S;
+  }
+  // Se marcha y se le ve: de pie se da la vuelta y se pierde en lo oscuro; por el conducto, recula
+  huir(who, side, prisa) {
+    const c = this.chars[who];
+    if (!c || this.view !== 'office') return;
+    this.huida = { who, side, prisa, t0: this.t, z: side === 'F' ? (c.root.visible ? c.root.position.z : -3.4) : 0, x: c.root.visible && side === 'F' ? c.root.position.x : 0 };
+  }
+  pintaHuida(game) {
+    const H = this.huida;
+    if (!H) return;
+    const c = this.chars[H.who],
+      t = (this.t - H.t0) * (H.prisa ? 1.7 : 1);
+    const ocupado = H.side === 'F' ? game.atDoor('F') || (game.tiburon && H.who === 'viejo_tiko') : game.atDoor(H.side) || game.trasto?.side === H.side;
+    if (ocupado || t > (H.side === 'F' ? 5 : 2)) {
+      this.huida = null;
+      return;
+    }
+    if (!(this.lights[H.side] > 0.02 || game.mask)) return;
+    if (H.side !== 'F') {
+      const a = this.reduced ? 1 : Math.abs(Math.sin(t * 5));
+      this.tumbado(H.who, H.side === 'L' ? -1 : 1, 1 - t * 2.6 - a * 0.12, H.who === 'trasto' ? 0.6 : 0.86);
+      return;
+    }
+    const gira = clamp((t - 0.55) / 0.8, 0, 1),
+      D = 3.3;
+    this.place(H.who, [H.x * (1 - gira), H.z, 0, t < 0.55 ? 'tilt' : 'show'], 0);
+    if (t > 1.35) c.root.position.z -= this.pasos(c, ((t - 1.35) / 3.65) * D, D);
+    else if (t > 0.55) {
+      // la vuelta, en dos pasos cortos sin moverse del sitio
+      this.pasos(c, gira * 0.5, 0.5);
+      c.paso.S *= 0.35;
+    }
+    c.root.rotation.y = Math.PI * gira * gira * (3 - 2 * gira);
+    c.look = t < 0.8 ? 1 : 0;
+    if (t < 0.55) c.root.position.z -= Math.sin(clamp(t / 0.3, 0, 1) * Math.PI * 0.5) * (H.prisa ? 0.3 : 0.08); // el respingo
   }
   // cada vez que llega a una sala se planta de otra manera: de lado, asomado, medio de espaldas o echándose encima
   variar(s, visita = 0, k = '') {
@@ -1882,7 +1937,7 @@ export class World {
       }
     if (game.c.quinto?.at === this.view && SPOT5[this.view]) this.pon5(...SPOT5[this.view]);
     const v = game.c.viejo; // el muñeco viejo que anda suelto, y en Partes y Servicio los que quedan
-    if (v && v.at === this.view && SPOT[this.view]) this.place('viejo_' + v.who, this.variar(SPOT[this.view][v.who], v.visita, v.who));
+    if (v && v.at === this.view && SPOT[this.view] && this.chars['viejo_' + v.who]) this.place('viejo_' + v.who, this.variar(SPOT[this.view][v.who], v.visita, v.who)), this.walkIn(this.chars['viejo_' + v.who]);
     if (v && this.view === 'taller') {
       const P = { bruno: [-1.0, -3.0, 0.4, 'tilt'], tima: [0.1, -3.7, 0, 'tilt'], otto: [1.1, -3.1, -0.4, 'loom'] };
       for (const k in P) if (v.at === 'taller' || v.who !== k) this.place('viejo_' + k, P[k]);
@@ -1897,7 +1952,10 @@ export class World {
       R.despierta(q, this.t);
     }
     const hiena = game.c.risco;
-    if (hiena && hiena.at === this.view && SPOT[this.view]?.risco) this.place('risco', this.variar(SPOT[this.view].risco, hiena.visita, 'risco'));
+    if (hiena && hiena.at === this.view && SPOT[this.view]?.risco && this.chars.risco) {
+      this.place('risco', this.variar(SPOT[this.view].risco, hiena.visita, 'risco'));
+      this.walkIn(this.chars.risco);
+    }
     const t = game.c.tiko;
     if (this.view === 'reef' && t.at === 'reef') this.place('tiko', REEF[Math.min(2, t.stage)]);
     if (this.view === 'hallL' && t.at === 'hallL') {
@@ -1920,32 +1978,28 @@ export class World {
       const c = game.c[who.startsWith('viejo_') ? 'viejo' : who],
         n = game.mask ? 1 : clamp(1 - c.wait / 7, 0, 1),
         s = S === 'L' ? -1 : 1;
-      if (S === 'F') this.place(who, [game.tiburon ? -0.6 : 0, lerp(-4.9, -3.15, n), 0, n > 0.6 ? 'loom' : 'tilt'], 0);
-      else this.tumbado(who, s, n, 0.86);
-      this.chars[who].near = n;
-      if (S === 'F') this.chars[who].root.scale.multiplyScalar(1 + 0.14 * n);
-      if (S === 'F' && !this.reduced) {
-        // pisa fuerte mientras se acerca, se balancea y al final echa los brazos
-        const c2 = this.chars[who],
-          andar = n < 0.75 ? 1 : 0.25;
-        c2.walk = n < 0.75 ? 1 : 0;
-        c2.root.position.y = Math.abs(Math.sin(this.t * 4.2)) * 0.09 * andar;
-        c2.root.rotation.z = Math.sin(this.t * 4.2) * 0.07 * andar + (Math.random() < 0.02 ? 0.12 : 0);
-        c2.root.rotation.y = Math.sin(this.t * 1.3) * 0.22 * (1 - n);
-        if (n > 0.82 && c2.pose !== 'lunge') {
-          c2.pose = 'lunge';
-          c2.cur = null;
-        }
-      }
+      const c2 = this.chars[who];
+      if (S === 'F') {
+        this.place(who, [game.tiburon ? -0.6 : 0, -4.9, 0, n > 0.82 ? 'lunge' : n > 0.6 ? 'loom' : 'tilt'], 0);
+        c2.root.scale.multiplyScalar(1 + 0.14 * n);
+        // anda a pasos lentos hasta la mesa; con la máscara puesta ya lo tienes delante
+        const D = 1.75;
+        if (game.mask || this.reduced) c2.root.position.z += n * D;
+        else c2.root.position.z += this.pasos(c2, n * D, D);
+      } else this.tumbado(who, s, n, 0.86);
+      c2.near = n;
     }
     const t = game.trasto;
     if (t.side && (this.lights[t.side] > 0.02 || game.mask) && this.chars.trasto)
       this.tumbado('trasto', t.side === 'L' ? -1 : 1, clamp(1 - t.wait / 7, 0, 1), 0.6);
     if (game.tiburon && (this.lights.F > 0.02 || game.mask) && this.chars.viejo_tiko) {
       const n = clamp(1 - game.tib.wait / 9, 0, 1);
-      this.place('viejo_tiko', [game.atDoor('F') ? 0.6 : 0.15, lerp(-7.2, -4.2, n), 0, n > 0.6 ? 'loom' : 'show'], 0);
-      this.chars.viejo_tiko.near = n;
+      const c = this.chars.viejo_tiko;
+      this.place('viejo_tiko', [game.atDoor('F') ? 0.6 : 0.15, -7.2, 0, n > 0.6 ? 'loom' : 'show'], 0);
+      c.root.position.z += this.reduced ? n * 3 : this.pasos(c, n * 3, 3);
+      c.near = n;
     }
+    this.pintaHuida(game);
   }
   // En el conducto van tumbados, arrastrándose hacia ti
   tumbado(who, s, n, talla) {
@@ -1979,7 +2033,7 @@ export class World {
   arrive(k) {
     const c = this.chars[k];
     if (!c) return;
-    c.crawlIn = this.view !== 'stage' && Math.random() < 0.22 + (this.decayG || 0) * 0.3;
+    c.crawlIn = c.nuevo && this.view !== 'stage' && Math.random() < 0.22 + (this.decayG || 0) * 0.3;
     c.stay = Math.random() < 0.45;
     c.where = [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random()];
     c.arrive = c.crawlIn ? 2.6 : 1.7;
@@ -2049,11 +2103,11 @@ export class World {
       c.walk = 0;
       return;
     }
-    const a = c.arrive * 0.62,
-      y = c.root.rotation.y;
+    const y = c.root.rotation.y,
+      D = (PASO[c.id] || PASO.bruno).largo * 2,
+      a = D - this.pasos(c, D * (1 - c.arrive / 1.7), D);
     c.root.position.x -= Math.sin(y) * a;
     c.root.position.z -= Math.cos(y) * a;
-    c.walk = 1;
     c.stare = 0;
   }
   // Escenas del juego para tres: [quién, giro extra, cuánto se acerca]. Se llama en cada fotograma.
@@ -2225,7 +2279,7 @@ export class World {
       if (u) u.uK.value.multiplyScalar(J.t < 0.05 ? 0.4 : 0.02);
       dark();
       if (!J.slow || J.t < 0.3) return;
-      if (J.ceil) {
+      if (J.ceil && c.nuevo) {
         const k = clamp((J.t - 0.3) / (J.pre - 0.3), 0, 1);
         this.place(J.kind, [0.25 * J.m * (1 - k), lerp(-3.0, -1.55, k), 0, 'show'], 0);
         this.spider(c, true, true, k > 0.75 ? (k - 0.75) * 8 : 0);
@@ -2266,7 +2320,7 @@ export class World {
       if (!this.reduced) this.fx.flash = 0.35;
     }
     // El golpe para el tiempo un instante y empuja la cámara, que vuelve como un muelle.
-    const C = CLIPS[J.kind],
+    const C = CLIPS[J.kind] || CLIPS[c.kind],
       m = J.m,
       r = c.root,
       K = (J.k ||= { n: 0, x: [0, 0, 0], v: [0, 0, 0] }),
@@ -2299,11 +2353,11 @@ export class World {
       up = Math.abs(g[2]) > 1.6,
       A = m > 0 ? at('L') : at('R').map((v, i) => (i === 1 || i === 2 ? -v : v)),
       B = m > 0 ? at('R') : at('L').map((v, i) => (i === 1 || i === 2 ? -v : v));
-    const bite = J.kind === 'tiko' ? clamp((T - 0.98) / 0.06, 0, 1) * clamp((1.6 - T) / 0.12, 0, 1) : 0,
+    const bite = c.kind === 'tiko' ? clamp((T - 0.98) / 0.06, 0, 1) * clamp((1.6 - T) / 0.12, 0, 1) : 0,
       th = Math.sin((T - 0.98) * 19) * bite; // sacude a la presa
     r.position.set(p[0] * m + 0.13 * th, p[1], p[2]);
     r.rotation.set(g[0], g[1] * m, up ? Math.PI + (g[2] - Math.PI) * m : g[2] * m);
-    c.running = J.kind === 'tiko' ? T < 0.36 : J.kind === 'bruno' && T < 0.4;
+    c.running = T < (C.corre || 0);
     c.over = {
       body: [b[0], b[1] * m + 0.2 * th, b[2] * m],
       head: [h[0] + 0.035 * sh, h[1] * m + 0.05 * n2 + 0.3 * th, h[2] * m + 0.03 * sh + 0.42 * th],
@@ -2313,12 +2367,12 @@ export class World {
       R: [B[0] + 0.05 * n2, B[1], B[2], B[3] - 0.06 * sh],
     };
     {
-      const t0 = { bruno: 0.86, tima: 0.98, otto: 1.18, tiko: 0.8 }[J.kind];
+      const t0 = C.agarra;
       c.grab = clamp((T - t0) / 0.14, 0, 1) ** 2 * 0.95;
     }
     J.cam = [cm[0] * m + K.x[0] + 0.3 * th, cm[1], cm[2] + K.x[1], K.x[2] * 0.6];
     this.punch = cm[3];
-    if (J.kind === 'tiko' && T > 1.84) this.fx.fade = this.fx.fadeT = 0;
+    if (c.kind === 'tiko' && T > 1.84) this.fx.fade = this.fx.fadeT = 0;
     if (T > C.hit.find((q) => q[1] >= 1)[0]) this.lensT += dt * 0.5;
     J.fw = (this.reduced ? 0.45 : 0.86) * clamp((T - 0.1) / 0.16, 0, 1) ** 2;
     J.fov ??= 40;
@@ -2455,7 +2509,7 @@ export class World {
     const t = this.t + c.seed,
       libre = (c.pose === 'show' || c.pose === 'loom' || c.pose === 'tilt') && !c.singing && !c.over,
       p = libre ? reposo(c, t) : POSE[c.pose],
-      j = this.jump?.kind === c.kind,
+      j = this.jump?.kind === c.id,
       tr = (c.cur ||= {
         lean: p.lean,
         jaw: p.jaw,
@@ -2488,7 +2542,7 @@ export class World {
     tr.jaw = damp(tr.jaw, p.jaw + sing + 0, 9, dt);
     tr.lean = damp(tr.lean, p.lean + (libre && c.pose === 'loom' ? 0.05 : 0), 6, dt);
     // Parado carga el peso en una pierna: cadera ladeada, torso girado y la otra rodilla floja. Cambia de pierna con la postura
-    c.peso = damp(c.peso || 0, libre && !c.walk && !c.running ? (Math.floor(t / 7.3) % 2 ? 1 : -1) : 0, 1.8, dt);
+    c.peso = damp(c.peso || 0, libre && !c.walk && !c.paso && !c.running ? (Math.floor(t / 7.3) % 2 ? 1 : -1) : 0, 1.8, dt);
     const ps = c.peso;
     // la cabeza sigue al jugador
     let yaw = 0;
@@ -2514,12 +2568,23 @@ export class World {
       gp = (c.phase || 0) + G.limp * 0.7 * Math.sin(c.phase || 0),
       tw = Math.sin(gp) * G.twist * gw,
       idle = c.look && !show ? Math.sin(t * 0.43) * 0.022 : 0; // reparte el peso de una pierna a otra
+    // con cada paso el torso se retuerce al revés que las piernas, carga sobre la que apoya y cabecea solo al caer
+    const Z = { giro: 0, lado: 0, cae: 0, brazo: 0 };
+    if (c.paso && !O?.body) {
+      const { S, e, mala, cae, P } = c.paso,
+        l = mala ? -1 : 1,
+        v = (0.5 - e) * 2 * l * Math.min(1, S / P.largo); // de +1 a -1: pierna izquierda delante o detrás
+      Z.giro = v * P.giro;
+      Z.lado = -l * Math.sin(Math.PI * e) * P.ladeo * (mala ? 1 + P.coj : 1);
+      Z.cae = cae * P.peso * 0.35;
+      Z.brazo = v * P.brazo;
+    }
     if (O?.body) set('body', O.body);
     else
       set('body', [
-        tr.lean + 0.05 * gw * (1 + Math.cos(gp * 2)) + near * 0.16 + br * 0.4 + (show ? Math.sin(t * 3.6) * 0.02 : 0),
-        run * 0.12 + tw + ps * 0.17,
-        (show ? Math.sin(t * 1.8) * 0.045 : 0) + run * 0.05 + idle + ps * 0.075 - Math.cos(gp) * G.sway * 0.7 * gw,
+        tr.lean + Z.cae + (c.paso ? 0.05 : 0) + 0.05 * gw * (1 + Math.cos(gp * 2)) + near * 0.16 + br * 0.4 + (show ? Math.sin(t * 3.6) * 0.02 : 0),
+        run * 0.12 + tw + ps * 0.17 + Z.giro,
+        (show ? Math.sin(t * 1.8) * 0.045 : 0) + run * 0.05 + idle + ps * 0.075 + Z.lado - Math.cos(gp) * G.sway * 0.7 * gw,
       ]);
     // brazos y cabeza pesan: al frenar o girar se quedan atrás, se pasan y rebotan (muelle amortiguado)
     const I = (c.iner ||= { p: c.root.position.clone(), vx: 0, vz: 0, x: 0, z: 0, dx: 0, dz: 0 }),
@@ -2556,9 +2621,9 @@ export class World {
       O
         ? [O.head[0] - I.x * 0.3, O.head[1], O.head[2] + I.z * 0.4]
         : [
-            h[0] + br + w[0] - tr.lean * 0.5,
-            h[1] + c.yaw + w[1] - tw - ps * 0.17,
-            h[2] + w[2] - idle - ps * 0.1 + Math.cos(gp) * G.sway * 0.9 * gw + Math.sin(t * 0.5) * 0.02 + near * 0.55,
+            h[0] + br + w[0] - tr.lean * 0.5 + Z.cae * 1.2,
+            h[1] + c.yaw + w[1] - tw - ps * 0.17 - Z.giro * 0.9,
+            h[2] + w[2] - idle - ps * 0.1 - Z.lado * 0.8 + Math.cos(gp) * G.sway * 0.9 * gw + Math.sin(t * 0.5) * 0.02 + near * 0.55,
           ],
     );
     set('jaw', [O ? O.jaw : tr.jaw + near * 0.4, 0, 0]);
@@ -2572,7 +2637,7 @@ export class World {
       n.position.set(c.headPos.x, y0, c.headPos.z);
       n.scale.set(1, y1 - y0, 1);
     }
-    const AS = Math.sin(gp - 0.35) * G.arm * gw;
+    const AS = Math.sin(gp - 0.35) * G.arm * gw + Z.brazo;
     if (O?.L)
       for (const [q, a, f] of [
         [O.L, 'armL', 'foreL'],
@@ -2618,6 +2683,32 @@ export class World {
       c.root.position.z -= Math.sin(y) * sx;
       c.root.rotation.z = -Math.sin(gp) * 0.035 - Math.max(0, Math.sin(gp)) * G.limp * 0.06;
     } // cae sobre la pierna que apoya; la mala, más
+    // a pasos contados: la pierna que apoya queda clavada, el cuerpo pasa por encima y la otra se levanta y cae delante
+    c.pasoK = c.paso ? 1 : damp(c.pasoK || 0, 0, 4, dt);
+    if (c.paso) c.ult = c.paso;
+    if (c.pasoK > 0.01 && c.ult && !c.legs) {
+      const { S, e, mala, cae, P } = c.ult,
+        H = 0.74 * c.root.scale.y,
+        ap = (0.5 - e) * S, // pie apoyado, delante (+) o detrás (-) de la cadera
+        ang = Math.asin(clamp(ap / H, -0.6, 0.6)),
+        sube = Math.sin(Math.PI * e),
+        rod = sube * P.alza * (mala ? 1 - P.coj : 1),
+        fl = 0.06 + cae * P.peso,
+        va = ang + rod * 0.5 + fl * 0.5,
+        ap2 = -ang + fl * 0.5,
+        K = c.pasoK;
+      // el lado que apoya: izquierda en los pasos pares
+      const L = mala ? [va, ap2, rod + fl, fl] : [ap2, va, fl, rod + fl];
+      L4.set(lerp(L4.x, L[0], K), lerp(L4.y, L[1], K), lerp(L4.z, L[2], K), lerp(L4.w, L[3], K));
+      if (c.paso) {
+        const y = c.root.rotation.y,
+          l = mala ? -1 : 1,
+          sx = l * sube * P.vai;
+        c.root.position.y -= H * (1 - Math.cos(ang)) + 0.12 * cae * P.peso;
+        c.root.position.x += Math.cos(y) * sx;
+        c.root.position.z -= Math.sin(y) * sx;
+      }
+    }
     if (c.legs) L4.set(...c.legs);
     if (c.running) c.root.position.y = Math.abs(run) * 0.06;
     if (j && c.grab > 0) {
@@ -2835,7 +2926,7 @@ export class World {
       const h = this.chars[J.kind].bones.head.getWorldPosition((this._hq ||= new THREE.Vector3())),
         p = this.cam.position,
         dx = h.x - p.x,
-        dy = h.y + (J.kind === 'otto' ? -0.12 : 0.1) - p.y,
+        dy = h.y + (/otto$/.test(J.kind) ? -0.12 : 0.1) - p.y,
         dz = h.z - p.z,
         d = Math.max(0.35, Math.hypot(dx, dy, dz));
       J.fov = THREE.MathUtils.radToDeg(2 * Math.atan(0.46 / d));
