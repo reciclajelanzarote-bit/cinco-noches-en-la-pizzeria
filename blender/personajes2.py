@@ -1,4 +1,4 @@
-"""Los cinco animales nuevos de la segunda parte. Uso: python personajes2.py salida [nombre] [--prev]
+"""Los animales nuevos de la segunda parte. Uso: python personajes2.py salida [nombre] [--prev]
 
 Usan las herramientas y el esqueleto de personajes.py, así que se mueven con las mismas animaciones."""
 import os
@@ -198,7 +198,50 @@ def risco():
     return r
 
 
-EYE = {'pingo': '#ff8a1a', 'berta': '#ff3a8a', 'jacinta': '#c8ff2a', 'vico': '#b9d8ff', 'risco': '#ffcf1a'}
+# ------------------------------------------------------------------ TRASTO, el mapache enano que roba pilas
+def trasto():
+    M = std(); r = Rig()
+    fur = surf('t_pelo', '#6d6a66', '#45423f', 'fur', .95, 0, .7, .4)
+    dark = surf('t_negro', '#221d1b', '#100d0c', 'fur', .95, 0, .5, .3)
+    pale = surf('t_claro', '#cdc6b4', '#9a917e', 'fur', .9, 0, .7, .3)
+    glove = surf('t_guante', '#2b2a30', '#17161b', 'cloth', .85, 0, .6, .4)
+    bag = surf('t_bolsa', '#7a3f1d', '#4a230f', 'cloth', .9, 0, .9, .5)
+    pila = surf('t_pila', '#c9a126', '#8d6d12', 'metal', .35, .9, .4, .3)
+    skeleton(r, 1, M, sh=(.3, 0, 1.22), neck=1.4); legs(r, fur, dark, M, .15, .11, toes=3)
+    r.add('body', fuse([ell((0, .02, .95), (.28, .24, .27)), ell((0, .02, 1.2), (.24, .2, .2)), ell((.17, 0, 1.23), (.1, .11, .09)), ell((-.17, 0, 1.23), (.1, .11, .09))], .013, 9, 3200, fur))
+    b = fuse([ell((0, -.11, .96), (.2, .17, .23))], .012, 5, 1800); b = cut(b, box((0, .36, 1), (2, .8, 2))); r.add('body', setmat(b, pale))
+    # la cola a rayas
+    cola = [(0, .18, .85), (.06, .4, .82), (.14, .56, .98), (.17, .6, 1.24)]
+    for i in range(12):
+        t = i / 11 * 2.95; k = min(int(t), 2); q = Vector(cola[k]).lerp(Vector(cola[k + 1]), t - k)
+        r.add('body', ell(q, .1 - abs(i - 6) * .006, mat=dark if i % 2 else fur, seg=20))
+    # el morral lleno de pilas robadas
+    r.add('body', tube([(.25, -.08, 1.32), (0, -.25, 1.07), (-.24, -.1, .84)], .02, mat=bag), fuse([ell((-.27, -.1, .8), (.12, .09, .11))], .008, 3, 900, bag))
+    for i, (x, z) in enumerate(((-.31, .89), (-.25, .91), (-.2, .885))):
+        r.add('body', cyl((x, -.13, z - .05), (x - .012, -.14, z + .06), .025, mat=pila, bevel=.004), cyl((x - .012, -.14, z + .06), (x - .015, -.142, z + .08), .01, mat=M['steel'], bevel=.002))
+    H = 1.66
+    head = fuse([ell((0, .03, H), (.29, .23, .22)), ell((.17, -.03, H - .07), (.14, .12, .1)), ell((-.17, -.03, H - .07), (.14, .12, .1)), ell((0, -.16, H - .07), (.12, .13, .085))], .0105, 6, 5200, None,
+                cuts=[ell((0, -.23, H - .14), (.1, .13, .045)), *[ell((sx * .11, -.19, H + .03), .062) for sx in (1, -1)]])
+    r.add('head', setmat(folds(head, .0045, .04, .5), fur), ell((0, -.14, H - .11), (.085, .11, .03), mat=M['gum']))
+    for sx in (1, -1):
+        # el antifaz
+        m = fuse([ell((sx * .13, -.16, H + .02), (.125, .07, .085), (0, sx * -22, 0))], .008, 3, 1600); r.add('head', setmat(cut(m, ell((sx * .11, -.225, H + .03), .064)), dark))
+        r.add('head', fuse([ell((sx * .1, -.17, H + .12), (.085, .045, .028), (0, sx * -14, 0))], .007, 3, 600, pale))
+        o = fuse([tube([(sx * .17, .03, H + .14), (sx * .22, .04, H + .27), (sx * .25, .04, H + .34)], [.085, .06, .006], 10)], .008, 3, 1100); r.add('head', setmat(o, fur))
+        r.add('head', tube([(sx * .185, -.035, H + .18), (sx * .22, -.02, H + .27), (sx * .24, .0, H + .31)], [.035, .025, .002], 8, dark))
+        for j in range(3): r.add('head', tube([(sx * .07, -.27, H - .07 - j * .022), (sx * .24, -.25, H - .05 - j * .045)], [.0035, .001], 4, M['steel'], sides=4))
+    r.add('head', fuse([ell((0, -.29, H - .055), (.042, .03, .03))], .006, 2, 500, dark))
+    eyes(r, .11, -.165, H + .03, .052, dark, M, tilt=16, open_=.7)
+    r.add('head', *teeth(0, -.17, H - .1, .085, .1, 11, False, M, (.01, .009, .032), 160, True, .4))
+    jaw = fuse([ell((0, -.15, H - .18), (.095, .11, .038)), ell((0, -.01, H - .16), (.14, .08, .05))], .009, 4, 2000, None, cuts=[ell((0, -.16, H - .145), (.072, .09, .03))])
+    r.add('jaw', setmat(jaw, pale), ell((0, -.12, H - .165), (.055, .08, .012), mat=M['gum']), *teeth(0, -.15, H - .157, .072, .09, 9, True, M, (.008, .008, .026), 160, True, .4))
+    base(M, r, H)
+    for side, sx in (('L', 1), ('R', -1)):
+        limb(r, side, M, fur, (.32, 0, 1.22), up=.24, lo=.24, w=.075, claws=M['teeth'])
+    return r
+
+
+EYE = {'pingo': '#ff8a1a', 'berta': '#ff3a8a', 'jacinta': '#c8ff2a', 'vico': '#b9d8ff', 'risco': '#ffcf1a', 'trasto': '#ffe04a'}
 os.makedirs(OUT, exist_ok=True)
 for name in ONLY or list(EYE):
     reset(); BAKE.clear(); FUR.clear(); random.seed(7)

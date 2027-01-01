@@ -2912,7 +2912,7 @@ async function boot() {
     return bootFail('No se han podido cargar las salas. Comprueba la conexión.', true);
   }
   loading = world
-    .load(['office', ...CAMS.map((c) => c.room)], [...KINDS, 'viejo_bruno', 'viejo_tima', 'viejo_otto', 'viejo_tiko'])
+    .load(['office', ...CAMS.map((c) => c.room)], [...KINDS, 'viejo_bruno', 'viejo_tima', 'viejo_otto', 'viejo_tiko', 'trasto'])
     .then(() => world.warm())
     .then(() => {
       ready = true;

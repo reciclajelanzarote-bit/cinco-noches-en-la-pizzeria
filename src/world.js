@@ -234,7 +234,7 @@ const REPOSO = {
     },
   ],
 };
-const reposo = (c, t) => REPOSO[c.kind][Math.floor(t / 7.3) % 3];
+const reposo = (c, t) => (REPOSO[c.kind] || REPOSO.bruno)[Math.floor(t / 7.3) % 3];
 const POSE = {
   // giros de cabeza, mandíbula y brazos
   show: {
@@ -294,7 +294,7 @@ const POSE = {
 };
 export const JUMP = 2; // lo que dura el ataque, después de la espera a oscuras
 const CAPAS = [0, 6, 12]; // capas de pelo, como mucho, según la calidad; de lejos bastan dos o tres
-const EYE = { bruno: ['#ff3a8a', 0.33], tima: ['#c8ff2a', 0.32], otto: ['#b9d8ff', 0.36], tiko: ['#ff8a1a', 0.34] };
+const EYE = { bruno: ['#ff3a8a', 0.33], tima: ['#c8ff2a', 0.32], otto: ['#b9d8ff', 0.36], tiko: ['#ff8a1a', 0.34], trasto: ['#ffe04a', 0.34] };
 
 const PANO_VERT = `varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position,1.); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`;
 const PANO_FRAG = `
@@ -451,7 +451,7 @@ function eyeTexture(col, size, ciego) {
 
 // Mugre, desgaste y aceite sobre los muñecos. Crece con las noches (uG) y se calcula en espacio del modelo en reposo.
 // bisagra de la mandíbula, vista desde la cabeza
-const BISAGRA = { bruno: [0, 0.06, 0.03], tima: [0, 0.01, -0.02], otto: [0, 0.06, 0.03], tiko: [0, 0.06, 0.03] };
+const BISAGRA = { bruno: [0, 0.06, 0.03], tima: [0, 0.01, -0.02], otto: [0, 0.06, 0.03], tiko: [0, 0.06, 0.03], trasto: [0, 0.06, 0.03] };
 const DECAY = `
 float dh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float dn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(dh(i),dh(i+vec3(1,0,0)),f.x),mix(dh(i+vec3(0,1,0)),dh(i+vec3(1,1,0)),f.x),f.y),mix(mix(dh(i+vec3(0,0,1)),dh(i+vec3(1,0,1)),f.x),mix(dh(i+vec3(0,1,1)),dh(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -496,7 +496,7 @@ vec3 leg(vec3 p,inout vec3 n,vec3 q0){ // cadera y rodilla: solo la pieza del cu
   p.xy=rz*p.xy; p.zx=ry*p.zx; p.yz=rx*p.yz; n.xy=rz*n.xy; n.zx=ry*n.zx; n.yz=rx*n.yz; return p+o;
 }`;
 // cada uno con su planta: Bruno ancho, Tima alta y flaca, Otto bajo y redondo, Tiko grande. En el ataque manda el encuadre y van a tamaño natural
-const PLANTA = { bruno: [1.08, 0.99, 1.08], tima: [0.96, 0.92, 0.96], otto: [1, 1, 1], tiko: [1.02, 0.96, 1.02] };
+const PLANTA = { bruno: [1.08, 0.99, 1.08], tima: [0.96, 0.92, 0.96], otto: [1, 1, 1], tiko: [1.02, 0.96, 1.02], trasto: [1, 1, 1] };
 const ROTULO = {
   stage: ['PIZZA COMETA', -0.35, 2.78, -4.95, 1.65, 0.3, '#4af0ff', '#04121c'],
   reef: ['RINCÓN MARINO', 0, 2.72, -3.48, 1.5, 0.3, '#5fe9ff', '#03141c'],
@@ -1894,14 +1894,31 @@ export class World {
         n = game.mask ? 1 : clamp(1 - c.wait / 7, 0, 1),
         s = S === 'L' ? -1 : 1;
       if (S === 'F') this.place(who, [game.tiburon ? -0.6 : 0, lerp(-4.9, -3.8, n), 0, n > 0.6 ? 'loom' : 'tilt'], 0);
-      else this.place(who, [s * lerp(3.15, 2.62, n), -2.05, -s * 1.25, 'door'], -0.72);
+      else this.tumbado(who, s, n, 0.78);
       this.chars[who].near = n;
     }
+    const t = game.trasto;
+    if (t.side && (this.lights[t.side] > 0.02 || game.mask) && this.chars.trasto)
+      this.tumbado('trasto', t.side === 'L' ? -1 : 1, clamp(1 - t.wait / 7, 0, 1), 0.6);
     if (game.tiburon && (this.lights.F > 0.02 || game.mask) && this.chars.viejo_tiko) {
       const n = clamp(1 - game.tib.wait / 9, 0, 1);
       this.place('viejo_tiko', [game.atDoor('F') ? 0.6 : 0.15, lerp(-7.2, -4.2, n), 0, n > 0.6 ? 'loom' : 'show'], 0);
       this.chars.viejo_tiko.near = n;
     }
+  }
+  // En el conducto van tumbados, arrastrándose hacia ti
+  tumbado(who, s, n, talla) {
+    const c = this.chars[who],
+      ry = -s * Math.PI * 0.5;
+    this.place(who, [0, -2.05, ry, 'door'], 0);
+    this.spider(c, true, n < 0.95 && !this.reduced, 0); // boca abajo, con la cara levantada hacia la mesa
+    c.root.position.set(s * (lerp(2.6, 2.15, n) + 1.45 * talla), 0.56, -2.05);
+    c.root.rotation.set(Math.PI / 2, ry, 0);
+    c.root.scale.multiplyScalar(talla);
+    // panza al suelo: los codos apoyados delante y las piernas estiradas detrás
+    const a = this.reduced ? 0 : Math.sin(this.t * 5) * 0.3;
+    c.over.arm = [-2.35 + a, -2.35 - a, 0.12];
+    c.legs = [0.06 + a * 0.2, 0.06 - a * 0.2, 0.2, 0.2];
   }
   // Cada noche y cada hora se colocan un poco distinto: cerca, lejos, de espaldas o ladeados
   spot(k) {
