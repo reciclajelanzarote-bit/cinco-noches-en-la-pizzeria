@@ -67,7 +67,7 @@ def stage(B):
 '''
 NUEVAS += r'''
 def office(B):
-    """Oficina abierta: sin puertas. Dos conductos de ventilación a los lados y una gran entrada delante."""
+    """Oficina abierta: sin puertas. Dos conductos de ventilación abiertos, sin rejas, a los lados y una gran entrada delante."""
     W = 2.2; wall = wallmat('#17314a', '#0f1c2e', 1.0, tile=True, stripe='#c9772a'); fl = checker('#0d3b45', '#0b0d14', .46, .16)
     occ(quad_h((0, 1, 0), 8.4, 7, fl)); occ(quad_h((0, 1, 2.75), 8.4, 7, B['ceil'])); quad((0, -1.8, 1.375), 2 * W, 2.75, '+Y', wall)
     # pared del fondo con la entrada grande, sin puerta
@@ -85,13 +85,8 @@ def office(B):
             occ(box((s * (W + .07), yc, zc), (.14, ly, lz), mat=wall))
         mc = M_('conducto', '#6d747c', '#3c434b', .4, .85, .8)
         occ(box((s * (W + .75), 2.05, .15), (1.4, 1.1, .03), mat=mc), box((s * (W + .75), 2.05, 1.32), (1.4, 1.1, .03), mat=mc), box((s * (W + .75), 1.48, .73), (1.4, .03, 1.2), mat=mc), box((s * (W + .75), 2.62, .73), (1.4, .03, 1.2), mat=mc), box((s * (W + 1.46), 2.05, .73), (.03, 1.1, 1.2), mat=mc))
-        [box((s * (W + .35 + k * .32), 2.05, .73), (.03, 1.14, .025), mat=B['steel']) for k in range(4) for _ in (0,)]
-        [box((s * (W + .35 + k * .32), y, .73), (.04, .04, 1.18), mat=B['steel']) for k in range(4) for y in (1.5, 2.6)]
         for y in (1.48, 2.62): box((s * (W - .01), y, .73), (.05, .08, 1.28), bevel=.012, mat=B['gold'])
         for z in (.13, 1.33): box((s * (W - .01), 2.05, z), (.05, 1.22, .08), bevel=.012, mat=B['gold'])
-        # la rejilla arrancada, apoyada en el suelo
-        g = [box((0, i * .14 - .42, 0), (.04, .025, .8), mat=B['steel']) for i in range(7)] + [box((0, 0, z), (.05, .9, .04), mat=B['steel']) for z in (-.4, .4)]
-        j = join(g); j.rotation_euler = (0, math.radians(s * 22), 0); j.location = (s * (W - .2), 1.0 - .02, .38); apply(j)
         text('VENTILACIÓN', (s * (W - .01), 2.05, 1.52), .1, B['white'], (90, 0, -90 * s), ext=.004)
         e = box((s * (W + 1.0), 2.05, 1.29), (.5, .14, .015), mat=E_('tubo' + L, '#ffe2b0', 16)); e.name = 'EM_' + L
         area((s * (W + .9), 2.05, 1.27), (s * (W + .9), 2.05, 0), 45, .25, '#ffd9a0', L); area((s * (W + .25), 1.9, 1.2), (s * (W + 1.4), 2.1, .4), 14, .2, '#ffd9a0', L)

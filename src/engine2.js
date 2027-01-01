@@ -1,0 +1,319 @@
+// Reglas de la oficina de Pizza Cometa: sin puertas. Máscara, linterna con pilas que no se recargan y cuerda para Pingo.
+// DL y DR son los conductos de ventilación y DF la gran entrada de delante.
+import { Night, ADJACENT, GNAW_WAIT, modo } from './engine.js';
+
+export { modo };
+export const SPOTS = { L: 'DL', R: 'DR', F: 'DF' };
+export const GASTO_LUZ = 1.25; // % de pilas por segundo con la linterna encendida
+export const TOQUE_LUZ = 0.25; // % por cada encendido
+export const VAHO = 9; // segundos seguidos que se aguanta la máscara
+export const DESEMPAÑAR = 4;
+export const CUERDA_PINGO = { 2: 60, 3: 54, 4: 48, 5: 44, 6: 40, 7: 40 };
+export const DAR_CUERDA_PINGO = 4;
+export const ESPANTAR = 0.6; // segundos de luz para echar al tiburón
+export const ESPANTAR_TRASTO = 0.5;
+export const VIEJOS = ['bruno', 'tima', 'otto'];
+const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
+const ROBO = [0, 14, 20, 22, 24, 25, 25, 25];
+const AIRE = [0, 3.2, 2.9, 2.6, 2.4, 2.4, 2.2, 2.4]; // margen extra al empezar
+
+const CAMINOS = {
+  bruno: {
+    stage: ['dining'],
+    dining: ['kitchen'],
+    kitchen: ['hallR'],
+    hallR: ['DF'],
+    hallL: ['dining'],
+    cornerL: ['hallL'],
+    reef: ['dining'],
+  },
+  tima: {
+    stage: ['dining'],
+    dining: ['hallL'],
+    hallL: ['cornerL'],
+    cornerL: ['DF'],
+    kitchen: ['dining'],
+    hallR: ['dining'],
+    reef: ['hallL'],
+  },
+  otto: {
+    stage: ['dining'],
+    dining: ['kitchen', 'hallR', 'hallL'],
+    kitchen: ['hallR'],
+    hallR: ['DR'],
+    hallL: ['DL'],
+    cornerL: ['hallL'],
+    reef: ['dining'],
+  },
+  viejo: { taller: ['dining'], dining: ['hallL', 'hallR'], hallL: ['DF'], hallR: ['DF'] },
+};
+const DENTRO = new Set(['DL', 'DR', 'DF']);
+
+export class Night2 extends Night {
+  constructor(opts = {}) {
+    super(opts);
+    const n = this.night;
+    this.rules = { gnaw: this.rules.gnaw, fault: this.rules.fault, amago: this.rules.amago };
+    this.nextFault = this.rules.fault ? this.between(22, 34) : Infinity;
+    this.nextLie = Infinity;
+    this.light = { L: false, R: false, F: false, C: false };
+    this.mask = false;
+    this.fog = 0;
+    delete this.c.quinto;
+    delete this.levels.quinto;
+    this.c.tiko = { at: 'reef', next: 0, wait: 0, leave: 0, cuerda: 1, cuenta: null, stage: 0, run: 0, hits: 0 };
+    this.viejoK = opts.viejo ?? NIVEL_VIEJO[Math.min(7, n)];
+    this.c.viejo = { at: 'taller', next: this.between(20, 40), wait: 0, leave: 0, who: this.sortearViejo() };
+    this.tib = n >= 2 ? { dentro: false, next: this.between(14, 24), wait: 0, luz: 0 } : null;
+    this.trasto = { side: null, next: n === 1 ? this.between(45, 70) : this.between(24, 40), wait: 0, luz: 0 };
+    this.stats = { repelled: 0, lured: 0, camTime: 0, maskTime: 0, lightTime: 0, robos: 0 };
+  }
+  sortearViejo() {
+    return VIEJOS[Math.floor(this.rng() * VIEJOS.length)];
+  }
+  get usage() {
+    return +this.light.L + +this.light.R + +this.light.F + +this.light.C;
+  }
+
+  // --- acciones del jugador ---
+  toggleDoor() {
+    return false; // no hay puertas
+  }
+  toggleMask() {
+    if (!this.active) return false;
+    if (!this.mask && this.fog > 0.75) {
+      this.emit('empañada');
+      return false;
+    }
+    this.mask = !this.mask;
+    if (this.mask) {
+      this.apagar();
+      if (this.camOpen) this.setCam(false);
+    }
+    this.emit('mask', { on: this.mask });
+    return true;
+  }
+  apagar() {
+    const on = ['L', 'R', 'F', 'C'].find((s) => this.light[s]);
+    this.light = { L: false, R: false, F: false, C: false };
+    if (on) this.emit('light', { side: on, on: false });
+  }
+  // 'L' y 'R' conductos, 'F' la entrada; 'C' alumbra la sala que se mira por la cámara (todo gasta las mismas pilas)
+  toggleLight(side) {
+    const cam = side === 'C';
+    if (!this.active || this.mask || this.camOpen !== cam || !(cam || side in SPOTS)) return false;
+    const on = !this.light[side];
+    if (on && this.power <= 0) {
+      this.emit('sinpilas');
+      return false;
+    }
+    this.light = { L: false, R: false, F: false, C: false };
+    this.light[side] = on;
+    if (on) this.power = Math.max(0, this.power - TOQUE_LUZ);
+    this.emit('light', { side, on });
+    if (on && !cam && this.atDoor(side)) this.emit('reveal', { side, who: this.atDoor(side) });
+    return true;
+  }
+  setCam(open) {
+    if (open && this.mask) return false;
+    const r = super.setCam(open); // al subir el monitor ya apaga los conductos
+    if (r) this.light.F = this.light.C = false;
+    return r;
+  }
+  // cuerda de Pingo: se mantiene pulsado mirando su rincón (cámara 3)
+  wind(on) {
+    this.winding = !!on && this.active && this.room === 'reef' && this.c.tiko.at === 'reef';
+    return this.winding;
+  }
+  atDoor(side) {
+    const spot = SPOTS[side];
+    const k = ['bruno', 'tima', 'otto', 'viejo', 'tiko'].find((k) => this.c[k]?.at === spot);
+    return k === 'viejo' ? 'viejo_' + this.c.viejo.who : k || null;
+  }
+  get tiburon() {
+    return !!this.tib?.dentro;
+  }
+
+  move(k, to) {
+    const c = this.c[k];
+    const from = c.at;
+    if (k === 'tima') {
+      if (this.gnawing) this.emit('gnawend', { lured: to === 'hallL' });
+      c.gnaw = 0;
+    }
+    c.at = to;
+    if (DENTRO.has(to)) {
+      const l = k === 'viejo' ? this.viejoK : k === 'tiko' ? this.levels.tiko : this.level(k);
+      c.wait = this.between(5.5, 7.5) - l * 0.07 - Math.max(0, l - 12) * 0.1 + AIRE[Math.min(7, this.night)] + this.margen + (c.amago ? 2 : 0);
+      c.leave = this.between(2.5, 4);
+    }
+    this.emit('move', { who: k === 'viejo' ? 'viejo_' + c.who : k, from, to });
+  }
+
+  step(dt) {
+    this.time += dt;
+    const h = Math.min(6, Math.floor(this.time / this.hourSeconds + 1e-9));
+    if (h !== this.hour) {
+      this.hour = h;
+      if (h >= 6) {
+        this.result = { type: 'win', blackout: false, power: this.power };
+        this.camOpen = false;
+        this.emit('win');
+        return;
+      }
+      this.emit('hour', { hour: h });
+    }
+    this.lureCd = Math.max(0, this.lureCd - dt);
+    if (this.camOpen) this.stats.camTime += dt;
+    if (this.mask) {
+      this.stats.maskTime += dt;
+      this.fog = Math.min(1, this.fog + dt / VAHO);
+      if (this.fog >= 1) {
+        this.mask = false;
+        this.emit('mask', { on: false, forced: true });
+      }
+    } else this.fog = Math.max(0, this.fog - dt / DESEMPAÑAR);
+    if (this.usage) {
+      this.stats.lightTime += dt;
+      this.power = Math.max(0, this.power - GASTO_LUZ * this.drainK * dt);
+      if (this.power === 0) {
+        this.apagar();
+        this.emit('sinpilas');
+      }
+    }
+    this.stepTricks(dt);
+    for (const k of ['bruno', 'tima', 'otto', 'viejo']) {
+      this.stepWalker(k, dt);
+      if (this.result) return;
+    }
+    this.stepPingo(dt);
+    if (!this.result) this.stepTiburon(dt);
+    if (!this.result) this.stepTrasto(dt);
+  }
+
+  // En la entrada o en un conducto: la máscara le engaña; sin ella, ataca.
+  stepInside(k, dt) {
+    const c = this.c[k];
+    const who = k === 'viejo' ? 'viejo_' + c.who : k;
+    const side = c.at === 'DL' ? 'L' : c.at === 'DR' ? 'R' : 'F';
+    if (this.mask) {
+      c.leave -= dt;
+      if (c.leave > 0) return;
+      this.stats.repelled += 1;
+      this.emit('repelled', { who, side });
+      if (k === 'viejo') {
+        this.move(k, 'taller');
+        c.who = this.sortearViejo();
+        c.next = this.between(30, 45);
+      } else if (k === 'tiko') {
+        this.move(k, 'reef');
+        c.cuerda = 1;
+        c.cuenta = null;
+      } else {
+        c.amago = !c.amago && this.rng() < (this.rules.amago || 0);
+        this.move(k, c.amago ? (k === 'tima' ? 'cornerL' : 'hallR') : 'dining');
+        c.next = c.amago ? this.between(2.5, 4) : this.between(6, 10);
+        if (c.amago) this.emit('amago', { who, side });
+      }
+    } else if ((c.wait -= dt) <= 0) this.attack(who);
+  }
+
+  // dos no caben en el mismo hueco
+  libre(to) {
+    return !DENTRO.has(to) || !this.atDoor(to[1]);
+  }
+
+  stepWalker(k, dt) {
+    const c = this.c[k];
+    const base = k === 'viejo' ? this.viejoK : this.levels[k];
+    if (!base) return;
+    if (DENTRO.has(c.at)) return this.stepInside(k, dt);
+    if (k === 'bruno' && this.watching(c.at)) {
+      c.next = Math.max(c.next, 1.2);
+      return;
+    }
+    c.next -= dt;
+    if (c.next > 0) return;
+    c.next = this.between(4.6, 5.8);
+    if (!c.amago && this.rng() * 20 >= (k === 'viejo' ? this.viejoK : this.level(k))) return;
+    const opts = CAMINOS[k][c.at];
+    const to = opts[Math.floor(this.rng() * opts.length)];
+    if (this.libre(to)) this.move(k, to);
+  }
+
+  // Pingo: dormido mientras tenga cuerda. Parada la cajita, se despierta y viene por la entrada.
+  stepPingo(dt) {
+    const c = this.c.tiko;
+    if (!this.levels.tiko) return;
+    if (DENTRO.has(c.at)) return this.stepInside('tiko', dt);
+    const era = c.cuerda;
+    if (this.winding && this.watching('reef')) c.cuerda = Math.min(1, c.cuerda + dt / DAR_CUERDA_PINGO);
+    else c.cuerda = Math.max(0, c.cuerda - dt / CUERDA_PINGO[Math.max(2, Math.min(7, this.night))]);
+    if (c.cuerda > 0) {
+      if (era >= 0.3 && c.cuerda < 0.3) this.emit('cuerda', { estado: 'poca' });
+      c.cuenta = null;
+      return;
+    }
+    if (c.cuenta === null) {
+      c.cuenta = this.between(6, 9);
+      this.emit('cuerda', { estado: 'vacia' });
+    }
+    if ((c.cuenta -= dt) > 0 || !this.libre('DF')) return;
+    this.winding = false;
+    this.move('tiko', 'DF');
+  }
+
+  // El tiburón viejo: asoma por el pasillo y solo se va si le enfocas.
+  stepTiburon(dt) {
+    const t = this.tib;
+    if (!t) return;
+    if (!t.dentro) {
+      if ((t.next -= dt) > 0) return;
+      t.dentro = true;
+      t.luz = 0;
+      t.wait = 10.5 - Math.min(6, this.night) * 0.4 + this.margen;
+      this.emit('tiburon', { llega: true });
+      return;
+    }
+    if (this.light.F && (t.luz += dt) >= ESPANTAR) {
+      t.dentro = false;
+      t.next = this.between(30, 46) - Math.min(6, this.night) * 2;
+      this.stats.repelled += 1;
+      this.emit('repelled', { who: 'viejo_tiko', side: 'F' });
+      return;
+    }
+    if ((t.wait -= dt) <= 0) this.attack('viejo_tiko');
+  }
+
+  // Trasto, el mapache: entra por un conducto y, si no le enfocas, se lleva pilas.
+  stepTrasto(dt) {
+    const t = this.trasto;
+    if (!t.side) {
+      if ((t.next -= dt) > 0 || this.power <= 0) return;
+      const libres = ['L', 'R'].filter((s) => !this.atDoor(s));
+      if (!libres.length) return;
+      t.side = libres[Math.floor(this.rng() * libres.length)];
+      t.wait = 8 - Math.min(6, this.night) * 0.3 + this.margen;
+      t.luz = 0;
+      this.emit('trasto', { estado: 'llega', side: t.side });
+      return;
+    }
+    const side = t.side;
+    const fuera = () => {
+      t.side = null;
+      t.next = this.between(32, 52) - Math.min(6, this.night) * 2;
+    };
+    if (this.light[side] && (t.luz += dt) >= ESPANTAR_TRASTO) {
+      fuera();
+      this.emit('trasto', { estado: 'huye', side });
+    } else if ((t.wait -= dt) <= 0) {
+      const robo = ROBO[Math.min(7, this.night)];
+      this.power = Math.max(0, this.power - robo);
+      this.stats.robos += 1;
+      fuera();
+      if (this.power === 0) this.apagar();
+      this.emit('trasto', { estado: 'roba', side, robo });
+    }
+  }
+}
+export { ADJACENT, GNAW_WAIT };

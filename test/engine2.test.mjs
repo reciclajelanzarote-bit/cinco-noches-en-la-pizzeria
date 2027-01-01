@@ -1,0 +1,175 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { seededRng, HOUR_SECONDS } from '../src/engine.js';
+import { Night2 } from '../src/engine2.js';
+
+const off = { bruno: 0, tima: 0, otto: 0, tiko: 0 };
+const run = (g, s) => {
+  for (let t = 0; t < s && !g.result; t += 0.05) g.tick(0.05);
+};
+
+// jugador atento: solo usa lo que vería u oiría una persona, con algo de retraso
+function play(night, seed, react = 0.6) {
+  const g = new Night2({ night, rng: seededRng(seed) });
+  let next = 0,
+    tarea = null,
+    ronda = 3;
+  let guard = 0;
+  while (!g.result && guard++ < 20000) {
+    g.tick(0.05);
+    g.drain();
+    ronda -= 0.05;
+    if ((next -= 0.05) > 0) continue;
+    next = react;
+    const dentro = ['F', 'L', 'R'].find((s) => g.atDoor(s));
+    const urgente = g.tiburon ? 'F' : g.trasto.side;
+    if (urgente) {
+      if (g.mask) g.toggleMask();
+      else if (g.camOpen) g.setCam(false);
+      else if (!g.light[urgente]) g.toggleLight(urgente);
+      continue;
+    }
+    if (g.usage) {
+      g.apagar();
+      continue;
+    }
+    if (dentro) {
+      if (!g.mask) g.toggleMask();
+      continue;
+    }
+    if (g.mask) {
+      g.toggleMask();
+      continue;
+    }
+    if (tarea === 'cuerda') {
+      if (g.c.tiko.at === 'reef' && g.c.tiko.cuerda < 0.99) g.wind(true);
+      else {
+        tarea = null;
+        g.setCam(false);
+      }
+      continue;
+    }
+    if (g.levels.tiko && g.c.tiko.at === 'reef' && g.c.tiko.cuerda < 0.5) {
+      g.setCam(true);
+      g.selectCam(2);
+      tarea = 'cuerda';
+      continue;
+    }
+    // sin cámaras no se sabe quién llega: de vez en cuando se miran los huecos
+    if (ronda <= 0) {
+      ronda = 5;
+      g.setCam(!g.camOpen);
+    } else if (g.camOpen) g.setCam(false);
+  }
+  return g;
+}
+
+test('sin tocar nada se pierde todas las noches', () => {
+  for (let n = 1; n <= 6; n++)
+    for (let s = 0; s < 40; s++) {
+      const g = new Night2({ night: n, rng: seededRng(s) });
+      run(g, HOUR_SECONDS * 6 + 1);
+      assert.equal(g.result.type, 'loss');
+    }
+});
+test('las cinco noches se pueden ganar jugando bien, sin quedarse sin pilas', () => {
+  for (let n = 1; n <= 5; n++) {
+    let w = 0,
+      pilas = 0;
+    for (let s = 0; s < 60; s++) {
+      const g = play(n, s * 31 + n);
+      if (g.result?.type === 'win') {
+        w++;
+        pilas += g.power;
+      }
+    }
+    assert.ok(w >= 48, `noche ${n}: ${w}/60`);
+    assert.ok(pilas / w > 15, `noche ${n}: pilas ${pilas / w}`);
+  }
+});
+test('la máscara ahuyenta a los nuevos y a los viejos; sin ella atacan', () => {
+  for (const [spot, k, quien] of [
+    ['DF', 'bruno', 'bruno'],
+    ['DF', 'tima', 'tima'],
+    ['DL', 'otto', 'otto'],
+    ['DF', 'viejo', 'viejo_'],
+    ['DF', 'tiko', 'tiko'],
+  ]) {
+    const lv = { ...off, ...(k === 'viejo' ? {} : { [k]: 1 }) };
+    const make = () => {
+      const g = new Night2({ night: 7, levels: lv, rng: seededRng(3), viejo: k === 'viejo' ? 1 : 0 });
+      g.tib = null;
+      g.trasto.next = 999;
+      g.move(k, spot);
+      return g;
+    };
+    let g = make();
+    g.toggleMask();
+    run(g, 5);
+    assert.equal(g.result, null);
+    assert.equal(g.stats.repelled, 1, k);
+    g = make();
+    run(g, 12);
+    assert.equal(g.result.type, 'loss');
+    assert.ok(g.result.by.startsWith(quien));
+  }
+});
+test('al tiburón no le engaña la máscara: hay que enfocarle', () => {
+  const make = () => {
+    const g = new Night2({ night: 2, levels: off, rng: seededRng(1) });
+    g.trasto.next = 999;
+    g.tib.next = 0;
+    g.tick(0.05);
+    assert.ok(g.tiburon);
+    return g;
+  };
+  let g = make();
+  g.toggleMask();
+  run(g, 12);
+  assert.equal(g.result.by, 'viejo_tiko');
+  g = make();
+  g.toggleLight('F');
+  run(g, 1);
+  assert.equal(g.tiburon, false);
+  assert.equal(g.result, null);
+  assert.equal(new Night2({ night: 1 }).tib, null);
+});
+test('Trasto roba pilas si no le enfocas y huye si le enfocas', () => {
+  const make = () => {
+    const g = new Night2({ night: 2, levels: off, rng: seededRng(1) });
+    g.tib = null;
+    g.trasto.next = 0;
+    g.tick(0.05);
+    return g;
+  };
+  let g = make();
+  run(g, 8);
+  assert.equal(g.stats.robos, 1);
+  assert.equal(g.power, 80);
+  g = make();
+  g.toggleLight(g.trasto.side);
+  run(g, 1);
+  assert.equal(g.trasto.side, null);
+  assert.equal(g.stats.robos, 0);
+});
+test('las pilas no se recargan y sin pilas no hay luz', () => {
+  const g = new Night2({ night: 1, levels: off, rng: seededRng(1) });
+  g.trasto.next = 999;
+  g.toggleLight('F');
+  run(g, 100);
+  assert.equal(g.power, 0);
+  assert.equal(g.light.F, false);
+  assert.equal(g.toggleLight('F'), false);
+});
+test('la linterna también alumbra las cámaras y gasta pilas', () => {
+  const g = new Night2({ night: 1, levels: off, rng: seededRng(1) });
+  g.trasto.next = 999;
+  assert.equal(g.toggleLight('C'), false);
+  g.setCam(true);
+  assert.equal(g.toggleLight('F'), false);
+  assert.equal(g.toggleLight('C'), true);
+  run(g, 4);
+  assert.ok(g.power < 96);
+  g.setCam(false);
+  assert.equal(g.light.C, false);
+});
