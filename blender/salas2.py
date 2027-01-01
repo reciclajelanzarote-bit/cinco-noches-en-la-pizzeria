@@ -66,6 +66,51 @@ def stage(B):
     area((0, .8, 3.4), (0, 3, .8), 45, 2, '#6a8cff'); cam(2.35); return None
 '''
 NUEVAS += r'''
+# Materiales más reales: vetas, arañazos, manchas, roces en los cantos y grano fino (todo hecho aquí, sin fotos)
+def _rayas(n, pos, giro, fino=(60, 2.5, 60)):
+    mp = n('Mapping', {'Vector': pos, 'Rotation': giro, 'Scale': fino})
+    return n.ramp(n.noise(1.0, 3, .5, mp.outputs[0]), .64, .70)
+
+def M_(name, col, col2=None, rough=.6, metal=0, grime=.6, scale=3, bump=.15, bscale=40, coat=0, wood=False, spec=.5):
+    m = bpy.data.materials.new(name); n = N(m); pos = n('NewGeometry').outputs['Position']
+    if wood:
+        mp = n('Mapping', {'Vector': pos, 'Scale': wood}); g = n.noise(3, 10, .68, mp.outputs[0], 2.2)
+        veta = n.ramp(n.noise(9, 8, .6, mp.outputs[0], .6), .42, .58)
+        c = n.mix(n.ramp(g, .35, .65), srgb(col), srgb(col2 or col)); c = n.mix(n('Math', {0: veta, 1: .55}, operation='MULTIPLY'), c, (.03, .012, .004, 1))
+    else:
+        c = n.mix(n.ramp(n.noise(scale, 8, .65, pos), .32, .68), srgb(col), srgb(col2 or col))
+        c = n.mix(n('Math', {0: n.ramp(n.noise(220, 2, .5, pos), .45, .7), 1: .22}, operation='MULTIPLY'), c, (.02, .018, .015, 1))  # grano
+    d = n.ramp(n.noise(scale * .9, 12, .76, pos, .8), .46, .70); ao = n('AmbientOcclusion', {'Distance': .35}, samples=3)
+    ed = n.ramp(ao.outputs['AO'], .35, 1); c = n.mix(n('Math', {0: d, 1: min(1, grime + .15)}, operation='MULTIPLY'), c, (.016, .012, .008, 1)); c = n.mix(.88, c, n.mix(1, c, ed, 'MULTIPLY'))
+    ra = _rayas(n, pos, (.3, .5, .9)); rb = _rayas(n, pos, (1.1, .2, -.4), (3, 70, 40))
+    ar = n('Math', {0: ra, 1: rb}, operation='MAXIMUM')
+    c = n.mix(n('Math', {0: ar, 1: .35 if metal else .16}, operation='MULTIPLY'), c, (.35, .32, .27, 1))
+    r = n('MapRange', {'Value': n.noise(scale * 2, 9, .75, pos), 'From Min': .32, 'From Max': .68, 'To Min': max(.03, rough - .24), 'To Max': min(1, rough + .24)})
+    alt = n('Math', {0: n.noise(bscale * 3, 5, .6, pos), 1: n('Math', {0: ar, 1: -.6}, operation='MULTIPLY')}, operation='ADD')
+    b = n('Bump', {'Strength': max(bump, .22), 'Distance': .008, 'Height': n('Math', {0: n.noise(bscale, 6, .65, pos), 1: alt}, operation='ADD')})
+    n('OutputMaterial', {0: n('BsdfPrincipled', {'Base Color': c, 'Roughness': r, 'Metallic': metal, 'Normal': b, 'Coat Weight': coat})}); return m
+
+def wallmat(top, bot, line=1.05, tile=False, stripe='#8a6a2a'):
+    m = bpy.data.materials.new('pared'); n = N(m); pos = n('NewGeometry').outputs['Position']; z = n('SeparateXYZ', {0: pos}).outputs[2]
+    t = n('Math', {0: z, 1: line}, operation='GREATER_THAN'); c = n.mix(t, srgb(bot), srgb(top)); s_ = n('Math', {0: z, 1: line + .05, 2: .035}, operation='COMPARE'); c = n.mix(s_, c, srgb(stripe))
+    h = n.noise(30, 6, .6, pos); junta = None
+    if tile:
+        x = n('SeparateXYZ', {0: pos}); u = n('Math', {0: x.outputs[0], 1: x.outputs[1]}, operation='ADD'); uv = n('CombineXYZ', {0: n('Math', {0: u, 1: 50}, operation='ADD'), 1: z})
+        br = n('TexBrick', {'Vector': uv, 'Color1': (1, 1, 1, 1), 'Color2': (.55, .58, .62, 1), 'Mortar': (.2, .17, .12, 1), 'Scale': 6, 'Mortar Size': .02, 'Brick Width': 1, 'Row Height': .5})
+        c = n.mix(1, c, br, 'MULTIPLY'); junta = br.outputs['Fac']
+        h = n('Math', {0: n('Math', {0: junta, 1: -1}, operation='MULTIPLY'), 1: n('Math', {0: n.noise(9, 3, .5, pos), 1: .35}, operation='MULTIPLY')}, operation='ADD')
+        grietas = n.ramp(n.noise(3.1, 14, .8, pos, 3.5), .495, .505); gm = n.ramp(n.noise(1.2, 4, .5, pos), .55, .6)
+        grieta = n('Math', {0: n('Math', {0: grietas, 1: gm}, operation='MULTIPLY'), 1: n('Math', {0: 1, 1: grietas}, operation='SUBTRACT')}, operation='MULTIPLY')
+        c = n.mix(n('Math', {0: grieta, 1: 3}, operation='MULTIPLY', use_clamp=True), c, (.01, .008, .006, 1))
+    mp = n('Mapping', {'Vector': pos, 'Scale': (6, 6, .3)}); dr = n.ramp(n.noise(1.6, 12, .72, mp.outputs[0], .35), .47, .72); c = n.mix(n('Math', {0: dr, 1: .8}, operation='MULTIPLY'), c, (.03, .018, .008, 1))
+    bajo = n('MapRange', {'Value': z, 'From Min': 0, 'From Max': .55, 'To Min': 1, 'To Max': 0}); sucio = n('Math', {0: bajo, 1: n.ramp(n.noise(5, 10, .75, pos), .35, .65)}, operation='MULTIPLY')
+    c = n.mix(sucio, c, (.018, .012, .006, 1))
+    pe = n.ramp(n.noise(1.7, 12, .78, pos, 1.6), .62, .635); c = n.mix(pe, c, (.13, .11, .085, 1)); ao = n('AmbientOcclusion', {'Distance': .6}, samples=3); c = n.mix(.92, c, n.mix(1, c, n.ramp(ao.outputs['AO'], .3, 1), 'MULTIPLY'))
+    ro = n('MapRange', {'Value': n.noise(4, 9, .75, pos), 'From Min': .35, 'From Max': .65, 'To Min': .12 if tile else .55, 'To Max': .55 if tile else .85})
+    b = n('Bump', {'Strength': .55, 'Distance': .012, 'Height': n('Math', {0: h, 1: pe}, operation='SUBTRACT')}); n('OutputMaterial', {0: n('BsdfPrincipled', {'Base Color': c, 'Roughness': ro, 'Normal': b})}); return m
+
+
+
 def office(B):
     """Oficina abierta: sin puertas. Dos conductos de ventilación abiertos, sin rejas, a los lados y una gran entrada delante."""
     W = 2.2; wall = wallmat('#17314a', '#0f1c2e', 1.0, tile=True, stripe='#c9772a'); fl = checker('#0d3b45', '#0b0d14', .46, .16)
@@ -92,6 +137,15 @@ def office(B):
         text('VENTILACIÓN', (s * (W - .01), 2.05, 1.52), .1, B['white'], (90, 0, -90 * s), ext=.004)
         e = box((s * (W + 1.0), 2.05, 1.29), (.5, .14, .015), mat=E_('tubo' + L, '#ffe2b0', 16)); e.name = 'EM_' + L
         area((s * (W + .9), 2.05, 1.27), (s * (W + .9), 2.05, 0), 45, .25, '#ffd9a0', L); area((s * (W + .25), 1.9, 1.2), (s * (W + 1.4), 2.1, .4), 14, .2, '#ffd9a0', L)
+    # cosas de verdad encima y debajo de la mesa: pilas sueltas, papeles, una lata, cables
+    for x, y, a in ((-.16, 1.4, 20), (-.08, 1.46, -50), (.02, 1.38, 75)):
+        d = Vector((math.cos(math.radians(a)) * .04, math.sin(math.radians(a)) * .04, 0)); c_ = Vector((x, y, .802))
+        cyl(c_ - d, c_ + d, .016, seg=16, mat=B['gold']); cyl(c_ - d, c_ - d * .35, .0165, seg=16, mat=B['dark']); cyl(c_ + d, c_ + d * 1.18, .006, seg=10, mat=B['steel'])
+    for x, y, rz in ((.3, 1.4, -14), (.36, 1.46, 9), (-1.02, 1.2, 25)): box((x, y, .788 + rz * .00005), (.17, .23, .003), (0, 0, rz), .001, B['paper'])
+    cyl((-.3, 1.62, .785), (-.3, 1.62, .9), .033, seg=28, mat=M_('lata', '#7d1a14', '#a8a29a', .28, .9, .3), bevel=.006); torus((-.3, 1.62, .9), .029, .004, (0, 0, 0), B['steel'])
+    for i, x0 in enumerate((-.75, -.2, .55, .85)):
+        pts = [Vector((x0, 1.72, .8)), Vector((x0 + .1 * (-1) ** i, 1.8, .6)), Vector((x0 - .12 * (-1) ** i, 1.78, .18)), Vector((x0 + .25, 1.9 + .05 * i, .015)), Vector((x0 + .55, 2.2 + .1 * i, .015))]
+        [cyl(a, b, .011, seg=8, mat=B['dark']) for a, b in zip(pts, pts[1:])]
     # mesa
     occ(box((0, 1.35, .76), (2.3, .8, .05), bevel=.015, mat=B['wood'])); [occ(box((s * .92, 1.4, .37), (.4, .64, .74), bevel=.012, mat=B['dwood'])) for s in (1, -1)]
     occ(crt((-.78, 1.55, 1.0), 20, .46, B['plastic'], E_('pantalla', '#2f8f86', .07)), crt((.8, 1.55, .98), -20, .42, B['plastic'], E_('pantalla3', '#7a2320', .07)))
