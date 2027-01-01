@@ -883,14 +883,14 @@ export class Local {
   // no es un muñeco: es una persona gritando dentro de un saco de felpa
   gritoQuinto() {
     const S = this.snd;
-    S.hush(0.02);
-    S.play('grito_tima', { g: 1, rate: 0.42, lpf: 1500 });
-    S.play('grito_bruno', { g: 0.8, rate: 0.5, lpf: 2400, t: 0.05 });
-    S.play('respira', { g: 1.6, rate: 0.55, at: [0, 0, -0.4], t: 0.6 });
-    S.play('golpe_susto', { g: 0.7, rate: 0.6 });
+    const s = S.silencio();
+    S.play('grito_tima', { g: 1, rate: 0.42, lpf: 1500, t: s });
+    S.play('grito_bruno', { g: 0.8, rate: 0.5, lpf: 2400, t: s + 0.05 });
+    S.play('respira', { g: 1.6, rate: 0.55, at: [0, 0, -0.4], t: s + 0.6 });
+    S.play('golpe_susto', { g: 0.7, rate: 0.6, t: s });
     // y por encima, el chirrido del metal
-    S.tone({ f: 1900, to: 700, type: 'square', d: 0.9, a: 0.01, g: 0.06, vib: 90, vibF: 41 });
-    S.tone({ f: 1330, to: 2600, type: 'sawtooth', d: 0.7, a: 0.02, g: 0.05, vib: 60, vibF: 29 });
+    S.tone({ t: s, f: 1900, to: 700, type: 'square', d: 0.9, a: 0.01, g: 0.06, vib: 90, vibF: 41 });
+    S.tone({ t: s, f: 1330, to: 2600, type: 'sawtooth', d: 0.7, a: 0.02, g: 0.05, vib: 60, vibF: 29 });
   }
   finAgarra() {
     const G = this.ag,
@@ -1318,16 +1318,13 @@ export class Local {
       const n = Math.floor(B.f / PI);
       if ((B.pisa ?? n !== B.np) && B.v > 0.4 && b.e !== 'casa' && !G && d < 22) {
         this.son('paso' + Math.floor(random() * 8), x, 0.1, z, {
-          g: b.e === 'caza' ? 1.5 : 1.05,
+          g: (b.e === 'caza' ? 1.5 : 1.05) * (b.k === 'quinto' ? 1 : 0.6),
           rate: PESO[b.k] * (0.92 + random() * 0.14) * (PISO[sala(x, z)] === 'azu' ? 1.12 : 1),
         });
         // y cada cuerpo deja su ruido encima: cascos, patas que arañan, garras, chapoteo
         if (this.vi && b.k !== 'tima' && n % 2) this.son('cascabeles', x, 1.2, z, { g: 0.13, rate: 0.8 + random() * 0.1 });
-        if (b.k === 'bruno') this.son('puerta_cierra', x, 0.1, z, { g: 0.2, rate: 1.9 });
-        else if (b.k === 'tima') this.son('crujido' + Math.floor(random() * 7), x, 0.1, z, { g: 0.22, rate: 2.2 });
-        else if (b.k === 'otto') this.son('toctoc', x, 0.1, z, { g: 0.13, rate: 2.9 });
-        else if (b.k === 'tiko') this.son('carne', x, 0.1, z, { g: 0.2, rate: 1.7 });
-        else if (b.k === 'quinto') {
+        if (b.k !== 'quinto') this.son('p_' + b.k + (n % 3), x, 0.1, z, { g: b.e === 'caza' ? 0.9 : 0.65, rate: 0.96 + random() * 0.08 });
+        else {
           // hierro contra el suelo: un golpe y la pierna que arrastra
           this.son('puerta_cierra', x, 0.1, z, { g: 0.3, rate: 1.35 });
           if (n % 2) this.son('crujido4', x, 0.2, z, { g: 0.55, rate: 1.9 });
@@ -1341,9 +1338,12 @@ export class Local {
         const q = b.e === 'caza' ? 0.45 : 1;
         B.ruge = this.t + (2.2 + random() * 3.4) * q;
         const v = random();
-        if (b.k === 'bruno') this.son('respira', x, 1.9, z, { g: 0.9, rate: 0.52 + random() * 0.08 });
+        // detrás de una puerta o un tabique y muy cerca: roza
+        if (d < 5 && !vista(x, z, this.oido.x, this.oido.z, this.T.door)) this.son('roce', x, 1.2, z, { g: 0.8, rate: 0.85 + random() * 0.3 });
+        if (b.k !== 'quinto' && v > 0.55) this.son('m_' + b.k, x, 1.8, z, { g: 0.55 });
+        else if (b.k === 'bruno') this.son('respira', x, 1.9, z, { g: 0.9, rate: 0.52 + random() * 0.08 });
         else if (b.k === 'tima') this.son('crujido' + Math.floor(random() * 7), x, 1.7, z, { g: 0.75, rate: 1.5 + random() * 0.4 });
-        else if (b.k === 'otto') this.son(v < 0.5 ? 'toctoc' : 'crujido2', x, 1.8, z, { g: 0.5, rate: v < 0.5 ? 2.6 : 0.7 });
+        else if (b.k === 'otto') this.son(v < 0.28 ? 'toctoc' : 'crujido2', x, 1.8, z, { g: 0.5, rate: v < 0.28 ? 2.6 : 0.7 });
         else if (b.k === 'quinto') {
           this.son('respira', x, 1.9, z, { g: 1, rate: 0.4 + random() * 0.05 });
           this.servo(x, z, b.k);

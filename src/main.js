@@ -324,6 +324,7 @@ function toMenu() {
   snd.cut();
   snd.hush(0.4);
   snd.level('ambient', 0.45);
+  snd.acustica('local');
   world.jump && world.endJump();
   world.on = { L: false, R: false };
   world.closed = { L: false, R: false };
@@ -1648,7 +1649,8 @@ function events() {
         caption(`[la cámara ${e.cam + 1} vuelve]`);
         break;
       case 'lie':
-        snd.steps(e.side === 'L' ? -0.85 : 0.85, 4, 0.95);
+        // el engaño pisa como uno cualquiera de los de la noche: si no, se le notaría
+        snd.steps(e.side === 'L' ? -0.85 : 0.85, 4, 0.95, 0.42, { who: any(['bruno', 'tima', 'otto'].filter((k) => game.levels[k])) });
         caption(`[pasos cerca, a la ${sideName(e.side)}]`);
         break; // suena igual que los de verdad: solo la luz lo desmiente
       case 'hack':
@@ -1719,15 +1721,18 @@ function moved(e) {
     snd.steps(s === 'L' ? -0.85 : 0.85, 4, 0.95, 0.42, { who: e.who, sordo: game.door[s] });
     caption(`[pasos cerca, a la ${sideName(s)}]`);
     if (e.who === 'bruno') snd.laugh(0.8);
+    snd.voz(e.who, s === 'L' ? -0.8 : 0.8, { t: 2, lpf: game.door[s] ? 600 : 0 });
     if (game.light[s]) game.emit('reveal', { side: s, who: e.who });
   } else if (e.from === 'DL' || e.from === 'DR') {
     const p = e.from === 'DL' ? -0.8 : 0.8;
     snd.steps(p * 0.8, 4, 0.55, 0.5, { who: e.who, sordo: game.door[e.from === 'DL' ? 'L' : 'R'] });
     caption(`[pasos que se alejan por la ${sideName(e.from === 'DL' ? 'L' : 'R')}]`);
   } else {
+    const lado = { hallL: -0.6, cornerL: -0.8, hallR: 0.6, kitchen: 0.7 }[e.to] || 0,
+      lejos = (NEAR[e.to] || 0) > 0.6 ? 1600 : 800; // cuantas más paredes, más apagado
     if (e.who === 'bruno') snd.laugh(0.3);
-    else if (Math.random() < 0.7)
-      snd.steps({ hallL: -0.6, cornerL: -0.8, hallR: 0.6, kitchen: 0.7 }[e.to] || 0, 2, 0.22, 0.42, { who: e.who });
+    else if (Math.random() < 0.7) snd.steps(lado, 2, 0.22, 0.42, { who: e.who, lejos });
+    if (Math.random() < 0.35) snd.voz(e.who, lado, { g: 0.2, t: 1.1, lpf: lejos });
   }
 }
 const vib = (p) => {
@@ -2538,6 +2543,8 @@ function lens(who) {
   if (!save.reduced) vib(60);
 }
 const NEAR = { stage: 0, reef: 0.35, dining: 0.35, kitchen: 0.5, hallL: 0.7, hallR: 0.7, cornerL: 0.85, DL: 1, DR: 1 };
+const ECO_CAM = { reef: 'azulejo', kitchen: 'azulejo', dining: 'nave', stage: 'nave', cornerL: 'chapa' };
+let roce = 1;
 function atmosphere(dt) {
   const g = game,
     out = !!g.blackout;
@@ -2545,6 +2552,7 @@ function atmosphere(dt) {
   snd.level('fan', out || g.camOpen ? 0 : 0.09);
   snd.level('cam', g.camOpen ? 0.025 : 0, 0.05);
   snd.sala(out ? null : g.room);
+  snd.acustica(g.camOpen ? ECO_CAM[g.room] || 'local' : 'seco'); // la oficina es pequeña; por la cámara suena la sala que miras
   snd.level('buzz', g.light.L || g.light.R ? 0.035 : 0, 0.02);
   const near = g.atDoor('L') || g.atDoor('R');
   snd.level('breath', near && !g.camOpen ? 0.16 : 0, 0.8);
@@ -2564,6 +2572,12 @@ function atmosphere(dt) {
   }
   snd.turn(g.camOpen ? 0 : world.look.yaw);
   if (near) snd.breathAt(g.atDoor('L') ? 'L' : 'R');
+  // además de respirar, de vez en cuando roza la puerta
+  if (near && (roce -= dt) <= 0) {
+    roce = 2.5 + Math.random() * 3;
+    const s = g.atDoor('L') ? 'L' : 'R';
+    snd.play('roce', { pan: s === 'L' ? -0.8 : 0.8, g: 0.5, rate: 0.85 + Math.random() * 0.3, lpf: g.door[s] ? 700 : 0 });
+  }
   for (const s of ['L', 'R']) {
     const w = g.atDoor(s),
       c = w && g.c[w];

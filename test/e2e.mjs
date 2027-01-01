@@ -553,7 +553,7 @@ await test('apagon', 'los sustos al azar salen y no rompen nada', async () => {
   await ev(p, () => __noche.world.lens('tima'));
   await p.waitForFunction(() => !__noche.world.ghost);
   assert.equal(await ev(p, () => __noche.phase), 'play');
-  assert.equal(await ev(p, () => Object.keys(__noche.snd.buf).filter((n) => !n.startsWith('voz')).length), 46);
+  assert.equal(await ev(p, () => Object.keys(__noche.snd.buf).filter((n) => !n.startsWith('voz')).length), 50);
   clean(p);
 });
 for (const [n, d] of [

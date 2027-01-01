@@ -213,6 +213,7 @@ export class Cliente {
     BRILLO.value = 1;
     this.mu.para();
     this.desmonta();
+    this.snd.acustica?.('local');
     this.world.cam = this.camVieja;
     this.world.resize();
     this.hud.quita();
@@ -623,8 +624,9 @@ export class Cliente {
         this.calla = 0;
         this.E.golpea(e.x, e.z, 1, true);
         this.E.corte = 1.7;
-        this.snd.play('grito_' + e.k, { at: this.rel(e.x, 1.7, e.z), g: 1.5, rate: 0.9 });
-        this.snd.play('golpe_susto', { g: 0.9, rate: 0.8 });
+        const s = e.p === yo ? this.snd.silencio() : 0; // si va a por ti, antes se calla todo
+        this.snd.play('grito_' + e.k, { at: this.rel(e.x, 1.7, e.z), g: 1.5, rate: 0.9, t: s });
+        this.snd.play('golpe_susto', { g: 0.9, rate: 0.8, t: s });
         F.echa(e.x, 1.5, e.z, 40, { col: ['#8a8276', '#3a322c'], tipo: 1, v: 4, tam: 1.2, vida: 1.4 });
         F.piezas(e.x, 1.6, e.z, 0, 8);
         this.giba = max(this.giba, 1.3 * max(0.25, 1 - d / 26));
@@ -1888,6 +1890,9 @@ export class Cliente {
   sonidos(dt) {
     // pasos, resoplidos y música
     const V = this.V;
+    // cada sitio resuena a su manera: el salón del pozo, las salas y los pasillos
+    const sitio = this.M.zonas.findIndex((q) => abs(this.me.x - q.x) < 19 && abs(this.me.z - q.z) < 19);
+    this.snd.acustica(sitio === 0 ? 'nave' : sitio > 0 ? 'local' : 'chapa');
     for (const q of Object.values(this.ps)) {
       const n = Math.floor(q.f / PI);
       if (n !== q.np && q.s === 0 && q.v > 1.5 && !(HABS[V.p[q.id][8] - 1] === 'capa'))
@@ -1898,11 +1903,23 @@ export class Cliente {
       const n = Math.floor(b.f / PI);
       if (n !== b.np && b.v > 1 && b.e < 2) {
         // cada uno pisa con su peso, y detrás suena su mecanismo
-        const [ra, me] = PISA[b.k] || PISA.bruno,
-          at = this.rel(b.x, 0.1, b.z);
-        this.snd.play('paso' + Math.floor(Math.random() * 8), { at, g: b.v > 4 ? 2 : 1.3, rate: ra * (0.93 + Math.random() * 0.14) });
-        if (n % 2) this.snd.play(me, { at, g: 0.4, rate: ra * 1.3 });
-        const d = hypot(b.x - this.me.x, b.z - this.me.z);
+        const d = hypot(b.x - this.me.x, b.z - this.me.z),
+          at = this.rel(b.x, 0.1, b.z),
+          tapa = d < 30 && this.tapado(b.x, b.z),
+          lpf = tapa ? 900 : 0;
+        this.snd.play('paso' + Math.floor(Math.random() * 8), {
+          at,
+          g: b.v > 4 ? 1.2 : 0.8,
+          rate: (PISA[b.k] || PISA.bruno) * (0.93 + Math.random() * 0.14),
+          lpf,
+        });
+        this.snd.play('p_' + (b.k in PISA ? b.k : 'bruno') + (n % 3), { at, g: b.v > 4 ? 1.8 : 1.3, rate: 0.96 + Math.random() * 0.08, lpf: lpf * 2 });
+        // su voz de vez en cuando, y el roce si está al otro lado de algo y encima
+        if (d < 16 && b.k in PISA && !((b.habla ??= 0) > performance.now())) {
+          b.habla = performance.now() + 3000 + Math.random() * 4000;
+          this.snd.play('m_' + b.k, { at: this.rel(b.x, 1.8, b.z), g: 1.1, lpf: lpf * 2 });
+          if (tapa && d < 6) this.snd.play('roce', { at: this.rel(b.x, 1.2, b.z), g: 1.2, t: 1.2 });
+        }
         if (b.v > 4 && d < 9) this.giba = max(this.giba, 0.3 * (1 - d / 9));
       }
       b.np = n;
@@ -2081,8 +2098,9 @@ export class Cliente {
         W.ya = 1;
         this.stat = 0.24;
         this.giba = max(this.giba, 1.15);
-        this.snd.play('golpe_susto', { g: 0.95, rate: 0.7 });
-        this.snd.play('grito_' + k, { at: this.rel(b.x, 1.8, b.z).map((v) => v * 0.45), g: 1.25 });
+        const s = this.snd.silencio();
+        this.snd.play('golpe_susto', { g: 0.95, rate: 0.7, t: s });
+        this.snd.play('grito_' + k, { at: this.rel(b.x, 1.8, b.z).map((v) => v * 0.45), g: 1.25, t: s });
         setTimeout(
           () =>
             this.E &&
@@ -2214,7 +2232,7 @@ const CAMARA = {
   },
   V3 = V,
   LUZO = new THREE.Color(),
-  PISA = { bruno: [0.55, 'crujido1'], tima: [1.15, 'crujido3'], otto: [0.85, 'crujido2'], tiko: [0.7, 'crujido6'] },
+  PISA = { bruno: 0.55, tima: 1.15, otto: 0.85, tiko: 0.7 },
   TV = V(),
   TW = V(),
   QA = new THREE.Quaternion(),

@@ -367,8 +367,9 @@ export class Musica {
   }
   // pone un tema; «golpe» es la hora (en golpes) a la que va el baile, para que todo cuadre
   pon(k, bpm = 120, golpe = 0, vol = 1) {
-    if (!this.c || !this.snd.fx) return;
-    if (this.k === k && this.bpm === bpm) {
+    if (!this.c || !this.snd.fx || this.c.currentTime < (this.snd.mudo || 0)) return;
+    // tras un corte de golpe el canal es otro: hay que volver a enchufarse
+    if (this.k === k && this.bpm === bpm && this.bus === this.snd.fx) {
       this.vol(vol);
       return;
     }
@@ -381,7 +382,7 @@ export class Musica {
     this.g = c.createGain();
     this.g.gain.value = 0;
     this.co = c.createDynamicsCompressor();
-    this.g.connect(this.co).connect(this.snd.fx);
+    this.g.connect(this.co).connect((this.bus = this.snd.fx));
     if (N && this.snd.fxWet) this.g.connect(this.snd.fxWet);
     this.t0 = c.currentTime - (golpe * 60) / bpm;
     this.i = Math.ceil(golpe * 4 + 0.2);

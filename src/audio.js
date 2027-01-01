@@ -53,6 +53,95 @@ export const FILES = [
 ];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+// Pisada (p_quien0..2) y voz mecánica (m_quien) de cada muñeco, para reconocerlos sin verlos:
+// Bruno pesa, Tima va rápida y arrastra, Otto pisa leve y chirría, Tiko chapotea. La de remate (roce) es algo que frota la puerta.
+const FIRMA = { bruno: [0.55, 1, 0.9], tima: [0.4, 0.94, 0.75], otto: [0.34, 0.95, 0.55], tiko: [0.46, 0.9, 0.75] }; // [pisada s, voz s, pico]
+export function firma(n, sr = 22050) {
+  const [tipo, quien, v = 0] = n === 'roce' ? ['r'] : [n[0], n.slice(2).replace(/\d$/, ''), +(n.match(/\d$/)?.[0] || 0)];
+  const F = FIRMA[quien],
+    dur = tipo === 'r' ? 0.9 : F?.[tipo === 'p' ? 0 : 1];
+  if (!dur) return null;
+  let semilla = 7 + v * 131 + n.length * 17 + n.charCodeAt(2);
+  const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647) * 2 - 1,
+    d = new Float32Array(Math.floor(sr * dur)),
+    TAU = 2 * Math.PI,
+    k = 1 + (v - 1) * 0.07; // cada variante cae un poco más grave o más aguda
+  let f1 = 0,
+    f2 = 0,
+    b1 = 0,
+    b2 = 0,
+    fase = 0;
+  const paso = (f) => 1 - Math.exp((-TAU * f) / sr),
+    banda = (x, f, q) => {
+      const w = 2 * Math.sin((Math.PI * Math.min(f, sr / 7)) / sr);
+      b1 += w * b2;
+      b2 += w * (x - b1 - b2 / q);
+      return b2;
+    },
+    seno = (f) => Math.sin((fase = (fase + (TAU * f) / sr) % TAU));
+  for (let i = 0; i < d.length; i++) {
+    const t = i / sr,
+      u = t / dur,
+      r = azar(),
+      cae = (k) => Math.exp(-t * k);
+    let x = 0;
+    if (tipo === 'r') {
+      // tela y metal que rozan la chapa a tirones
+      f1 += (r - f1) * paso(2400);
+      x = banda(f1, 500 + 700 * u, 2) * Math.sin(Math.PI * u) * (0.35 + Math.abs(Math.sin(TAU * 4.3 * t))) * 0.6;
+    } else if (tipo === 'p') {
+      f1 += (r - f1) * paso(quien === 'bruno' ? 260 : 5000);
+      if (quien === 'bruno') {
+        x = seno((48 + 60 * cae(30)) * k) * cae(8) * 1.3 + f1 * cae(14) * 2;
+        if (t > 0.05) x += (Math.sin(TAU * 176 * k * t) + Math.sin(TAU * 263 * k * t)) * Math.exp(-(t - 0.05) * 16) * 0.12;
+      } else if (quien === 'tima') {
+        const arr = t > 0.09 ? Math.min(1, (t - 0.09) * 30) * (1 - u) : 0;
+        x = (r - f1 * 0.5) * cae(110) + Math.sin(TAU * 640 * k * t) * cae(70) * 0.8;
+        x += banda(r, (3400 - 3000 * (t - 0.09)) * k, 2.5) * arr * (0.5 + 0.5 * Math.sign(Math.sin(TAU * 38 * t)));
+      } else if (quien === 'otto') {
+        x = seno((150 + 90 * cae(60)) * k) * cae(38) * 0.6;
+        if (t > 0.07) {
+          const s = t - 0.07,
+            f = (1900 + 2300 * s + 60 * Math.sin(TAU * 31 * s)) * k;
+          x += Math.sin(TAU * f * s) * Math.sin(Math.PI * Math.min(1, s / 0.24)) * 0.7;
+        }
+      } else {
+        f2 += (r - f2) * paso(900);
+        x = f2 * cae(22) * 3 + seno((95 + 60 * cae(12)) * k) * cae(10) * 0.5;
+        for (const [t0, f] of [
+          [0.08, 420],
+          [0.17, 560],
+          [0.25, 380],
+        ]) {
+          const s = t - t0;
+          if (s > 0 && s < 0.07) x += Math.sin(TAU * f * k * s * (1 + 9 * s)) * Math.sin((Math.PI * s) / 0.07) * 0.5;
+        }
+      }
+    } else {
+      const borde = Math.min(1, t / 0.03) * Math.min(1, (dur - t) / 0.12),
+        diente = (f) => (fase = (fase + f / sr) % 1) * 2 - 1;
+      if (quien === 'bruno') x = Math.tanh(banda(diente(62 - 16 * u), 320 + 180 * Math.sin(Math.PI * u), 3) * 3) * (0.7 + 0.3 * Math.sin(TAU * 23 * t));
+      else if (quien === 'tima')
+        x = banda(diente(330 + 40 * Math.sin(TAU * 9 * t)), 1500, 5) * (Math.sin(TAU * 11 * t) > -0.2 ? 1 : 0.06);
+      else if (quien === 'otto') {
+        const s = t < 0.4 ? t : t - 0.5;
+        x = s >= 0 && s < 0.36 ? seno((t < 0.4 ? 520 : 410) + 6 * Math.sin(TAU * 40 * t)) * Math.sin((Math.PI * s) / 0.36) : 0;
+        x += Math.sin(TAU * (1700 * t + 500 * t * t)) * (t > 0.36 && t < 0.52 ? 0.18 : 0);
+      } else
+        x = banda(diente(95 + 25 * Math.sin(TAU * 3 * t)) + r * 0.4, 300 + 260 * Math.abs(Math.sin(TAU * 7 * t)), 7) * (0.35 + Math.abs(Math.sin(TAU * 7 * t)));
+      x *= borde;
+    }
+    d[i] = x * Math.min(1, t / 0.002) * Math.min(1, (dur - t) / 0.02);
+  }
+  let max = 1e-6;
+  for (const x of d) max = Math.max(max, Math.abs(x));
+  const g = (F?.[2] ?? 0.5) / max;
+  for (let i = 0; i < d.length; i++) d[i] *= g;
+  return d;
+}
+// Al acabar una fuente, sus nodos se sueltan
+const suelta = (fuente, nodos) => fuente.addEventListener?.('ended', () => nodos.forEach((n) => n?.disconnect()));
+
 export class Sound {
   constructor() {
     this.ctx = null;
@@ -61,6 +150,7 @@ export class Sound {
     this.loops = {};
     this.raw = {};
     this.buf = {};
+    this.sint = {}; // pisadas y voces hechas aquí, sin archivo
   }
 
   // Se descargan mientras se ve el menú y se decodifican tras el primer toque
@@ -211,20 +301,28 @@ export class Sound {
   }
   play(n, { g = 1, pan = 0, rate = 1, t = 0, lpf = 0, at = null, path = null, dur = 0, off = 0, len = 0 } = {}) {
     if (n === 'grito_amigo' && this.ctx && !this.buf[n]) this.buf[n] = this.gritoAmigo();
-    if (!this.ctx || !this.buf[n]) return false;
+    if (this.ctx && !this.sint[n] && /^(p_|m_|roce$)/.test(n)) {
+      const d = firma(n);
+      if (d) (this.sint[n] = this.ctx.createBuffer(1, d.length, 22050)).getChannelData(0).set(d);
+    }
+    const pista = this.buf[n] || this.sint[n];
+    if (!this.ctx || !pista) return false;
     const c = this.ctx,
       b = c.createBufferSource(),
       v = c.createGain();
-    b.buffer = this.buf[n];
+    b.buffer = pista;
     b.playbackRate.value = rate;
     v.gain.value = g;
     let x = b;
+    const nodos = [b, v];
+    suelta(b, nodos);
     if (lpf) {
       const f = c.createBiquadFilter();
       f.type = 'lowpass';
       f.frequency.value = lpf;
       x.connect(f);
       x = f;
+      nodos.push(f);
     }
     x.connect(v);
     x = v;
@@ -233,15 +331,17 @@ export class Sound {
       v.gain.value = g * 1.9;
     }
     if (at) {
-      const p = this.panner(at, path, dur || this.buf[n].duration / rate, t);
+      const p = this.panner(at, path, dur || pista.duration / rate, t);
       x.connect(p);
       x = p;
+      nodos.push(p);
     }
     x.connect(this.fx);
     if (this.fxWet && at) {
       const w = c.createGain();
       w.gain.value = 0.16;
       x.connect(w).connect(this.fxWet);
+      nodos.push(w);
     }
     // un trozo suelto entra y sale sin chasquido
     if (len) {
@@ -320,6 +420,7 @@ export class Sound {
     g.gain.setValueAtTime(0.02 + 0.2 * v * v, t);
     g.gain.exponentialRampToValueAtTime(0.0005, t + 0.035 + 0.05 * Math.min(1, v));
     o.connect(g).connect(this.fx);
+    suelta(o, [o, g]);
     o.start(t);
     o.stop(t + 0.12);
   }
@@ -358,8 +459,24 @@ export class Sound {
     clearTimeout(this.ecoT);
     this.ecoT = setTimeout(() => {
       this.rev.buffer = this.eco(k);
-      g.setTargetAtTime({ seco: 0.6, azulejo: 1.35, chapa: 1.15, nave: 1.2 }[k] || 0.9, this.ctx.currentTime, 0.08);
+      g.setTargetAtTime(this.revNivel(), this.ctx.currentTime, 0.08);
     }, 180);
+  }
+  revNivel() {
+    return { seco: 0.6, azulejo: 1.35, chapa: 1.15, nave: 1.2 }[this.ecoK] || 0.9;
+  }
+  // El hueco antes de un susto: se corta todo, también la cola de la sala. Devuelve lo que hay que esperar.
+  silencio(s = 0.22) {
+    if (!this.ctx) return 0;
+    this.hush(0.02);
+    this.cut(0.01);
+    const g = this.revG.gain,
+      t = this.ctx.currentTime;
+    this.mudo = t + s; // mientras, nadie vuelve a subir los fondos
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0, t, 0.015);
+    g.setTargetAtTime(this.revNivel(), t + s, 0.02);
+    return s;
   }
   // Los efectos puntuales van por un canal que se puede cortar de golpe (susto, fin de noche, menú).
   newBus() {
@@ -407,11 +524,13 @@ export class Sound {
       g.connect(p);
       last = p;
     }
+    g.nodos = [g, last];
     last.connect(this.fx);
     if (wet) {
       const w = c.createGain();
       w.gain.value = wet;
       last.connect(w).connect(this.fxWet);
+      g.nodos.push(w);
     }
     return g;
   }
@@ -450,16 +569,19 @@ export class Sound {
       v.frequency.value = vibF;
       vg.gain.value = vib;
       v.connect(vg).connect(o.frequency);
+      suelta(v, [v, vg]);
       v.start(s);
       v.stop(s + a + d + 0.05);
     }
     this.env(e.gain, s, a, g, d);
     let n = o;
+    const nodos = [o, e];
     if (dist) {
       const w = c.createWaveShaper();
       w.curve = this.curve;
       n.connect(w);
       n = w;
+      nodos.push(w);
     }
     if (lp) {
       const q = c.createBiquadFilter();
@@ -467,8 +589,11 @@ export class Sound {
       q.frequency.value = lp;
       n.connect(q);
       n = q;
+      nodos.push(q);
     }
-    n.connect(e).connect(this.out(1, pan, wet));
+    const salida = this.out(1, pan, wet);
+    n.connect(e).connect(salida);
+    suelta(o, [...nodos, ...salida.nodos]);
     o.start(s);
     o.stop(s + a + d + 0.05);
   }
@@ -487,9 +612,9 @@ export class Sound {
     fl.frequency.setValueAtTime(f, s);
     if (to) fl.frequency.exponentialRampToValueAtTime(to, s + a + d);
     this.env(e.gain, s, a, g, d);
-    b.connect(fl)
-      .connect(e)
-      .connect(this.out(1, pan, wet));
+    const salida = this.out(1, pan, wet);
+    b.connect(fl).connect(e).connect(salida);
+    suelta(b, [b, fl, e, ...salida.nodos]);
     b.start(s, Math.random());
     b.stop(s + a + d + 0.05);
   }
@@ -508,7 +633,7 @@ export class Sound {
   }
   level(name, v, time = 0.3) {
     const l = this.loops[name];
-    if (!l || l.v === v) return;
+    if (!l || l.v === v || (v && this.ctx.currentTime < (this.mudo || 0))) return;
     l.v = v;
     l.g.gain.setTargetAtTime(v * (this.habla ? 0.28 : 1), this.ctx.currentTime, time);
   }
@@ -750,17 +875,29 @@ export class Sound {
     this.hiss({ d: 0.02, g: 0.3, f: 3000, pan });
     if (on) this.tone({ f: 100, type: 'sawtooth', d: 0.12, g: 0.09, pan, lp: 1200 });
   }
-  steps(pan, n = 4, vol = 1, gap = 0.42, { sordo = false, who = '' } = {}) {
+  // La voz de cada uno; con la puerta o la pared en medio, apagada
+  voz(who, pan = 0, { g = 0.7, t = 0, lpf = 0 } = {}) {
+    this.play('m_' + who, { pan, g, t, lpf, rate: 0.95 + Math.random() * 0.1 });
+  }
+  steps(pan, n = 4, vol = 1, gap = 0.42, { sordo = false, who = '', lejos = 0 } = {}) {
     const peso = { bruno: 0.74, otto: 0.88, tima: 1.16, tiko: 0.97, quinto: 0.68 }[who] || 1; // cada muñeco pisa distinto; tras la puerta cerrada se oye apagado
     if (this.buf.paso0) {
-      for (let i = 0; i < n; i++)
+      const propio = !!FIRMA[who],
+        lpf = sordo ? 420 : lejos || (vol < 0.5 ? 900 : 0),
+        primero = Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        const t = (i * gap + (who === 'tima' && i % 2 ? 0.14 : 0)) / Math.sqrt(peso) + Math.random() * 0.05;
         this.play('paso' + Math.floor(Math.random() * 8), {
           pan,
-          g: vol * (0.85 + Math.random() * 0.3),
+          g: vol * (0.85 + Math.random() * 0.3) * (propio ? 0.6 : 1),
           rate: peso * (0.93 + Math.random() * 0.14),
-          t: (i * gap + (who === 'tima' && i % 2 ? 0.14 : 0)) / Math.sqrt(peso) + Math.random() * 0.05,
-          lpf: sordo ? 420 : vol < 0.5 ? 900 : 0,
+          t,
+          lpf,
         });
+        // tras la puerta se filtra algo menos que el golpe, para que aún se sepa quién es
+        if (propio)
+          this.play('p_' + who + ((primero + i) % 3), { pan, g: vol, rate: 0.96 + Math.random() * 0.08, t, lpf: lpf && Math.max(lpf, 700) * 1.6 });
+      }
       return;
     }
     for (let i = 0; i < n; i++) {
@@ -922,20 +1059,18 @@ export class Sound {
     );
   }
   scream(kind) {
+    // primero, nada: el susto entra después de un instante en silencio
+    const s = this.silencio();
     if (kind === 'quinto') {
       // no es un muñeco: alguien grita dentro de un saco de felpa, y por encima chirría el metal
-      this.hush(0.02);
-      this.cut(0.01);
-      this.play('grito_tima', { g: 1, rate: 0.42, lpf: 1500 });
-      this.play('grito_bruno', { g: 0.8, rate: 0.5, lpf: 2400, t: 0.05 });
-      this.play('golpe_susto', { g: 0.7, rate: 0.6 });
-      this.tone({ f: 1900, to: 700, type: 'square', d: 0.9, a: 0.01, g: 0.06, vib: 90, vibF: 41 });
-      this.tone({ f: 1330, to: 2600, type: 'sawtooth', d: 0.7, a: 0.02, g: 0.05, vib: 60, vibF: 29 });
+      this.play('grito_tima', { g: 1, rate: 0.42, lpf: 1500, t: s });
+      this.play('grito_bruno', { g: 0.8, rate: 0.5, lpf: 2400, t: s + 0.05 });
+      this.play('golpe_susto', { g: 0.7, rate: 0.6, t: s });
+      this.tone({ t: s, f: 1900, to: 700, type: 'square', d: 0.9, a: 0.01, g: 0.06, vib: 90, vibF: 41 });
+      this.tone({ t: s, f: 1330, to: 2600, type: 'sawtooth', d: 0.7, a: 0.02, g: 0.05, vib: 60, vibF: 29 });
       return;
     }
     if (this.buf['grito_' + kind]) {
-      this.hush(0.02);
-      this.cut(0.01);
       const A = { bruno: [1.8, 0, -1.2], tima: [0, -1.2, -0.8], otto: [0, 1.8, -0.4], tiko: [-2.4, 0, -1.6] }[kind];
       this.play('grito_' + kind, {
         g: 1.0,
@@ -946,9 +1081,10 @@ export class Sound {
           [0, 0, -0.6],
         ],
         dur: 0.6,
+        t: s,
       });
-      this.play('grito_' + kind, { g: 0.32 });
-      this.play('golpe_susto', { g: 0.55, rate: 0.8 });
+      this.play('grito_' + kind, { g: 0.32, t: s });
+      this.play('golpe_susto', { g: 0.55, rate: 0.8, t: s });
       const R =
         {
           bruno: [[1.08, 0.78, 0.8]],
@@ -967,12 +1103,10 @@ export class Sound {
             [1.76, 0.55, 0.9],
           ],
         }[kind] || [];
-      for (const [t, rate, g] of R) this.play('grito_' + kind, { t, rate, g, at: [0, 0, -0.6] });
-      this.flesh(0.42);
+      for (const [t, rate, g] of R) this.play('grito_' + kind, { t: s + t, rate, g, at: [0, 0, -0.6] });
+      this.flesh(s + 0.42);
       /* cada uno grita con sus golpes */ return;
     }
-    this.hush(0.02);
-    this.cut(0.01);
     const base = { bruno: 150, tima: 420, otto: 610, tiko: 230 }[kind] || 200;
     for (const [m, g, v] of [
       [1, 0.5, 40],
@@ -981,6 +1115,7 @@ export class Sound {
       [0.5, 0.5, 20],
     ])
       this.tone({
+        t: s,
         f: base * m,
         to: base * m * 0.62,
         type: 'sawtooth',
@@ -992,11 +1127,11 @@ export class Sound {
         dist: true,
         wet: 0.2,
       });
-    this.hiss({ a: 0.005, d: 1.4, g: 0.9, f: 2400, to: 700, q: 0.4, wet: 0.2 });
-    this.tone({ f: 48, to: 30, d: 1.2, g: 1 });
+    this.hiss({ t: s, a: 0.005, d: 1.4, g: 0.9, f: 2400, to: 700, q: 0.4, wet: 0.2 });
+    this.tone({ t: s, f: 48, to: 30, d: 1.2, g: 1 });
     if (kind === 'tima')
-      for (let i = 0; i < 12; i++) this.tone({ f: 540, to: 400, type: 'sawtooth', t: i * 0.09, d: 0.07, g: 0.35, dist: true });
-    if (kind === 'otto') this.tone({ f: 1900, to: 900, type: 'square', d: 1.1, g: 0.2, vib: 200, vibF: 18 });
+      for (let i = 0; i < 12; i++) this.tone({ f: 540, to: 400, type: 'sawtooth', t: s + i * 0.09, d: 0.07, g: 0.35, dist: true });
+    if (kind === 'otto') this.tone({ t: s, f: 1900, to: 900, type: 'square', d: 1.1, g: 0.2, vib: 200, vibF: 18 });
   }
   hour() {
     if (this.play('hora', { g: 0.35 })) return;

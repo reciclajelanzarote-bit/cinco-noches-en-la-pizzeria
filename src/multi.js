@@ -2596,10 +2596,10 @@ export function multi(A) {
         break;
       case 'move':
       case 'bang':
-        if (!game && V?.gen) snd.steps(e.to === 'DL' || e.from === 'DL' ? -0.8 : 0.8, 4, 0.6);
+        if (!game && V?.gen) snd.steps(e.to === 'DL' || e.from === 'DL' ? -0.8 : 0.8, 4, 0.6, 0.42, { who: e.who });
         break;
       case 'bicho':
-        snd.steps({ hallL: -0.5, cornerL: -0.8, reef: -0.7, hallR: 0.6, kitchen: 0.7 }[e.r] || 0, 3, 0.5);
+        snd.steps({ hallL: -0.5, cornerL: -0.8, reef: -0.7, hallR: 0.6, kitchen: 0.7 }[e.r] || 0, 3, 0.5, 0.42, { who: V?.k });
         break;
       case 'cerca':
         snd.sting();
