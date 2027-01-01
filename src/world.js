@@ -1921,7 +1921,7 @@ export class World {
         n = game.mask ? 1 : clamp(1 - c.wait / 7, 0, 1),
         s = S === 'L' ? -1 : 1;
       if (S === 'F') this.place(who, [game.tiburon ? -0.6 : 0, lerp(-4.9, -3.15, n), 0, n > 0.6 ? 'loom' : 'tilt'], 0);
-      else this.tumbado(who, s, n, 0.78);
+      else this.tumbado(who, s, n, 0.86);
       this.chars[who].near = n;
       if (S === 'F') this.chars[who].root.scale.multiplyScalar(1 + 0.14 * n);
       if (S === 'F' && !this.reduced) {
@@ -1953,7 +1953,7 @@ export class World {
       ry = -s * Math.PI * 0.5;
     this.place(who, [0, -2.05, ry, 'door'], 0);
     this.spider(c, true, n < 0.95 && !this.reduced, 0); // boca abajo, con la cara levantada hacia la mesa
-    c.root.position.set(s * (lerp(2.6, 2.15, n) + 1.45 * talla), 0.56, -2.05);
+    c.root.position.set(s * (lerp(2.6, 2.1, n) + 1.45 * talla), 0.56, -2.05);
     c.root.rotation.set(Math.PI / 2, ry, 0);
     c.root.scale.multiplyScalar(talla);
     // panza al suelo: los codos apoyados delante y las piernas estiradas detrás
@@ -2715,10 +2715,10 @@ export class World {
     this.scene.environmentIntensity = (office ? 0.5 : 1.1) * k * P;
     // en Pizza Cometa las salas están a oscuras: la linterna (gasta pilas) las deja ver
     if (this.oscuro && !office && !this.isMenu && !this.jump) {
-      const f = 0.035 + 1.3 * this.lights.C;
+      const f = 0.016 + 1.32 * this.lights.C;
       u.uK.value.multiplyScalar(f);
       this.key.intensity *= f;
-      this.rim.intensity *= 0.1 + this.lights.C;
+      this.rim.intensity *= 0.04 + this.lights.C;
       this.amb.intensity *= f;
       this.scene.environmentIntensity *= f;
     }

@@ -163,13 +163,16 @@ test('chispazos desde la noche 4 y risas desde la 5: sin cámaras se pagan', () 
   g.lure();
   assert.equal(g.risa.cam, null);
 });
-test('a Risco no le engaña la máscara: se la echa alumbrándola por la cámara', () => {
+test('a Risco la máscara la engaña pero muerde pilas; por la cámara se la echa gratis', () => {
   const make = () => new Night2({ night: 7, levels: off, rng: seededRng(3), viejo: 0, risco: 10, tib: 0, trasto: 0 });
   let g = make();
   g.move('risco', 'DF');
   g.toggleMask();
-  run(g, 12);
-  assert.equal(g.result.by, 'risco');
+  const antes = g.power;
+  run(g, 5);
+  assert.equal(g.result, null);
+  assert.equal(g.c.risco.at, 'guarida');
+  assert.ok(g.power <= antes - 10);
   g = make();
   g.move('risco', 'kitchen');
   g.setCam(true);

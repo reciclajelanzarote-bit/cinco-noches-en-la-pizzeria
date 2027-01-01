@@ -987,6 +987,26 @@ export class Sound {
       this.hiss({ t, d: 0.12, g: 0.07, f: 500, pan, wet: 0.9 });
     });
   }
+  // un aviso propio para quien no tiene tema: la hiena, los viejos, el tiburón y el mapache
+  motivo(quien, v = 1, pan = 0) {
+    if (quien === 'risco') {
+      // risa rota y lenta, con algo que se arrastra
+      [0, 0.34, 0.8].forEach((t, i) => this.tone({ f: 300 - i * 55, to: 190 - i * 40, type: 'square', t, a: 0.03, d: 0.22, g: 0.05 * v, pan, wet: 0.9, lp: 900, vib: 28, vibF: 60 }));
+      this.hiss({ t: 1.1, a: 0.2, d: 0.7, g: 0.12 * v, f: 320, to: 180, pan, wet: 0.7 });
+    } else if (quien === 'viejo') {
+      // motor gripado: dos gemidos graves y un chasquido
+      [0, 0.7].forEach((t) => this.tone({ f: 74, to: 52, type: 'sawtooth', t, a: 0.18, d: 0.45, g: 0.13 * v, pan, wet: 0.8, lp: 380, vib: 4, vibF: 9 }));
+      this.hiss({ t: 1.35, d: 0.05, g: 0.2 * v, f: 2400, pan, wet: 0.9 });
+    } else if (quien === 'tiburon') {
+      // agua que gotea y un zumbido muy bajo
+      this.tone({ f: 46, to: 40, type: 'sine', a: 0.4, d: 1.3, g: 0.3 * v, pan, wet: 0.5 });
+      [0.2, 0.62, 1.2].forEach((t) => this.tone({ f: 900, to: 1700, type: 'sine', t, a: 0.004, d: 0.07, g: 0.09 * v, pan, wet: 1 }));
+    } else {
+      // uñitas en la chapa y dos chillidos
+      for (let i = 0; i < 9; i++) this.hiss({ t: i * 0.07 + Math.random() * 0.02, d: 0.025, g: 0.13 * v, f: 3200, q: 3, pan, wet: 0.6 });
+      [0.7, 0.86].forEach((t) => this.tone({ f: 1500, to: 2100, type: 'triangle', t, a: 0.01, d: 0.09, g: 0.06 * v, pan, wet: 0.7 }));
+    }
+  }
   creak() {
     if (this.play('crujido' + Math.floor(Math.random() * 7), { pan: Math.random() * 2 - 1, g: 0.35 })) return;
     const p = Math.random() * 2 - 1;

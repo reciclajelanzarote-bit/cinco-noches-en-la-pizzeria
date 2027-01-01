@@ -13,6 +13,7 @@ export const CUERDA_PINGO = { 2: 42, 3: 36, 4: 32, 5: 28, 6: 25, 7: 25 };
 export const DAR_CUERDA_PINGO = 4;
 export const ESPANTAR = 0.6; // segundos de luz para echar al tiburón
 export const ESPANTAR_TRASTO = 0.5;
+export const MORDISCO = 10; // % de pilas que se lleva Risco si llega hasta la máscara
 const NIVEL_RISCO = [0, 0, 0, 2, 3, 4, 5, 5]; // la hiena, desde la noche 3
 export const VIEJOS = ['bruno', 'tima', 'otto'];
 const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
@@ -79,8 +80,9 @@ export class Night2 extends Night {
     this.trasto = { side: null, next: n === 1 ? this.between(45, 70) : this.between(24, 40), wait: 0, luz: 0 };
     // desde la noche 4, chispazos en una sala: hay que alumbrarla por la cámara. Desde la 5, risas: señuelo allí
     this.sinTele = 0;
-    this.chispa = n >= 4 && n < 7 ? { cam: null, t: 0, next: this.between(30, 45), luz: 0 } : null;
-    this.risa = n >= 5 && n < 7 ? { cam: null, t: 0, next: this.between(50, 70) } : null;
+    this.chispa = n >= 4 ? { cam: null, t: 0, next: this.between(30, 45), luz: 0 } : null;
+    this.risa = n >= 5 ? { cam: null, t: 0, next: this.between(50, 70) } : null;
+    this.guion = n === 1 ? 24 : 0; // la primera noche alguien se deja ver pronto
     this.stats = { repelled: 0, lured: 0, camTime: 0, maskTime: 0, lightTime: 0, robos: 0 };
   }
   sortearViejo() {
@@ -205,6 +207,15 @@ export class Night2 extends Night {
       }
     }
     this.stepTricks(dt);
+    if (this.guion && this.time >= this.guion) {
+      this.guion = 0;
+      const k = ['bruno', 'tima', 'otto'].find((k) => this.levels[k] && !DENTRO.has(this.c[k].at));
+      if (k) {
+        this.move(k, k === 'tima' ? 'cornerL' : 'hallR');
+        this.c[k].next = 7;
+        this.c[k].amago = true; // el siguiente paso, seguro
+      }
+    }
     if (this.gnawing) this.power = Math.max(0, this.power - 0.35 * dt); // Jacinta en los cables
     for (const k of ['bruno', 'tima', 'otto', 'viejo', 'risco']) {
       this.stepWalker(k, dt);
@@ -285,7 +296,7 @@ export class Night2 extends Night {
     const c = this.c[k];
     const who = k === 'viejo' ? 'viejo_' + c.who : k;
     const side = c.at === 'DL' ? 'L' : c.at === 'DR' ? 'R' : 'F';
-    if (this.mask && k !== 'tiko' && k !== 'risco') { // a Pingo, sin cuerda, no le engaña la máscara
+    if (this.mask && k !== 'tiko') { // a Pingo, sin cuerda, no le engaña la máscara
       c.leave -= dt;
       if (c.leave > 0) return;
       this.stats.repelled += 1;
@@ -295,6 +306,9 @@ export class Night2 extends Night {
         c.who = this.sortearViejo();
         c.next = this.between(30, 45);
       } else if (k === 'risco') {
+        // se va engañada, pero de paso muerde la batería: conviene pararla antes, desde las cámaras
+        this.power = Math.max(0, this.power - MORDISCO);
+        this.emit('mordisco', { robo: MORDISCO });
         this.move(k, 'guarida');
         c.next = this.between(35, 50);
       } else {

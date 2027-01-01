@@ -84,8 +84,15 @@ export function historia(d) {
     };
     return b;
   };
-  let espera = 0;
+  let espera = 0,
+    asustando = false,
+    ofrece = null,
+    vigia = 0;
   const para = () => {
+    asustando = false;
+    ofrece = null;
+    clearInterval(vigia);
+    capa.querySelector('.r-mira')?.remove();
     cancelAnimationFrame(raf);
     clearTimeout(espera);
     capa.classList.remove('fogonazo');
@@ -127,6 +134,7 @@ export function historia(d) {
     capa.classList.add('busca');
     let lx = capa.clientWidth / 2,
       ly = capa.clientHeight / 3;
+    d.luz = () => ({ x: lx, y: ly });
     capa.onpointermove = capa.onpointerdown = (e) => {
       lx = e.clientX;
       ly = e.clientY;
@@ -139,13 +147,20 @@ export function historia(d) {
       b.className = 'r-punto';
       b.textContent = nombre;
       b.onclick = () => {
+        if (+b.style.opacity < 0.55 && !vistas.has(k)) return; // a oscuras no vale
         d.click();
+        const nueva = !vistas.has(k);
         vistas.add(k);
-        if (vistas.size === 2) susto(r);
+        if (nueva && vistas.size === 2) susto(r);
         b.classList.add('visto');
         q('p').textContent = texto;
         d.voz(i + 1, k + 1);
-        if (vistas.size === r.c.length) q('.r-acc').replaceChildren(boton(r.acc, () => juego(i, r), true), boton('Salir', lista));
+        if (vistas.size === r.c.length) {
+          clearInterval(vigia); // ya está todo: que se pueda escuchar en paz
+          capa.querySelector('.r-mira')?.remove();
+          ofrece = () => q('.r-acc').replaceChildren(boton(r.acc, () => juego(i, r), true), boton('Salir', lista));
+          if (!asustando) ofrece(); // con el susto a medias, el botón espera a que acabe
+        }
       };
       return { b, x, y, z };
     });
@@ -168,9 +183,54 @@ export function historia(d) {
     };
     para();
     sigue();
+    if (i) acecha(i, () => abrir(i));
+  }
+  // desde el segundo recuerdo, unos ojos se asoman en lo oscuro: o los alumbras a tiempo o vuelta a empezar
+  function acecha(i, otra) {
+    const ojos = document.createElement('div');
+    ojos.className = 'r-mira';
+    ojos.hidden = true;
+    ojos.innerHTML = '<i></i><i></i>';
+    capa.append(ojos);
+    let reloj = 0,
+      queda = 5,
+      luz = 0;
+    const PLAZO = 4.2 - i * 0.35;
+    vigia = setInterval(() => {
+      if (asustando || !capa.classList.contains('busca')) return;
+      if (ojos.hidden) {
+        if ((reloj += 0.1) < queda) return;
+        reloj = luz = 0;
+        ojos.hidden = false;
+        ojos.style.left = 12 + Math.random() * 76 + '%';
+        ojos.style.top = 16 + Math.random() * 38 + '%';
+        d.crujido();
+        q('p').textContent = 'Algo te mira. Alúmbralo antes de que se acerque.';
+        return;
+      }
+      reloj += 0.1;
+      ojos.style.setProperty('--k', 1 + reloj / PLAZO);
+      const b = ojos.getBoundingClientRect();
+      if (Math.hypot(b.left + b.width / 2 - d.luz().x, b.top + b.height / 2 - d.luz().y) < 95) luz += 0.1;
+      if (luz >= 0.7) {
+        ojos.hidden = true;
+        reloj = 0;
+        queda = 5 + Math.random() * 4 - i * 0.4;
+        q('p').textContent = 'Se ha ido. Sigue buscando.';
+      } else if (reloj >= PLAZO) {
+        para();
+        capa.classList.remove('busca');
+        q('.r-puntos').replaceChildren();
+        world.fx.stat = 1.5;
+        d.susto();
+        q('p').textContent = 'Te ha alcanzado. El recuerdo se ha roto.';
+        q('.r-acc').replaceChildren(boton('Volver a intentarlo', otra, true), boton('Salir', lista));
+      }
+    }, 100);
   }
   // a mitad del recuerdo se va la luz y alguien aparece pegado a la cara
   function susto(r) {
+    asustando = true;
     espera = setTimeout(() => {
       const [n, s] = r.pon.length ? r.pon[Math.floor(Math.random() * r.pon.length)] : ['viejo_tima', [0, -3, 0, 'loom', 0]];
       capa.classList.add('fogonazo');
@@ -185,6 +245,8 @@ export function historia(d) {
           for (const [m, q2] of r.pon) world.chars[m] && world.place(m, q2);
           if (r.sala === 'taller') world.rooms.taller.sentado.visible = false;
           capa.classList.add('busca');
+          asustando = false;
+          ofrece?.();
         }, 750);
       }, 700);
     }, 2600);
@@ -342,12 +404,13 @@ export function historia(d) {
       // hay tres a la vista y dos pares de ojos que solo se ven un momento
       const ojos = document.createElement('div');
       ojos.className = 'r-ojos';
-      ojos.innerHTML = '<i></i><i></i>';
+      const pares = 1 + Math.floor(Math.random() * 3);
+      ojos.innerHTML = '<i></i>'.repeat(pares);
       q('.r-puntos').replaceChildren(ojos);
       d.susto();
-      const botones = [3, 4, 5].map((n) =>
+      const botones = [3, 4, 5, 6].map((n) =>
         tecla(String(n), () => {
-          if (n === 5) {
+          if (n === 3 + pares) {
             botones.forEach((b) => (b.disabled = true));
             q('.r-puntos').replaceChildren();
             hecho(i);
@@ -371,7 +434,40 @@ export function historia(d) {
     d.voz(i + 1, 4);
     d.acabado(i + 1);
     const sig = i + 1 < RECUERDOS.length;
-    q('.r-acc').replaceChildren(...(sig ? [boton('Siguiente recuerdo', () => abrir(i + 1), true)] : []), boton('Todos los recuerdos', lista, !sig));
+    q('.r-acc').replaceChildren(sig ? boton('Siguiente recuerdo', () => abrir(i + 1), true) : boton('Dar cuerda a Pingo', epilogo, true), boton('Todos los recuerdos', lista));
+  }
+  // el final: la cuerda que Tomás no llegó a dar
+  function epilogo() {
+    para();
+    world.setDecay(0);
+    world.hideAll();
+    world.setView('reef', true);
+    world.place('tiko', [0, -4.4, 0, 'show', 0.3]);
+    world.on = { C: true };
+    world.fx.stat = 0.6;
+    capa.classList.remove('busca', 'lista');
+    q('h2').textContent = 'Las nueve en punto';
+    q('p').textContent = 'Son las nueve. Esta vez hay alguien para darle cuerda.';
+    let n = 0;
+    const b = document.createElement('button');
+    b.className = 'btn main';
+    b.textContent = 'Dar una vuelta';
+    b.onclick = () => {
+      d.cuerda(++n);
+      world.place('tiko', [0, -4.4 + n * 0.22, Math.sin(n * 2) * 0.25, n < 3 ? 'tilt' : 'show', 0.3]);
+      q('p').textContent = [
+        'La primera vuelta cuesta. Lleva mucho parado.',
+        'Suena la caja. Los animales dejan de andar para escucharla.',
+        'Berta apaga el horno. Jacinta termina de contar.',
+        'Risco se sienta. Ya no le falta nada que hacer.',
+        'Han encontrado a quien cuidar: a ti. Puedes irte a casa, Tomás.',
+      ][n - 1];
+      if (n === 5) {
+        d.terminada();
+        q('.r-acc').replaceChildren(boton('Fin', lista, true));
+      }
+    };
+    q('.r-acc').replaceChildren(b, boton('Salir', lista));
   }
   lista();
   return { lista, para };

@@ -139,13 +139,14 @@ export const TIP = {
   viejo_bruno: 'A los viejos también les engaña la máscara.',
   viejo_tima: 'A los viejos también les engaña la máscara.',
   viejo_otto: 'A los viejos también les engaña la máscara.',
-  risco: 'Es lenta: alúmbrala por la cámara y se queda quieta. En la entrada, máscara.',
+  risco: 'Es lenta: alúmbrala por la cámara y vuelve a su cuarto. En la entrada, máscara, aunque te morderá las pilas.',
   viejo_tiko: 'La máscara no le engaña: enfoca la entrada con la linterna hasta que se vaya.',
   quinto: 'No dejes que se pare la cajita.',
   dark: 'Las pilas no se recargan: alumbra poco.',
 };
 export const MEDALS = {
   primera: ['Primer turno', 'Supera la noche 1'],
+  memoria: ['Las nueve en punto', 'Termina el modo historia'],
   contrato: ['Contrato cumplido', 'Supera la noche 5'],
   pesadilla: ['Pesadilla', 'Supera la noche 6'],
   ahorro: ['Factura baja', 'Termina una noche con el 45 % o más'],

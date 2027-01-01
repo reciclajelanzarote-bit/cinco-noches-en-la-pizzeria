@@ -1240,6 +1240,7 @@ $('m-historia').onclick = () => {
     voz: (n, k) => snd.say(`voz_r${n}_${k}`),
     susto: () => snd.sting(),
     salir: saleHistoria,
+    terminada: () => medal('memoria'),
     elegir: (n) => {
       const id = 'r' + n;
       snd.voices(CALLS, id);
@@ -1897,6 +1898,10 @@ function events() {
         caption('[se aleja]');
         break;
       }
+      case 'mordisco':
+        snd.creak();
+        toast(`La hiena se ha llevado un mordisco de pilas: −${e.robo} %`);
+        break;
       case 'amago':
         caption(e.side === 'F' ? '[los pasos se alejan de la entrada y se paran]' : `[algo retrocede por el conducto ${e.side === 'L' ? 'izquierdo' : 'derecho'} y se para]`);
         break;
@@ -2925,11 +2930,33 @@ function atmosphere(dt) {
   }
   for (const k of KINDS)
     snd.level('tema_' + k, k === lead ? (0.05 + best * best * 0.3) * { bruno: 0.9, tima: 2, otto: 1.35, tiko: 1.05 }[k] : 0, 1.4);
+  motivos(dt);
   mirada();
   escena(dt);
   if (!out && !call && (fright -= dt) <= 0) {
     fright = (34 - g.hour * 2.5 - Math.min(6, night) * 1.5) * (0.5 + Math.random());
     spook();
+  }
+}
+const proximo = {};
+function motivos(dt) {
+  const g = game;
+  if (!g.toggleMask || g.blackout) return;
+  const lado = (w) => (w === 'DL' || w === 'L' ? -0.8 : w === 'DR' || w === 'R' ? 0.8 : 0);
+  const lista = [
+    ['risco', g.riscoK && g.c.risco.at !== 'guarida' ? NEAR[g.c.risco.at] : 0, lado(g.c.risco.at)],
+    ['viejo', g.viejoK && g.c.viejo.at !== 'taller' ? NEAR[g.c.viejo.at] : 0, lado(g.c.viejo.at)],
+    ['tiburon', g.tiburon ? 1 : 0, 0],
+    ['trasto', g.trasto.side ? 1 : 0, lado(g.trasto.side)],
+  ];
+  for (const [k, n, pan] of lista) {
+    if (!n) {
+      proximo[k] = 0;
+      continue;
+    }
+    if ((proximo[k] = (proximo[k] || 0) - dt) > 0) continue;
+    proximo[k] = 6.5 - n * 3.2;
+    snd.motivo(k, 0.35 + n * 0.65, pan);
   }
 }
 let cpuT = 0,
