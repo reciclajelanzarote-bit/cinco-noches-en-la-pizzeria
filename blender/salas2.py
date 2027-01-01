@@ -121,8 +121,8 @@ def office(B):
     [ell((-1.2 + i * .2, 3.3, 2.42), .025, mat=E_('bombilla', '#ffc46a', 6 if i not in (3, 4, 9) else .05), seg=12) for i in range(13)]
     text('PIZZA COMETA', (0, 3.36, 2.6), .17, E_('neon', '#4af0ff', 5), ext=.008)
     hw = wallmat('#1d2a3c', '#101826', 1.05, tile=True)
-    occ(quad_h((0, 6.4, 0), 2.6, 6, fl)); occ(quad_h((0, 6.4, 2.75), 2.6, 6, B['ceil'])); occ(quad((-1.3, 6.4, 1.375), 6, 2.75, '+X', hw), quad((1.3, 6.4, 1.375), 6, 2.75, '-X', hw), quad((0, 9.4, 1.375), 2.6, 2.75, '-Y', hw))
-    for y, e in ((4.6, 1.4), (7.6, .5)): box((0, y, 2.7), (.7, .16, .05), bevel=.01, mat=B['white']); box((0, y, 2.665), (.6, .1, .012), mat=E_('fluor', '#9fc4e8', e)); area((0, y, 2.6), (0, y + .3, 0), e * 2.6, .3, '#8fb4e0')
+    occ(quad_h((0, 5.5, 0), 2.6, 4.2, fl)); occ(quad_h((0, 5.5, 2.75), 2.6, 4.2, B['ceil'])); occ(quad((-1.3, 5.5, 1.375), 4.2, 2.75, '+X', hw), quad((1.3, 5.5, 1.375), 4.2, 2.75, '-X', hw)); cruce(7.6, 9.4, 2.6, 2.75, hw, fl, B['ceil'], '‹ PASILLO     PASILLO ›', B)
+    for y, e in ((4.6, 1.4), (7.4, .5)): box((0, y, 2.7), (.7, .16, .05), bevel=.01, mat=B['white']); box((0, y, 2.665), (.6, .1, .012), mat=E_('fluor', '#9fc4e8', e)); area((0, y, 2.6), (0, y + .3, 0), e * 2.6, .3, '#8fb4e0')
     # la linterna desde la mesa hacia la entrada: pasada aparte (F), se guarda como office_cerrada
     area((0, 1.9, 1.75), (0, 6.5, .7), 260, .12, '#fff1d6', 'F', spot=52); area((0, 2.9, 2.5), (0, 4.2, 0), 26, .3, '#fff1d6', 'F')
     # paredes laterales con su conducto
@@ -173,6 +173,31 @@ def guirnalda(x0, x1, y, z, caida, n, B):
     pts = [Vector((x0 + (x1 - x0) * i / n, y, z - caida * (1 - (2 * i / n - 1) ** 2))) for i in range(n + 1)]
     [cyl(a, b, .005, seg=5, mat=B['dark']) for a, b in zip(pts, pts[1:])]
     for i, p in enumerate(pts[1:-1]): ell(p + Vector((0, 0, -.04)), (.025, .025, .038), mat=E_('guir%d' % (i % 3), ('#ffc46a', '#4af0ff', '#ff5a9a')[i % 3], 4 if i % 7 != 3 else .05), seg=10)
+
+def cruce(y0, y1, w, h, wall, floor, ceil, texto, B):
+    """El pasillo no acaba en pared: pasa un cruce con otro pasillo y sigue hasta perderse en lo oscuro."""
+    fin = y1 + 14
+    occ(quad_h((0, (y0 + fin) / 2, 0), w, fin - y0, floor), quad_h((0, (y0 + fin) / 2, h), w, fin - y0, ceil))
+    for s in (1, -1):
+        occ(quad((s * w / 2, (y1 + fin) / 2, h / 2), fin - y1, h, '-X' if s > 0 else '+X', wall))
+        # la boca del otro pasillo, con su suelo y su luz
+        occ(quad_h((s * (w / 2 + 2), (y0 + y1) / 2, 0), 4, y1 - y0, floor), quad_h((s * (w / 2 + 2), (y0 + y1) / 2, h), 4, y1 - y0, ceil),
+            quad((s * (w / 2 + 2), y1, h / 2), 4, h, '-Y', wall), quad((s * (w / 2 + 2), y0, h / 2), 4, h, '+Y', wall))
+        c = '#ffb56a' if s < 0 else '#6fc8ff'
+        area((s * (w / 2 + 1.6), (y0 + y1) / 2, h - .1), (s * .2, (y0 + y1) / 2, 0), 90, .5, c)
+        for y in (y0, y1): box((s * w / 2, y, h / 2), (.07, .07, h), bevel=.015, mat=B['gold'])
+    # bombillas que siguen, cada vez más apagadas
+    for k, e in enumerate((2.0, 1.0, .45)):
+        y = y1 + 1.2 + k * 2.6
+        box((0, y, h - .02), (.14, .5, .03), mat=E_('lejos%d' % k, '#9fd8ff', e * 2))
+        point((0, y, h - .3), 5 * e, '#9fd8ff')
+
+def pc_pasillo(w, L, wall, floor, B):
+    yc = L - 1.5
+    occ(quad_h((0, (yc - 1) / 2, 0), w, yc + 1, floor), quad_h((0, (yc - 1) / 2, 2.8), w, yc + 1, B['ceil']))
+    quad((0, -1, 1.4), w, 2.8, '+Y', wall)
+    occ(quad((-w / 2, (yc - 1) / 2, 1.4), yc + 1, 2.8, '+X', wall), quad((w / 2, (yc - 1) / 2, 1.4), yc + 1, 2.8, '-X', wall))
+    skirting(w, -1, yc, B['skirt']); pipes((2.62, 2.55, 2.64), -1, yc, -w / 2 + .12, B['pipe'])
 
 def dining(B):
     shell(8.6, -1, 8, 3.1, pc_suelo(), pc_pared(), B['ceil']); skirting(8.6, -1, 8, B['skirt'])
@@ -233,11 +258,11 @@ def reef(B):
     area((0, 1.6, 3.0), (0, 3.6, 1), 70, .3, '#4fc3ff', spot=75); point((0, 3.3, 2.35), 10, '#2fb6ff'); area((-2.8, 1.2, 2.9), (-2.4, 3.2, .4), 34, .3, '#ffb067', spot=60); area((2.6, .8, 2.9), (2.3, 2.6, .5), 30, .3, '#ffb067', spot=50); area((0, 2, 3), (0, 2, 0), 10, 3, '#3f7dff'); cam(2.35)
 
 def hallL(B):
-    hall_common(B, 2.7, 9, pc_pared('#1d3a48', '#11222e'), pc_suelo())
+    wp = pc_pared('#1d3a48', '#11222e'); fp = pc_suelo(); pc_pasillo(2.7, 9, wp, fp, B)
+    cruce(7.5, 9.1, 2.7, 2.8, wp, fp, B['ceil'], '‹ PINGO     COMEDOR ›', B)
     door_flat((1.33, 2.6, 0), '-X', B, 'ASEOS'); door_flat((-1.33, 5.2, 0), '+X', B, 'ALMACÉN')
     poster('c_berta', (-1.33, 2.9, 1.5), .55, '+X', 3); poster('c_jacinta', (1.33, 4.7, 1.5), .55, '-X', -4); poster('c_normas', (-1.33, 1.8, 1.45), .45, '+X'); poster('c_vico', (1.33, 6.6, 1.5), .55, '-X', 5)
     tubelight(0, 2.3, 2.7, 0, 0, '#cfe8ff', B); tubelight(0, 4.8, 2.7, 1, 34, '#c9e6d8', B); tubelight(0, 7.6, 2.7, 0, 0, '#cfe8ff', B)
-    occ(box((0, 8.95, 1.05), (1.1, .08, 2.1), bevel=.01, mat=B['teal'])); torus((0, 8.9, 1.5), .18, .03, (90, 0, 0), B['gold']); ell((0, 8.92, 1.5), (.17, .02, .17), mat=B['glass']); text('SALIDA', (0, 8.88, 2.4), .17, E_('sal', '#1fff6a', 5)); point((0, 8.6, 2.35), 12, '#24ff70')
     # triciclo volcado, globos desinflados, huellas de papel
     for dx, dz, r in ((0, .22, .2), (.42, .12, .11), (.4, .34, .11)): torus((.8 + dx * .3, 6.8 + dx * .6, dz), r, .028, (75, 0, 60), B['dark'])
     tube([(.82, 6.8, .22), (.95, 7.0, .35), (.93, 7.1, .18)], .022, 8, B['red'], 6)
@@ -247,7 +272,8 @@ def hallL(B):
 
 def hallR(B):
     """Galería de las máquinas de sorpresas y los cohetes de monedas."""
-    hall_common(B, 3.6, 9, wallmat('#2a1e4a', '#120f2a', 1.05, stripe='#2f8f9c'), checker('#0f1422', '#3c5a74', .42, .14))
+    wp = wallmat('#2a1e4a', '#120f2a', 1.05, stripe='#2f8f9c'); fp = checker('#0f1422', '#3c5a74', .42, .14); pc_pasillo(3.6, 9, wp, fp, B)
+    cruce(7.5, 9.1, 3.6, 2.8, wp, fp, B['ceil'], '‹ COMEDOR     OBRADOR ›', B)
     vid = M_('burbuja', '#1a3038', None, .03, 0, .1); cols = ('#b81e2a', '#1c7a8a', '#c98f1e', '#6a2ab0')
     for i in range(4):
         for s in (1, -1):
@@ -267,8 +293,6 @@ def hallR(B):
                 torus((x - s * .2, y, .72), .08, .018, (0, 90, 0), B['gold']); box((x - s * .05, y - .05, .9), (.25, .22, .05), bevel=.02, mat=B['dark'])
             text(('SORPRESAS', 'AL ESPACIO', 'BOLAS', 'DESPEGUE')[i], (x - s * .34, y, .4 if i % 2 == 0 else .14), .07, E_(f'letra{i}{s}', '#ffe2a0', 3 if on else .05), (90, 0, -90 * s), .003)
             on and point((x - s * .45, y, 1.5), 5, c, .15)
-    occ(box((0, 8.6, .5), (2.4, .5, 1.0), bevel=.02, mat=B['wood'])); text('PREMIOS', (0, 8.92, 2.2), .3, E_('prem', '#4af0ff', 4)); point((0, 8.2, 2.1), 9, '#4af0ff'); [estrella((-1 + i * .4, 8.65, 1.14), .13, B['gold'], i) for i in range(6)]
-    for i in range(20): estrella((random.uniform(-1.7, 1.7), 8.96, random.uniform(1.2, 2.7)), random.uniform(.02, .06), E_('estr', '#dff6ff', 1.5), i)
     for z, s, y in ((1.6, 1, 7.75), (1.6, -1, 7.2)): poster('c_vico' if s > 0 else 'c_pingo', (s * 1.78, y, z), .6, '-X' if s > 0 else '+X')
     guirnalda(-1.75, 1.75, 4.6, 2.75, .3, 16, B); tubelight(0, 3.2, 2.7, 0, 0, '#cfe8ff', B); area((0, 1.0, 2.75), (0, 4, 0), 14, 1.2, '#6a7aff'); cam(2.35, 1.0)
 
