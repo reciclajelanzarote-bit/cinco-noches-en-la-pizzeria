@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SALON, salonNuevo, salonTurno, lejos, ritmoViejo, TURNO, RECULA } from '../src/juegos.js';
+import { CLIPS, PASO } from '../src/clips.js';
+
+const clave = (s) => [s.yo, s.berta, s.paso, s.vico, s.ruido, s.quedan, s.turno % 2].join();
+test('el comedor a oscuras se puede ganar', () => {
+  const vistos = new Set(),
+    cola = [[salonNuevo(), 0]];
+  let gana = 0;
+  for (const [s, n] of cola) {
+    if (s.fin > 0) {
+      gana = n;
+      break;
+    }
+    if (s.fin) continue;
+    for (const d of [0, 1, -1, SALON.W, -SALON.W]) {
+      const q = salonTurno(s, s.yo + d);
+      if (q === s || vistos.has(clave(q))) continue;
+      vistos.add(clave(q));
+      cola.push([q, n + 1]);
+    }
+  }
+  assert.ok(gana >= 18 && gana <= 60, `turnos: ${gana}`);
+});
+test('ir derecho a los plomos sin mirar acaba mal', () => {
+  let s = salonNuevo();
+  for (let i = 0; i < 200 && !s.fin; i++) {
+    const a = s.quedan ? SALON.plomos.filter((_, k) => s.quedan & (1 << k)).sort((x, y) => lejos(x, s.yo) - lejos(y, s.yo))[0] : SALON.cuadro;
+    // BFS de un paso
+    const cola = [[s.yo, null]],
+      v = new Set([s.yo]);
+    let paso = s.yo;
+    for (const [p, pr] of cola) {
+      if (p === a) {
+        paso = pr ?? p;
+        break;
+      }
+      for (const d of [1, -1, SALON.W, -SALON.W]) {
+        const q = p + d;
+        if (q < 0 || q >= SALON.W * SALON.H || lejos(p, q) !== 1 || SALON.mesas.includes(q) || v.has(q)) continue;
+        v.add(q);
+        cola.push([q, pr ?? q]);
+      }
+    }
+    s = salonTurno(s, paso);
+  }
+  assert.equal(s.fin, -1);
+});
+test('los tres viejos se pueden frenar turnando la luz, pero no dejándola quieta', () => {
+  const prueba = (elige) => {
+    const a = [0, 0, 0];
+    let l = 0;
+    for (let t = 0; t < TURNO; t += 0.05) {
+      if (Math.round(t * 20) % 12 === 0) l = elige(a, l);
+      for (let i = 0; i < 3; i++) {
+        a[i] = i === l ? Math.max(0, a[i] - 0.05 * RECULA) : a[i] + 0.05 * ritmoViejo(t) * 1.15;
+        if (a[i] >= 1) return false;
+      }
+    }
+    return true;
+  };
+  assert.equal(prueba(() => 1), false);
+  assert.equal(prueba((a) => a.indexOf(Math.max(...a))), true);
+});
+test('todos los que atacan tienen ataque y andar propios', () => {
+  for (const k of ['bruno', 'tima', 'otto', 'tiko', 'risco', 'viejo_bruno', 'viejo_tima', 'viejo_otto', 'viejo_tiko']) {
+    const c = CLIPS[k];
+    assert.ok(c, k);
+    for (const p of ['p', 'r', 'b', 'h', 'n', 'j', 'L', 'R', 'c']) {
+      assert.ok(c[p].length >= 2, `${k}.${p}`);
+      for (let i = 1; i < c[p].length; i++) assert.ok(c[p][i][0] > c[p][i - 1][0], `${k}.${p} en orden`);
+    }
+    assert.ok(c.hit.some((q) => q[1] >= 1) && c.agarra > 0, k);
+    assert.ok(PASO[k], k);
+  }
+});

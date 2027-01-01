@@ -304,6 +304,16 @@ const POSE = {
     foreL: [-0.5, 0, 0],
     foreR: [-0.5, 0, 0],
   },
+  // delante de la mesa, cada uno con su manera de mirarte
+  ante_bruno: { lean: 0.3, head: [-0.22, 0, 0.08], jaw: 0.95, armL: [-0.85, 0.1, 0.2], armR: [-0.55, -0.1, -0.3], foreL: [-1.25, 0, 0], foreR: [-1.45, 0, 0] },
+  ante_tima: { lean: 0.42, head: [-0.1, 0, -0.62], jaw: 0.35, armL: [0.25, 0, 0.04], armR: [0.15, 0, -0.04], foreL: [-0.1, 0, 0], foreR: [-0.1, 0, 0] },
+  ante_otto: { lean: 0.2, head: [-0.05, 0.2, 0.3], jaw: 0.6, armL: [-2.3, 0, 0.5], armR: [-2.3, 0, -0.5], foreL: [-0.9, 0, 0], foreR: [-0.9, 0, 0] },
+  ante_tiko: { lean: 0.04, head: [0.12, 0, 0.55], jaw: 0.12, armL: [0.05, 0, 0.5], armR: [0.05, 0, -0.12], foreL: [-0.1, 0, 0], foreR: [-0.1, 0, 0] },
+  ante_risco: { lean: 0.3, head: [0.05, 0.15, -0.8], jaw: 0.8, armL: [-1.3, 0, 0.35], armR: [0.3, 0, -0.1], foreL: [-1.1, 0, 0], foreR: [0, 0, 0] },
+  ante_viejo_bruno: { lean: 0.26, head: [0.22, 0, 0.3], jaw: 0.7, armL: [-1.5, 0, 0.05], armR: [0.12, 0, -0.06], foreL: [-0.25, 0, 0], foreR: [0, 0, 0] },
+  ante_viejo_tima: { lean: -0.3, head: [-0.25, 0, 0.75], jaw: 0.6, armL: [0.5, 0, 0.3], armR: [0.3, 0, -0.7], foreL: [-0.1, 0, 0], foreR: [-0.9, 0, 0] },
+  ante_viejo_otto: { lean: 0.1, head: [0.1, 0.5, -0.25], jaw: 0.3, armL: [-1.1, -0.5, -0.25], armR: [-1.3, 0.5, 0.25], foreL: [-1.6, 0, 0], foreR: [-1.5, 0, 0] },
+  ante_viejo_tiko: { lean: 0.34, head: [-0.34, 0, 0], jaw: 1.0, armL: [-0.5, 0, 0.45], armR: [-0.9, 0, -0.4], foreL: [-1.7, 0, 0], foreR: [-1.3, 0, 0] },
 };
 export const JUMP = 2; // lo que dura el ataque, después de la espera a oscuras
 const CAPAS = [0, 6, 12]; // capas de pelo, como mucho, según la calidad; de lejos bastan dos o tres
@@ -1789,6 +1799,7 @@ export class World {
     this.scene.environment = this.rooms[name].env;
   }
   hideAll() {
+    if (this.sombraDucto) this.sombraDucto.visible = false;
     for (const c of Object.values(this.chars)) c.root.visible = false;
     if (this.q5) this.q5.c.root.visible = false;
   }
@@ -1824,6 +1835,9 @@ export class World {
     c.mira = false;
     c.walk = 0;
     c.paso = null;
+    c.agarre = null;
+    c.quieto = !!s[5];
+    if (s[5] === 'agacha') c.legs = [-1.55, -1.3, 2.35, 2.15];
     c.shadow.visible = true;
   }
   // Andar a pasos contados: recibe lo que lleva recorrido y devuelve dónde está el cuerpo de verdad. Entre paso y paso se para,
@@ -1880,9 +1894,24 @@ export class World {
   }
   // cada vez que llega a una sala se planta de otra manera: de lado, asomado, medio de espaldas o echándose encima
   variar(s, visita = 0, k = '') {
-    const n = (visita * 7 + k.length * 3 + (this.view || '').length) % 5;
-    const [dx, dz, giro, postura] = [[0, 0, 0, s[3]], [-0.28, 0.25, 0.75, 'tilt'], [0.25, 0.45, -0.2, 'reach'], [0.15, -0.35, 2.5, 'tilt'], [-0.1, 0.65, 0.15, 'loom']][n];
-    return [s[0] + dx, s[1] + dz, s[2] + giro, postura, s[4] || 0];
+    const n = (visita * 7 + k.length * 3 + (this.view || '').length) % 9,
+      v = this.rooms[this.view]?.v || { y: 0 },
+      A = { hallL: 0.62, hallR: 0.8, cornerL: 1.05, kitchen: 1.15, dining: 1.35 }[this.view] || 0.9,
+      fondo = /^hall|dining/.test(this.view) ? 1.9 : 0.55,
+      l = (visita + k.length) % 2 ? 1 : -1;
+    const z0 = -v.y;
+    // [x, z, giro, postura, altura, agachado]
+    return [
+      [s[0], s[1], s[2], s[3], s[4] || 0],
+      [s[0] - 0.28, s[1] + 0.25, s[2] + 0.75, 'tilt', s[4] || 0],
+      [l * A, z0 - 1.75, -l * 0.55, 'ante_' + k, 0], // asomado por un lado, cortado por el borde
+      [s[0] + 0.15, s[1] - 0.35, s[2] + 2.7, 'tilt', s[4] || 0], // de espaldas
+      [-l * 0.35, s[1] - fondo, l * 0.25, 'loom', 0], // al fondo, casi solo los ojos
+      [s[0] + 0.25, s[1] + 0.45, s[2] - 0.2, 'reach', s[4] || 0],
+      [l * A * 0.75, s[1] - 0.2, -l * 0.5, 'tilt', -0.36, 'agacha'], // en cuclillas
+      [-l * A, s[1] - 0.1, l * 1.45, 'loom', 0], // de perfil, contra la pared
+      [l * 0.2, z0 - 1.3, -l * 0.12, 'tilt', (v.h || 2.3) - 0.42 - (this.chars[k]?.headPos.y ?? 1.5), 'pegado'], // pegado a la lente
+    ][n];
   }
   // Al abrir una cámara, a veces no te miran todavía
   distract() {
@@ -1980,7 +2009,7 @@ export class World {
         s = S === 'L' ? -1 : 1;
       const c2 = this.chars[who];
       if (S === 'F') {
-        this.place(who, [game.tiburon ? -0.6 : 0, -4.9, 0, n > 0.82 ? 'lunge' : n > 0.6 ? 'loom' : 'tilt'], 0);
+        this.place(who, [game.tiburon ? -0.6 : 0, -4.9, 0, n > 0.62 ? 'ante_' + who : 'tilt'], 0);
         c2.root.scale.multiplyScalar(1 + 0.14 * n);
         // anda a pasos lentos hasta la mesa; con la máscara puesta ya lo tienes delante
         const D = 1.75;
@@ -1995,8 +2024,8 @@ export class World {
     if (game.tiburon && (this.lights.F > 0.02 || game.mask) && this.chars.viejo_tiko) {
       const n = clamp(1 - game.tib.wait / 9, 0, 1);
       const c = this.chars.viejo_tiko;
-      this.place('viejo_tiko', [game.atDoor('F') ? 0.6 : 0.15, -7.2, 0, n > 0.6 ? 'loom' : 'show'], 0);
-      c.root.position.z += this.reduced ? n * 3 : this.pasos(c, n * 3, 3);
+      this.place('viejo_tiko', [game.atDoor('F') ? 0.6 : 0.15, -7.2, 0, n > 0.7 ? 'ante_viejo_tiko' : n > 0.35 ? 'loom' : 'show'], 0);
+      c.root.position.z += this.reduced ? n * 3.9 : this.pasos(c, n * 3.9, 3.9);
       c.near = n;
     }
     this.pintaHuida(game);
@@ -2007,7 +2036,27 @@ export class World {
       ry = -s * Math.PI * 0.5;
     this.place(who, [0, -2.05, ry, 'door'], 0);
     this.spider(c, true, n < 0.95 && !this.reduced, 0); // boca abajo, con la cara levantada hacia la mesa
-    c.root.position.set(s * (lerp(2.6, 2.1, n) + 1.45 * talla), 0.56, -2.05);
+    // avanza a tirones: una mano se suelta, se alarga y vuelve a agarrarse al marco; la otra aguanta
+    const q = this.reduced ? 0 : this.t * 1.1,
+      f = q % 1,
+      alza = f < 0.45 ? Math.sin((f / 0.45) * Math.PI) : 0,
+      tira = f < 0.45 ? 0 : Math.sin(((f - 0.45) / 0.55) * Math.PI),
+      lado = Math.floor(q) % 2 ? 'L' : 'R';
+    c.root.position.set(s * (lerp(2.6, 2.1, n) + 1.45 * talla - 0.05 * tira), 0.4 + 0.03 * tira, -2.05);
+    c.agarre = {};
+    for (const m of ['L', 'R']) {
+      const a2 = m === lado ? alza : 0;
+      c.agarre[m] = [s * (2.19 - 0.16 * a2), 0.2 + 0.2 * a2, -2.05 + s * (m === 'L' ? -1 : 1) * (who === 'trasto' ? 0.24 : 0.37), 1];
+    }
+    this.sombraDucto ||= (() => {
+      const o = new THREE.Mesh(c.shadow.geometry, c.shadow.material.clone());
+      o.rotation.x = -Math.PI / 2;
+      this.scene.add(o);
+      return o;
+    })();
+    this.sombraDucto.visible = true;
+    this.sombraDucto.position.set(s * 2.75, 0.19, -2.05);
+    this.sombraDucto.scale.set(0.9, 0.62, 1);
     c.root.rotation.set(Math.PI / 2, ry, 0);
     c.root.scale.multiplyScalar(talla);
     // panza al suelo: los codos apoyados delante y las piernas estiradas detrás
@@ -2085,6 +2134,10 @@ export class World {
     c.legs = [0.45 - a * s, 0.45 + a * s, 1.25 + 0.3 * a * k, 1.25 - 0.3 * a * k];
   }
   walkIn(c) {
+    if (c.quieto) {
+      c.walk = 0;
+      return;
+    }
     if (c.crawlIn && (c.arrive > 0 || c.stay)) {
       const y = c.root.rotation.y;
       let a = Math.max(0, c.arrive) * (this.view === 'dining' ? 0.12 : 0.85);
@@ -2623,7 +2676,7 @@ export class World {
         : [
             h[0] + br + w[0] - tr.lean * 0.5 + Z.cae * 1.2,
             h[1] + c.yaw + w[1] - tw - ps * 0.17 - Z.giro * 0.9,
-            h[2] + w[2] - idle - ps * 0.1 - Z.lado * 0.8 + Math.cos(gp) * G.sway * 0.9 * gw + Math.sin(t * 0.5) * 0.02 + near * 0.55,
+            h[2] + w[2] - idle - ps * 0.1 - Z.lado * 0.8 + Math.cos(gp) * G.sway * 0.9 * gw + Math.sin(t * 0.5) * 0.02 + near * (/^ante/.test(c.pose) ? 0 : 0.55),
           ],
     );
     set('jaw', [O ? O.jaw : tr.jaw + near * 0.4, 0, 0]);
@@ -2711,6 +2764,7 @@ export class World {
     }
     if (c.legs) L4.set(...c.legs);
     if (c.running) c.root.position.y = Math.abs(run) * 0.06;
+    if (c.agarre) for (const s of ['L', 'R']) this.agarra(c, s, ...c.agarre[s]);
     if (j && c.grab > 0) {
       const p = this.cam.position,
         g = c.grab,
@@ -2841,9 +2895,12 @@ export class World {
         this.amb.intensity = 0.25 * li;
       } else if (this.lights.F > 0 && !this.jump) {
         // la linterna hacia la entrada
-        this.fill.position.set(0, 1.7, -2.2);
+        // alumbra lo mismo esté cerca o lejos: así no quema las caras
+        let d = 3.6;
+        for (const c of Object.values(this.chars)) if (c.root.visible) d = Math.min(d, -0.35 - c.root.position.z);
+        this.fill.position.set(0.45, d < 3.2 ? 0.95 : 1.3, -0.35); // de cerca, desde abajo: las cuencas quedan negras
         this.fill.color.set('#fff1d6');
-        this.fill.intensity = 9 * this.lights.F;
+        this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * this.lights.F;
         this.key.intensity = 0.4;
         this.amb.intensity = 0.2 * this.lights.F;
       } else if (!this.jump) this.fill.intensity = 0;
