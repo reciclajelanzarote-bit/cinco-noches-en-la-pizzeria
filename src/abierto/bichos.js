@@ -330,35 +330,44 @@ export class Bicho {
         rot = 26;
       }
       if (acorrala) {
-        // agazapado, las zarpas abiertas por delante y la cabeza clavada en ti aunque los pies vayan de lado
+        // encorvado y hundido, las zarpas al frente, la cabeza ladeada fija en ti; cada poco, un amago de lanzarse
         const res = sin(t * 2.1),
-          pa = sin(this.f) * an;
-        p.b = [0.72 + 0.03 * res, 0.07 * pa, 0.04 * pa];
-        p.h = [-0.68 + ta * 0.2, -p.b[1], -p.b[2] + tc * 0.15];
-        p.L = [-0.95 - 0.12 * pa, 0, 0.95 + 0.05 * res];
-        p.R = [-0.95 + 0.12 * pa, 0, -0.95 - 0.05 * res];
-        p.l = p.r = -0.85;
-        p.j = 0.4 + 0.08 * res;
-        y = -0.44;
+          pa = sin(this.f) * an,
+          m = (t + c.seed) % 2.3,
+          am2 = m < 0.42 ? sin((m / 0.42) * PI) : 0,
+          lado = sin(c.seed * 7) < 0 ? -1 : 1;
+        // el torso doblado arrastra los brazos: para tenderlos hacia ti hay que levantarlos otro tanto
+        p.b = [0.82 + 0.03 * res + 0.16 * am2, 0.07 * pa + 0.12 * lado, 0.04 * pa - 0.12 * lado];
+        p.h = [-p.b[0] * 0.92 + ta * 0.15, -p.b[1] * 0.8, -p.b[2] + 0.5 * lado + tc * 0.12];
+        p.L = [-2.05 - 0.12 * pa + 0.08 * res - 0.55 * am2, 0, 0.14];
+        p.R = [-1.65 + 0.12 * pa - 0.08 * res - 0.75 * am2, 0, -0.1];
+        p.l = -0.95 + 0.75 * am2;
+        p.r = -1.3 + 0.9 * am2;
+        p.j = 0.4 + 0.08 * res + 0.55 * am2;
+        cab = -0.07; // la cabeza metida entre los hombros
+        y = -0.46 - 0.04 * am2;
+        ox1 = sin(this.r) * 0.32 * am2;
+        oz1 = cos(this.r) * 0.32 * am2;
         rx = rz = ry = 0;
-        rot = 16;
+        rot = 18;
       }
       if (zarpa) {
-        // 0 a 0,35 s: el brazo izquierdo (el que no tapa tu cuerpo) sube abierto; de golpe cruza por delante; y recoge
+        // 0 a 0,35 s: se yergue, retuerce el torso y levanta la zarpa izquierda muy atrás; de golpe barre en arco hasta el otro lado
         const z = this.zt,
-          ar = sv(0, 0.2, z),
-          ba = sv(0.35, 0.48, z),
+          ar = sv(0, 0.22, z),
+          ba = sv(0.33, 0.47, z),
           re = sv(0.6, 0.75, z),
+          arco = sin(PI * ba),
           mz = (a, b, c) => (a + (b - a) * ba) * (1 - re) + c * re;
-        p.b = [mz(0.05 - 0.15 * ar, 0.5, 0.45), mz(0.6 * ar, -0.8, 0), mz(-0.16 * ar, 0.24, 0)];
+        p.b = [mz(0.05 - 0.4 * ar, 0.68, 0.7), mz(0.95 * ar, -1.05, 0), mz(-0.3 * ar, 0.4, 0)];
         p.h = [-p.b[0] * 0.8, -p.b[1] * 0.9, -p.b[2]];
-        p.L = [mz(-0.6 * ar, -1.5, -0.75), 0, mz(0.1 + 2.4 * ar, -0.95, 0.5)];
-        p.l = mz(-1 * ar, -0.05, -0.85);
-        p.R = [mz(-0.4 * ar, 0.5, -0.75), 0, mz(-0.1 - 0.35 * ar, -0.7, -0.5)];
-        p.r = -0.6;
-        p.j = mz(0.4 + 0.65 * ar, 0.9, 0.4);
-        y = -0.08 - 0.14 * ba;
-        const paso = 0.4 * ba * (1 - re); // el golpe lleva un paso dentro
+        p.L = [mz(-1.1 * ar, -1.9, -1.7) - 0.6 * arco, 0, mz(0.1 + 2.5 * ar, -1.15, 0.3)];
+        p.l = mz(-0.7 * ar, -0.1, -0.9);
+        p.R = [mz(-1.35 * ar, 0.7, -1.5), 0, mz(-0.1 - 0.25 * ar, -1.1, -0.2)];
+        p.r = mz(-0.9 * ar, -0.3, -1.1);
+        p.j = mz(0.4 + 0.75 * ar, 1.05, 0.4);
+        y = -0.04 - 0.08 * ar * (1 - ba) - 0.3 * ba;
+        const paso = (-0.18 * ar * (1 - ba) + 0.65 * ba) * (1 - re); // se echa atrás y el golpe lleva un paso dentro
         ox1 = sin(this.r) * paso;
         oz1 = cos(this.r) * paso;
         rx = rz = ry = 0;

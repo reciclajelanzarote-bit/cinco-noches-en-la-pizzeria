@@ -1378,20 +1378,22 @@ export class Cliente {
       V = this.V,
       c = this.cam;
     if (!q) return;
+    // el zarpazo gira solo lo que se ve: this.cy manda el movimiento, y si se tocara, huir hacia delante te devolvería contra él
     const za = this.zar;
+    let giro = 0;
     if (za) {
       za.t += dt;
-      const b = this.bi[za.k] || za;
-      this.cy += dang(atan2(b.x - q.x, b.z - q.z), this.cy) * (1 - exp(-(this.world.reduced ? 5 : 12) * dt));
-      this.cp += (0.08 - this.cp) * (1 - exp(-6 * dt));
-      if (za.t > 1 || V.yo.fuera) this.zar = null;
+      const b = this.bi[za.k] || za,
+        k = min(1, za.t / (this.world.reduced ? 0.4 : 0.18)) * max(0, min(1, (1.1 - za.t) / 0.35));
+      giro = dang(atan2(b.x - q.x, b.z - q.z), this.cy) * k * k * (3 - 2 * k);
+      if (za.t > 1.1 || V.yo.fuera) this.zar = null;
     }
     // cada juego se mira a su manera: pegada al hombro en los pasillos, desde arriba donde el peligro es el suelo
     const [cd, ca, cl, cf, cx] = (V.f === 'ronda' && CAMARA[V.m]) || CAMARA.libre;
     let dist = cd,
       alto = ca,
       lado = cl,
-      yaw = this.cy,
+      yaw = this.cy + giro,
       pit = this.cp + cx,
       X = q.x,
       Y = q.y,
@@ -1527,8 +1529,8 @@ export class Cliente {
     const pp = this.primera(q, bic, dt);
     if (pp) {
       const ey = K.y + 1.55 * q.esc + (this.world.reduced ? 0 : abs(sin(q.f)) * min(0.04, q.v * 0.006));
-      c.position.lerp(TV.set(q.x + sin(this.cy) * 0.1 + sin(t) * g * 0.4, ey + sin(t * 1.3 + 1) * g * 0.4, q.z + cos(this.cy) * 0.1), pp);
-      yaw += dang(this.cy, yaw) * pp;
+      c.position.lerp(TV.set(q.x + sin(this.cy + giro) * 0.1 + sin(t) * g * 0.4, ey + sin(t * 1.3 + 1) * g * 0.4, q.z + cos(this.cy + giro) * 0.1), pp);
+      yaw += dang(this.cy + giro, yaw) * pp;
       pit += (this.cp - 0.05 - pit) * pp;
     }
     const W = this.visto;

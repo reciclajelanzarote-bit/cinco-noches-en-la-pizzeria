@@ -3751,8 +3751,8 @@ body:has(#won:not([hidden])) #toast {
   text-shadow: none;
 }
 .w-arana { position: absolute; inset: 0; pointer-events: none; animation: w-arana 1.3s ease-out forwards; }
-.w-arana .halo { fill: none; stroke: #5a0703; stroke-width: 3.5; opacity: 0.45; }
-.w-arana .hondo { fill: none; stroke: #170201; stroke-width: 0.9; stroke-linecap: round; }
+.w-arana .halo { fill: none; stroke: #4a0502; stroke-width: 2.6; opacity: 0.22; }
+.w-arana .hondo { fill: none; stroke: #6a0a05; stroke-width: 0.45; stroke-linecap: round; opacity: 0.55; }
 .w .w-arana svg { width: 100%; height: 100%; fill: #8d0f08; stroke: none; clip-path: inset(0 0 100% 0); animation: w-rasga 0.14s ease-in forwards; }
 .w-arana.calma { animation-name: w-arana-calma; }
 .w .w-arana.calma svg { clip-path: none; animation: none; }
@@ -4171,6 +4171,9 @@ body:has(#won:not([hidden])) #toast {
   font-size: 19px;
   background: #a8160c;
   color: #fff;
+}
+.mk.tenue {
+  opacity: 0.28;
 }
 .mk i {
   display: none;

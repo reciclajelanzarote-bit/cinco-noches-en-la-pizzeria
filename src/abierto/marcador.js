@@ -458,14 +458,19 @@ export class Marcador {
     this.ar?.remove();
     const a = (this.ar = el('div', 'w-arana' + (calma ? ' calma' : '')));
     a.setAttribute('aria-hidden', 'true');
-    // tajos desiguales y de borde roto, con sangre que chorrea: tres formas limpias parecen un dibujo
+    // desgarrones de borde roto en las esquinas, translúcidos y cada uno a su aire: el centro queda libre para ver quién viene
     const tajos = [
-      'M86 4 Q66 22 55 39 L57 41 Q34 66 13 91 Q30 62 49 38 L50 34 Q66 17 86 4Z',
-      'M118 9 Q98 27 85 47 L88 47 Q68 72 47 97 Q61 69 78 45 L79 42 Q97 22 118 9Z',
-      'M141 20 Q126 33 115 50 L117 51 Q103 69 87 86 Q97 66 110 48 Q124 30 141 20Z',
+      'M133 0 L134 9 L132 11 Q135 24 129 36 L131 39 Q124 55 113 66 Q121 50 124 37 L122 34 Q128 21 127 14 L129 12Z',
+      'M150 7 Q150 20 147 27 L149 31 Q147 48 138 62 L139 66 Q133 79 122 91 L129 77 L127 75 Q138 59 141 45 L139 42 Q145 27 150 7Z',
+      'M160 35 Q158 46 153 52 L155 55 Q150 68 141 76 Q147 66 149 58 L147 56 Q154 47 160 35Z',
+      'M5 57 Q11 63 13 70 L11 71 Q20 80 27 95 Q17 86 12 79 L13 77 Q8 69 5 57Z',
     ];
-    const gotas = 'M40 62q1.6 9 .3 13q-1.8 1-1.7-1.5q.9-5 .4-10zM72 68q1.2 12 .1 17q-1.7 1.4-1.6-1.4q.8-7 .5-14zM104 63q1 6 0 9q-1.4.8-1.3-1q.6-3 .4-7z';
-    a.innerHTML = `<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet"><filter id="w-roto" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter><g filter="url(#w-roto)"><path class="halo" d="${tajos.join('')}"/><path d="${tajos.join('')}${gotas}"/><path class="hondo" d="M81 9 Q58 32 47 48 Q33 66 21 81 M112 15 Q92 36 82 52 Q68 72 55 87 M136 24 Q120 40 111 56 Q103 66 95 76"/></g></svg>`;
+    const hilos = 'M139 4 Q140 20 134 31 M117 72 L110 79 M152 63 Q149 70 145 74 M3 70 Q10 78 13 87';
+    const gotas = 'M114 67q.8 7-.2 11q-1.5 1-1.3-1.2q.8-4 .4-8zM141 64q.9 9 0 14q-1.5 1.2-1.4-1.2q.7-6 .3-11z';
+    const motas = [[108, 9, 0.9], [112, 14, 0.5], [156, 24, 0.7], [119, 58, 0.6], [134, 88, 1.1], [153, 82, 0.5], [22, 66, 0.7], [9, 90, 0.9]]
+      .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`)
+      .join('');
+    a.innerHTML = `<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet"><filter id="w-roto" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".19" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter><g filter="url(#w-roto)"><path class="halo" d="${tajos.join('')}"/>${tajos.map((d, i) => `<path d="${d}" fill-opacity="${[0.62, 0.5, 0.4, 0.45][i]}"/>`).join('')}<g fill-opacity=".5"><path d="${gotas}"/>${motas}</g><path class="hondo" d="${hilos}"/></g></svg>`;
     a.onanimationend = (e) => e.target === a && a.remove();
     this.el.append(a);
   }
@@ -819,9 +824,12 @@ export class Marcador {
       }
     const fa = C.doble.rotulo();
     if (fa) this.marca('doble', fa.x, fa.y, fa.z, fa.c, fa.t, '');
+    // mientras uno va a por ti, los rótulos de las puertas se apagan para no taparlo
+    const cazado = (V.bi || []).some((b) => b[4] !== 4 && b[6] === C.yo);
     this.objs().forEach((o, i) => {
       const d = Math.round(hypot(o.x - me.x, o.z - me.z));
-      this.marca('o' + i, o.x, o.y, o.z, o.c, `${o.t}${o.t ? ' · ' : ''}${d} m`, 'obj');
+      const tenue = cazado && (o.t === 'Cerrada' || o.t === '¡Cierra!');
+      this.marca('o' + i, o.x, o.y, o.z, o.c, `${o.t}${o.t ? ' · ' : ''}${d} m`, tenue ? 'obj tenue' : 'obj');
     });
     for (const b of V.bi || [])
       if (b[4] === 1 || b[4] === 3) {
