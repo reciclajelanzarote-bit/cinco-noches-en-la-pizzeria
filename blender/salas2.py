@@ -65,5 +65,53 @@ def stage(B):
     [point((x, 1.9, .5), 4, '#ff9a4a', .1) for x in (-2.0, 0, 2.0)]
     area((0, .8, 3.4), (0, 3, .8), 45, 2, '#6a8cff'); cam(2.35); return None
 '''
+NUEVAS += r'''
+def office(B):
+    """Oficina abierta: sin puertas. Dos conductos de ventilación a los lados y una gran entrada delante."""
+    W = 2.2; wall = wallmat('#17314a', '#0f1c2e', 1.0, tile=True, stripe='#c9772a'); fl = checker('#0d3b45', '#0b0d14', .46, .16)
+    occ(quad_h((0, 1, 0), 8.4, 7, fl)); occ(quad_h((0, 1, 2.75), 8.4, 7, B['ceil'])); quad((0, -1.8, 1.375), 2 * W, 2.75, '+Y', wall)
+    # pared del fondo con la entrada grande, sin puerta
+    for s in (1, -1): occ(box((s * 1.72, 3.44, 1.375), (.96, .08, 2.75), mat=wall), box((s * 1.24, 3.37, 1.2), (.1, .1, 2.4), bevel=.015, mat=B['gold']))
+    occ(box((0, 3.44, 2.58), (2.48, .08, .34), mat=wall), box((0, 3.37, 2.42), (2.6, .1, .1), bevel=.015, mat=B['gold']))
+    [ell((-1.2 + i * .2, 3.3, 2.42), .025, mat=E_('bombilla', '#ffc46a', 6 if i not in (3, 4, 9) else .05), seg=12) for i in range(13)]
+    text('PIZZA COMETA', (0, 3.36, 2.6), .17, E_('neon', '#4af0ff', 5), ext=.008)
+    hw = wallmat('#1d2a3c', '#101826', 1.05, tile=True)
+    occ(quad_h((0, 6.4, 0), 2.6, 6, fl)); occ(quad_h((0, 6.4, 2.75), 2.6, 6, B['ceil'])); occ(quad((-1.3, 6.4, 1.375), 6, 2.75, '+X', hw), quad((1.3, 6.4, 1.375), 6, 2.75, '-X', hw), quad((0, 9.4, 1.375), 2.6, 2.75, '-Y', hw))
+    for y, e in ((4.6, 10), (7.6, 3)): box((0, y, 2.7), (.7, .16, .05), bevel=.01, mat=B['white']); box((0, y, 2.665), (.6, .1, .012), mat=E_('fluor', '#9fc4e8', e)); area((0, y, 2.6), (0, y + .3, 0), e * 2.6, .3, '#8fb4e0')
+    # paredes laterales con su conducto
+    for s in (1, -1):
+        L = 'L' if s < 0 else 'R'
+        for yc, zc, ly, lz in ((-.15, 1.375, 3.3, 2.75), (3.0, 1.375, .8, 2.75), (2.05, 2.02, 1.1, 1.46), (2.05, .09, 1.1, .18)):
+            occ(box((s * (W + .07), yc, zc), (.14, ly, lz), mat=wall))
+        mc = M_('conducto', '#6d747c', '#3c434b', .4, .85, .8)
+        occ(box((s * (W + .75), 2.05, .15), (1.4, 1.1, .03), mat=mc), box((s * (W + .75), 2.05, 1.32), (1.4, 1.1, .03), mat=mc), box((s * (W + .75), 1.48, .73), (1.4, .03, 1.2), mat=mc), box((s * (W + .75), 2.62, .73), (1.4, .03, 1.2), mat=mc), box((s * (W + 1.46), 2.05, .73), (.03, 1.1, 1.2), mat=mc))
+        [box((s * (W + .35 + k * .32), 2.05, .73), (.03, 1.14, .025), mat=B['steel']) for k in range(4) for _ in (0,)]
+        [box((s * (W + .35 + k * .32), y, .73), (.04, .04, 1.18), mat=B['steel']) for k in range(4) for y in (1.5, 2.6)]
+        for y in (1.48, 2.62): box((s * (W - .01), y, .73), (.05, .08, 1.28), bevel=.012, mat=B['gold'])
+        for z in (.13, 1.33): box((s * (W - .01), 2.05, z), (.05, 1.22, .08), bevel=.012, mat=B['gold'])
+        # la rejilla arrancada, apoyada en el suelo
+        g = [box((0, i * .14 - .42, 0), (.04, .025, .8), mat=B['steel']) for i in range(7)] + [box((0, 0, z), (.05, .9, .04), mat=B['steel']) for z in (-.4, .4)]
+        j = join(g); j.rotation_euler = (0, math.radians(s * 22), 0); j.location = (s * (W - .2), 1.0 - .02, .38); apply(j)
+        text('VENTILACIÓN', (s * (W - .01), 2.05, 1.52), .1, B['white'], (90, 0, -90 * s), ext=.004)
+        e = box((s * (W + 1.0), 2.05, 1.29), (.5, .14, .015), mat=E_('tubo' + L, '#ffe2b0', 16)); e.name = 'EM_' + L
+        area((s * (W + .9), 2.05, 1.27), (s * (W + .9), 2.05, 0), 45, .25, '#ffd9a0', L); area((s * (W + .25), 1.9, 1.2), (s * (W + 1.4), 2.1, .4), 14, .2, '#ffd9a0', L)
+    # mesa
+    occ(box((0, 1.35, .76), (2.3, .8, .05), bevel=.015, mat=B['wood'])); [occ(box((s * .92, 1.4, .37), (.4, .64, .74), bevel=.012, mat=B['dwood'])) for s in (1, -1)]
+    occ(crt((-.78, 1.55, 1.0), 20, .46, B['plastic'], E_('pantalla', '#2f8f86', .07)), crt((.8, 1.55, .98), -20, .42, B['plastic'], E_('pantalla3', '#7a2320', .07)))
+    box((0, 1.13, .8), (.52, .18, .03), (6, 0, 0), .008, B['plastic']); [box((-.22 + i * .049, 1.08 + j * .036, .817 + j * .004), (.04, .028, .014), (6, 0, 0), .004, B['white']) for i in range(10) for j in range(4)]
+    pizza((-.5, 1.18, .79), .15, (B['crust'], B['cheese'], B['pep'])); cone_hat((.5, 1.15, .785), B['teal'], B['gold'])
+    cyl((1.05, 1.15, .785), (1.05, 1.15, .885), .042, seg=24, mat=B['red'], bevel=.006)
+    # rincones: taquilla, cajas, planeta y estrellas
+    occ(box((-1.9, 3.05, .9), (.55, .5, 1.8), bevel=.02, mat=B['teal'])); [box((-1.9, 2.79, z), (.3, .012, .02), mat=B['dark']) for z in (1.45, 1.52, 1.59)]
+    occ(box((1.85, 3.05, .3), (.6, .5, .6), (0, 0, 8), .008, B['card']), box((1.82, 3.07, .74), (.44, .4, .28), (0, 0, -10), .008, B['card']))
+    cyl((1.65, 2.9, 2.05), (1.65, 2.9, 2.75), .005, mat=B['dark']); ell((1.65, 2.9, 2.0), .16, mat=M_('planeta', '#b9552a', None, .45, 0, .6)); torus((1.65, 2.9, 2.0), .26, .014, (18, 12, 0), B['gold'])
+    pipes((2.62, 2.55), -1.8, 3.4, -1.6, B['pipe']); point((0, 3.0, 2.55), 4, '#4af0ff', .1)
+    cyl((0, 1.5, 2.4), (0, 1.5, 2.75), .008, mat=B['dark'], seg=8); cyl((0, 1.5, 2.28), (0, 1.5, 2.42), .24, .06, 30, mat=M_('lamp', '#26362f', '#17221d', .35)); ell((0, 1.5, 2.31), .05, mat=E_('btecho', '#ffcf94', 22)); area((0, 1.5, 2.27), (0, 1.5, 0), 40, .1, '#ffbf7a', spot=125); area((0, 1.25, 1.1), (0, .2, .7), 5, .5, '#4fd6c8'); area((0, 0, 2.6), (0, 2, 1), 14, 2, '#5a74d0')
+    cam(1.5, 0, lon=105, lat=(-50, 46), ppd=16)
+
+def door_mesh(s):
+    """Ya no hay persianas: una pieza escondida detrás de la pared, para que el juego no cambie de golpe."""
+    return box((s * 4.6, 1.9, .1), (.05, .05, .05))
+'''
 _src = _src.replace("if __name__ == '__main__':", NUEVAS + "\nif __name__ == '__main__':")
 exec(compile(_src, _base, 'exec'))
