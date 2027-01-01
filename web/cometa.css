@@ -214,3 +214,5 @@ body.mascara #vaho svg { animation: baja .22s ease-out, respira 3.2s ease-in-out
 .r-ojos i { position: absolute; top: 24%; width: 46px; height: 12px; opacity: 0; background: radial-gradient(circle at 20% 50%, #ffe04a 0 5px, transparent 6px), radial-gradient(circle at 80% 50%, #ffe04a 0 5px, transparent 6px); animation: asoman 2.6s .5s both; }
 .r-ojos i:first-child { left: 7%; } .r-ojos i:last-child { right: 7%; top: 33%; animation-delay: 1.4s; }
 @keyframes asoman { 25%, 70% { opacity: 1 } }
+#b-mapa { position: fixed; right: 8px; top: 62px; left: auto; bottom: auto; width: auto; height: 40px; min-height: 40px; padding: 0 16px; border-radius: 999px; z-index: 4; }
+#plano { top: 108px; }
