@@ -15,5 +15,6 @@ export const esNavidad = () => {
   // en el servidor y en las pruebas, solo si se pide
   if (typeof window === 'undefined') return (v = globalThis.process?.env?.NAVIDAD === '1');
   const m = window.__navidad || modoNavidad();
-  return (v = m === 'auto' ? toca(new Date()) : m === 'si');
+  // Pizza Cometa no lleva Navidad salvo que se pida en Opciones
+  return (v = m === 'si');
 };

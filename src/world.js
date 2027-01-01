@@ -499,7 +499,7 @@ vec3 leg(vec3 p,inout vec3 n,vec3 q0){ // cadera y rodilla: solo la pieza del cu
 const PLANTA = { bruno: [1.08, 0.99, 1.08], tima: [0.96, 0.92, 0.96], otto: [1, 1, 1], tiko: [1.02, 0.96, 1.02] };
 const ROTULO = {
   office: ['EL SISTEMA TE VE', -0.55, 2.3, -3.3, 0.66, 0.13, '#ff3a22', '#120303'],
-  stage: ['LA LUNA DE QUESO', 0, 2.47, -4.95, 1.62, 0.3, '#ff4a2e', '#2a0803'],
+  stage: ['PIZZA COMETA', -0.35, 2.78, -4.95, 1.65, 0.3, '#4af0ff', '#04121c'],
   reef: ['RINCÓN MARINO', 0, 2.72, -3.48, 1.5, 0.3, '#5fe9ff', '#03141c'],
 };
 const STAIN = `precision highp float;varying vec2 vUv;uniform float a,k,sd,l;
