@@ -1,7 +1,7 @@
 {
   // Publicar con salas para tres: npx wrangler deploy   (plan gratuito de Cloudflare)
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "noche-en-el-sistema",
+  "name": "noche-en-el-sistema-2",
   "main": "server/worker.js",
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
