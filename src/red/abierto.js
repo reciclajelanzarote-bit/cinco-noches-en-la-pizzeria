@@ -285,7 +285,7 @@ export class Abierto extends Juego {
     this.aceT = (17 + this.rng() * 13) * (1 - 0.45 * Math.max(0, pr));
     const lejos = (x, z, d) => this.ids.every((p) => hyp(this.c[p].x - x, this.c[p].z - z) > d),
       // el que esté más lejos; en una sala cerrada no hace falta que esté lejísimos, basta con que no lo tengan encima
-      suelto = (q) => !q.e && !q.des && !(q.hielo > 0) && !(q.vete > this.time) && !q.ace && !q.asa,
+      suelto = (q) => !q.e && !q.des && !(q.hielo > 0) && !(q.vete > this.time) && !q.ace && !q.ronda && !q.asa,
       b = this.bichos.find((q) => suelto(q) && lejos(q.x, q.z, 15)) || this.bichos.find((q) => suelto(q) && lejos(q.x, q.z, 7)),
       L = this.ids.filter((p) => {
         const c = this.c[p];
@@ -321,7 +321,7 @@ export class Abierto extends Juego {
     if (!a) {
       if (!ASALTOS.includes(this.modo) || !(this.M.ci >= 0) || this.t < 14 || (this.asT = (this.asT ?? 16) - dt) > 0) return;
       this.asT = 0.6;
-      const b = this.bichos.find((q) => !q.e && !q.des && !(q.hielo > 0) && !(q.vete > this.time) && !q.ace),
+      const b = this.bichos.find((q) => !q.e && !q.des && !(q.hielo > 0) && !(q.vete > this.time) && !q.ace && !q.ronda),
         L = this.ids.filter((p) => !this.c[p].fuera);
       if (!b || !L.length) return;
       const c = this.c[this.pick(L)],
@@ -906,6 +906,7 @@ export class Abierto extends Juego {
     // un golpe de rescate lo espanta; cualquier otro lo encara
     if (b.e === 3) this.libera(b, p);
     else b.vete = 0;
+    b.ronda = null;
     b.e = 2;
     b.t = 0.75;
     b.dir = a;
@@ -921,6 +922,7 @@ export class Abierto extends Juego {
     b.fv = con === 'granada' || con === 'gigante' ? 12 : con === 'espalda' ? 10 : 8;
     b.dir = a;
     b.hielo = 0;
+    b.ronda = null;
     b.ruta = null;
     b.va = null;
     c.ko++;
@@ -1984,6 +1986,10 @@ export class Abierto extends Juego {
         continue;
       }
       if (b.k === 'tiko') this.huellas();
+      if (b.ronda) {
+        if (!b.des) this.ronda(b, dt);
+        continue;
+      }
       if (b.ace) {
         if (!b.des) this.paso_acecho(b, dt);
         continue;
@@ -2050,7 +2056,7 @@ export class Abierto extends Juego {
         ) {
           ((b.e = 2), (b.t = 1), (b.dir = Math.atan2(b.x - meta.x, b.z - meta.z)));
           this.emit(null, 'rebota', { k: b.k, x: r1(b.x), z: r1(b.z) });
-        } else if (this.time < (this.tregua || 0)) this.seVa(b, 6);
+        } else if (this.time < (this.tregua || 0)) this.zarpazo(b, b.va);
         else if (meta.efe !== 'gigante') this.agarra(b, b.va);
         continue;
       }
@@ -2072,9 +2078,46 @@ export class Abierto extends Juego {
       this.anda(b, ma * (b.e || cebo ? 6.5 : 2.9) * b.v * (0.9 + this.dif * 0.05) * dt);
     }
   }
+  // En la tregua no se lleva a nadie, pero tampoco es de adorno: un zarpazo y se queda rondando
+  zarpazo(b, p) {
+    const c = this.c[p];
+    // como mucho un zarpazo cada tanto a la misma persona: si no, es un pimpón
+    if (!(c.zar > this.time) && this.tira(p, c.x - b.x, c.z - b.z, 8, null, 4)) {
+      c.zar = this.time + 8;
+      this.emit(null, 'levanta', { k: b.k, x: r1(b.x), z: r1(b.z) }); // el grito
+    }
+    b.r = Math.atan2(c.x - b.x, c.z - b.z);
+    Object.assign(b, { e: 0, va: null, ruta: null, des: 0.35, quieta: false });
+    b.ronda = { p, t: 4 + this.rng() * 2, lado: this.rng() < 0.5 ? 1 : -1 };
+  }
+  // Da vueltas a 4-6 m sin quitarle la vista de encima, y al rato se va. Mientras, no descubre a nadie
+  ronda(b, dt) {
+    const R = b.ronda,
+      c = this.c[R.p];
+    if (!c || c.fuera || c.efe === 'capa' || c.disf != null || (R.t -= dt) <= 0) return this.seVa(b, 4);
+    const d = hyp(b.x - c.x, b.z - c.z),
+      a = Math.atan2(b.x - c.x, b.z - c.z);
+    if (d > 12) return this.seVa(b, 4);
+    // de cerca se echa atrás deprisa; ya a distancia, gira despacio. Si hay pared, prueba hacia el otro lado
+    const v = (d < 4 ? 4.5 : 2) * dt;
+    for (const lado of [R.lado, -R.lado]) {
+      const g = a + (lado * (d < 4 ? 0.3 : 0.9)),
+        tx = c.x + Math.sin(g) * 5 - b.x,
+        tz = c.z + Math.cos(g) * 5 - b.z,
+        n = hyp(tx, tz) || 1,
+        x = b.x + (tx / n) * v,
+        z = b.z + (tz / n) * v;
+      if (!libre(this.M, x, z) || this.M.per?.some((q) => Math.abs(x - q.x) < q.w / 2 + 0.6 && Math.abs(z - q.z) < q.d / 2 + 0.6))
+        continue;
+      Object.assign(b, { x, z });
+      R.lado = lado;
+      break;
+    }
+    b.r = Math.atan2(c.x - b.x, c.z - b.z);
+  }
   // Suelta la presa y se larga un rato: ni se queda encima ni vuelve a fijarse en nadie
   seVa(b, s) {
-    Object.assign(b, { e: 0, va: null, ruta: null, vete: this.time + s, des: 0.6, quieta: false });
+    Object.assign(b, { e: 0, va: null, ruta: null, vete: this.time + s, des: 0.6, quieta: false, ronda: null });
   }
   retira(b, dt) {
     if (!b.ruta?.length) {
@@ -2489,8 +2532,8 @@ export class Abierto extends Juego {
         r2(b.z),
         r2(b.r),
         b.e,
-        b.hielo > 0 ? 1 : b.quieta ? 2 : b.ace && !b.e ? 3 : 0,
-        b.va ?? b.ace,
+        b.hielo > 0 ? 1 : b.quieta ? 2 : (b.ace || b.ronda) && !b.e ? 3 : 0,
+        b.va ?? b.ace ?? b.ronda?.p,
         r2(b.dir),
         r1(b.t),
       ]);

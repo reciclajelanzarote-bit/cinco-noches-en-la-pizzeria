@@ -1794,9 +1794,19 @@ export class Local {
         c.position.x += (random() - 0.5) * 0.05 * encima;
         c.position.y += (random() - 0.5) * 0.05 * encima;
       }
+      // Tiko es todo morro: por encima sólo se ve una cúpula; se le mira de frente a su cabeza y a la altura de las fauces.
+      // Es encuadre, no destello: vale igual con «Reducir destellos»
+      const morro = G.who === 'tiko' && M && G.ya && m < 0.8 ? min(1, m / 0.07) * min(1, (0.8 - m) / 0.28) : 0;
+      if (morro > 0 && B) {
+        const fw = (this.fw ||= new THREE.Vector3()).set(0, 0, 1).applyQuaternion(B.c.bones.head.getWorldQuaternion((this.fq ||= new THREE.Quaternion()))),
+          n = hypot(fw.x, fw.z) || 1;
+        c.position.x += (h.x + (fw.x / n) * 1.18 - c.position.x) * morro;
+        c.position.z += (h.z + (fw.z / n) * 1.18 - c.position.z) * morro;
+        c.position.y += (h.y + 0.1 - c.position.y) * morro;
+      }
       const dx = h.x - c.position.x,
         dz = h.z - c.position.z,
-        dy = h.y + (M ? (M.ay - (G.who === 'quinto' ? 0 : 0.08)) * (1 - encima) + 0.17 * encima : 0.12) - c.position.y;
+        dy = h.y + (M ? (M.ay - (G.who === 'quinto' ? 0 : 0.08)) * (1 - encima) + 0.17 * encima - 0.08 * morro : 0.12) - c.position.y;
       yaw = G.r + giro(atan2(dx, dz) + (M ? M.ax : 0), G.r) * f + (M ? M.gy : 0);
       pit = this.cp + (atan2(dy, hypot(dx, dz)) - this.cp) * f;
       rol = sin(G.t * 19) * 0.05 * rd * f * (G.ya ? 1 : 0.1) + (M?.rol || 0);
@@ -1842,7 +1852,14 @@ export class Local {
       li.position.y += (c.position.y - li.position.y) * e;
       li.angle += 0.35 * e;
       li.target.position.y += 0.22 * e;
-      li.intensity *= 1 + 1.6 * (this.encima || 0);
+      // con la cara encima el foco se echa atrás: a un palmo del hocico la quemaba
+      if (h) {
+        const k = 0.6 * (this.encima || 0);
+        li.position.x += (c.position.x - h.x) * k;
+        li.position.z += (c.position.z - h.z) * k;
+      }
+      li.angle -= 0.22 * (this.encima || 0); // y el haz, sólo a la cara: las manos de delante se comían la foto
+      li.intensity *= 1 + 0.35 * (this.encima || 0);
     } else {
       li.angle = 0.62;
       const b = this.vm * 0.02;

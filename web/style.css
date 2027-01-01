@@ -5680,3 +5680,15 @@ body:has(.w.repite) #mp-voz {
 .w-plano {
   opacity: 0.6;
 }
+
+/* a oscuras: puntos, plano y voz se desvanecen; tiempo, objetivo, avisos y botones de huir siguen */
+.w.apagado .w-lista,
+.w.apagado .w-plano {
+  opacity: 0;
+}
+#mp-voz {
+  transition: opacity 0.4s;
+}
+body:has(.w.apagado) #mp-voz:not(:focus-within) {
+  opacity: 0.12;
+}

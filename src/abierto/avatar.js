@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { ASPECTOS, BRILLO, tejido, materialDe, apaga } from './aspectos.js';
+import { Piezas, T } from './escena.js';
 const V3 = THREE.Vector3,
   Q4 = THREE.Quaternion;
 let BASE = null;
@@ -526,3 +527,87 @@ const QA = new Q4(),
   MA = new M4(),
   EA = new THREE.Euler(),
   [VA, VB, VC, VD, VE, VF, VG, VH, VT, VP] = Array.from({ length: 10 }, () => new V3());
+
+// ---------- lo que se lleva en las manos: la linterna en la derecha, el bate en la izquierda ----------
+const sinSombra = (m) => ((m.castShadow = false), m);
+const hecho = (mat, f) => {
+  const P = new Piezas();
+  f(P);
+  return sinSombra(P.malla(mat));
+};
+// colores de la mano y de la manga según el aspecto
+function tonos(k) {
+  const A = ASPECTOS[k] || ASPECTOS.guardia;
+  return [apaga(A.cab || A.c[4], 0.7, 0.85), apaga(A.c[0], 0.75, 0.8)];
+}
+// linterna a lo largo de +z, agarrada por el origen; la lente queda en z = LENTE
+export const LENTE = 0.15;
+export const linterna = (mat) =>
+  hecho(mat, (P) => {
+    const t = { rx: Math.PI / 2, n: 14 };
+    P.cil(0, -0.1, 0, 0.024, 0.2, T.metal, '#4a4e55', t);
+    P.cil(0, -0.035, 0.117, 0.028, 0.07, T.metal, '#6a6e75', { ...t, r2: 0.043 });
+    P.cil(0, -0.006, -0.1, 0.028, 0.012, T.metal, '#222428', t);
+    // el aro de la lente y el botón se ven también desde atrás, a oscuras
+    P.toro(0, 0, LENTE - 0.006, 0.043, 0.0025, T.luz, '#ffd89a', { ex: 0.3, n: 20 });
+    P.esf(0, 0.028, 0.02, 0.007, T.luz, '#ff5a30', { ex: 1.2, n: 8, n2: 6 });
+    P.esf(0, 0, LENTE - 0.002, 0.034, T.luz, '#ffe6b8', { ex: 1.1, n: 14, n2: 8, s: [1, 1, 0.2] });
+  });
+// puño cerrado alrededor de un mango que va por z
+const puno = (mat, piel) =>
+  hecho(mat, (P) => {
+    P.esf(0.018, -0.012, -0.004, 0.036, T.liso, piel, { s: [0.9, 1, 1.35] });
+    for (let i = 0; i < 4; i++) P.toro(0, 0, -0.036 + i * 0.024, 0.031, 0.0125, T.liso, piel, { n: 16 });
+    P.cil(-0.012, -0.027, 0.018, 0.012, 0.054, T.liso, piel, { rx: Math.PI / 2, n: 10 });
+    P.esf(-0.012, 0, 0.046, 0.012, T.liso, piel, { n: 8, n2: 6 });
+  });
+// antebrazo con su manga, de la muñeca al codo
+function antebrazo(mat, [piel, manga], desde, hasta) {
+  const d = new V3(...hasta).sub(new V3(...desde)),
+    L = d.length(),
+    m = hecho(mat, (P) => {
+      P.cil(0, 0.02, 0, 0.026, 0.09, T.liso, piel, { r2: 0.03, n: 14 });
+      P.cil(0, 0.09, 0, 0.04, 0.025, T.liso, manga, { n: 14 });
+      P.cil(0, 0.105, 0, 0.037, L - 0.105, T.liso, manga, { r2: 0.062, n: 14 });
+    });
+  m.position.set(...desde);
+  m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize());
+  return m;
+}
+// primera persona: dos manos en el espacio de la cámara
+export function manos(k, mat, bate) {
+  const col = tonos(k),
+    g = new THREE.Group(),
+    der = new THREE.Group(),
+    izq = new THREE.Group(),
+    foco = new THREE.Group(),
+    palo = sinSombra(bate.clone()),
+    agarre = puno(mat, col[0]);
+  palo.material = mat;
+  const mano = puno(mat, col[0]);
+  mano.position.z = -0.055; // agarrada por detrás: asoman el cuerpo y la cabeza de la linterna
+  foco.add(linterna(mat), mano);
+  foco.rotation.set(0.04, Math.PI + 0.42, 0, 'YXZ');
+  der.add(foco, antebrazo(mat, col, [0.04, -0.015, 0.075], [0.22, -0.31, 0.38]));
+  palo.scale.setScalar(0.52);
+  palo.position.y = -0.075;
+  agarre.rotation.x = -Math.PI / 2;
+  const giro = new THREE.Group();
+  giro.add(palo, agarre);
+  izq.add(giro, antebrazo(mat, col, [-0.02, -0.02, 0.02], [-0.2, -0.32, 0.34]));
+  g.add(der, izq);
+  g.userData = { der, izq, giro };
+  return g;
+}
+// el cuerpo de un jugador: el bate pasa a la mano izquierda y la derecha sostiene la linterna por delante
+export function conLinterna(p) {
+  return {
+    ...p,
+    hL: [-p.hR[0], p.hR[1], p.hR[2]],
+    eL: [-p.eR[0], p.eR[1], p.eR[2]],
+    wL: p.wR,
+    hR: [-0.27, 1.12 + (p.hip[1] - 0.83) * 0.5, 0.3],
+    eR: [-0.8, -1, -0.2],
+    wR: [0, 0, 0],
+  };
+}

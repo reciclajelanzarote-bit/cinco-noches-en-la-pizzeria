@@ -379,10 +379,11 @@ export class Bicho {
           p.r = -0.3;
         } else if (this.k === 'tiko') {
           // sube del suelo con la boca abierta y se te cierra encima, apoyado en una mano
+          // (al subir enseña las dos hileras de dientes; la desencaja después, cuando ya te ha visto la cara)
           y -= 1.5 * (1 - sv(-0.12, 0.16, m));
           p.b = [0.18 * a + 0.1 * z * a, 0.22 * sin(m * 13) * a, -0.18 * a];
           p.h = [-0.42 * (1 - sv(0.1, 0.5, m)) + 0.12 * z * a, 0.14 * sin(m * 13 - 0.6) * a, 0.3 * a + 0.1 * sin(m * 8)];
-          p.j = 1.15 - 1.05 * exp(-(((m - 0.95) / 0.1) ** 2)) - 1.05 * exp(-(((m - 1.6) / 0.1) ** 2));
+          p.j = 0.5 + 0.65 * sv(0.55, 0.85, m) - 1.05 * exp(-(((m - 0.95) / 0.1) ** 2)) - 1.05 * exp(-(((m - 1.6) / 0.1) ** 2));
           p.L = [-1.3, 0, 0.5];
           p.l = -1.1;
           p.R = [0.3, 0, -0.3];
@@ -613,6 +614,23 @@ export class Bicho {
       rot = 24;
     }
     for (const n of ['b', 'h', 'L', 'R']) for (let i = 0; i < 3; i++) this.cur[n][i] = am(this.cur[n][i], p[n][i], rot, dt);
+    // en la escena de muerte la cabeza llega tarde: se queda atrás cuando arranca el torso, lo alcanza y se pasa
+    const M2 = this.morder,
+      acto = M2 && !M2.vive && !M2.elec ? M2.t - M2.pre - 0.85 : -1;
+    if (acto > 0) {
+      const C = (this.cue ||= { x: [...this.cur.h], v: [0, 0, 0], b: [...this.cur.b] }),
+        n = max(1, Math.ceil(dt / 0.012)),
+        h = dt / n;
+      for (let i = 0; i < 3; i++) {
+        C.b[i] = am(C.b[i], p.b[i], 6, dt);
+        const q = p.h[i] - (p.b[i] - C.b[i]) * 0.9;
+        for (let j = 0; j < n; j++) {
+          C.v[i] += (130 * (q - C.x[i]) - 10 * C.v[i]) * h;
+          C.x[i] += C.v[i] * h;
+        }
+        this.cur.h[i] = C.x[i];
+      }
+    } else this.cue = null;
     this.cur.j = am(this.cur.j, p.j, 14, dt);
     this.cur.l = am(this.cur.l, p.l, rot, dt);
     this.cur.r = am(this.cur.r, p.r, rot, dt);
@@ -712,6 +730,18 @@ export class Bicho {
       max(0, -cf) * A * 1.3 * mala + 0.08 + ko * 0.2,
     );
     if (pies) c.uL.value.set(pies[0][0] - rx, pies[1][0] - rx, pies[0][1], pies[1][1]);
+    if (acto > 0) {
+      // el pie malo se queda clavado atrás mientras el cuerpo avanza, y lo recoge a rastras; el otro pisa a golpes
+      const R = (this.rastro ||= { x: this.x, z: this.z }),
+        en = sv(0, 0.25, acto),
+        pisa = max(0, sin(acto * 7)) ** 2;
+      R.x = am(R.x, this.x, 2.5, dt);
+      R.z = am(R.z, this.z, 2.5, dt);
+      const atras = max(-0.2, min(0.6, ((this.x - R.x) * sin(this.r) + (this.z - R.z) * cos(this.r)) * 1.5));
+      c.uL.value.set(-0.06 - 0.45 * pisa * en, -0.06 + (0.3 + 0.18 * sin(acto * 3.5) + atras) * en, 0.08 + 0.7 * pisa * en, 0.08 + 0.1 * en);
+    } else this.rastro = null;
+    // los ojos de Tiko van hundidos a los lados del morro: cuando te tiene, se le salen de las cuencas
+    if (this.k === 'tiko') this.salta(this.morder && !this.morder.vive ? 1 : 0);
     c.root.position.set(this.x + ox1, y, this.z + oz1);
     c.root.rotation.set(rx, this.r + ry, rz);
     if (c.shadow) c.shadow.visible = false;
@@ -769,6 +799,12 @@ export class Bicho {
         m.visible = false;
       }
   }
+  salta(k) {
+    for (const e of this.c.eyes) {
+      e.scale.setScalar(1 + 0.9 * k);
+      e.position.set(0, 0.45 * k, 0.55 * k);
+    }
+  }
   dobla(o) {
     o.position.sub(CINTURA).applyQuaternion(this.qt).add(CINTURA);
     o.quaternion.premultiply(this.qt);
@@ -782,6 +818,7 @@ export class Bicho {
     }
     c.cuello?.quaternion.identity();
     conAdornos(c, true);
+    if (this.k === 'tiko') this.salta(0);
     if (this.halo) {
       this.halo.removeFromParent();
       this.halo.material.dispose();

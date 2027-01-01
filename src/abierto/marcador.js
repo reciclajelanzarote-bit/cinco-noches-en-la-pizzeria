@@ -523,6 +523,8 @@ export class Marcador {
     set(this.tit, ro ? MODOS[V.m].n : FASE[V.f] || '');
     set(this.obj, this.objetivo());
     this.el.classList.toggle('oscuro', V.ap > 0);
+    // a oscuras (apagón o lámparas apagadas por uno que caza) se apartan puntos, plano y voz
+    this.el.classList.toggle('apagado', V.ap > 0 || !!C.cazando);
     this.el.classList.toggle('visto', !!C.visto);
     this.el.classList.toggle('preso', !!V.bi?.some((b) => b[4] === 3 && b[6] === C.yo));
     this.el.classList.toggle('enpodio', V.f === 'podio');

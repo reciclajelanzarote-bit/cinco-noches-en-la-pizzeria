@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { mapa, cerca, suelo, cierra, techo, libre, ZONA_N } from '../red/mapa.js';
 import { cuerpo, mueve } from '../red/mov.js';
 import { HAB, HABS, DISFRAZ, MODOS, POD_Z } from '../red/abierto.js';
-import { Escena } from './escena.js';
-import { cargaCuerpo, Avatar, mezcla } from './avatar.js';
+import { Escena, materialEscena } from './escena.js';
+import { cargaCuerpo, Avatar, mezcla, manos, linterna, conLinterna, LENTE } from './avatar.js';
 import { BRILLO } from './aspectos.js';
 import { Flojo } from './flojo.js';
 import { Repeticion } from './repeticion.js';
@@ -189,6 +189,9 @@ export class Cliente {
     this.muro.visible = false;
     this.s.add(this.muro);
     this.bate = cosa('bate', this.E.mat);
+    // tus manos van pegadas a la cámara, detrás del haz: sin un poco de luz propia se quedan en negro
+    this.matMano = materialEscena(this.E.U);
+    this.matMano.emissive.setRGB(0.024, 0.019, 0.016);
     this.hud.mapa(this.M);
     this.flash = 0;
     this.fade = 0;
@@ -311,9 +314,12 @@ export class Cliente {
     const av = new Avatar(this.aspecto(id), this.color(id));
     this.s.add(av.root);
     const mano = new THREE.Group();
-    av.h.handR.add(mano);
+    av.h.handL.add(mano);
     const b = this.bate.clone();
     mano.add(b);
+    const foco = new THREE.Group();
+    foco.add(linterna(this.E.mat));
+    av.h.handR.add(foco);
     const aro = new THREE.Mesh(
       new THREE.RingGeometry(0.42, 0.55, 40).rotateX(-PI / 2),
       new THREE.MeshBasicMaterial({ color: this.color(id), transparent: true, opacity: 0.65, depthWrite: false }),
@@ -331,6 +337,7 @@ export class Cliente {
       av,
       b,
       mano,
+      foco,
       aro,
       buf: [],
       f: 0,
@@ -1137,6 +1144,7 @@ export class Cliente {
       p = teme(p, this.T + q.av.t * 0.1, q.mie, q.hac, q.v);
     }
     if (d[7] && !n && q.s < 3) p = lleva(p, d[7]);
+    else if (!n && !tum && !bic && q.s < 3) p = conLinterna(p);
     const pega = q.pa < PALO && !n && q.s !== 4 && !bic;
     if (pega) ((p = palazo(q.pa, p)), (w = 45));
     if (q.em < 0.42 && !bic) ((p = empujon(q.em, p)), (w = 45));
@@ -1177,12 +1185,14 @@ export class Cliente {
         vel: q.v,
       });
       // el bate, siempre hacia donde toca
-      q.b.visible = !n && !d[7] && !bic;
+      q.b.visible = q.foco.visible = !n && !d[7] && !bic;
       if (q.b.visible) {
         const D = dirBate(pega ? q.pa : 0);
-        QA.setFromUnitVectors(ARR, TV.set(...D).normalize());
+        QA.setFromUnitVectors(ARR, TV.set(pega ? D[0] : -D[0], D[1], D[2]).normalize());
         R.updateMatrixWorld(true);
-        a.pon(q.mano, R.quaternion.clone().multiply(a.giro.quaternion).multiply(QA));
+        const mira = R.quaternion.clone().multiply(a.giro.quaternion);
+        a.pon(q.mano, mira.clone().multiply(QA));
+        a.pon(q.foco, mira.multiply(QA.setFromEuler(EU.set(0.08, 0, 0))));
       }
       if (efe === 'capa' && soy !== q.fan) this.fantasma(q, soy);
       else if (efe !== 'capa' && q.fan) this.fantasma(q, false);
@@ -1204,11 +1214,12 @@ export class Cliente {
     }
     if (!soy) {
       if (!q.haz) {
-        this.s.add((q.haz = cono('#ffe2b0', 0.05, 1.9, 7)));
-        q.haz.add((q.bom = cosa('bombilla', this.E.mat)));
+        this.s.add((q.haz = cono('#ffe2b0', 0.03, 1.7, 7)));
       }
       q.haz.visible = ver && efe !== 'capa' && !bic && V.f !== 'podio';
-      q.haz.position.set(q.x + sin(q.r) * 0.3, q.y + 1.15 * q.esc, q.z + cos(q.r) * 0.3);
+      // el haz sale de la linterna que lleva en la mano
+      if (a.root.visible && q.foco.visible) q.foco.localToWorld(q.haz.position.set(0, 0, LENTE));
+      else q.haz.position.set(q.x + sin(q.r) * 0.3, q.y + 1.15 * q.esc, q.z + cos(q.r) * 0.3);
       q.haz.rotation.set(0.06, q.r, 0, 'YXZ');
       q.haz.material.uniforms.k.value = 0.2 + 0.3 * this.E.ap;
     }
@@ -1518,18 +1529,33 @@ export class Cliente {
     if (!si && this.pp < 0.005) this.pp = 0;
     return this.pp;
   }
-  // El bate en la mano cuando no se ve el propio cuerpo, para que el golpe se note
+  // Tus manos cuando no se ve el propio cuerpo: la linterna en la derecha y el bate en la izquierda
   enMano() {
     const q = this.mio(),
       ver = this.pp > 0.8 && q && !this.V.p[this.yo][7];
     if (!ver) return void (this.mano1 && (this.mano1.visible = false));
-    if (!this.mano1) this.s.add((this.mano1 = this.bate.clone()));
-    const b = this.mano1,
+    const k = this.aspecto(this.yo);
+    if (this.mano1 && this.mano1.name !== k) (this.mano1.removeFromParent(), (this.mano1 = null));
+    if (!this.mano1) {
+      this.s.add((this.mano1 = manos(k, this.matMano, this.bate)));
+      this.mano1.name = k;
+    }
+    const g = this.mano1,
+      { der, izq, giro } = g.userData,
       c = this.cam,
-      u = q.pa < PALO ? sin((q.pa / PALO) * PI) : 0;
-    b.visible = true;
-    b.position.set(0.46 - u * 0.4, -0.72 + u * 0.3, -0.75 - u * 0.15).applyQuaternion(c.quaternion).add(c.position);
-    b.quaternion.copy(c.quaternion).multiply(QA.setFromEuler(EU.set(-0.3 - u * 1.1, 0, -0.25 + u * 1.2)));
+      an = this.ancho(),
+      u = q.pa < PALO ? sin((q.pa / PALO) * PI) : 0,
+      paso = this.world.reduced ? 0 : sin(q.f * PI * 2) * min(0.012, q.v * 0.002);
+    g.visible = true;
+    g.position.copy(c.position);
+    g.quaternion.copy(c.quaternion);
+    der.position.set(0.22 * an, -0.18 + paso, -0.55);
+    izq.position.set((-0.3 + u * 0.4) * an, -0.21 - paso + u * 0.1, -0.6 - u * 0.15);
+    giro.rotation.set(-0.35 - u * 1.1, 0, 0.22 - u * 1.4);
+  }
+  // en vertical la pantalla es estrecha: las manos se juntan
+  ancho() {
+    return min(1, max(0.42, this.cam.aspect / 1.7));
   }
   // El susto de quien cae preso: la cámara deja el cuerpo y se planta delante de la cara que lo ha cogido
   encima(dt) {
@@ -2137,7 +2163,7 @@ export class Cliente {
       if (this.pp) {
         // en primera persona sale de la mano y apunta adonde se mira
         const c = this.cam;
-        li.position.lerp(TV.set(0.2, -0.25, -0.95).applyQuaternion(c.quaternion).add(c.position), this.pp);
+        li.position.lerp(TV.set(0.2 * this.ancho(), -0.17, -0.72).applyQuaternion(c.quaternion).add(c.position), this.pp);
         li.target.position.lerp(TV.set(0, 0, -9).applyQuaternion(c.quaternion).add(c.position), this.pp);
       }
       const de = V.bi?.find((b) => b[4] === 3 && b[6] === this.yo);

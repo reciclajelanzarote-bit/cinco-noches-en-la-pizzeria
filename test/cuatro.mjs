@@ -368,6 +368,8 @@ for (const j of lista) {
     if (dir) for (const i of [0, 1, 2, 3]) await foto(P[i], `${j}-${i}`);
     // con el suelo del recinto, la cámara no se separa de quien juega
     for (const p of P) {
+      // tras recolocar a alguien, la cámara salta al sitio en el fotograma siguiente: se espera a que lo pinte
+      await ev(p, () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const l = await ev(p, () => {
         const c = __noche.M.dbg.mundo;
         return c.V.f !== 'ronda' || ['suelo', 'molinillo'].includes(c.V.m) || c.V.yo.fuera

@@ -26,7 +26,10 @@ export function remate(who, m, y) {
     r.orb = 0.42 * sin(m * 5.4) * sac;
     r.libre = sua((t - 0.2) / 1.0);
     r.ax = 0.16 * sin(m * 5.4 + 0.8) * sac;
-    r.ay = mez(0.05, -0.5, g) + 0.5 * ca;
+    r.ay = mez(0.05, -0.16, g) + 0.18 * ca; // cae sin perderle la cara: entero en el cuadro
+    const cae = exp(-(((t - 1.18) / 0.22) ** 2)); // a media caída se te viene encima: un paso atrás para que quepa
+    r.d += 0.35 * cae;
+    r.ay += 0.13 * cae;
     r.rol = 0.14 * sin(m * 5.4) * sac + mez(0, 0.42, g) + 0.16 * exp(-max(0, t - 1.3) * 5) * g * sin(t * 21);
     r.av = 1.3 * ca;
     r.d += 0.12 * ca; // al final la boca cabe entera
