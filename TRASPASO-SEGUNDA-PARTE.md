@@ -42,6 +42,7 @@ Escrito el 1 de enero de 2027 para seguir en otra cuenta de Claude. Léelo enter
 | 12 | 7,3 y 7,1 |
 | 13 | 6,9 y 7,3 |
 | 14 | 7,1 y 7,3 |
+| 15 | 6,9 y 7,1 |
 
 Meta pedida: 8 (o 8,5). En una tarjeta eligió «Seguir hasta el 8» antes de publicar. Después de la ronda 6 se arregló la hiena en la entrada y otras quejas; **esos cambios no están puntuados**.
 
@@ -125,6 +126,14 @@ Método: encargo sin notas anteriores (`herramientas/ENCARGO-JUECES.md` es el de
 - Caras distintas por persona (`cara` y `iris` en `src/recuerdos.js`, se deforman en `src/gente.js`).
 - Historia: a las dos derrotas, «Más despacio» y «Ver cómo acaba». Nombres a los pies. El texto de arriba se aparta al leerlo (`leido`).
 - Menús como carta vieja (`--papel` en `src/cometa.css`), subtítulos que duran según su largo, fondos largos (`blender/fondos.py`).
+
+## Hecho después de la ronda 15 (los jueces aún no lo han visto)
+
+- Sin pilas no se muere de golpe: `apagon` en `src/engine2.js` (`seApaga`, `stepApagon`) y `acecha` en `src/world.js`. Máscara mientras te mira, fuera cuando cierra los ojos; a la tercera ataca. Las horas corren un poco más.
+- Sucesos a hora variable y, desde la noche 4, un segundo suceso sorteado (`OTRO_SUCESO`).
+- Gestos propios delante de la mesa (`gesto` en `src/world.js`) y ataques con puesta en escena propia (`PUESTA`).
+- Las personas mueven la boca (`parteGesto` y `HABLA` en `src/gente.js`). Tele y cuerda también se pueden cambiar de tecla.
+- Falta de la ronda 15: escenas de la historia más de acción, conductos más amenazantes, sonidos sueltos al azar.
 
 ## Falta
 

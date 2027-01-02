@@ -180,7 +180,7 @@ body.intruso:not(.mascara)::after, body.intruso.mascara::after { content: ''; po
 @media (prefers-reduced-motion: reduce) { #vaho img { animation: none } }
 body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out .22s infinite; }
 @keyframes baja { from { transform: translateY(-100%) } }
-#aviso-x { position: fixed; left: 50%; top: 52px; transform: translateX(-50%); z-index: 4; padding: 5px 14px; border-radius: 999px; background: #ff4d4d; color: #fff; font: 700 .85rem Rubik, sans-serif; max-width: 92vw; text-align: center; pointer-events: none; }
+#aviso-x { position: fixed; left: 50%; top: 52px; /* en la oficina baja un poco para no tapar el rótulo */ transform: translateX(-50%); z-index: 4; padding: 5px 14px; border-radius: 999px; background: #ff4d4d; color: #fff; font: 700 .85rem Rubik, sans-serif; max-width: 92vw; text-align: center; pointer-events: none; }
 #guia2 { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 4; width: min(460px, 82vw); padding: 10px 16px; border-radius: 18px; background: #f6ead2; color: #172038; text-align: center; font: 600 .95rem Rubik, sans-serif; box-shadow: 0 6px 24px #0008; }
 #guia2[hidden], #aviso-x[hidden], #plano[hidden] { display: none; }
 #guia2 p { margin: 0 0 4px; color: #172038; } #guia2 button { color: #b4481a; }
@@ -370,3 +370,7 @@ dialog input:not([type='range']):not([type='checkbox']), dialog select { backgro
 #recuerdo.arriba:not(.lista) .r-caja p { max-width: 46ch; }
 #recuerdo.arriba.leido:not(.lista) .r-caja p { opacity: 0; max-width: 0; max-height: 0; padding: 0; overflow: hidden; transition: opacity .5s, max-width 0s .5s, max-height 0s .5s, padding 0s .5s; }
 @media (orientation: portrait) { #recuerdo.arriba:not(.lista) .r-caja { flex-direction: column-reverse; align-items: center; top: 62px; } }
+/* el aviso va debajo del rótulo de la entrada, no encima */
+body:not(:has(#cams:not([hidden]))) #aviso-x { top: max(17vh, 66px); }
+/* sin pilas solo sirve la máscara */
+body.apagon :is(#b-lL, #b-lR, #b-lF, #b-cam) { opacity: .18; }

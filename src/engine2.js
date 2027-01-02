@@ -23,7 +23,7 @@ export const VIEJOS = ['bruno', 'tima', 'otto'];
 const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
 export const ROBO = [0, 20, 14, 14, 12, 12, 12, 18];
 const AHORRO = [1, 4.2, 2.3, 0.65, 0.65, 0.32, 0.23, 0.5]; // las últimas noches piden más luz: las pilas son mejores
-const AIRE = [0, 0.6, 0.3, 7, 6, 8, 10, 4]; // margen extra al empezar
+const AIRE = [0, 0.4, 0, 5, 5.4, 7.4, 9, 4]; // margen extra al empezar
 // Al que se ha visto venir por la tele se le engaña pronto. El que llega sin que nadie lo haya mirado desconfía de la máscara
 export const VISTO = 0.35; // segundos mirándolo en cualquier sala que no sea la suya
 export const CAUTO = 12; // segundos de más que tarda en atacar el que se ha visto venir
@@ -42,6 +42,11 @@ export const DURA_SUCESO = { averia: 15, recuento: 8, cancion: 14, funcion: 20 }
 const AVISO_SUCESO = { averia: 0.01, recuento: 3.5, cancion: 2, funcion: 4 };
 // Cada uno que llega sin que lo hayan mirado envalentona a los demás: cuesta más luz deslumbrarlos y esperan menos
 export const OSADIA = { max: 4, luz: 0.55, prisa: 2.8 };
+// Sin pilas no se acaba la noche: se queda todo a oscuras y uno solo viene a por ti. Cuando abre los ojos hay que tener
+// la máscara puesta; cuando los cierra, quitársela y respirar. A la tercera que te pilla, ataca. A oscuras las horas corren más
+export const APAGON = { fallos: 3, prisa: 0.35, vaho: 1.6 };
+// además del suyo, desde la noche 4 cada noche repite uno ya conocido, y nunca a la misma hora
+const OTRO_SUCESO = { 4: ['averia'], 5: ['averia', 'recuento'], 6: ['averia', 'recuento', 'cancion'] };
 const GUION = { 1: [24, 96, 172], 2: [40, 128, 205] };
 
 const CAMINOS = {
@@ -110,7 +115,10 @@ export class Night2 extends Night {
     this.guion = [...(GUION[n] || [])];
     this.osadia = 0;
     const suc = n === 7 ? [Object.keys(DURA_SUCESO)[Math.floor(this.rng() * 4)], 120] : SUCESO[n];
-    this.suceso = suc ? { tipo: suc[0], en: suc[1], fase: null, t: 0 } : null;
+    this.suceso = suc ? { tipo: suc[0], en: suc[1] + this.between(-24, 20), fase: null, t: 0 } : null;
+    const mas = OTRO_SUCESO[n];
+    this.otroSuceso = mas ? { tipo: mas[Math.floor(this.rng() * mas.length)], en: this.between(188, 222), fase: null, t: 0 } : null;
+    this.apagon = null;
     this.stats = { repelled: 0, lured: 0, camTime: 0, maskTime: 0, lightTime: 0, robos: 0 };
   }
   sortearViejo() {
@@ -160,7 +168,7 @@ export class Night2 extends Night {
     return true;
   }
   setCam(open) {
-    if (open && this.mask) return false;
+    if (open && (this.mask || this.apagon)) return false;
     if (open && this.sinTele > 0) {
       this.emit('sintele');
       return false;
@@ -231,12 +239,12 @@ export class Night2 extends Night {
   }
 
   step(dt) {
-    this.time += dt;
+    this.time += dt * (this.apagon ? 1 + APAGON.prisa : 1);
     const h = Math.min(6, Math.floor(this.time / this.hourSeconds + 1e-9));
     if (h !== this.hour) {
       this.hour = h;
       if (h >= 6) {
-        this.result = { type: 'win', blackout: false, power: this.power };
+        this.result = { type: 'win', blackout: !!this.apagon, power: this.power };
         this.camOpen = false;
         this.emit('win');
         return;
@@ -250,7 +258,7 @@ export class Night2 extends Night {
     }
     if (this.mask) {
       this.stats.maskTime += dt;
-      this.fog = Math.min(1, this.fog + dt / VAHO);
+      this.fog = Math.min(1, this.fog + (dt / VAHO) * (this.apagon ? APAGON.vaho : 1));
       if (this.fog >= 1) {
         this.mask = false;
         this.emit('mask', { on: false, forced: true });
@@ -264,6 +272,8 @@ export class Night2 extends Night {
         this.emit('sinpilas');
       }
     }
+    if (this.power <= 0 && !this.apagon) this.seApaga();
+    if (this.apagon) return this.stepApagon(dt);
     this.stepTricks(dt);
     if (this.stepSuceso(dt)) return;
     if (this.time >= this.guion[0]) {
@@ -287,12 +297,58 @@ export class Night2 extends Night {
     if (!this.result) this.stepCamaras(dt);
   }
 
+  seApaga() {
+    this.apagar();
+    if (this.camOpen) super.setCam(false);
+    this.winding = false;
+    // los demás se pierden en lo oscuro
+    for (const k of ['bruno', 'tima', 'otto']) if (this.levels[k]) this.c[k].at = 'dining';
+    this.c.viejo.at = 'taller';
+    this.c.risco.at = 'guarida';
+    this.c.tiko.at = 'reef';
+    if (this.tib) this.tib.dentro = false;
+    this.trasto.side = null;
+    for (const x of [this.chispa, this.risa]) if (x) x.cam = null;
+    this.suceso = this.otroSuceso = null;
+    const hay = ['bruno', 'tima', 'otto'].filter((k) => this.levels[k]);
+    this.apagon = { who: hay[Math.floor(this.rng() * hay.length)] || 'bruno', fase: 'cierra', t: 5.5, fallos: 0, rondas: 0, margen: 0 };
+    this.emit('apagon', { estado: 'empieza', who: this.apagon.who });
+  }
+  stepApagon(dt) {
+    const a = this.apagon;
+    a.t -= dt;
+    if (a.fase === 'cierra') {
+      if (a.t > 0) return;
+      a.fase = 'mira';
+      a.rondas++;
+      a.visto = false;
+      a.t = this.between(2.8, 3.9);
+      a.margen = Math.max(0.6, 1.5 - a.rondas * 0.07 - this.night * 0.05) + this.margen * 0.15;
+      this.emit('apagon', { estado: 'mira', who: a.who });
+      return;
+    }
+    if (!this.mask && !a.visto && (a.margen -= dt) <= 0) {
+      a.visto = true;
+      a.fallos++;
+      if (a.fallos >= APAGON.fallos) return this.attack(a.who);
+      this.emit('apagon', { estado: 'pilla', who: a.who, quedan: APAGON.fallos - a.fallos });
+    }
+    if (a.t > 0) return;
+    a.fase = 'cierra';
+    a.t = this.between(3.2, 5.4);
+    this.emit('apagon', { estado: 'cierra', who: a.who, bien: !a.visto });
+  }
+
   // los que andan sueltos dan un paso ya
   acercan(n) {
     for (const k of ['otto', 'tima', 'bruno'].filter((k) => this.levels[k] && !DENTRO.has(this.c[k].at)).slice(0, n)) this.c[k].next = Math.min(this.c[k].next, 0.6);
   }
   // El suceso de la noche. Devuelve true mientras todo lo demás está quieto
   stepSuceso(dt) {
+    if (this.suceso?.fase === 'fin' && this.otroSuceso) {
+      this.suceso = this.otroSuceso;
+      this.otroSuceso = null;
+    }
     const q = this.suceso;
     if (!q || q.fase === 'fin') return false;
     const nadie = !this.tiburon && !this.trasto.side && !['L', 'R', 'F'].some((s) => this.atDoor(s));

@@ -22,8 +22,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ---------- partida guardada ----------
 const KEY = 'noche_sistema_v2',
   OLD = 'noche_sistema_3d_v1';
-const TECLAS = { dL: 'a', dR: 'd', lL: 'q', lR: 'e', lure: 's', fix: 'r', plano: 't' },
-  FIJAS = ' cpm123456789'; // las que se pueden cambiar y las que no se pueden usar
+const TECLAS = { dL: 'a', dR: 'd', lL: 'q', lR: 'e', lure: 's', fix: 'r', plano: 't', tele: 'c', cuerda: 'w' },
+  FIJAS = ' pm123456789'; // las que se pueden cambiar y las que no se pueden usar
 const teclasOk = (t) => {
   const v = Object.keys(TECLAS).map((k) => t?.[k]);
   return v.every((x) => typeof x === 'string' && /^[a-zñ0-9]$/.test(x) && !FIJAS.includes(x)) && new Set(v).size === v.length;
@@ -104,7 +104,8 @@ function clean(s) {
     voz: num(s.voz, 0, 1, 1),
     micro: typeof s.micro === 'string' ? s.micro.slice(0, 200) : '',
   };
-  o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
+  const tk = { ...TECLAS, ...s.teclas }; // las partidas guardadas antes no tenían todas
+  o.teclas = teclasOk(tk) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, tk[k]])) : { ...TECLAS };
   for (const k of ['vVoz', 'vFx', 'vAmb']) o[k] = num(s[k], 0, 1, 1);
   for (const k of ['muted', 'captions', 'lado', 'gore', 'oye', 'oyeMovil', 'reduced', 'fps', 'guia', 'grande', 'inv', 'dal'])
     o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
@@ -1182,7 +1183,7 @@ function lamp(s) {
   if (phase !== 'play' || paused || !may('light')) return;
   if (game.blackout) return;
   if (game.camOpen) monitor(false);
-  if (game.mask) game.toggleMask();
+  if (game.mask && !game.apagon) game.toggleMask();
   game.toggleLight(s);
   if (game.light[s]) turn(s);
   events();
@@ -1242,7 +1243,7 @@ $('b-fix').onclick = fix;
 // la caja de música de Pingo: se le da cuerda mientras se mantiene pulsado (dedo, ratón, tecla o mando)
 const manivela = { puntero: false, tecla: false, mando: false };
 // una tecla que no esté ya cogida por otra cosa
-const teclaCuerda = () => ['w', 'g', 'h', 'j', 'k'].find((k) => !Object.values(save.teclas).includes(k));
+const teclaCuerda = () => save.teclas.cuerda;
 function darCuerda(como, v) {
   if (manivela[como] === v) return;
   manivela[como] = v;
@@ -1350,7 +1351,8 @@ function avisos(g) {
     // la primera vez se dice qué hacer; después, solo lo que pasa (con ayuda, siempre)
     guia = (k) => save.dif === 'ayuda' || !save.lecc.includes(k),
     dice = sq && (guia(g.suceso.tipo) ? (g.suceso.fase === 'dura' && sq.dura) || sq.aviso : sq.corto);
-  const k = `${dice}|${x}|${y}|${g.cam}|${g.camOpen}|${necio}|${vistos}`;
+  const ap = g.apagon && (guia('apagon') ? (g.apagon.fase === 'mira' ? 'Te mira: máscara' : 'Ha cerrado los ojos: quítatela y respira') : 'Sin pilas');
+  const k = `${ap}|${dice}|${x}|${y}|${g.cam}|${g.camOpen}|${necio}|${vistos}`;
   if (k === avisoX) return;
   avisoX = k;
   [...$('map').querySelectorAll('button')].forEach((b, i) => {
@@ -1359,7 +1361,7 @@ function avisos(g) {
   });
   $('vistos').hidden = !vistos.length;
   $('vistos').replaceChildren(nodo('small', 'Ya los has visto'), ...vistos.map((q) => nodo('b', nombreDe(q === 'viejo' ? 'viejo_' + g.c.viejo.who : q))));
-  const t = [dice, necio && (guia('desconfia') ? 'No se cree la máscara: deslúmbralo antes' : 'No se cree la máscara'), x !== null && `Chispazos en el canal ${x + 1}${guia('chispa') ? ': alúmbralo' : ''}`, y !== null && `Risa en el canal ${y + 1}${guia('risa') ? ': señuelo' : ''}`].filter(Boolean).join(' · ');
+  const t = ap || [dice, necio && (guia('desconfia') ? 'No se cree la máscara: deslúmbralo antes' : 'No se cree la máscara'), x !== null && `Chispazos en el canal ${x + 1}${guia('chispa') ? ': alúmbralo' : ''}`, y !== null && `Risa en el canal ${y + 1}${guia('risa') ? ': señuelo' : ''}`].filter(Boolean).join(' · ');
   $('aviso-x').textContent = t;
   $('aviso-x').hidden = !t;
   planoPinta(g);
@@ -1636,6 +1638,9 @@ function events() {
           caption('[salta un plomo: la tele se apaga y se van pilas]');
         }
         break;
+      case 'apagon':
+        apagon(e);
+        break;
       case 'suceso':
         suceso(e);
         break;
@@ -1874,7 +1879,7 @@ const CARA = { 1: ['tima', '[Jacinta te está mirando. No se mueve]'], 2: ['brun
 function rarezas(dt) {
   if (!game.toggleMask || curso || (TEST && !window.__raro)) return;
   raro ||= nuevoRaro();
-  const sola = !['aviso', 'dura'].includes(game.suceso?.fase) && !game.camOpen && !game.mask && !['L', 'R', 'F'].some((s) => game.atDoor(s)) && !game.tiburon && !game.trasto.side;
+  const sola = !game.apagon && !['aviso', 'dura'].includes(game.suceso?.fase) && !game.camOpen && !game.mask && !['L', 'R', 'F'].some((s) => game.atDoor(s)) && !game.tiburon && !game.trasto.side;
   // noches 1 a 3, pasada la mitad: se va la luz y, al volver, hay alguien delante. Solo mira. Otro apagón y ya no está
   if (raro.cara && game.time / (game.hourSeconds * 6) > raro.cara && sola) {
     raro.cara = 0;
@@ -1956,6 +1961,34 @@ function suceso(e) {
     caption('[vuelve la corriente]');
   } else if (e.tipo === 'funcion') caption('[se acaba la función]');
 }
+// Sin pilas: la pizzería a oscuras y una nana que se acerca
+function apagon(e) {
+  const a = game.apagon;
+  if (e.estado === 'empieza') {
+    luego.length = 0;
+    world.tono = null;
+    world.actua(null);
+    world.extra = null;
+    world.setView('office');
+    world.powerT = 0.1;
+    stopCall();
+    snd.powerDown();
+    vib(300);
+    caption('[se acaban las pilas y se va la luz]');
+    luego.push([game.time + 4, () => caption('[alguien tararea en el pasillo. Ya no hay nada más que oír]')]);
+  } else if (e.estado === 'mira') {
+    snd.voz(e.who, 0, { g: 0.5 + 0.15 * a.fallos, t: 0.1 });
+    vib(40);
+  } else if (e.estado === 'pilla') {
+    snd.sting();
+    vib([80, 40, 80]);
+    caption(e.quedan > 1 ? '[te ha visto: se acerca]' : '[te ha visto otra vez: está al otro lado de la mesa]');
+  } else {
+    if (e.bien && a.rondas > 2 && !save.lecc.includes('apagon')) save.lecc.push('apagon');
+    for (let i = 0; i < 5; i++) luego.push([game.time + 0.5 + i * 0.75, () => snd.cajita(a.rondas + i, 0.07)]);
+    snd.steps(0, 3, 0.35 + 0.2 * a.fallos, 0.7, { who: e.who });
+  }
+}
 const conLado = () => save.lado || save.muted || save.volume === 0 || save.vFx === 0;
 function moved(e) {
   const at = (r) => game.room === r;
@@ -2013,7 +2046,7 @@ const vib = (p) => {
 const derrotas = {};
 function lose(k) {
   phase = 'scare';
-  const dark = !!game.blackout,
+  const dark = !!(game.blackout || game.apagon),
     hour = game.hour;
   stopCall();
   show();
@@ -2058,11 +2091,11 @@ function win() {
   if (night === 1) medal('primera');
   if (night === 5) medal('contrato');
   if (night === 6) medal('pesadilla');
-  if (g.blackout) medal('apagon');
+  if (g.blackout || g.apagon) medal('apagon');
   if (night <= 6 && g.power >= 45) medal('ahorro');
   if (night <= 6 && g.stats.camTime === 0) medal('ciego');
   if ([...KINDS, 'viejo', 'risco', 'tib', 'trasto'].every((k) => save.custom[k] === 20)) medal('maximo');
-  if (g) $('won-t').textContent = g.blackout ? 'Son las 6. A oscuras, pero vivo.' : 'Son las 6. Has sobrevivido.';
+  if (g) $('won-t').textContent = g.blackout || g.apagon ? 'Son las 6. A oscuras, pero vivo.' : 'Son las 6. Has sobrevivido.';
   if (g)
     $('won-s').textContent =
       `Pilas: ${Math.ceil(g.power)} %. Rechazados: ${g.stats.repelled}. Desviados con el señuelo: ${g.stats.lured}.`;
@@ -2251,7 +2284,7 @@ addEventListener('keydown', (e) => {
   else if (k === save.teclas.lL) lamp('L');
   else if (k === save.teclas.lR) lamp('R');
   else if (k === save.teclas.plano && game.camOpen) plano();
-  else if (k === ' ' || k === 'c') monitor(!game.camOpen);
+  else if (k === ' ' || k === save.teclas.tele) monitor(!game.camOpen);
   else if (k === save.teclas.lure) lure();
   else if (k === save.teclas.fix) fix();
   else if (k >= '1' && k <= '9' && game.camOpen) pick(Number(k) - 1);
@@ -2351,6 +2384,7 @@ function drawHud() {
       $('b-mask').setAttribute('aria-pressed', v);
       document.body.classList.toggle('mascara', v);
     });
+    put('apa', !!g.apagon, (v) => document.body.classList.toggle('apagon', v));
     avisos(g);
     pasaLuego(g);
     guiado(g);

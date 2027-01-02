@@ -21,6 +21,11 @@ function play(night, seed, react = 0.6, mira = true) {
     ronda -= 0.05;
     if ((next -= 0.05) > 0) continue;
     next = react;
+    // sin pilas: máscara mientras mira, y fuera cuando cierra los ojos
+    if (g.apagon) {
+      if (g.mask !== (g.apagon.fase === 'mira')) g.toggleMask();
+      continue;
+    }
     // Berta pasa lista: todo apagado y quieto
     if (g.suceso?.tipo === 'recuento' && ['aviso', 'dura'].includes(g.suceso.fase)) {
       if (g.mask) g.toggleMask();
@@ -253,6 +258,24 @@ test('las pilas no se recargan y sin pilas no hay luz', () => {
   assert.equal(g.light.F, false);
   assert.equal(g.toggleLight('F'), false);
 });
+test('sin pilas se juega a oscuras: con la máscara a tiempo se llega a las seis, y sin ella atacan a la tercera', () => {
+  const g = new Night2({ night: 3, rng: seededRng(6) });
+  g.time = 150;
+  g.power = 0;
+  let n = 0;
+  while (!g.result && n++ < 9000) {
+    g.tick(0.05);
+    if (n % 16 === 0 && g.apagon && g.mask !== (g.apagon.fase === 'mira')) g.toggleMask();
+  }
+  assert.equal(g.result.type, 'win');
+  assert.equal(g.result.blackout, true);
+  const h = new Night2({ night: 3, rng: seededRng(6) });
+  h.power = 0;
+  run(h, 60);
+  assert.equal(h.result.type, 'loss');
+  assert.equal(h.apagon.fallos, 3);
+  assert.equal(h.setCam(true), false);
+});
 test('la linterna también alumbra las cámaras y gasta pilas', () => {
   const g = new Night2({ night: 1, levels: off, rng: seededRng(1) });
   g.trasto.next = 999;
@@ -344,6 +367,7 @@ test('cuando Berta pasa lista hay que estarse quieto', () => {
   assert.equal(g.c.bruno.at, 'DF');
   const h = new Night2({ night: 4, levels: { ...off, bruno: 1 }, rng: seededRng(4), viejo: 0, risco: 0, tib: 0, trasto: 0 });
   h.suceso.en = 1;
+  h.otroSuceso = null;
   run(h, 14);
   assert.equal(h.suceso.fase, 'fin');
   assert.equal(h.c.bruno.at, 'stage');

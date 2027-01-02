@@ -373,6 +373,17 @@ const POSE = {
   ante_viejo_tiko: { lean: 0.34, head: [-0.34, 0, 0], jaw: 1.0, armL: [-0.5, 0, 0.45], armR: [-0.9, 0, -0.4], foreL: [-1.7, 0, 0], foreR: [-1.3, 0, 0] },
 };
 Object.assign(POSE, ESCENA);
+// dónde acabas tú mientras te ataca cada uno: [segundo, x, y, z, giro de lado, lente]. La cabeza sigue mirándole a la cara
+const PUESTA = {
+  bruno: [[0, [0, 0, 0, 0, 1]], [0.5, [0, 0, 0, 0, 1]], [0.78, [0.05, -0.28, 0.3, 0.1, 1.55]], [1.2, [0.12, -0.3, 0.3, 0.2, 1.45]], [1.6, [0.05, -0.2, 0.1, 0.05, 1.15]], [2, [0, -0.12, 0, 0, 1]]], // vuelca la silla: la ves desde el suelo
+  tima: [[0, [0, -0.25, 0.15, 0, 1.5]], [0.45, [0.1, -0.3, 0.2, 0.05, 1.45]], [0.75, [0.45, -0.1, 0.1, -0.3, 1.25]], [1.3, [0.5, 0, 0, -0.35, 1.15]], [2, [0, 0, 0, 0.1, 1]]], // baja el cuello desde el techo y te rodea
+  otto: [[0, [0, 0, 0, 0, 1.15]], [0.6, [0, 0, 0, 0, 1.15]], [1, [0, 0.42, 0.1, -0.25, 1.4]], [1.5, [0, 0.5, 0.15, 0.3, 1.35]], [2, [0, 0.3, 0, 0, 1.1]]], // te levanta en volandas
+  risco: [[0, [0, 0, 0, 0, 1.2]], [0.5, [0, 0, 0, 0, 1.2]], [0.72, [0.12, -0.12, -0.3, 0.2, 1.3]], [1, [-0.16, -0.2, -0.34, -0.35, 1.3]], [1.35, [0.2, -0.16, -0.3, 0.4, 1.2]], [2, [0, -0.1, -0.1, 0, 1]]], // te arrastra por encima de la mesa a tirones
+  tiko: [[0, [0, 0, 0, 0, 1]], [0.6, [0, 0.25, 0.1, 0, 1.25]], [1.1, [0, 0, 0, 0, 1]], [2, [0, 0, 0, 0, 1]]],
+  viejo_bruno: [[0, [0, 0, 0, 0, 1.2]], [0.55, [0, 0, 0, 0, 1.2]], [0.72, [0.1, 0.05, 0.6, 0.12, 1.25]], [1.15, [0.15, 0, 0.55, 0.3, 1.1]], [1.5, [0.05, -0.1, 0.1, 0.05, 1.1]], [2, [0, 0, 0, 0, 1]]], // embiste y te manda contra la pared
+  viejo_tima: [[0, [0, 0, 0, 0, 1.2]], [0.5, [0, 0, 0, 0, 1.2]], [0.85, [-0.4, -0.38, 0.05, 1.05, 1.35]], [1.5, [-0.4, -0.4, 0, 1.15, 1.2]], [2, [-0.2, -0.3, 0, 0.9, 1]]], // te tumba la cabeza en la mesa
+  viejo_otto: [[0, [0, 0, 0.1, 0, 1.3]], [0.5, [0, 0, 0.1, 0, 1.3]], [1.3, [0, 0.1, 0.1, -1.3, 1.35]], [1.75, [0, 0.1, 0.35, -2.6, 1.3]], [2, [0, 0.1, 0.3, -3.1, 1.2]]], // te gira la cabeza como gira la suya
+};
 export const JUMP = 2; // lo que dura el ataque, después de la espera a oscuras
 const CAPAS = [0, 6, 12]; // capas de pelo, como mucho, según la calidad; de lejos bastan dos o tres
 const EYE = { bruno: ['#ff3a8a', 0.33], tima: ['#c8ff2a', 0.32], otto: ['#b9d8ff', 0.36], tiko: ['#ff8a1a', 0.34], risco: ['#ffcf1a', 0.34], trasto: ['#ffe04a', 0.34] };
@@ -2222,7 +2233,89 @@ if (who && this.lights[S] > 0.02) {
   }
   // Sin puertas: se ve a quien está en un conducto o en la entrada si le enfocas, o desde dentro de la máscara.
   // El tiburón viejo se acerca por el pasillo de delante.
+  // Sin pilas: solo se le ven los ojos, y a cada descuido está más cerca
+  acecha(game) {
+    const A = game.apagon,
+      c = this.chars[A.who];
+    if (!c) return;
+    const mira = A.fase === 'mira',
+      n = [0, 1, 2, 2][A.fallos];
+    const dt = clamp(this.t - (this.tAcecha ?? this.t), 0, 0.1);
+    this.tAcecha = this.t;
+    this.abre = damp(this.abre || 0, mira ? 1 : 0, mira ? 14 : 9, dt);
+    this.acerca = damp(this.acerca || 0, n, 2.2, dt);
+    const q = this.acerca / 2;
+    this.place(A.who, [lerp(-0.45, 0, q), lerp(-5.6, -3.2, q), 0, q > 0.7 ? 'ante_' + A.who : 'tilt'], 0);
+    c.near = 0.4 + 0.6 * q;
+    c.look = 1;
+    c.over = { head: [0.05, 0, 0.3 * Math.sin(Math.floor(this.t / 2.6) * 2.4)], jaw: 0.08 + 0.5 * q * this.abre, neck: 0 };
+    this.luzActo = 0.02 + this.abre * (0.16 + 0.2 * q);
+    this.tinteActo = { bruno: '#ff9a7a', tima: '#ffe08a', otto: '#c9a0ff' }[A.who];
+    c.root.visible = this.abre > 0.03 || q > 0.4;
+    this.bulto = this.t;
+  }
+  // Delante de ti nadie se está quieto: huele, ladea la cabeza, amaga. c.over manda sobre la cabeza y la boca de la postura
+  gesto(who, c, n, mask) {
+    if (this.reduced || n < 0.74) return;
+    const t = this.t - (c.desdeAqui ?? this.t),
+      // de 0 a 1 y vuelta entre dos momentos del ciclo
+      tr = (T, a, b, s = 0.25) => {
+        const q = t % T;
+        return clamp((q - a) / s, 0, 1) * clamp((b - q) / s, 0, 1);
+      },
+      R = c.root,
+      o = { head: [0, 0, 0], jaw: 0.1, neck: 0.02 };
+    if (who === 'bruno') {
+      const huele = tr(6.4, 0.2, 2.2),
+        lado = tr(6.4, 2.3, 4),
+        ruge = tr(6.4, 4.6, 5.9, 0.12);
+      o.head = [0.34 * huele - 0.3 * ruge + 0.05 * huele * Math.sin(t * 21), 0.3 * lado, -0.42 * lado + 0.05 * ruge * Math.sin(t * 40)];
+      o.jaw = 0.06 + 0.1 * huele * Math.max(0, Math.sin(t * 10.5)) + 0.95 * ruge;
+      R.position.z += 0.2 * huele + 0.34 * ruge;
+      R.position.x += 0.22 * lado;
+    } else if (who === 'tima') {
+      // rodea la máscara con el cuello: la mira por un lado y por el otro
+      const v = Math.sin(t * 0.95),
+        baja = tr(7, 4.4, 6.4);
+      o.head = [0.25 * baja, -0.55 * v, 0.6 * v];
+      o.jaw = 0.12 + 0.5 * baja;
+      R.rotation.z += 0.1 * v;
+      R.position.x += -0.28 * v;
+      R.position.z += 0.3 * baja;
+    } else if (who === 'risco') {
+      const rie = tr(5, 0.4, 2.6),
+        calla = tr(5, 3, 4.6, 0.08);
+      o.head = [-0.22 * rie + 0.07 * rie * Math.sin(t * 26), 0.5 * calla, -0.75 * calla];
+      o.jaw = 0.2 + 0.5 * rie * (0.5 + 0.5 * Math.sin(t * 26));
+      R.rotation.y += 0.05 * rie * Math.sin(t * 13);
+    } else if (who === 'tiko') {
+      // a saltos, como un reloj
+      const p = Math.floor(t / 0.62);
+      o.head = [0.06 * ((p * 7) % 3), 0.42 * (((p * 5) % 3) - 1), 0.28 * (((p * 3) % 5) / 2 - 1)];
+      o.jaw = p % 4 === 3 ? 0.7 : 0.05;
+      R.position.z += 0.07 * Math.min(4, p);
+    } else if (who === 'viejo_bruno') {
+      const embiste = tr(5.6, 3.6, 4.8, 0.14);
+      o.head = [0.55 * tr(5.6, 1.4, 4, 0.5) - 0.1 * embiste, 0.12 * Math.sin(t * 2), 0.1 * Math.sin(t * 1.3)];
+      o.jaw = 0.15 + 0.7 * embiste;
+      R.position.z += 0.4 * embiste - 0.16 * tr(5.6, 1.4, 3.6, 0.5);
+    } else if (who === 'viejo_otto') {
+      // la cabeza gira sola, mucho más de lo que debería
+      const g = tr(6, 1, 4.4, 1.2);
+      o.head = [0, 2.5 * g, 0.2 * g];
+      o.jaw = 0.15 + 0.6 * tr(6, 4.7, 5.8, 0.1);
+    } else if (who === 'viejo_tima') {
+      const masca = Math.sin(t * 6);
+      o.head = [0.2 * tr(4.6, 0.5, 2.4), 0.1 * masca, 0.5 * tr(4.6, 2.6, 4.2, 0.1)];
+      o.jaw = 0.22 + 0.2 * masca;
+    } else return;
+    // con la máscara puesta se acerca a comprobarlo
+    if (mask) R.position.z += 0.16 + 0.1 * Math.sin(t * 0.8);
+    c.over = o;
+  }
   oficinaAbierta(game) {
+    if (game.apagon) return this.acecha(game);
+    this.abre = this.acerca = 0;
     for (const S of ['L', 'R', 'F']) {
       const who = game.atDoor(S),
         luz = (this.lights[S] || 0) > 0.02;
@@ -2238,6 +2331,9 @@ if (who && this.lights[S] > 0.02) {
         // con la máscara puesta ya lo tienes delante
         this.entra(who, n, game.tiburon ? -0.6 : 0);
         c2.root.scale.multiplyScalar(1 + 0.14 * n);
+        if (n < 0.74 || this.t - (c2.visto2 ?? -9) > 0.4) c2.desdeAqui = this.t;
+        c2.visto2 = this.t;
+        this.gesto(who, c2, n, game.mask);
       } else this.tumbado(who, s, n, 0.92);
       c2.near = n;
     }
@@ -3383,6 +3479,12 @@ if (who && this.lights[S] > 0.02) {
         u.uK.value.multiplyScalar(0.45);
       }
     }
+    const PU = J?.hit && !this.reduced && PUESTA[J.kind] ? key(PUESTA[J.kind], J.t - J.pre) : null;
+    if (PU) {
+      this.cam.position.x += PU[0] * J.m;
+      this.cam.position.y += PU[1];
+      this.cam.position.z += PU[2];
+    }
     if (J?.fw && this.chars[J.kind]) {
       // la mirada se clava en la cara: gira hacia ella y se acerca hasta que llena la pantalla
       const h = this.chars[J.kind].bones.head.getWorldPosition((this._hq ||= new THREE.Vector3())),
@@ -3391,14 +3493,14 @@ if (who && this.lights[S] > 0.02) {
         dy = h.y + ({ otto: -0.12, bruno: 0.24, viejo_bruno: 0.16, viejo_otto: 0.2, viejo_tima: 0.16, risco: 0.14 }[J.kind] ?? 0.1) - p.y,
         dz = h.z - p.z,
         d = Math.max(0.35, Math.hypot(dx, dy, dz));
-      J.fov = THREE.MathUtils.radToDeg(2 * Math.atan((J.kind === 'tima' ? 0.4 : 0.58) / d));
+      J.fov = THREE.MathUtils.radToDeg(2 * Math.atan(((J.kind === 'tima' ? 0.4 : 0.58) * (PU ? PU[4] : 1)) / d));
       let ay = Math.atan2(-dx, -dz) - this.cam.rotation.y;
       ay = Math.atan2(Math.sin(ay), Math.cos(ay));
       if (Math.abs(ay) < 1.2) this.cam.rotation.y += ay * J.fw;
       this.cam.rotation.x += (clamp(Math.asin(dy / d), -0.9, 0.9) - this.cam.rotation.x) * J.fw;
     }
     if (J?.cam && !this.reduced) {
-      this.cam.rotation.z += J.cam[0];
+      this.cam.rotation.z += J.cam[0] + (PU ? PU[3] * J.m : 0);
       this.cam.position.y += J.cam[1];
       this.cam.rotation.x += J.cam[2];
       this.cam.position.z -= J.cam[3];

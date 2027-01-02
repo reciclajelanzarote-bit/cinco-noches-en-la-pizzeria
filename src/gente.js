@@ -108,6 +108,28 @@ function suelto(geo, s, [x, y, z]) {
   g.setIndex(sale);
   return g.translate(-s * x, -y, -z);
 }
+// El gesto trae cejas y boca juntas: aquí se separan para que la boca pueda hablar. Devuelve [cejas, boca, centro de la boca]
+function parteGesto(geo, y0) {
+  const P = geo.attributes.position,
+    I = geo.index ? [...geo.index.array] : Array.from({ length: P.count }, (_, i) => i),
+    A = [],
+    B = [],
+    c = [1, -1];
+  for (let i = 0; i < I.length; i += 3) {
+    const baja = (P.getY(I[i]) + P.getY(I[i + 1]) + P.getY(I[i + 2])) / 3 < y0;
+    (baja ? B : A).push(I[i], I[i + 1], I[i + 2]);
+    if (baja) for (let k = 0; k < 3; k++) (c[0] = Math.min(c[0], P.getY(I[i + k]))), (c[1] = Math.max(c[1], P.getY(I[i + k])));
+  }
+  const y = c[0] < 1 ? (c[0] + c[1]) / 2 : y0,
+    de = (L) => {
+      const g = geo.clone();
+      g.setIndex(L);
+      return g;
+    };
+  return [de(A), de(B).translate(0, -y, 0), y];
+}
+// quién abre la boca según lo que hace: [rapidez, cuánto]
+const HABLA = { telefono: [8, 0.8], salta: [5, 1], corre: [6, 1], tira: [6, 0.9], saluda: [7, 0.7], senala: [7, 0.6] };
 // Codos y rodillas: dos posturas dobladas de la misma pieza, para pasar de una a otra sin que se encoja
 const DOBLA = 0.95;
 function dobla(geo, sentido) {
@@ -171,7 +193,12 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
   const par = (n) => [1, -1].map((s) => pon(suelto(P[q + n], s, OJO[q]), cabeza, s * OJO[q][0], OJO[q][1], OJO[q][2])),
     ojos = par('ojos'),
     lids = par('parpados'),
-    gestos = Object.fromEntries(['alegre', 'miedo', 'serio', 'triste'].map((n) => [n, pon(q + n, cabeza, 0, 0, 0)]));
+    gestos = Object.fromEntries(
+      ['alegre', 'miedo', 'serio', 'triste'].map((n) => {
+        const [ce, bo, y] = parteGesto(P[q + n], mayor ? 0.085 : 0.078);
+        return [n, [pon(ce, cabeza, 0, 0, 0), pon(bo, cabeza, 0, y, 0)]];
+      }),
+    );
   pon(mayor ? 'a_gorra' : 'n_' + peinado, cabeza, 0, 0, 0);
   if (mayor) pon('a_pelo', cabeza, 0, 0, 0), pon('a_bigote', cabeza, 0, 0, 0);
   if (gorro) pon('n_gorro', cabeza, 0, 0, 0);
@@ -199,7 +226,15 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
   const GESTO = { salta: 'alegre', aplaude: 'alegre', saluda: 'alegre', corre: 'miedo', encoge: 'miedo', mira: 'miedo', tapa: 'miedo', telefono: 'triste', llora: 'triste', tira: mayor ? 'serio' : 'alegre' };
   const mueve = (modo, t, f, cara) => {
     const ge = cara || GESTO[modo] || 'serio';
-    for (const n in gestos) gestos[n].visible = n === ge;
+    const H = HABLA[modo],
+      // sílabas: abre y cierra a golpes desiguales, con pausas
+      voz = H ? Math.max(0, Math.sin(t * H[0] + f) * 0.6 + Math.sin(t * H[0] * 1.7 + f * 3) * 0.5) * (Math.sin(t * 0.9 + f) > -0.75 ? 1 : 0) * H[1] : 0,
+      bo = ge !== 'alegre' && voz > 0.12 ? 'miedo' : ge;
+    for (const n in gestos) {
+      gestos[n][0].visible = n === ge;
+      gestos[n][1].visible = n === bo;
+      gestos[n][1].scale.y = n !== bo ? 1 : H ? (ge === 'alegre' ? 0.75 + voz * 0.9 : bo === 'miedo' ? 0.3 + voz * 0.9 : 1) : 1;
+    }
     // parpadea de verdad: baja y sube. Y los ojos van saltando de un sitio a otro, con el cuello detrás
     const pz = (t * 0.9 + f * 1.3) % 3.1,
       cierra = modo === 'llora' ? 0.86 : pz < 0.16 ? Math.sin((pz / 0.16) * Math.PI) : 0,
