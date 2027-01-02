@@ -264,6 +264,92 @@ const ESCENAS = [
   },
 ];
 
+// Los cuatro finales: salen todos o no, y qué haces con la llave. [título, sala, muñecos, rótulos, lo que se ve]
+export const FINALES = [
+  {
+    t: 'Las seis', sala: 'reef', dura: 19,
+    rotulos: [[0, 'Le devuelves la llave. Tomás la mira un rato.'], [3.6, '«Papá, que son las seis.»'], [7, 'Ya no hay a quién buscar.'], [10.4, 'Pingo termina la canción solo.'], [14.6, 'Esta vez sí dieron las seis.']],
+    ve(w, t, g) {
+      const va = suave((t - 7) / 3) * 2.6;
+      tomas(w, t, [
+        [0, [-0.3, 1.6, -0.3], [0.45, 1.45, -2.5], 26, [-0.2, 1.55, -0.4], [0.45, 1.48, -2.5], 19],
+        [3.6, [0.4, 1.5, -0.2], [0.75, 1.4, -2.5], 36, [0.3, 1.5, -0.3], [0.75, 1.42, -2.5], 29],
+        [7, [-0.3, 1.9, 0.1], [0.5, 1.1, -3.4], 50, [-0.2, 2.0, 0.1], [0.6, 1.1, -3.4], 54],
+        [10.4, [0.2, 1.5, -0.6], [0, 1.65, -4.3], 24, [0, 1.5, -0.8], [0, 1.68, -4.3], 17],
+        [14.6, [0, 1.9, -0.2], [0, 1.1, -4], 40, [0, 2.1, 0.3], [0, 1.1, -4], 54, 0.02],
+      ]);
+      w.place('tiko', [0, -4.4, t < 14.6 ? Math.sin(t * 1.5) * 0.2 : 0, t < 14.6 ? 'show' : 'tilt', 0.3]);
+      if (w.chars.tiko) w.chars.tiko.singing = t < 14.4;
+      for (const [k, x, r] of [['bruno', -1.35, 0.5], ['otto', 1.3, -0.5]]) t > 7 && w.place(k, [x, -3.75, r, 'tilt']);
+      if (t < 10.4) g.pon('viejo', VIEJO, 0.45 + va, -2.5, va > 0 && va < 2.6 ? Math.PI / 2 : t < 3.6 ? -0.15 : 0.9, va > 0 ? 'anda' : 'quieto', t, 0, t < 3.6 ? 'triste' : 'alegre');
+      if (t > 3.6 && t < 10.4) g.pon('lucia2', { ...LUCIA, alto: 1.5, peinado: 'melena', camisa: '#4a5a6a' }, 1.15 + va, -2.55, va > 0 ? Math.PI / 2 : -0.8, va > 0 ? 'anda' : 'quieto', t, 0, 'alegre');
+      apaga(w, t, 14.4, 15);
+    },
+  },
+  {
+    t: 'La función de las nueve', sala: 'stage', dura: 18,
+    rotulos: [[0, 'Te quedas la llave. Pero no para vigilarlos.'], [3.8, 'A las nueve se encienden las luces.'], [7.4, 'Cantan como el primer día.'], [10.8, 'Y los niños vuelven porque quieren.'], [14.4, 'Alguien tiene que darles cuerda.']],
+    ve(w, t, g) {
+      const on = t > 3.8;
+      tomas(w, t, [
+        [0, [0.3, 1.5, -0.2], [0.9, 1.5, -2.2], 24, [0.4, 1.5, -0.3], [0.9, 1.53, -2.2], 18],
+        [3.8, [0, 1.6, -0.3], [0, 1.6, -3.5], 38, [0, 1.9, 0], [0, 1.5, -3.4], 50],
+        [7.4, [-0.7, 1.7, -0.6], [-0.2, 2.0, -3.7], 26, [0.6, 1.7, -0.6], [0.2, 2.0, -3.7], 26],
+        [10.8, [0.2, 1.1, -0.4], [-0.4, 1.0, -2.2], 30, [-0.1, 1.1, -0.4], [-0.4, 1.05, -2.2], 24],
+        [14.4, [0, 1.9, 0], [0, 1.45, -3.2], 48, [0.1, 2.1, 0.3], [0, 1.4, -3.2], 56],
+      ]);
+      for (const [k, [x, z, r, , y]] of RECUERDOS[0].pon) {
+        const s = on ? Math.sin(t * 3.6 + x) : 0;
+        w.place(k, [x, z, r + s * 0.18, on ? 'show' : 'tilt', y + Math.abs(s) * 0.03]);
+        if (w.chars[k]) w.chars[k].singing = on;
+      }
+      if (on) NINOS.forEach((n, i) => g.pon('n' + i, n, -1.5 + i * 0.7, -2.05 - (i % 2) * 0.35, t > 10.8 && t < 14.4 && i < 3 ? 0.3 : Math.PI, i % 2 ? 'aplaude' : 'salta', t));
+      g.pon('farolero', { ...TOMAS, farol: true }, on ? 1.95 : 0.9, -2.25, on ? -2.5 : -0.2, 'quieto', t, 0, 'alegre');
+      apaga(w, t, 3.4, 3.9);
+    },
+  },
+  {
+    t: 'Falta uno', sala: 'dining', dura: 18, oscuro: true,
+    rotulos: [[0, 'Dejas la llave sobre la mesa y te vas.'], [3.6, 'Detrás de ti, Berta vuelve a contar.'], [7, 'Uno. Dos. Tres.'], [10, 'Siempre le falta uno.'], [13.4, 'Esa noche, en tu casa, suena una cajita de música.']],
+    ve(w, t, g) {
+      const va = Math.min(1, t / 6);
+      tomas(w, t, [
+        [0, [-0.3, 1.7, 0], [0.5, 1.1, -3], 44, [-0.2, 1.6, -0.2], [0.8, 1.1, -3], 36],
+        [3.6, [0.2, 1.3, -0.3], [-0.6, 1.5, -4.3], 30, [0.1, 1.3, -0.4], [-0.4, 1.6, -4.2], 22],
+        [7, [0, 0.8, -0.3], [-0.8, 0.7, -2.4], 20, [0, 0.8, -0.3], [-0.8, 0.72, -2.4], 15],
+        [10, [0, 1.3, -0.2], [0, 1.65, -3], 24, [0, 1.3, -0.4], [0, 1.72, -2.9], 13, 0.06],
+        [13.4, [0, 1.6, 0.2], [0, 1.2, -4], 46, [0, 1.6, -0.6], [0, 1.2, -4], 34],
+      ]);
+      if (t < 6) g.pon('farolero', { ...TOMAS, farol: true }, 0.4 + va * 1.9, -2.6, Math.PI / 2, 'anda', t, 0, 'triste');
+      if (t > 3.4 && t < 13.4) w.place('bruno', t < 10 ? [-0.5, -4.2, 0.2 + Math.sin(t * 1.3) * 0.4, 'loom'] : [0, -3.0, 0, 'loom']);
+      if (t > 10 && w.chars.bruno) w.chars.bruno.near = 0.5;
+      if (t > 7 && t < 10) g.pon('n0', NINOS[1], -0.8, -2.4, 0.2, 'encoge', t);
+      if (t > 13.4) for (const [k, x] of [['tima', -1.1], ['otto', 1.1], ['bruno', 0]]) w.place(k, [x, -4.1, -x * 0.15, 'loom']);
+      apaga(w, t, 9.7, 10.2);
+      apaga(w, t, 13.1, 13.6);
+      apaga(w, t, 17, 19);
+    },
+  },
+  {
+    t: 'El siguiente turno', sala: 'taller', dura: 18, oscuro: true,
+    rotulos: [[0, 'Te quedas la llave. Hay alguien a quien buscar.'], [3.6, 'Solo hasta las seis, piensas.'], [6.8, 'El toro te oye respirar.'], [9.4, 'La cabra ya te conoce.'], [12, 'La gorra te queda bien.'], [15, 'Nunca dan las seis.']],
+    ve(w, t, g) {
+      tomas(w, t, [
+        [0, [-0.3, 1.8, 0.1], [0, 1.1, -3], 50, [0, 1.65, -0.1], [0, 1.15, -3], 42],
+        [3.6, [-0.35, 1.5, -0.1], [0.35, 1.5, -2], 26, [-0.25, 1.5, -0.1], [0.35, 1.53, -2], 20],
+        [6.8, [0.3, 1.4, -0.3], [-1, 1.55, -3], 22, [0.2, 1.4, -0.4], [-0.95, 1.6, -3], 16],
+        [9.4, [-0.2, 1.4, -0.3], [0.1, 1.75, -3.6], 20, [-0.1, 1.4, -0.4], [0.1, 1.78, -3.6], 15],
+        [12, [-0.3, 1.5, -0.2], [0.35, 1.55, -2], 17, [-0.25, 1.5, -0.2], [0.35, 1.57, -2], 12, 0.03],
+        [15, [0, 1.7, 0.1], [0.1, 1.1, -3], 44, [0, 1.5, -0.4], [0.1, 1.2, -3], 30],
+      ]);
+      if (t < 6.8 || t > 12) g.pon('farolero', { ...TOMAS, pelo: t > 12 ? '#b9b4ac' : '#2a1c12', farol: true }, 0.35, -2, t < 3.6 || t > 15 ? Math.PI : -0.25, 'quieto', t, 0, t > 12 ? 'triste' : 'serio');
+      RECUERDOS[4].pon.forEach(([n, [x, z, r]], i) => w.place(n, [x, z, t > 6.4 + i * 1.5 ? r : r + Math.PI, t > 6.4 + i * 1.5 ? 'loom' : 'tilt']));
+      apaga(w, t, 11.7, 12.2);
+      apaga(w, t, 17, 19);
+    },
+  },
+];
+
 // los cuatro dibujos de cera de la pared, del primero al último
 function dibujo(n) {
   const c = document.createElement('canvas');
@@ -354,7 +440,7 @@ export function historia(d) {
     ant = 0,
     quieta = false;
   const gente = elenco(world.scene, world.loader, world.base + 'gente.glb');
-  if (window.__noche) window.__noche.hist = { gente, ESCENAS, i: 0 }; // para las fotos de prueba
+  if (window.__noche) window.__noche.hist = { gente, ESCENAS, FINALES, i: 0 }; // para las fotos de prueba
   // todo el tiempo de la historia pasa por aquí: así la pausa lo para entero
   const pasa = (ahora) => {
     raf = requestAnimationFrame(pasa);
@@ -464,6 +550,7 @@ export function historia(d) {
         b.disabled = i > 0 && !hechos.includes(i);
         return b;
       }),
+      ...(hechos.includes(5) ? [boton(`Las nueve en punto. Finales: ${d.finales().length} de ${FINALES.length}`, epilogo, true)] : []),
       boton('Volver', salir),
     );
   }
@@ -772,7 +859,8 @@ export function historia(d) {
         q('p').textContent = t;
         q('.r-acc').replaceChildren(...cosas, boton('Salir', lista));
       },
-      gana: () => vivo && (acaba(), hecho(i)),
+      gana: (x) => vivo && (acaba(), r.gana ? r.gana(x) : hecho(i)),
+      ninos: NINOS,
       pierde: (quien, t) => {
         if (!vivo) return;
         acaba();
@@ -805,40 +893,78 @@ export function historia(d) {
     d.voz(i + 1, 4);
     d.acabado(i + 1);
     const sig = i + 1 < RECUERDOS.length;
-    q('.r-acc').replaceChildren(sig ? boton('Siguiente recuerdo', () => abrir(i + 1), true) : boton('Dar cuerda a Pingo', epilogo, true), boton('Todos los recuerdos', lista));
+    q('.r-acc').replaceChildren(sig ? boton('Siguiente recuerdo', () => abrir(i + 1), true) : boton('Las nueve en punto', epilogo, true), boton('Todos los recuerdos', lista));
   }
-  // el final: la cuerda que Tomás no llegó a dar
+  // el final: la cuerda que Tomás no llegó a dar. Se juega, se elige y acaba de cuatro maneras
+  const EPI = {
+    juego: 'final',
+    pon: [['tiko', [0, -4.3, 0, 'tilt', 0.3]]],
+    gana: (salvados) => decide(salvados),
+  };
   function epilogo() {
     para();
     world.setDecay(0);
     world.hideAll();
     world.setView('reef', true);
-    world.place('tiko', [0, -4.4, 0, 'show', 0.3]);
+    world.place('tiko', [0, -4.3, 0, 'tilt', 0.3]);
     world.on = { C: true };
     world.fx.stat = 0.6;
     capa.classList.remove('busca', 'lista');
+    q('.r-puntos').replaceChildren();
     q('h2').textContent = 'Las nueve en punto';
-    q('p').textContent = 'Son las nueve. Esta vez hay alguien para darle cuerda.';
-    let n = 0;
-    const b = document.createElement('button');
-    b.className = 'btn main';
-    b.textContent = 'Dar una vuelta';
-    b.onclick = () => {
-      d.cuerda(++n);
-      world.place('tiko', [0, -4.4 + n * 0.22, Math.sin(n * 2) * 0.25, n < 3 ? 'tilt' : 'show', 0.3]);
-      q('p').textContent = [
-        'La primera vuelta cuesta. Lleva mucho parado.',
-        'Suena la caja. Los animales dejan de andar para escucharla.',
-        'Berta apaga el horno. Jacinta termina de contar.',
-        'Risco se sienta. Ya no le falta nada que hacer.',
-        'Han encontrado a quien cuidar: a ti. Puedes irte a casa, Tomás.',
-      ][n - 1];
-      if (n === 5) {
-        d.terminada();
-        q('.r-acc').replaceChildren(boton('Fin', lista, true));
-      }
-    };
-    q('.r-acc').replaceChildren(b, boton('Salir', lista));
+    q('p').textContent = 'Son las nueve. Los cinco niños siguen escondidos en el recuerdo. Con la canción entera podrán salir.';
+    q('.r-acc').replaceChildren(boton('Dar cuerda a Pingo', () => juego(-1, EPI), true), boton('Salir', lista));
+    world.plano = { de: [0.2, 1.7, -0.1], a: [0, 1.2, -3.8], fov: 46, cae: 0 };
+  }
+  function decide(salvados) {
+    para();
+    world.hideAll();
+    const todos = salvados === 5;
+    q('.r-acc').replaceChildren(boton('Devolverle la llave', () => cierra(todos ? 0 : 2), true), boton('Quedarte la llave', () => cierra(todos ? 1 : 3), true));
+    let t = 0;
+    bucle((dt) => {
+      t += dt;
+      world.hideAll();
+      gente.limpia();
+      tomas(world, t, [[0, [0, 1.6, 0], [0.1, 1.25, -2.9], 40, [0, 1.55, -0.3], [0.1, 1.4, -2.7], 27]]);
+      world.place('tiko', [-0.75, -4.2, 0.1, 'show', 0.3]);
+      gente.pon('viejo', VIEJO, 0.35, -2.6, -0.1, t > 2.5 ? 'senala' : 'quieto', t, 0, todos ? 'alegre' : 'triste');
+      q('p').textContent = t < 2.5 ? (todos ? 'Han salido los cinco. Tomás estaba en la puerta, contándolos.' : `Han salido ${salvados}. Tomás mira el rincón y no dice nada.`) : 'Te tiende la mano. Quiere la llave. ¿Qué haces?';
+    });
+  }
+  function cierra(n) {
+    para();
+    const F = FINALES[n];
+    capa.classList.add('fogonazo');
+    d.crujido();
+    world.hideAll();
+    q('.r-acc').replaceChildren();
+    q('p').textContent = '';
+    d.final(n + 1);
+    luego(() => {
+      capa.classList.remove('fogonazo');
+      capa.classList.add('escena');
+      world.setView(F.sala, true);
+      world.setDecay(F.oscuro ? 0.3 : 0);
+      let t = 0,
+        son = 0;
+      const nombre = () => {
+        q('p').textContent = `Final: ${F.t}. Llevas ${d.finales().length} de ${FINALES.length}.`;
+        q('.r-acc').replaceChildren(boton('Terminar', lista, true), boton('Repetir el final', epilogo));
+      };
+      q('.r-acc').replaceChildren(boton('Saltar', () => (t = F.dura), false));
+      bucle((dt) => {
+        t += dt;
+        if (!F.oscuro && t < F.dura - 2 && (son -= dt) < 0) (son = 0.42), d.nota(Math.floor(t / 0.42) % 18, 0.5);
+        world.hideAll();
+        gente.limpia();
+        F.ve(world, Math.min(t, F.dura), gente);
+        if (F.sala === 'taller') world.rooms.taller.sentado.visible = false;
+        if (t >= F.dura) return q('.r-acc .main') || nombre();
+        const dice = F.rotulos.filter((x) => t >= x[0]).at(-1)[1];
+        if (q('p').textContent !== dice) q('p').textContent = dice;
+      });
+    }, 900);
   }
   // pausa: se para todo y se elige; si se cambia de pestaña, también
   function pausa() {

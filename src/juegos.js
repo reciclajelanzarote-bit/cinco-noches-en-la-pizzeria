@@ -10,6 +10,7 @@ const el = (tag, clase, texto) => {
   if (tag === 'button') e.type = 'button';
   return e;
 };
+const baraja = (L) => L.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((q) => q[1]);
 const entre = (a, b) => a + Math.random() * (b - a);
 
 // 1. El ensayo: cantan de uno en uno y hay que llamarlos en el mismo orden. Con cada fallo bajan un paso del escenario.
@@ -206,7 +207,6 @@ export function cables(c) {
     quedan = [0, 1, 2, 3, 4],
     fase = 0,
     tiembla = 0;
-  const baraja = (L) => L.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((q) => q[1]);
   const grupo = new THREE.Group();
   c.world.scene.add(grupo);
   const pu = baraja(PUNTAS),
@@ -620,4 +620,149 @@ export function turno(c) {
     },
   };
 }
-export const JUEGOS = { ensayo, quieto, cables, salon, turno };
+
+// 6. Las nueve en punto: cuerda o linterna, las dos manos no dan para más. Con cada trozo de canción un niño echa a correr;
+// si un animal llega hasta ellos, a uno lo vuelven a contar. gana(salvados) y lo que pasa luego depende de cuántos salgan.
+export const FINAL = { cuerda: 17, recula: 0.5, pierde: 3 };
+export const ritmoFinal = (k) => 0.082 + 0.045 * k;
+export function final(c) {
+  const CALLES = [-1.5, 0.85, 1.8],
+    Z0 = -3.8,
+    ESC = [[-1.2, -2.75], [-0.55, -2.6], [0.4, -2.6], [1.05, -2.75], [-0.05, -2.8]],
+    Q = [
+      ['bruno', 'Berta'],
+      ['tima', 'Jacinta'],
+      ['otto', 'Vico'],
+    ].map(([k, nombre], i) => ({ k, nombre, calle: i, a: -0.15 - i * 0.3, prisa: entre(0.9, 1.1), espera: 0, luz: false }));
+  let k = 0,
+    hago = false,
+    tecla = false,
+    nota = 0,
+    n = 0,
+    t = 0,
+    dentro = [0, 1, 2, 3, 4],
+    fuera = [], // [niño, cuándo echó a correr]
+    perdidos = 0,
+    apagon = false,
+    fin = 0;
+  const b = el('button', 'btn main r-hacer', 'Dar cuerda (mantén)');
+  b.onpointerdown = (e) => {
+    e.preventDefault();
+    hago = true;
+  };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = b.onblur = () => (hago = false);
+  const baja = (e) => {
+    if ((e.key !== ' ' && e.key !== 'Enter') || c.pausado() || (e.target.tagName === 'BUTTON' && e.target !== b)) return;
+    e.preventDefault();
+    tecla = e.type === 'keydown';
+  };
+  addEventListener('keydown', baja);
+  addEventListener('keyup', baja);
+  c.capa.classList.add('busca', 'penumbra');
+  c.world.plano = [0, 0.1, 0.1, 0, -0.16];
+  c.caja('Dale cuerda a Pingo para que los niños salgan. Mientras giras la llave no puedes alumbrar.', b);
+  const corre = () => {
+    const i = dentro.shift();
+    if (i !== undefined) fuera.push([i, t]);
+  };
+  return {
+    frame(dt) {
+      t += dt;
+      const gira = (hago || tecla) && !fin;
+      b.style.setProperty('--k', k);
+      c.capa.classList.toggle('sinluz', gira);
+      if (gira) {
+        const antes = Math.floor(k * 5);
+        k = Math.min(1, k + dt / FINAL.cuerda);
+        if ((nota -= dt) <= 0) {
+          nota = 0.3 - k * 0.08;
+          c.d.nota(n++ % 18);
+        }
+        if (Math.floor(k * 5) > antes && k < 1) {
+          corre();
+          c.texto(dentro.length ? `Uno ha salido. ${dentro.length > 1 ? `Quedan ${dentro.length} escondidos.` : 'Queda uno.'}` : 'Ya no queda nadie escondido. Acaba la canción.');
+        }
+      }
+      if (k > 0.5 && !apagon) {
+        // a mitad de la canción se va la luz y cambian de sitio
+        apagon = true;
+        c.d.crujido();
+        c.world.brown(1.1);
+        const L = baraja([0, 1, 2]);
+        Q.forEach((q, i) => (q.calle = L[i]));
+        c.texto('Se ha ido la luz. Ya no están donde estaban.');
+      }
+      if (k >= 1 && !fin) {
+        fin = 2.6;
+        while (dentro.length) corre();
+        c.texto('La canción ha llegado al final.');
+        b.disabled = true;
+      }
+      const l = c.luz(),
+        R = Math.max(95, Math.min(150, c.capa.clientWidth * 0.1)),
+        W = c.world;
+      W.hideAll();
+      for (const q of Q) {
+        const D = 1.1,
+          e = Math.max(0, 1 - Math.max(0, q.a) / 0.16), // entra desde el lado, sin atravesar la cortina
+          x = CALLES[q.calle] * (1 - 0.45 * Math.max(0, q.a)) + (q.calle ? 1.1 : -1.1) * e * e,
+          z = Z0 + Math.max(0, q.a) * D;
+        if (!fin && (q.espera -= dt) <= 0) {
+          const p = c.proy(x, 1.35, z),
+            da = !gira && q.a > -0.05 && Math.hypot(p.x - l.x, (p.y - l.y) * 0.55) < R * (1 + 0.5 * Math.max(0, q.a));
+          if (da) {
+            q.a -= dt * FINAL.recula;
+            if (q.a <= -0.05) {
+              // se esconde y vuelve por otro lado que esté libre
+              const libres = CALLES.map((_, i) => i).filter((i) => !Q.some((o) => o !== q && o.calle === i));
+              q.calle = libres[Math.floor(Math.random() * libres.length)];
+              q.espera = entre(0.6, 1.8);
+              q.a = 0;
+            }
+          } else {
+            const antes = Math.floor(q.a * 5);
+            q.a += dt * ritmoFinal(k) * q.prisa;
+            if (q.a > 0 && Math.floor(q.a * 5) > antes) c.d.paso(x);
+          }
+          if (q.a >= 1) {
+            perdidos++;
+            dentro.pop();
+            q.a = 0;
+            q.espera = 2;
+            W.fx.stat = 1.3;
+            c.d.susto();
+            if (perdidos >= FINAL.pierde || (!dentro.length && !fuera.length)) return c.pierde(q.k, 'Los han vuelto a contar. Nadie ha salido de la canción.');
+            c.texto(`${q.nombre} ha encontrado a uno. Ahora lo cuida, y no lo va a soltar.`);
+          }
+        }
+        if (q.espera > 0 || q.a < 0 || fin) {
+          if (fin) W.place(q.k, [x, z, 0, 'tilt']);
+          continue;
+        }
+        W.place(q.k, [x, Z0, -x * 0.15, q.a > 0.5 ? 'reach' : 'loom']);
+        const ch = W.chars[q.k];
+        if (ch) {
+          ch.root.position.z += W.pasos(ch, q.a * D, D);
+          ch.near = q.a * 0.7;
+        }
+      }
+      W.place('tiko', [0, -4.3, gira ? Math.sin(t * 2.2) * 0.35 : 0, k > 0.05 ? 'show' : 'tilt', 0.3]);
+      if (W.chars.tiko) W.chars.tiko.singing = gira;
+      c.gente.limpia();
+      for (const i of dentro) c.gente.pon('n' + i, c.ninos[i], ...ESC[i], 0.2 - i * 0.1, 'encoge', t);
+      for (const [i, t0] of fuera) {
+        const f = (t - t0) * 1.5;
+        if (f < 3.4) c.gente.pon('n' + i, c.ninos[i], ESC[i][0] + f, ESC[i][1] + 0.1, Math.PI / 2, 'corre', t, 0, 'alegre');
+      }
+      if (fin && (fin -= dt) <= 0) c.gana(5 - perdidos);
+    },
+    fin() {
+      removeEventListener('keydown', baja);
+      removeEventListener('keyup', baja);
+      c.capa.classList.remove('busca', 'sinluz', 'penumbra');
+      c.gente.limpia();
+      for (const q of ['tiko', 'bruno', 'tima', 'otto']) if (c.world.chars[q]) c.world.chars[q].singing = false;
+    },
+  };
+}
+export const JUEGOS = { ensayo, quieto, cables, salon, turno, final };

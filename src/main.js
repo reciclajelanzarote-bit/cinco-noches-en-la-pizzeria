@@ -70,7 +70,7 @@ const fresh = () => ({
   cintas: [], // juegos antiguos ya vistos, uno por muñeco
   recuerdos: [], // juegos de la historia ya completados
   sustos: [], // sustos vistos en Extras
-  historia: { hechos: [], paso: {}, hitos: {}, notas: [], finales: [] },
+  historia: { hechos: [], paso: {}, hitos: {}, notas: [], finales: [], cierres: [] },
   deaths: 0,
   wins: 0,
   nombre: '',
@@ -114,6 +114,7 @@ function clean(s) {
       ),
       notas: arr(s.historia?.notas, (n) => /^[1-5]_[0-2]$/.test(n)),
       finales: arr(s.historia?.finales, (f) => f === 'quemar' || f === 'conectar'),
+      cierres: arr(s.historia?.cierres, (n) => [1, 2, 3, 4].includes(n)), // los cuatro finales de los recuerdos de Tomás
     },
     nombre: typeof s.nombre === 'string' ? s.nombre.slice(0, 12) : '',
     voz: num(s.voz, 0, 1, 1),
@@ -1245,7 +1246,6 @@ $('m-historia').onclick = () => {
     hechos: () => save.historia.hechos,
     click: () => snd.click(),
     crujido: () => snd.creak(),
-    cuerda: (n) => snd.cajita(n * 2, 0.14),
     nota: (n, f = 1) => snd.cajita(n * 2, 0.16 * f),
     paso: (x) => snd.steps(Math.max(-0.8, Math.min(0.8, x * 0.6)), 1, 0.7, 0.3),
     grito: (k) => snd.scream(k),
@@ -1253,7 +1253,12 @@ $('m-historia').onclick = () => {
     susto: () => snd.sting(),
     salir: saleHistoria,
     calla: (si) => snd.hold(si),
-    terminada: () => medal('memoria'),
+    finales: () => save.historia.cierres,
+    final: (n) => {
+      if (!save.historia.cierres.includes(n)) save.historia.cierres.push(n);
+      persist();
+      medal('memoria');
+    },
     elegir: (n) => {
       const id = 'r' + n;
       snd.voices(CALLS, id);
