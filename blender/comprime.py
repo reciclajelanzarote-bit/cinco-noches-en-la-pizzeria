@@ -9,5 +9,5 @@ for p in sorted(glob.glob(src + '/*.png')):
     lin = np.where(v <= .04045, v / 12.92, ((v + .055) / 1.055) ** 2.4) ** .6
     e = np.where(lin <= .0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - .055)
     f = os.path.join(out, 'sala_' + os.path.basename(p)[:-4] + '.webp')
-    Image.fromarray((e * 255 + .5).astype(np.uint8)).save(f, quality=58 if f.endswith(('_L.webp', '_R.webp')) else 76 if 'cerrada' in f else 84, method=6)
+    Image.fromarray((e * 255 + .5).astype(np.uint8)).save(f, quality=74 if f.endswith(('_L.webp', '_R.webp')) else 84 if 'cerrada' in f else 91, method=6)
     print(f, os.path.getsize(f) // 1024, 'KB')

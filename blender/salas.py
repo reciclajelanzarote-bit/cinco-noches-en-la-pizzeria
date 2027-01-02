@@ -292,6 +292,7 @@ if __name__ == '__main__':
         ds = [door_mesh(s) for s in (1, -1)]; lights('base'); render('office_cerrada', 56)
         for o, nm in zip(ds, ('doorR', 'doorL')): active([o]); o.name = nm
     else: render(ROOM, 80); ds = []
+    if ROOM == 'office' and 'tapas_of' in globals(): OCC.extend(tapas_of())
     occl = join([o for o in OCC if o.name in bpy.data.objects]); occl.name = ROOM
     for o in [occl] + ds: o.data.materials.clear(); [o.data.uv_layers.remove(u) for u in list(o.data.uv_layers)]; print(o.name, len(o.data.polygons), flush=True)
     active([occl] + ds); bpy.ops.export_scene.gltf(filepath=f'{OUT}/salas/{ROOM}.glb', export_format='GLB', use_selection=True, export_yup=True, export_normals=False, export_materials='NONE')

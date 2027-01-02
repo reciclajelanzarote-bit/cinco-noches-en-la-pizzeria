@@ -143,3 +143,15 @@ def detalle_of(B):
     for x, y in ((-.9, 2.1), (.75, 2.5), (-1.3, 2.6)): fuse([ell((x + rn.uniform(-.02, .02), y + rn.uniform(-.02, .02), .035 + rn.uniform(-.01, .01)), (rn.uniform(.02, .04), rn.uniform(.02, .04), .025), (rn.uniform(0, 90), rn.uniform(0, 90), 0), 8) for _ in range(5)], .006, 1, 500, B['paper'])
     # relleno de luz: frío desde la entrada y cálido desde la mesa, para que las paredes no se pierdan
     area((0, 3.2, 2.3), (0, .8, .8), 9, 1.2, '#7ea4d8'); area((-1.2, .6, 2.55), (-2.2, 1.6, 1.0), 7, .6, '#ffb070'); area((1.2, .6, 2.55), (2.2, 1.6, 1.0), 7, .6, '#8fb0ff')
+
+def tapas_of():
+    """Bultos sencillos con la forma de las cosas altas de la mesa: en el juego tapan a los muñecos que se asoman por detrás."""
+    r = []
+    def c(x, y, z0, z1, r0, r1, n=12): bpy.ops.mesh.primitive_cone_add(vertices=n, radius1=r0, radius2=r1, depth=z1 - z0, location=(x, y, (z0 + z1) / 2)); r.append(bpy.context.object)
+    def b(x, y, z, s, rot): bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z), rotation=(0, 0, math.radians(rot))); o = bpy.context.object; o.scale = s; r.append(o)
+    b(-.2, 1.56, .861, (.058, .034, .15), 24); c(-.186, 1.56, .936, 1.076, .006, .004, 6)
+    b(.26, 1.55, .82, (.17, .18, .068), -12); b(.255, 1.605, .893, (.24, .036, .036), -3)
+    c(-.98, 1.16, .786, .944, .034, .048, 16); c(-.97, 1.16, .944, 1.016, .0035, .0035, 5)
+    for o in r: o.select_set(True)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    return r
