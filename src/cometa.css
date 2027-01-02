@@ -300,3 +300,12 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
 .r-carta:hover:not(:disabled), .r-carta:focus-visible { transform: scale(1.03); outline: 3px solid #ff8a2a; }
 .r-carta:disabled { cursor: default; } .r-carta:disabled img { filter: grayscale(1) brightness(.28); } .r-carta:disabled span { opacity: .6; }
 @media (max-height: 500px) { #recuerdo.lista .r-acc { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } #recuerdo.lista .r-caja { width: 97vw; } .r-carta { font-size: .72rem; padding: 4px 4px 6px; } .r-carta img { aspect-ratio: 1; } }
+/* menú en pantallas anchas: las letras a la izquierda y los tres a la vista */
+@media (min-width: 900px) and (min-height: 501px) and (min-aspect-ratio: 13/10) {
+  #menu { align-items: flex-start; text-align: left; justify-content: center; gap: 3vh; padding-left: 4.5vw; background: linear-gradient(90deg, #081126f5, #081126d0 27%, transparent 50%), linear-gradient(transparent 70%, #081126a0); }
+  #menu header { align-self: flex-start; max-width: 34vw; padding: 0; background: none; }
+  #menu h1 { font-size: clamp(36px, min(4.9vw, 10vh), 92px); } #menu h1 br { display: inline; }
+  #menu header p { margin-left: 0; }
+  #menu nav { align-self: flex-start; justify-content: flex-start; max-width: 33vw; }
+  #menu nav #m-play { margin: 0 0 4px; } #menu nav .nights { justify-content: flex-start; }
+}

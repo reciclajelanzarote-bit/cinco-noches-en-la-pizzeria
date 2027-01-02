@@ -2998,7 +2998,7 @@ export class World {
     const minH = rad(office ? 58 : 62);
     if (hf < minH) fov = Math.min(office ? 84 : 78, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(minH / 2) / asp)));
     if (this.plano?.fov && !office) fov = Math.max(this.plano.fov, THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(rad(this.plano.fov) / 2) * 1.05) / asp)));
-    fov /= this.zoom * (1 + (this.punch || 0));
+    fov /= this.zoom * (1 + (this.punch || 0)) * (this.isMenu && this.zoom === 1 && asp > 1.3 ? 0.88 : 1); // en el menú, que quepan los tres
     if (this.jump?.fw) fov = lerp(fov, clamp(this.jump.fov, 20, fov), this.jump.fw);
     if (Math.abs(this.cam.fov - fov) > 0.01 || this.cam.aspect !== asp) {
       this.cam.fov = fov;
@@ -3013,7 +3013,7 @@ export class World {
       this.cam.rotation.set(pit + L.pitch + Math.sin(t * 0.9) * 0.0025, -L.yaw, Math.sin(t * 0.45) * 0.002);
       this.cam.position.y += Math.sin(t * 1.15) * 0.004;
     } else
-      this.cam.rotation.set(pit + L.pitch * 0.5, (this.isMenu ? (asp > 1.1 ? 0.2 : 0) : sway - (asp > 1.1 ? 0.15 : 0)) - L.yaw * 0.25, 0);
+      this.cam.rotation.set(pit + L.pitch * 0.5, (this.isMenu ? (asp > 1.3 ? 0.25 : asp > 1.1 ? 0.2 : 0) : sway - (asp > 1.1 ? 0.15 : 0)) - L.yaw * 0.25, 0);
     // la historia mueve la cámara: [x, y, z, giro, cabeceo] sumados a los de la sala
     if (this.plano && !office) {
       const q = this.plano;
