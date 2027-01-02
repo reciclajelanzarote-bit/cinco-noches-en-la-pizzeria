@@ -168,6 +168,12 @@ export function quieto(c) {
   c.capa.querySelector('.r-puntos').replaceChildren(b);
   return {
     frame(dt) {
+      // el aro va donde se pintó la llave en el último fotograma, así no se despega de ella
+      const ya = c.world.chars.tiko && llaveDe(c.world.chars.tiko.root);
+      if (ya) {
+        const e = new THREE.Vector3(0, 0, -0.07).applyMatrix4(ya.matrixWorld);
+        encima(b, c.proy(e.x, e.y, e.z), Math.max(130, Math.min(300, c.capa.clientHeight * 0.38)));
+      }
       const v = I.lee(dt);
       if (corta) I.baja = false;
       corta = false;
@@ -234,9 +240,6 @@ export function quieto(c) {
       // te agachas hacia la llave mientras giras; si se da la vuelta, te echas atrás
       cerca += ((est === 'mira' ? 0 : hago ? 1 : 0.55) - cerca) * Math.min(1, dt * (est === 'mira' ? 9 : 2.2));
       c.world.plano = { de: [0.45 - 0.2 * cerca + xx * 0.5, 1.75 - 0.15 * cerca, z + 2.6 - 0.75 * cerca], a: [xx * 0.8, 1.35 - 0.08 * cerca, z], fov: 46 - 5 * cerca, cae: est === 'aviso' ? 0.02 * Math.sin(t * 40) : 0 };
-      const e = ll ? ll.localToWorld(new THREE.Vector3(0, 0, -0.2)) : { x: xx, y: 1.4, z },
-        p = c.proy(e.x, e.y, e.z);
-      encima(b, p, Math.max(130, Math.min(300, c.capa.clientHeight * 0.38)));
       b.classList.toggle('lejos', est === 'mira');
       b.classList.toggle('cogida', hago);
     },

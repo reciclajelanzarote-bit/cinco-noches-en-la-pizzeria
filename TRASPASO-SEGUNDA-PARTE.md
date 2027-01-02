@@ -106,6 +106,15 @@ Método: encargo sin notas anteriores (`herramientas/ENCARGO-JUECES.md` es el de
 - Ataques de Berta, Jacinta y la cabra: mejor encuadre y luz. Trasto y Vico llenan el conducto.
 - Opciones en cuatro grupos, README nuevo y 4 MB menos de descarga en segundo plano.
 
+## Hecho después de la ronda 13
+
+- Sucesos de las noches 3 a 6 representados en el pasillo (`actua`/`representa` en `src/world.js`), avisos en una columna y Berta contando con voz.
+- Curva más suave en `src/engine2.js`: hay peligro en la 2 y mirar las cámaras pesa más.
+- La oficina cambia cada noche: `src/noches.js` (tinte, dibujos, rayas de tiza, letras fundidas, «FALTA UNO»).
+- Juegos de la historia con las manos (`src/manos.js`): girar la llave de Pingo (se separa de su malla al cargar), la manivela de la caja de música y los tornillos, y arrancar las clavijas. Todos valen también manteniendo pulsado o con Enter. La cámara se mueve con cada juego.
+- Gente (`blender/gente.py`, `src/gente.js`): rizos en muelle, ropa estampada distinta (`dib` 1 a 4), pliegues y cambio de peso.
+- Ataques: el muñeco llega por donde estaba (`de`) y cada uno acaba con otro encuadre (`fin`). Cada cámara tiene su color (`TINTE_CAM`).
+
 ## Falta
 
 Lo que digan los jueces de la última ronda (`/mnt/project-files/jueces/` en el proyecto de Claude).

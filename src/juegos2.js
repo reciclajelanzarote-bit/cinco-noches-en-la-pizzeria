@@ -403,6 +403,7 @@ function aliento(c) {
             c.texto('Se van al fondo. En la ventana, por un momento, clarea.');
             return;
           }
+          c.texto(['', 'Se va. Coge aire: viene la cabra.', 'Respira. Ahora el búho.', 'Se ha ido la luz. Alguien ha dado la vuelta.', 'El búho otra vez. Coge aire.', 'Queda uno. Respira hondo.'][i]);
           if (i === 3) W.brown(0.8), c.d.crujido();
         }
       }
@@ -420,6 +421,8 @@ function aliento(c) {
       W.foco = 0.55 + 0.1 * Math.sin(t * 7) + (a > 0.9 ? 0.25 : 0);
       W.hideAll();
       const e = a * a * (3 - 2 * a);
+      // estás sentado: cuanto más cerca, más lo miras desde abajo
+      W.plano = [-lado * 0.05 * e, -0.55 * e - 0.1, 0.1, 0, 0.34 * e];
       W.place(k, [lado * (1.25 - 1.13 * e), -3.9 + e * 2.2, -lado * 0.35 * (1 - e * 0.6), k !== 'viejo_bruno' && a > 0.6 ? 'ante_' + k : 'loom', k === 'viejo_bruno' ? -0.08 * e : 0]);
       const q = W.chars[k];
       if (q) {
@@ -431,6 +434,7 @@ function aliento(c) {
     },
     fin() {
       c.capa.classList.remove('arriba');
+      c.world.plano = null;
       c.world.foco = 1;
     },
   };
