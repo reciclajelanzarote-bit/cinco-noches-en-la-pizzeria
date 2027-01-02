@@ -1026,7 +1026,13 @@ function guardaNoche() {
     /* sin sitio: se pierde solo esta ayuda */
   }
 }
-const olvidaNoche = () => localStorage.removeItem(SIGUE);
+const olvidaNoche = () => {
+  try {
+    localStorage.removeItem(SIGUE);
+  } catch {
+    /* sin memoria no hay nada que olvidar */
+  }
+};
 function nocheAMedias() {
   try {
     const q = JSON.parse(localStorage.getItem(SIGUE), (k, v) => (v === '∞' ? Infinity : v));

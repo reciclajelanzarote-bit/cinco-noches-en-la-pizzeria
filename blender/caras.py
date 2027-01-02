@@ -31,6 +31,15 @@ def oreja(r, hueso, sx, base, eje, ab, largo, ancho, perfil, dentro, fuera, hond
     r.add(hueso, hoja('oi', f, 21, 34, dentro), hoja('oe', lambda u, v: f(u, v, .011), 17, 26, fuera))
     bor = [f(-1, t / 12) for t in range(13)] + [f(1, 1 - t / 12) for t in range(1, 13)]; r.add(hueso, tube(bor, [.0058] * len(bor), 3, fuera, 8))
 def tornillo(r, hueso, p, n, M, g=.011): p, n = Vector(p), Vector(n).normalized(); r.add(hueso, cyl(p - n * .004, p + n * .004, g, mat=M['steel'], seg=18, bevel=.002), box(p + n * .0045, (g * 1.4, .003, .003), (0, 0, 20), mat=M['dark']))
+def zarpa(b, d, sx, g, mat):
+    """Garra de verdad: gancho con caída, aplastada por los lados, con vetas a lo largo, anillos en la base y la punta mellada."""
+    dn = Vector((-sx * .9, -.35, -.25)).normalized(); dn = (dn - d * dn.dot(d)).normalized(); la = d.cross(dn); k = random.uniform(.85, 1.2); rota = random.random() < .35
+    P = [b - d * .006, b + d * .02 * k - dn * .004, b + d * .046 * k + dn * .002, b + d * .066 * k + dn * .016] + ([] if rota else [b + d * .074 * k + dn * .034])
+    o = tube(P, [.0185 * g, .0165 * g, .0115 * g, .006 * g, .0009][:len(P)], 9, mat=mat, sides=16); f0 = random.uniform(0, 6)
+    for v in o.data.vertices:
+        q = v.co - b; t = q.dot(d); h = q.dot(la); v.co -= la * h * .3; c = b + d * t; e = (v.co - c); a = math.atan2(e.dot(la), e.dot(dn)); n = e.normalized() if e.length > 1e-5 else d
+        v.co += n * (.0009 * math.sin(a * 9 + f0) + .0011 * math.sin(t * 420 + f0) * max(0, 1 - t / .03) - .003 * max(0, 1 - abs(t - .034 * k) / .006) * max(0, math.cos(a - f0)))
+    return o
 def mano(r, M, side, wr, h, mat, punta, garra=None, grueso=1., largo=1.):
     """Mano de robot: falanges separadas, nudillos redondos y, si toca, garras cortas y limpias."""
     sx = 1 if side == 'L' else -1; V = lambda a, b, c: h + Vector((sx * a, b, c)) ; D = [[V(.004, o * .75, -.01), V(.022, o * 1.1 - .01, -.07 * largo), V(.014, o * 1.28 - .028, -.13 * largo), V(-.014, o * 1.34 - .045, -.18 * largo)] for o in (-.056, .0, .056)]; D.append([V(-.01, -.035, .012), V(-.045, -.088, -.03), V(-.058, -.11, -.085)]); g = grueso
@@ -45,7 +54,7 @@ def mano(r, M, side, wr, h, mat, punta, garra=None, grueso=1., largo=1.):
     r.add('fore' + side, setmat(malla('mano', f, lo, hi, .0038, 5600), mat))
     for p in D:
         d = (p[-1] - p[-2]).normalized(); b = p[-1] - d * .012
-        if garra: r.add('fore' + side, tube([b, b + d * .028, b + d * .052 + Vector((-sx * .012, -.004, 0))], [.0165 * g, .012, .001], 7, mat=garra, sides=10))
+        if garra: r.add('fore' + side, zarpa(b, d, sx, g, garra))
         else: r.add('fore' + side, ell(b, .0175 * g, mat=punta))
 def brazos(r, M, mat, palma, punta, sh, up, lo, w, grueso=1., largo=1., garra=None):
     for side in 'LR':
