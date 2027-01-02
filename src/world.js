@@ -338,7 +338,7 @@ const PANO_FRAG = `
 precision highp float; varying vec3 vP;
 uniform sampler2D tA; uniform vec3 uC; uniform vec4 uR; uniform vec3 uK; uniform float uShift; uniform float uGlow; uniform vec3 uLamp;
 #ifdef OFFICE
-uniform sampler2D tL; uniform sampler2D tR; uniform sampler2D tD; uniform float kL; uniform float kR; uniform float kF; uniform float uDoor; uniform vec2 uShut;
+uniform sampler2D tL; uniform sampler2D tR; uniform sampler2D tD; uniform float kL; uniform float kR; uniform float kF; uniform float uDoor; uniform vec2 uShut; uniform vec3 uHaz; uniform float uMiedo;
 #endif
 vec3 luz(sampler2D t,vec2 p){ return pow(max(texture2D(t,p).rgb,0.),vec3(1.6667)); } // deshace la curva de blender/comprime.py
 void main(){
@@ -350,13 +350,20 @@ void main(){
     if(uDoor>.5) c = luz(tD,uv)*uK*1.6;
     else { // con la puerta cerrada, la luz del pasillo solo entra por la mirilla
       float sL = vP.x<-2.3 ? 1. : 1.-.92*uShut.x, sR = vP.x>2.3 ? 1. : 1.-.92*uShut.y;
-      c = luz(tA,uv)*uK + luz(tL,uv)*kL*sL + luz(tR,uv)*kR*sR + luz(tD,uv)*kF; // tD: la entrada con la linterna
-      // sin linterna, el hueco de la entrada se queda a oscuras: hay que alumbrar para ver
       float az = atan(d.x,-d.z), el = asin(clamp(d.y/r,-1.,1.));
-      float hueco = (1.-smoothstep(.325,.35,abs(az))) * (1.-smoothstep(.245,.265,el));
-      float haz = exp(-(az*az*9.+(el+.03)*(el+.03)*16.)*1.5); // el círculo de la linterna, con su borde
-      float lum = dot(c,vec3(.33));
-      c *= mix(mix(1.,.05+.3*smoothstep(.25,.9,lum),hueco), mix(1.,.16+1.55*haz,hueco), clamp(kF,0.,1.));
+      float hueco = (1.-smoothstep(.325,.35,abs(az))) * (1.-smoothstep(.245,.265,el)) * smoothstep(-2.9,-3.25,vP.z), F = clamp(kF,0.,1.);
+      vec3 b = luz(tA,uv); b = mix(b,min(b,vec3(.3,.33,.33)),step(el,-.3)*.9); float lb = dot(b,vec3(.33)); // las teclas no deslumbran
+      // de noche: se quedan las lámparas y sus charcos de luz; las paredes se hunden, y más según avanza la hora
+      b *= mix(mix(.5,.24,uMiedo),1.,smoothstep(.03,.34,lb)); b = mix(vec3(dot(b,vec3(.33))),b,mix(.8,.62,uMiedo));
+      c = b*uK*(1.-.72*F*(1.-hueco)) + luz(tL,uv)*kL*sL + luz(tR,uv)*kR*sR; // al mirar con la linterna, lo de alrededor se apaga
+      // sin linterna, el hueco de la entrada se queda a oscuras: hay que alumbrar para ver
+      c *= mix(1.,.05+.3*smoothstep(.25,.9,dot(c,vec3(.33))),hueco);
+      if(F>0.){ // un círculo que tiembla en la mano y que se come la distancia: el fondo del pasillo sigue negro
+        vec2 q = vec2(az-uHaz.x,(el+.05-uHaz.y)*1.25); float m = dot(q,q);
+        float haz = .62*exp(-m*30.)+.5*exp(-m*9.), lejos = max(0.,-vP.z-2.6);
+        vec3 p = luz(tD,uv); p = mix(vec3(dot(p,vec3(.33))),p,.7)*vec3(1.1,1.,.84);
+        c += min(p,vec3(1.1))*haz*uHaz.z*F*mix(.5,1.5,hueco)/(1.+lejos*lejos*.055);
+      }
     }
   #else
     vec3 c = luz(tA,uv)*uK;
@@ -609,6 +616,7 @@ vec3 leg(vec3 p,inout vec3 n,vec3 q0){ // cadera y rodilla: solo la pieza del cu
 const PLANTA = { bruno: [1.08, 0.99, 1.08], tima: [0.96, 0.92, 0.96], otto: [1, 1, 1], tiko: [1.02, 0.96, 1.02], risco: [1, 1, 1], trasto: [1, 1, 1] };
 const ROTULO = {
   stage: ['PIZZA COMETA', -0.35, 2.78, -4.95, 1.65, 0.3, '#4af0ff', '#04121c'],
+  office: ['PIZZA COMETA', 0, 2.6, -3.3, 1.5, 0.22, '#4af0ff', '#04121c'],
   reef: ['EL RINCÓN DE PINGO', 0, 2.77, -3.48, 2.2, 0.3, '#5fe9ff', '#03141c'],
 };
 const STAIN = `precision highp float;varying vec2 vUv;uniform float a,k,sd,l;
@@ -1229,6 +1237,8 @@ export class World {
         kR: { value: 0 },
         kF: { value: 0 },
         uShut: { value: new THREE.Vector2() },
+        uHaz: { value: new THREE.Vector3(0, 0, 1) },
+        uMiedo: { value: 0 },
       });
     const mk = (extra) =>
       new THREE.ShaderMaterial({
@@ -3092,6 +3102,14 @@ export class World {
         u.uShut.value[S === 'L' ? 'x' : 'y'] = D;
       }
       u.kF.value = this.lights.F;
+      // la linterna tiembla en la mano, sigue un poco la mirada y a veces titubea
+      const q = this.reduced ? 0 : 1;
+      u.uHaz.value.set(
+        L.yaw * 0.5 + q * (Math.sin(t * 1.9) * 0.014 + Math.sin(t * 5.3) * 0.005),
+        q * (Math.sin(t * 2.6 + 1) * 0.011 + Math.sin(t * 7.1) * 0.004),
+        1 - q * (Math.sin(t * 3.1) + Math.sin(t * 8.7) > 1.72 ? 0.4 : 0),
+      );
+      u.uMiedo.value = damp(u.uMiedo.value, night?.hour !== undefined ? clamp(night.time / (night.length || 270), 0, 1) : 0.5, 1, dt);
       const S = this.lights.L > this.lights.R ? 'L' : 'R',
         sx = S === 'L' ? -1 : 1,
         li = this.lights[S];
@@ -3121,8 +3139,13 @@ export class World {
         // de lejos se queda corta: primero es un bulto, y solo de cerca se le ve la cara
         const claro = clamp((4.9 - d) / 2.1, 0, 1);
         this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * (0.16 + 0.84 * claro * claro) * this.lights.F;
-        this.key.intensity = 0.4;
-        this.amb.intensity = 0.2 * this.lights.F;
+        this.key.intensity = 0.25;
+        this.amb.intensity = 0.1 * this.lights.F;
+        this.scene.environmentIntensity = 0.28;
+        // un filo frío por detrás los despega del pasillo negro
+        this.rim.position.set(1.7, 2.9, -0.35 - d - 1.6);
+        this.rim.color.set('#7fb0ff');
+        this.rim.intensity = 10 * this.lights.F;
       } else if (!this.jump) {
         this.fill.intensity = 0;
         if (this.t - (this.bulto ?? -9) < 0.1 && !night?.mask) {
