@@ -1949,12 +1949,33 @@ let tocado = 0;
 for (const q of ['pointerdown', 'keydown']) addEventListener(q, () => (tocado = performance.now()), true);
 addEventListener('pointermove', (e) => e.clientY > innerHeight * 0.72 && (tocado = performance.now()));
 let raro = null;
-const nuevoRaro = () => ({ t: night === 1 ? 16 + Math.random() * 10 : 40 + Math.random() * 40, quedan: Object.keys(RARO), pronto: night === 1 ? 34 + Math.random() * 10 : 0, cara: night <= 3 ? 0.56 + Math.random() * 0.12 : 0 });
+// el primer sobresalto de las tres primeras noches: [segundo, quién, lo que se lee]. Nunca ataca: está y ya no está
+const PRONTO = { 1: [34, 'tiko', '[Pingo está en la entrada. No se mueve]'], 2: [62, 'otto', '[Vico cuelga del marco. Te estaba escuchando]'], 3: [76, 'viejo_bruno', '[el toro viejo está en la entrada. Le falta la mitad de la cara]'] };
+const nuevoRaro = () => ({ t: night === 1 ? 16 + Math.random() * 10 : 40 + Math.random() * 40, quedan: Object.keys(RARO), pronto: PRONTO[night] ? PRONTO[night][0] + Math.random() * 12 : 0, cara: night <= 3 ? 0.56 + Math.random() * 0.12 : 0 });
 // quién aparece en el apagón de cada una de las tres primeras noches y lo que se lee
 const CARA = { 1: ['tima', '[Jacinta te está mirando. No se mueve]'], 2: ['bruno', '[Berta está aquí. Solo sonríe]'], 3: ['viejo_otto', '[el búho viejo te mira. Hace años que no se mueve]'] };
+// un par de segundos antes de que alguien se plante en la entrada, algo lo delata: la sombra, las bombillas o una mano en la pared. Nunca dos veces seguidas lo mismo
+let senal = 0;
+const PRESAGIO = [
+  (k) => (world.cruza(k), caption('[una sombra al fondo de la entrada]')),
+  () => (world.brown(0.35), snd.glitch(), caption('[las bombillas bajan un momento]')),
+  () => (snd.knock(0), caption('[una mano se apoya en la pared, ahí fuera]')),
+];
+function presagios() {
+  for (const k of ['bruno', 'tima']) {
+    const c = game.c[k],
+      cerca = game.levels[k] && ((k === 'bruno' && c.at === 'hallR') || (k === 'tima' && c.at === 'cornerL'));
+    if (!cerca) c.avisado = false;
+    else if (!c.avisado && c.next < 1.9) {
+      c.avisado = true;
+      if (!game.camOpen && !game.apagon && !['aviso', 'dura'].includes(game.suceso?.fase)) PRESAGIO[senal++ % 3](k);
+    }
+  }
+}
 function rarezas(dt) {
   if (phase === 'play') edificio(dt);
   if (!game.toggleMask || curso || (TEST && !window.__raro)) return;
+  presagios();
   raro ||= nuevoRaro();
   const sola = !game.apagon && !['aviso', 'dura'].includes(game.suceso?.fase) && !game.camOpen && !game.mask && !['L', 'R', 'F'].some((s) => game.atDoor(s)) && !game.tiburon && !game.trasto.side;
   // la primera noche no se espera a la mitad para el primer susto: un parpadeo, y Pingo está en la entrada. Otro, y no está
@@ -1963,8 +1984,9 @@ function rarezas(dt) {
     raro.t = Math.max(raro.t, 14);
     world.brown(0.9);
     snd.creak();
-    world.visita('tiko', 0.7, 1.5);
-    setTimeout(() => phase === 'play' && (snd.sting(), snd.cajita(3, 0.12), vib([30, 40, 60]), caption('[Pingo está en la entrada. No se mueve]')), 720);
+    const [, quien, dice] = PRONTO[night];
+    world.visita(quien, 0.7, 1.5);
+    setTimeout(() => phase === 'play' && (snd.sting(), quien === 'tiko' ? snd.cajita(3, 0.12) : snd.voz(quien.replace('viejo_', ''), 0, { g: 0.4 }), vib([30, 40, 60]), caption(dice)), 720);
     setTimeout(() => phase === 'play' && (world.brown(0.8), snd.glitch(), caption('[ya no está]')), 2250);
     return;
   }

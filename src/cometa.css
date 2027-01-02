@@ -410,3 +410,18 @@ body.calma .ctrl:focus-visible { opacity: 1 !important; }
 /* el encargo, en una o dos líneas anchas arriba: nunca una columna estrecha sobre la cara de nadie */
 @media (orientation: landscape) { #recuerdo.arriba:not(.lista) .r-caja { width: min(1040px, calc(100vw - 150px)); } #recuerdo.arriba:not(.lista) .r-caja p { max-width: 74ch; flex: 0 1 auto; min-width: min(46ch, 50vw); } }
 .r-punto.canta.solo-teclas:not(:focus-visible) { opacity: 0 !important; pointer-events: none; }
+/* en los juegos, el encargo se lee y se va: queda la escena. Vuelve con «?» o cuando pasa algo */
+#recuerdo.leido:not(.lista):not(.arriba):has(.r-otra) .r-caja p { opacity: 0; transition: opacity .6s; }
+/* buscando con la linterna: un aro sin nombre; el nombre, cuando ya lo has encontrado */
+#recuerdo .r-puntos .r-punto:not(.visto):not(.marco):not(.canta):not(:focus-visible) { width: 58px; height: 58px; padding: 0; font-size: 0; background: #ffd23a14; border: 2px solid #ffe9b0c0; box-shadow: 0 0 18px #ffd88a70, inset 0 0 14px #ffd88a40; animation: late-aro 1.6s ease-in-out infinite; }
+@keyframes late-aro { 50% { box-shadow: 0 0 30px #ffd88ab0, inset 0 0 20px #ffd88a70; } }
+@media (prefers-reduced-motion: reduce) { #recuerdo .r-puntos .r-punto { animation: none !important; } }
+/* la tele, una pestaña fina que no tapa la mesa */
+.ctl #b-cam { flex: 0 1 200px; width: 200px; min-height: 44px; margin-inline: auto; padding-block: 6px; opacity: .88; }
+.ctl #b-cam:is(:hover, :focus-visible, :active) { opacity: 1; }
+/* las teclas, cada una con lo suyo */
+#d-how .keys.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; text-align: left; font-size: .95rem; padding: 0; margin: 10px 0 0; list-style: none; }
+#d-how .rejilla li { display: flex; align-items: center; gap: 8px; } #d-how .rejilla li span:first-child { flex: 0 0 74px; text-align: right; white-space: nowrap; }
+#d-how .solo-tactil { display: none; }
+@media (pointer: coarse) { #d-how .keys.rejilla { display: none; } #d-how .solo-tactil { display: block; } }
+#d-how .rejilla kbd { font-size: .82rem; color: #f6ead2; background: #172038; padding: 2px 7px; border-radius: 5px; }

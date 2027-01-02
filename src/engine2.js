@@ -52,7 +52,9 @@ export const APAGON = { fallos: 3, prisa: 0.35, vaho: 1.6 };
 const OTRO_SUCESO = { 4: ['tapa'], 5: ['averia'], 6: ['tapa', 'recuento', 'cancion'] };
 // Alguien empuja la tapa de un conducto: hay que sujetarla con las dos manos justo cuando empuja. Sujetar cansa, y entre empujón y empujón se descansa
 export const TAPA = { golpes: 5, arma: [1.5, 2.7], empuja: 1.15, cansa: 0.4, repone: 0.5, aguanta: 2 };
-const GUION = { 1: [24, 96, 172], 2: [40, 128, 205] };
+const GUION = { 1: [24, 66, 104, 172, 208], 2: [40, 84, 128, 176, 212], 3: [52, 148, 205] };
+// en las tres primeras la prisa crece con la noche: a las cuatro esperan bastante menos que a las doce
+const APURA = [0, 2.2, 2.6, 4.6];
 
 const CAMINOS = {
   bruno: {
@@ -258,6 +260,7 @@ export class Night2 extends Night {
       } else c.terco = c.sabe = 0;
       c.wait += VIDAS[k] || 0;
       // si ya tienes a otro encima, el que llega espera su turno: aprieta, pero no castiga dos veces al que va más lento
+      if (APURA[this.night]) c.wait -= APURA[this.night] * Math.min(1, this.time / (this.hourSeconds * 5)) * (1 - this.margen / 12);
       if (k !== 'tiko' && CORTESIA[Math.min(7, this.night)]) {
         const otros = ['L', 'R', 'F'].filter((s) => this.atDoor(s)).length - 1 + (this.trasto.side ? 1 : 0) + (this.tiburon ? 1 : 0);
         c.wait += Math.max(0, otros) * CORTESIA[Math.min(7, this.night)];
@@ -296,7 +299,7 @@ export class Night2 extends Night {
     } else this.fog = Math.max(0, this.fog - dt / DESEMPAÑAR);
     if (this.usage) {
       this.stats.lightTime += dt;
-      this.power = Math.max(0, this.power - GASTO_LUZ * AHORRO[Math.min(7, this.night)] * this.drainK * dt);
+      this.power = Math.max(0, this.power - GASTO_LUZ * AHORRO[Math.min(7, this.night)] * (this.margen > 0 ? 0.7 : 1) * this.drainK * dt);
       if (this.power === 0) {
         this.apagar();
         this.emit('sinpilas');

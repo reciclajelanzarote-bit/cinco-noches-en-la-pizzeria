@@ -63,7 +63,8 @@ function callados(c) {
     return b;
   });
   const dol = Q.find((q) => q.dolido);
-  c.caja(`Ahora cantan los tres a la vez. El que se calle es el que te ha visto: alúmbrale la cara hasta que vuelva a cantar.${dol ? ` ${dol.nombre} se acuerda de que le mandaste callar y baja más deprisa.` : ''}`);
+  c.caja(`El que se calle te ha visto: alúmbrale la cara.${dol ? ` ${dol.nombre} baja más deprisa.` : ''}`);
+  c.pista(`Cantan los tres a la vez. El que se calle es el que te ha visto: alúmbrale la cara hasta que vuelva a cantar. Si alumbras mucho rato al que canta, se calla.${dol ? ` ${dol.nombre} se acuerda de que le mandaste callar y baja más deprisa.` : ''}`);
   c.capa.querySelector('.r-puntos').replaceChildren(...bs);
   return {
     frame(dt) {
@@ -290,7 +291,7 @@ function tornillos(c) {
   let empuja = 0;
   const b = el('button', 'r-llave r-hacer r-rosca'),
     I = girable(b, 0.5);
-  const di = ['Coge el tornillo y gíralo. Suéltalo cuando el aro llegue a lo verde.', 'El de al lado. Si lo dejas a medias, se afloja.', 'Le tiembla el pecho. Date prisa.', 'El último. No le mires a los ojos.'];
+  const di = ['Gira el tornillo y suéltalo en lo verde.', 'El de al lado. Si lo dejas a medias, se afloja.', 'Le tiembla el pecho. Date prisa.', 'El último. No le mires a los ojos.'];
   const nombra = () => b.setAttribute('aria-label', `Tornillo ${i + 1} de 4: gíralo, o mantén pulsado, y suelta en lo verde`);
   const falla = (texto) => {
     fallos++;
@@ -318,7 +319,8 @@ function tornillos(c) {
     c.texto('La has apartado. Sigue con el tornillo.');
   };
   aparta.hidden = true;
-  c.caja(di[0] + (dejo === 'ojos' ? ' Los ojos siguen conectados: si se encienden, para.' : ' La mano sigue conectada: si sube, apártala.'));
+  c.caja(di[0] + (dejo === 'ojos' ? ' Si abre los ojos, para.' : ' Si sube la mano, apártala.'));
+  c.pista(`Coge el tornillo y gíralo. Suéltalo cuando el aro llegue a lo verde. ${dejo === 'ojos' ? 'Los ojos siguen conectados: si se encienden, para.' : 'La mano sigue conectada: si sube, apártala.'}`);
   c.capa.querySelector('.r-puntos').replaceChildren(b);
   if (dejo === 'mano') c.situa(aparta, () => c.world.chars.risco?.agarre?.L ?? null);
   nombra();
@@ -441,7 +443,7 @@ function aliento(c) {
   };
   c.capa.classList.add('arriba');
   c.caja(
-    'A la linterna le queda un minuto. Son las cinco y media. Toca dónde esperas a que den las seis.',
+    'Son las cinco y media. ¿Dónde esperas a que den las seis?',
   );
   for (const H of ESCONDITES) c.situa(Object.assign(el('button', 'btn', H.nombre), { onclick: () => empieza(H) }), () => (J ? null : H.en));
   return {
@@ -502,6 +504,7 @@ function media(c, H) {
     // siete lamas dobladas hacia abajo, cada una con su canto redondo, recogidas en un marco embutido
     const lama = new THREE.CapsuleGeometry(0.0045, 0.86, 4, 10).rotateZ(Math.PI / 2);
     for (let j = 0; j < 7; j++) {
+      if (j === 2) continue; // la lama que alguien arrancó: por ahí se mira, y por ahí te miran
       const y = 0.2 - j * 0.067;
       const t = pon(new THREE.BoxGeometry(0.88, 0.03, 0.003), 0, y, 0, 0.75);
       const uv = t.geometry.attributes.uv;

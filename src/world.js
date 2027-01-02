@@ -390,7 +390,7 @@ const PUESTA = {
   viejo_otto: [[0, [0, 0, 0.1, 0, 1.3]], [0.5, [0, 0, 0.1, 0, 1.3]], [1.3, [0, 0.1, 0.1, -1.3, 1.35]], [1.75, [0, 0.1, 0.35, -2.6, 1.3]], [2, [0, 0.1, 0.3, -3.1, 1.2]]], // te gira la cabeza como gira la suya
 };
 export const JUMP = 2.1; // se alarga en los que tienen remate
-export const dura = (k) => (REMATE[k] ? 2.8 : JUMP); // lo que dura el ataque, después de la espera a oscuras
+export const dura = (k) => (REMATE[k] ? 2.8 : k === 'bruno' ? 2.6 : JUMP); // lo que dura el ataque, después de la espera a oscuras
 const CAPAS = [0, 6, 12]; // capas de pelo, como mucho, según la calidad; de lejos bastan dos o tres
 const EYE = { bruno: ['#ff3a8a', 0.33], tima: ['#c8ff2a', 0.32], otto: ['#b9d8ff', 0.36], tiko: ['#ff8a1a', 0.34], risco: ['#ffcf1a', 0.34], trasto: ['#ffe04a', 0.34] };
 
@@ -442,7 +442,7 @@ void main(){
   gl_FragColor = vec4(c,1.);
 }`;
 const POST_FRAG = `
-precision highp float; varying vec2 vUv; uniform sampler2D tS; uniform sampler2D tB; uniform float uT,uCam,uStat,uVig,uAb,uFlash,uFade,uExp,uGrain,uBloom,uNoc; uniform vec2 uRes; uniform vec3 uTint; uniform sampler2D tBl; uniform float uBl,uBt,uLift; uniform vec4 uBf; uniform sampler2D tF; uniform float uF;
+precision highp float; varying vec2 vUv; uniform sampler2D tS; uniform sampler2D tB; uniform float uT,uCam,uStat,uVig,uAb,uFlash,uFade,uExp,uGrain,uBloom,uNoc,uGar; uniform vec2 uRes; uniform vec3 uTint; uniform sampler2D tBl; uniform float uBl,uBt,uLift; uniform vec4 uBf; uniform sampler2D tF; uniform float uF;
 float h(vec2 p){ p=fract(p*vec2(443.897,441.423)); p+=dot(p,p.yx+19.19); return fract((p.x+p.y)*p.x); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 void main(){
@@ -469,6 +469,11 @@ void main(){
     c *= 1.-uCam*(.10+.06*sin(uv.y*uRes.y*1.6)); c += uCam*.028*smoothstep(.94,1.,sin(uv.y*3.2-uT*.9));
     vec2 e=smoothstep(vec2(0.),vec2(.012),uv)*smoothstep(vec2(0.),vec2(.012),1.-uv); c*=mix(1.,e.x*e.y,uCam);
   }
+  if(uGar>0.){ // Berta te traga: la garganta por dentro, con sus anillos mojados pasando de largo y la luz quedándose arriba
+    vec2 g=(uv-.5)*vec2(uRes.x/uRes.y,1.); g+=vec2(.05*sin(uGar*7.),.04*cos(uGar*9.)); float an=atan(g.y,g.x), ra=length(g)*(1.+.10*sin(an*3.+uGar*4.)+.05*sin(an*7.-uGar*6.)), pr=.42/(ra+.05)+uGar*4.2;
+    float an2=fract(pr*1.15+.07*sin(an*5.)+.05*sin(an*2.+1.)), lo=pow(sin(an2*3.14159),.55), ve=.88+.12*sin(an*9.+sin(pr*2.)*1.6);
+    vec3 w=mix(vec3(.06,.005,.01),vec3(.40,.07,.075)*ve,lo); w+=vec3(1.,.62,.55)*pow(lo,22.)*pow(.5+.5*sin(an*4.+pr*2.1),3.)*.42; // la baba brilla en el lomo de cada anillo
+    w*=smoothstep(.04,.42,ra)*(1.15-.75*uGar)*(1.-smoothstep(.72,1.15,ra)*.6); c=mix(c,w,smoothstep(0.,.16,uGar)); }
   float n=h(uv*uRes*.5+fract(uT)*91.7); c += (n-.5)*(uGrain+uCam*.05);
   c = mix(c, vec3(h(floor(uv*uRes*.4)+fract(uT*1.3)*57.))*(.25+.55*h(vec2(floor(uv.y*60.),floor(uT*30.)))), clamp(uStat,0.,1.)*.86);
   c *= 1.-uVig*smoothstep(.12,.72,r2*1.55);
@@ -804,6 +809,7 @@ export class World {
         uT: 0,
         uCam: 0,
         uNoc: 0,
+        uGar: 0,
         uStat: 0,
         uVig: 0.75,
         uAb: 1,
@@ -3033,12 +3039,14 @@ if (who && this.lights[S] > 0.02) {
       ven = ve * ve * (3 - 2 * ve),
       ca = clamp((T - ult + 0.1) / 0.55, 0, 1),
       cae = this.reduced ? 0 : ca * ca * (3 - 2 * ca);
+    this.gar = 0;
     if (J.kind === 'bruno' && T > 1.5) {
       // Berta acaba tragándote: la boca llena la pantalla y se cierra
       const q = clamp((T - 1.5) / 0.38, 0, 1) ** 2;
       r.position.z += (this.reduced ? 0.2 : 0.62) * q;
       r.position.y += 0.1 * q;
-      if (T > 1.86) this.fx.fade = this.fx.fadeT = 0;
+      this.gar = clamp((T - 1.82) / 0.72, 0, 1);
+      if (T > 2.5) this.fx.fade = this.fx.fadeT = 0;
     }
     r.position.x += lado * 1.25 * ven;
     r.position.y += 0.35 * ven;
@@ -3822,6 +3830,7 @@ if (who && this.lights[S] > 0.02) {
       cam = !office && !this.isMenu ? 1 : 0;
     pu.uT.value = t % 1000;
     pu.uTint.value.fromArray(TINTE_CAM[this.view] || TINTE_CAM.otra); // cada cámara es de su año: unas tiran a verde, otras a sepia o a azul
+    pu.uGar.value = this.jump ? this.gar || 0 : 0;
     pu.uNoc.value = this.oscuro && cam && !this.plano && !this.recuerdo && !this.jump && !this.isMenu ? 1 - clamp(this.lights.C, 0, 1) : 0;
     pu.uCam.value = (this.plano || this.recuerdo) && cam ? 0.22 : cam; // los recuerdos no son una cámara de vigilancia: se ven casi limpios
     pu.uStat.value = this.reduced ? Math.min(0.22, f.stat) : f.stat;
@@ -3857,7 +3866,7 @@ if (who && this.lights[S] > 0.02) {
   ) {
     const pu = this.post.uniforms;
     pu.uT.value = (performance.now() / 1000) % 1000;
-    pu.uCam.value = pu.uBl.value = pu.uBt.value = pu.uLift.value = pu.uNoc.value = 0;
+    pu.uCam.value = pu.uBl.value = pu.uBt.value = pu.uLift.value = pu.uNoc.value = pu.uGar.value = 0;
     pu.uCam.value = vigila;
     if (sangre > 0 && this.gore) {
       pu.uBl.value = Math.min(0.6, sangre);

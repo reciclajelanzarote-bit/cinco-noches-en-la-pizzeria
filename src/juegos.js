@@ -253,7 +253,8 @@ export function quieto(c) {
     c.d.click();
     c.texto('Mira hacia la moneda. Gira deprisa ahora, que no te oye.');
   };
-  c.caja('Coge la llave de su espalda y dale vueltas. Deprisa acabas antes, pero te oye. Cuando la música se tuerza, suéltala.');
+  c.caja('Dale vueltas a su llave. Si la música se tuerce, suelta.');
+  c.pista('Coge la llave de su espalda y dale vueltas. Deprisa acabas antes, pero te oye. Cuando la música se tuerza, suéltala.');
   // las monedas están en el suelo, junto a los regalos
   const oro = new THREE.MeshStandardMaterial({ color: '#ffc94a', metalness: 0.75, roughness: 0.3, emissive: '#4a3208' }),
     monton = new THREE.Group();
@@ -522,7 +523,7 @@ export function cables(c) {
     if (quedan.length === 2) return pareja();
     vivo = quedan[Math.floor(Math.random() * quedan.length)];
     chispa = -0.4;
-    c.texto(['Un cable suelta chispas. Síguelo desde el pecho y tira de la clavija donde acaba.', 'Otro. No pierdas la chispa.', 'Ya mueve la cabeza. Sigue.', 'Se ha ido la luz. Quedan dos: fíate de la chispa.', 'El último. Te está mirando.'][5 - quedan.length]);
+    c.texto(['Sigue la chispa y tira de la clavija donde acaba.', 'Otro. No pierdas la chispa.', 'Ya mueve la cabeza. Sigue.', 'Se ha ido la luz. Quedan dos: fíate de la chispa.', 'El último. Te está mirando.'][5 - quedan.length]);
   };
   // el cable sigue a la clavija
   const tiende = (h) => {
@@ -846,7 +847,7 @@ export function salon(c, saca) {
           : s.ruido >= 0
             ? 'El niño ha llorado. Vico viene hacia el ruido.'
             : s.turno === 0
-              ? 'Ha vuelto la luz. Quedan tres niños escondidos: recógelos y llévalos a la salida, aquí delante.'
+              ? 'Quedan tres niños escondidos. Tráelos aquí delante.'
               : faltan
                 ? `${sigue ? (sigue > 1 ? 'Te siguen dos. ' : 'Te sigue uno. ') : ''}${faltan > 1 ? `Faltan ${faltan} niños` : 'Falta un niño'}: están donde las luces amarillas.`
                 : 'Los llevas a los tres. Ahora, a la salida, la luz verde.',
@@ -857,7 +858,7 @@ export function salon(c, saca) {
         : s.ruido >= 0
           ? 'El plomo ha tintineado. Vico no ve, pero viene al ruido: vete de ahí.'
           : s.turno === 0
-            ? 'Eres el del farol. Toca el suelo para andar. Ellos andan cuando tú.'
+            ? 'Toca el suelo para andar. Ellos andan cuando tú.'
             : s.turno === 1
               ? 'Berta da vueltas a la mesa del centro. Que no te pille a menos de tres pasos.'
               : s.turno === 3
@@ -1093,7 +1094,8 @@ export function turno(c) {
     c.d.nota(9);
     for (const q of Q) q.a = Math.max(0, q.a - 0.16);
   };
-  c.caja('Son las 3. Alúmbralos para que retrocedan. Si se juntan, tira de la cadena: una vez cada hora.');
+  c.caja('Son las 3. Alúmbralos para que retrocedan.');
+  c.pista('Alúmbralos para que retrocedan. Si se juntan, tira de la cadena: una vez cada hora.');
   // la cadena cuelga de la bombilla del taller y se tira de ella donde está
   const hierro = new THREE.MeshStandardMaterial({ color: '#c9a75a', metalness: 0.7, roughness: 0.35, emissive: '#3a2a10' }),
     cuelga = new THREE.Group();
@@ -1211,7 +1213,8 @@ export function final(c) {
   charco.material.opacity = 0.4;
   c.world.scene.add(charco);
   c.world.plano = [0, 0.1, 0.18, 0, -0.23];
-  c.caja('Dale cuerda a Pingo para que los niños salgan. Mientras giras la llave no puedes alumbrar.', b);
+  c.caja('Dale cuerda a Pingo para que los niños salgan.', b);
+  c.pista('Dale cuerda a Pingo para que los niños salgan. Mientras giras la llave no puedes alumbrar.');
   const corre = () => {
     const i = dentro.shift();
     if (i !== undefined) fuera.push([i, t]);

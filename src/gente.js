@@ -78,7 +78,9 @@ vG = position;
   };
   return m;
 };
-let halo = null;
+let halo = null,
+  PISA = null,
+  NEGRO = null;
 export const brillo = () => {
   if (halo) return halo;
   const c = document.createElement('canvas');
@@ -295,6 +297,26 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
     B[1].rotation.set(farol ? -0.75 : 0, 0, -0.1);
     if (farol) g.userData.farol.rotation.x = 0.75 + Math.sin(t * 2.2) * 0.08;
     for (const p of Q) p.rotation.set(0, 0, 0);
+    if (modo === 'quieto' || modo === 'mira') {
+      // nadie se planta como una estaca: la cadera cae sobre una pierna, la otra rodilla afloja, los hombros compensan y cada cual hace algo con las manos
+      const lado = Math.sin(f * 5.3) > 0 ? 1 : -1,
+        k = lado * (0.72 + 0.28 * Math.sin(t * 0.38 + f)),
+        cual = mayor ? Math.floor(t / 7 + f) % 2 : Math.floor(Math.abs(Math.sin(f * 12.7)) * 3) % 3,
+        libre = k > 0 ? 1 : 0;
+      cuerpo.position.x = k * 0.035;
+      cuerpo.rotation.z = -k * 0.055;
+      cuerpo.rotation.y = k * 0.1;
+      cabeza.rotation.z += k * 0.1;
+      Q[1 - libre].rotation.z = k * 0.055;
+      Q[libre].rotation.set(-0.2, 0, k * 0.055 + (libre ? -0.09 : 0.09));
+      codo(Q[libre], 0.34);
+      const m = libre && !farol ? 1 : 0; // la mano que hace algo
+      if (modo === 'quieto' && cual === 0) B[m].rotation.set(-0.25, 0, (m ? -1 : 1) * 0.62), codo(B[m], 1.75); // en la cintura
+      else if (modo === 'quieto' && cual === 1) {
+        // se coge las manos por delante y las frota
+        for (const [i, b] of B.entries()) if (!(farol && i)) b.rotation.set(-0.42, 0, (i ? 1 : -1) * 0.2), codo(b, 1.0 + 0.06 * Math.sin(t * 2.2 + i));
+      } else B[m].rotation.set(-0.16 + 0.05 * Math.sin(t * 1.1 + f), 0, (m ? -1 : 1) * 0.12), codo(B[m], 0.62);
+    }
     if (modo === 'tapa' || modo === 'encoge' || modo === 'llora' || modo === 'telefono') for (const b of B) codo(b, 0);
     if (modo === 'senala' || (farol && modo !== 'alumbra')) codo(B[1], 0);
     if (g.userData.auricular) g.userData.auricular.visible = modo === 'telefono';
@@ -359,6 +381,18 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
         for (const p of Q) p.rotation.x = -2.05, codo(p, 2.05);
         for (const [i, b] of B.entries()) b.rotation.set(-1.02, 0, (i ? 1 : -1) * 0.3), codo(b, 0.75 + (i ? 0.16 : 0));
         cabeza.rotation.set(-0.12, 0, Math.sin(t * 23) * 0.012);
+        // cada niño se encoge a su manera: abrazado a las rodillas, con los oídos tapados o de lado, con una pierna en el suelo
+        const cual = Math.floor(Math.abs(Math.sin(f * 7.9)) * 3) % 3;
+        if (cual === 1) {
+          for (const [i, b] of B.entries()) b.rotation.set(-2.05, (i ? -1 : 1) * 0.5, (i ? 1 : -1) * 0.02), codo(b, 0);
+          cabeza.rotation.set(0.3, 0, Math.sin(t * 23) * 0.016);
+          cuerpo.rotation.x = 0.34;
+        } else if (cual === 2) {
+          Q[1].rotation.set(-1.5, 0, 0.5), codo(Q[1], 1.9);
+          B[1].rotation.set(0.35, 0, -0.45), codo(B[1], 0.1);
+          cuerpo.rotation.z = -0.13;
+          cabeza.rotation.set(-0.08, -0.35, 0.16);
+        }
       }
     } else if (modo === 'senala') {
       // la mano tendida, con la palma hacia arriba
@@ -397,6 +431,12 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       for (const [i, b] of B.entries()) if (!(farol && i)) b.rotation.set(-0.5, 0, (i ? 1 : -1) * 0.12), codo(b, 1.35 + 0.05 * Math.sin(t * 21 + i));
     }
   };
+  // sombra de contacto: lo que pega los pies al suelo cuando la luz viene de frente
+  const pisa = new THREE.Mesh((PISA ||= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), (NEGRO ||= new THREE.MeshBasicMaterial({ map: brillo(), alphaMap: brillo(), color: '#000', transparent: true, opacity: 0.85, depthWrite: false })));
+  pisa.position.y = 0.006;
+  pisa.scale.set(0.95, 1, 0.75);
+  pisa.renderOrder = 1;
+  g.add(pisa);
   return { g, mueve, cabeza };
 }
 

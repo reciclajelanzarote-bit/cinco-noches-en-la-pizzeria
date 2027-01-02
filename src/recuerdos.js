@@ -551,7 +551,7 @@ export function historia(d) {
       dicho = t;
       capa.classList.remove('leido');
       clearTimeout(reloj);
-      reloj = setTimeout(() => capa.classList.add('leido'), 3500 + t.length * 65);
+      reloj = setTimeout(() => capa.classList.add('leido'), 2400 + t.length * 55);
     }).observe(q('p'), { childList: true, characterData: true, subtree: true });
   }
   const boton = (texto, fn, main) => {
@@ -988,6 +988,7 @@ export function historia(d) {
       },
       world, d, r, capa, proy, gente, suelo, luz: d.luz, pausado: () => quieta,
       texto: (t) => ((encargo ||= t), (q('p').textContent = t)),
+      pista: (t) => (encargo = t), // lo que cuenta el botón «?»: la explicación entera
       caja: (t, ...cosas) => {
         q('p').textContent = t;
         if (t) encargo = t;
