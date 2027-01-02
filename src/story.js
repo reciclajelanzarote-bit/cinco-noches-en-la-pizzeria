@@ -126,8 +126,8 @@ export const HOW_OTROS = [
   ['Tiburón viejo', 'Noche 2 en adelante. Sale del fondo del pasillo. La máscara no le engaña: luz a la entrada.'],
   ['Risco', 'Noche 3 en adelante. Se arrastra por las salas. Enfócalo por la cámara un segundo largo y vuelve a su cuarto. Si llega, máscara: pierdes pocas pilas.'],
   ['Toro, cabra y búho viejos', 'Noche 3 en adelante. Entran por delante. Máscara enseguida.'],
-  ['Chispazos', 'Noche 4 en adelante. Alumbra esa sala por la cámara antes de que se vaya la tele.'],
-  ['Risas', 'Noche 5 en adelante. Pon el señuelo en la sala donde suenan.'],
+  ['Chispazos', 'Noche 3 en adelante. Alumbra esa sala por la cámara: si no, te quedas sin tele, sin pilas y con visita.'],
+  ['Risas', 'Noche 4 en adelante. Pon el señuelo en la sala donde suenan: si no, el que se ríe viene y no se cree la máscara.'],
 ];
 export const WHY = {
   bruno: 'Berta ha llenado la entrada entera y te ha tragado la luz.',

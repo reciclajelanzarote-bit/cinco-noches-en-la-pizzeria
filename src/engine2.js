@@ -21,9 +21,9 @@ export const HAMBRE = 3.2; // lo que aguanta de más Berta delante de la máscar
 export const HORNO = 1.1; // segundos de luz en el obrador para quitarle el hambre
 export const VIEJOS = ['bruno', 'tima', 'otto'];
 const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
-export const ROBO = [0, 12, 14, 14, 12, 12, 12, 18];
-const AHORRO = [1, 2.6, 1.6, 0.9, 0.5, 0.36, 0.32, 0.5]; // las últimas noches piden más luz: las pilas son mejores
-const AIRE = [0, 2.3, 2.2, 2.3, 2.3, 2.5, 3, 2.2]; // margen extra al empezar
+export const ROBO = [0, 20, 14, 14, 12, 12, 12, 18];
+const AHORRO = [1, 4.2, 2.1, 0.68, 0.72, 0.42, 0.31, 0.5]; // las últimas noches piden más luz: las pilas son mejores
+const AIRE = [0, 2.3, 2.2, 2.5, 2.9, 3.4, 4.3, 2.2]; // margen extra al empezar
 // Al que se ha visto venir por la tele se le engaña pronto. El que llega sin que nadie lo haya mirado desconfía de la máscara
 export const VISTO = 0.35; // segundos mirándolo en cualquier sala que no sea la suya
 export const CAUTO = 5.5; // segundos de más que tarda en atacar el que se ha visto venir
@@ -35,6 +35,12 @@ export const CEGAR = 0.45;
 const MAS = { 1: { bruno: 2, tima: 6, otto: 4 }, 2: { bruno: 3, tima: 6, otto: 4 } }; // las dos primeras, más movidas que en el motor de base
 const VIDAS = { otto: 1.6 }; // por los conductos se tarda más en mirar: Vico da un poco más de tiempo
 // lo que pasa seguro en las dos primeras noches, para que nadie las termine sin haberse asustado
+// una vez por noche, desde la tercera, la pizzería cambia de regla un rato. [qué pasa, a qué segundo]
+export const SUCESO = { 3: ['averia', 128], 4: ['recuento', 138], 5: ['cancion', 118], 6: ['funcion', 104] };
+export const DURA_SUCESO = { averia: 15, recuento: 8, cancion: 14, funcion: 20 };
+const AVISO_SUCESO = { averia: 0.01, recuento: 3.5, cancion: 2, funcion: 4 };
+// Cada uno que llega sin que lo hayan mirado envalentona a los demás: cuesta más luz deslumbrarlos y esperan menos
+export const OSADIA = { max: 4, luz: 0.24, prisa: 0.3 };
 const GUION = { 1: [24, 96, 172], 2: [40, 128, 205] };
 
 const CAMINOS = {
@@ -89,18 +95,21 @@ export class Night2 extends Night {
     this.riscoK = opts.risco ?? NIVEL_RISCO[Math.min(7, n)];
     this.c.risco = { at: 'guarida', next: this.between(45, 70), wait: 0, leave: 0 };
     this.tib = n >= 2 && opts.tib !== 0 ? { dentro: false, next: this.between(14, 24), wait: 0, luz: 0 } : null;
-    this.trastoOff = opts.trasto === 0 || n === 1;
+    this.trastoOff = opts.trasto === 0;
     // en la personalizada, cuanto más alto el control, antes vuelven (10 es lo normal)
     this.ritmoTib = 1.5 - (opts.tib ?? 10) / 20;
     this.ritmoTrasto = 1.5 - (opts.trasto ?? 10) / 20;
     this.ritmoRisco = opts.risco === undefined ? 1 : 1.4 - opts.risco / 25;
     if (n === 7) this.rules = { gnaw: true, fault: true, amago: 0.2 };
-    this.trasto = { side: null, next: n === 1 ? this.between(45, 70) : this.between(24, 40), wait: 0, luz: 0 };
-    // desde la noche 4, chispazos en una sala: hay que alumbrarla por la cámara. Desde la 5, risas: señuelo allí
+    this.trasto = { side: null, next: n === 1 ? this.between(125, 150) : this.between(24, 40), wait: 0, luz: 0 };
+    // desde la noche 3, chispazos en una sala: hay que alumbrarla por la cámara. Desde la 4, risas: señuelo allí
     this.sinTele = 0;
-    this.chispa = n >= 4 ? { cam: null, t: 0, next: this.between(30, 45), luz: 0 } : null;
-    this.risa = n >= 5 ? { cam: null, t: 0, next: this.between(50, 70) } : null;
+    this.chispa = n >= 3 ? { cam: null, t: 0, next: this.between(30, 45), luz: 0 } : null;
+    this.risa = n >= 4 ? { cam: null, t: 0, next: this.between(50, 70) } : null;
     this.guion = [...(GUION[n] || [])];
+    this.osadia = 0;
+    const suc = n === 7 ? [Object.keys(DURA_SUCESO)[Math.floor(this.rng() * 4)], 120] : SUCESO[n];
+    this.suceso = suc ? { tipo: suc[0], en: suc[1], fase: null, t: 0 } : null;
     this.stats = { repelled: 0, lured: 0, camTime: 0, maskTime: 0, lightTime: 0, robos: 0 };
   }
   sortearViejo() {
@@ -203,11 +212,13 @@ export class Night2 extends Night {
         const d = DESCONFIA[Math.min(7, this.night)];
         c.leave += d;
         c.terco = d > 0;
-        c.sabe = this.night >= 3 ? CEGAR : 0;
-        c.wait -= c.sabe ? SUSTO[Math.min(7, this.night)] : d * 0.65;
+        c.sabe = this.night >= 3 ? CEGAR + this.osadia * OSADIA.luz : 0;
+        c.wait -= c.sabe ? SUSTO[Math.min(7, this.night)] + this.osadia * OSADIA.prisa : d * 0.65;
+        if (c.sabe && this.osadia < OSADIA.max && ++this.osadia === 3) this.emit('osados');
         if (d) this.emit('desconfia', { who: k === 'viejo' ? 'viejo_' + c.who : k, side: to[1] });
       } else c.terco = c.sabe = 0;
       c.wait += VIDAS[k] || 0;
+      if (c.visto) this.osadia = Math.max(0, this.osadia - 1);
       if (c.visto) c.wait += CAUTO; // se sabe visto: se lo piensa más antes de echarse encima
     } else if (DENTRO.has(from) && c.visto) c.visto--;
     this.emit('move', { who: k === 'viejo' ? 'viejo_' + c.who : k, from, to });
@@ -248,6 +259,7 @@ export class Night2 extends Night {
       }
     }
     this.stepTricks(dt);
+    if (this.stepSuceso(dt)) return;
     if (this.time >= this.guion[0]) {
       this.guion.shift();
       // el que lleve más rato sin aparecer se planta a un paso de la oficina; el siguiente, seguro
@@ -269,6 +281,61 @@ export class Night2 extends Night {
     if (!this.result) this.stepCamaras(dt);
   }
 
+  // los que andan sueltos dan un paso ya
+  acercan(n) {
+    for (const k of ['otto', 'tima', 'bruno'].filter((k) => this.levels[k] && !DENTRO.has(this.c[k].at)).slice(0, n)) this.c[k].next = Math.min(this.c[k].next, 0.6);
+  }
+  // El suceso de la noche. Devuelve true mientras todo lo demás está quieto
+  stepSuceso(dt) {
+    const q = this.suceso;
+    if (!q || q.fase === 'fin') return false;
+    const nadie = !this.tiburon && !this.trasto.side && !['L', 'R', 'F'].some((s) => this.atDoor(s));
+    if (!q.fase) {
+      if (this.time < q.en || !nadie) return false;
+      q.fase = 'aviso';
+      q.t = AVISO_SUCESO[q.tipo];
+      this.emit('suceso', { tipo: q.tipo, estado: 'aviso' });
+      return q.tipo === 'recuento';
+    }
+    q.t -= dt;
+    if (q.fase === 'aviso') {
+      if (q.t > 0) return q.tipo === 'recuento';
+      q.fase = 'dura';
+      q.t = DURA_SUCESO[q.tipo];
+      this.emit('suceso', { tipo: q.tipo, estado: 'empieza' });
+      if (q.tipo === 'averia') {
+        this.sinTele = q.t;
+        if (this.camOpen) this.setCam(false);
+        this.apagar();
+      }
+    }
+    if (q.tipo === 'recuento') {
+      // Berta pasa lista en la puerta: el que se mueve, cuenta. Ni luz, ni máscara, ni tele
+      if (this.usage || this.mask || this.camOpen) {
+        q.fase = 'fin';
+        this.emit('suceso', { tipo: q.tipo, estado: 'mal' });
+        if (this.levels.bruno) {
+          this.c.bruno.visto = 0;
+          this.move('bruno', 'DF');
+        }
+        return false;
+      }
+      if (q.t > 0) return true;
+      for (const k of ['bruno', 'tima', 'otto', 'viejo']) this.c[k].next += 7; // le cuadra: los demás se quedan un rato en su sitio
+      this.osadia = 0;
+    } else if (q.t > 0) {
+      if (q.tipo === 'averia' || q.tipo === 'funcion') for (const k of ['bruno', 'tima', 'otto']) this.c[k].next -= dt * 0.5; // van más deprisa
+      if (q.tipo === 'cancion') {
+        for (const k of ['bruno', 'tima', 'otto', 'viejo', 'risco']) this.c[k].next += dt; // los demás escuchan
+        if (this.levels.tiko && !this.winding) this.c.tiko.cuerda = Math.max(0, this.c.tiko.cuerda - dt * 0.055);
+      }
+      return false;
+    }
+    q.fase = 'fin';
+    this.emit('suceso', { tipo: q.tipo, estado: 'ok' });
+    return false;
+  }
+
   stepCamaras(dt) {
     this.sinTele = Math.max(0, this.sinTele - dt);
     const c = this.chispa;
@@ -283,9 +350,10 @@ export class Night2 extends Night {
       } else {
         if (this.light.C && this.watching(CAMS[c.cam].room) && (c.luz += dt) >= 1.2) this.finChispa('ok');
         else if ((c.t -= dt) <= 0) {
-          this.power = Math.max(0, this.power - 5);
+          this.power = Math.max(0, this.power - 8);
           this.finChispa('mal');
-          this.sinTele = 7; // sin tele no hay cuerda para Pingo
+          this.sinTele = 11; // sin tele no hay cuerda para Pingo
+          this.acercan(1); // y el ruido trae a uno
           if (this.camOpen) this.setCam(false);
         }
       }
@@ -303,7 +371,10 @@ export class Night2 extends Night {
         // nadie la calló: uno de los de la función se planta delante
         const k = ['bruno', 'tima', 'otto'].find((k) => this.levels[k] && !DENTRO.has(this.c[k].at));
         const to = k === 'otto' ? 'DL' : 'DF';
-        if (k && this.libre(to)) this.move(k, to);
+        if (k && this.libre(to)) {
+          this.c[k].visto = 0; // el que viene riéndose no se cree nada
+          this.move(k, to);
+        } else this.acercan(2);
         if (this.levels.tiko) this.c.tiko.cuerda = Math.max(0, this.c.tiko.cuerda - 0.25); // la risa le quita cuerda a Pingo
         this.finRisa('mal');
       }

@@ -2064,7 +2064,7 @@ export class World {
     if (!(this.lights[H.side] > 0.02 || game.mask)) return;
     if (H.side !== 'F') {
       const a = this.reduced ? 1 : Math.abs(Math.sin(t * 5));
-      this.tumbado(H.who, H.side === 'L' ? -1 : 1, 1 - t * 2.6 - a * 0.12, H.who === 'trasto' ? 0.76 : 0.86);
+      this.tumbado(H.who, H.side === 'L' ? -1 : 1, 1 - t * 2.6 - a * 0.12, H.who === 'trasto' ? 1.02 : 0.92);
       return;
     }
     const gira = clamp((t - 0.5) / 1.5, 0, 1),
@@ -2188,12 +2188,12 @@ if (who && this.lights[S] > 0.02) {
         // con la máscara puesta ya lo tienes delante
         this.entra(who, n, game.tiburon ? -0.6 : 0);
         c2.root.scale.multiplyScalar(1 + 0.14 * n);
-      } else this.tumbado(who, s, n, 0.86);
+      } else this.tumbado(who, s, n, 0.92);
       c2.near = n;
     }
     const t = game.trasto;
     if (t.side && (this.lights[t.side] > 0.02 || game.mask) && this.chars.trasto)
-      this.tumbado('trasto', t.side === 'L' ? -1 : 1, clamp(1 - t.wait / 7, 0, 1), 0.76);
+      this.tumbado('trasto', t.side === 'L' ? -1 : 1, clamp(1 - t.wait / 7, 0, 1), 1.02);
     if (game.tiburon && (this.lights.F > 0.02 || game.mask) && this.chars.viejo_tiko) {
       const n = clamp(1 - game.tib.wait / 9, 0, 1);
       const c = this.chars.viejo_tiko;
@@ -2234,8 +2234,8 @@ if (who && this.lights[S] > 0.02) {
     // respira a tirones y de vez en cuando se le va la cabeza
     const v = this.reduced ? 0 : Math.sin(this.t * 2.3) * 0.02,
       tic = !this.reduced && n > 0.25 && Math.sin(this.t * 3.1) + Math.sin(this.t * 7.7) > 1.5 ? 1 : 0;
-    const X = lerp(2.9, raton ? 1.95 : 1.84, e) - v, // dónde queda la cara
-      Y = lerp(0.62, raton ? 0.88 : 0.96, e) + v,
+    const X = lerp(2.9, raton ? 1.8 : 1.8, e) - v, // dónde queda la cara
+      Y = lerp(0.62, raton ? 1.13 : 1.03, e) + v,
       giro = -s * lerp(1.25, 0.74, e); // mira a la mesa
     const dx = -Math.sin(giro) * s * alto * Math.sin(L),
       dz = Math.cos(giro) * alto * Math.sin(L);
@@ -2244,14 +2244,14 @@ if (who && this.lights[S] > 0.02) {
     c.shadow.visible = false;
     c.look = 1;
     c.legs = [-1.5, -1.5, 2.3, 2.3];
-    c.over = { body: [L, 0, 0], head: [-L * 0.95 - 0.2, 0, -s * 0.22 + tic * 0.6 * s], jaw: Math.max(0.1 + 0.22 * e, tic * 0.55), neck: 0.02 };
+    c.over = { body: [L, 0, 0], head: [-L * 0.95 - 0.2, 0, -s * (raton ? 0.5 * e : 0.34) + tic * 0.6 * s], jaw: Math.max(0.1 + (raton ? 0.62 : 0.42) * e, tic * 0.75), neck: 0.02 };
     // una mano en el borde de abajo; la otra sube por el marco cuando ya sale
     const sube = clamp((n - 0.35) / 0.3, 0, 1);
     c.agarre = {};
     for (const m of ['L', 'R']) {
       const l = s * (m === 'L' ? -1 : 1),
         alta = l < 0 ? sube : 0;
-      c.agarre[m] = [s * 2.15, 0.22 + (raton ? 0.5 : 0.72) * alta, -2.05 + l * lerp(raton ? 0.26 : 0.36, 0.5, alta), 1];
+      c.agarre[m] = [s * 2.15, 0.22 + (raton ? 0.66 : 0.72) * alta, -2.05 + l * lerp(raton ? 0.26 : 0.36, 0.5, alta), 1];
     }
     this.tapado = { ...this.tapado, [s < 0 ? 'L' : 'R']: this.t };
   }
@@ -3108,19 +3108,19 @@ if (who && this.lights[S] > 0.02) {
       if (li > 0 && !this.jump) {
         const hay = this.t - (this.tapado?.[S] ?? -9) < 0.1;
         // la linterna, de frente y algo de lado: se le ve la cara entera, con la sombra de las cejas y los dientes
-        this.fill.position.set(...(hay ? [sx * 1.02, 1.02, -0.75] : [sx * 2.62, 2.35, -1.15]));
+        this.fill.position.set(...(hay ? [sx * 0.95, 0.42, -0.95] : [sx * 2.62, 2.35, -1.15]));
         this.fill.color.set(hay ? '#fff0d4' : '#e2edff');
         this.fill.intensity = (hay ? 3.3 : 13) * li;
         // por detrás, el frío del conducto le recorta las orejas y los hombros
         if (hay) this.rim.position.set(sx * 2.75, 1.5, -2.75);
         else this.rim.position.set(sx * 3.4, 2.4, -3.5);
         this.rim.color.set(hay ? '#5f8cff' : '#a9c4ff');
-        this.rim.intensity = (hay ? 3.2 : 9) * li;
+        this.rim.intensity = (hay ? 6 : 9) * li;
         this.key.intensity = hay ? 0.15 : 0.4;
         this.amb.intensity = (hay ? 0.16 : 0.25) * li;
         if (hay) {
-          this.scene.environmentIntensity = 0.3;
-          this.fill.shadow.intensity = 0.62; // que las orejas no queden como un recorte negro
+          this.scene.environmentIntensity = 0.16;
+          this.fill.shadow.intensity = 0.75; // que las orejas no queden como un recorte negro
           this.uSu?.value.set(1, 0.12, 0.68);
         }
       } else if (this.lights.F > 0 && !this.jump) {
@@ -3133,7 +3133,7 @@ if (who && this.lights[S] > 0.02) {
         this.fill.color.set('#fff1d6');
         // de lejos se queda corta: primero es un bulto, y solo de cerca se le ve la cara
         const claro = clamp((4.9 - d) / 2.1, 0, 1);
-        this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * (0.16 + 0.84 * claro * claro) * this.lights.F;
+        this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * (0.34 + 0.66 * claro * claro) * this.lights.F * (Object.values(this.chars).some((c) => c.root.visible && /^viejo_(otto|tima)/.test(c.kind)) ? 1.9 : 1); // los dos viejos de pelo apagado, con más luz
         this.key.intensity = 0.25;
         this.amb.intensity = 0.05 * this.lights.F;
         this.scene.environmentIntensity = 0.17;
@@ -3142,7 +3142,7 @@ if (who && this.lights[S] > 0.02) {
         // un filo frío por detrás los despega del pasillo negro
         this.rim.position.set(1.7, 2.9, -0.35 - d - 1.6);
         this.rim.color.set('#7fb0ff');
-        this.rim.intensity = 10 * this.lights.F;
+        this.rim.intensity = 17 * this.lights.F;
       } else if (!this.jump) {
         this.fill.intensity = 0;
         if (this.t - (this.bulto ?? -9) < 0.1 && !night?.mask) {
@@ -3151,7 +3151,7 @@ if (who && this.lights[S] > 0.02) {
           this.scene.environmentIntensity = 0.04;
           this.rim.position.set(1.9, 3.1, -5.2);
           this.rim.color.set('#6f9fe0');
-          this.rim.intensity = 11;
+          this.rim.intensity = 19;
         }
       }
       if (night && night.hour !== undefined) {

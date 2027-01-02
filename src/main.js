@@ -502,7 +502,7 @@ const FICHAS = [
   ['tima', CAST.tima.name, HOW.tima, 1],
   ['otto', CAST.otto.name, HOW.otto, 1],
   ['tiko', CAST.tiko.name, HOW.tiko, 2],
-  ...HOW_OTROS.map(([quien, que], i) => [['trasto', 'viejo_tiko', 'risco', 'viejos', null, null][i], quien, que, [2, 2, 3, 3, 4, 5][i]]),
+  ...HOW_OTROS.map(([quien, que], i) => [['trasto', 'viejo_tiko', 'risco', 'viejos', null, null][i], quien, que, [1, 2, 3, 3, 3, 4][i]]),
 ];
 let ficha = 0;
 function pintaFicha(d = 0) {
@@ -670,7 +670,7 @@ function extras(k = xk, sec = xs) {
 }
 const OTROS = {
   risco: { n: 'Risco', r: 'La hiena rota', b: 'Los niños la desmontaron en un cumpleaños para ver por dónde le salía la risa. Nadie la volvió a montar bien.', h: 'Desde la noche 3. Búscala en las cámaras y alúmbrala un momento: se vuelve a su cuarto. En la entrada la máscara la engaña, pero te muerde las pilas.' },
-  trasto: { n: 'Trasto', r: 'El mapache de las pilas', b: 'Recogía las fichas que se caían bajo las mesas. Ahora recoge otra cosa.', h: 'Desde la noche 2. Entra por un conducto: alúmbralo antes de que te robe pilas.' },
+  trasto: { n: 'Trasto', r: 'El mapache de las pilas', b: 'Recogía las fichas que se caían bajo las mesas. Ahora recoge otra cosa.', h: 'Entra por un conducto: alúmbralo antes de que te robe pilas.' },
   viejos: { n: 'Los viejos', r: 'La primera función', b: 'Los cuatro de antes. Tomás no quiso tirarlos y siguen en Partes y Servicio.', h: 'Desde la noche 3. Si llega uno, máscara.' },
   tiburon: { n: 'El tiburón viejo', r: 'El del pasillo', b: 'De todos, el único que aprendió que debajo de la máscara hay alguien.', h: 'Desde la noche 2. La máscara no sirve: enfócale en la entrada hasta que se vaya.' },
 };
@@ -1016,7 +1016,7 @@ function nocheAMedias() {
 let retoma = null;
 function beginNight() {
   const md = modo(night, save.dif);
-  game = new Night2({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain, margen: md.margen, ...(night === 7 ? { viejo: save.custom.viejo, risco: save.custom.risco, tib: save.custom.tib, trasto: save.custom.trasto } : {}) });
+  game = new Night2({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain, margen: (md.margen || 0) + (night < 7 ? Math.min(1.5, (derrotas[night] || 0) * 0.5) : 0), ...(night === 7 ? { viejo: save.custom.viejo, risco: save.custom.risco, tib: save.custom.tib, trasto: save.custom.trasto } : {}) });
   if (retoma) {
     Object.assign(game, retoma.g, { camOpen: false, mask: false, light: { L: false, R: false, F: false, C: false } });
     // al volver nadie ataca de golpe
@@ -1026,6 +1026,7 @@ function beginNight() {
   } else olvidaNoche();
   phase = 'play';
   raro = null;
+  world.tono = null;
   world.jump && world.endJump();
   world.isMenu = false;
   world.zoom = 1;
@@ -1322,7 +1323,9 @@ function avisos(g) {
     y = g.risa?.cam ?? null;
   const necio = g.mask ? listillo(g) : null,
     vistos = ['bruno', 'tima', 'otto', 'viejo'].filter((q) => g.c[q]?.visto > 0);
-  const k = `${x}|${y}|${g.cam}|${g.camOpen}|${necio}|${vistos}`;
+  const sq = ['aviso', 'dura'].includes(g.suceso?.fase) ? SUCESOS[g.suceso.tipo] : null,
+    dice = sq && ((g.suceso.fase === 'dura' && sq.dura) || sq.aviso);
+  const k = `${dice}|${x}|${y}|${g.cam}|${g.camOpen}|${necio}|${vistos}`;
   if (k === avisoX) return;
   avisoX = k;
   [...$('map').querySelectorAll('button')].forEach((b, i) => {
@@ -1331,7 +1334,7 @@ function avisos(g) {
   });
   $('vistos').hidden = !vistos.length;
   $('vistos').replaceChildren(nodo('small', 'Ya los has visto'), ...vistos.map((q) => nodo('b', nombreDe(q === 'viejo' ? 'viejo_' + g.c.viejo.who : q))));
-  const t = [necio && 'No se cree la máscara: deslúmbralo antes', x !== null && `Chispazos en el canal ${x + 1}: alúmbralo`, y !== null && `Risa en el canal ${y + 1}: señuelo`].filter(Boolean).join(' · ');
+  const t = [dice, necio && 'No se cree la máscara: deslúmbralo antes', x !== null && `Chispazos en el canal ${x + 1}: alúmbralo`, y !== null && `Risa en el canal ${y + 1}: señuelo`].filter(Boolean).join(' · ');
   $('aviso-x').textContent = t;
   $('aviso-x').hidden = !t;
   planoPinta(g);
@@ -1608,6 +1611,13 @@ function events() {
           caption('[salta un plomo: la tele se apaga y se van pilas]');
         }
         break;
+      case 'suceso':
+        suceso(e);
+        break;
+      case 'osados':
+        snd.laugh(Math.random() - 0.5);
+        caption('[saben que no miras la tele: cada vez se atreven más]');
+        break;
       case 'visto':
         snd.tone({ f: 190, to: 120, type: 'triangle', d: 0.35, g: 0.05, wet: 0.6 });
         caption(`[${CAST[e.who]?.name ?? NOMBRE[e.who]} se para: sabe que lo miras]`);
@@ -1839,7 +1849,7 @@ const CARA = { 1: ['tima', '[Jacinta te está mirando. No se mueve]'], 2: ['brun
 function rarezas(dt) {
   if (!game.toggleMask || curso || (TEST && !window.__raro)) return;
   raro ||= nuevoRaro();
-  const sola = !game.camOpen && !game.mask && !['L', 'R', 'F'].some((s) => game.atDoor(s)) && !game.tiburon && !game.trasto.side;
+  const sola = !['aviso', 'dura'].includes(game.suceso?.fase) && !game.camOpen && !game.mask && !['L', 'R', 'F'].some((s) => game.atDoor(s)) && !game.tiburon && !game.trasto.side;
   // noches 1 a 3, pasada la mitad: se va la luz y, al volver, hay alguien delante. Solo mira. Otro apagón y ya no está
   if (raro.cara && game.time / (game.hourSeconds * 6) > raro.cara && sola) {
     raro.cara = 0;
@@ -1857,6 +1867,63 @@ function rarezas(dt) {
   raro.quedan = raro.quedan.length ? raro.quedan : Object.keys(RARO);
   RARO[raro.quedan.splice(Math.floor(Math.random() * raro.quedan.length), 1)[0]]();
   raro.t = night === 1 ? 20 + Math.random() * 14 : 45 + Math.random() * 45;
+}
+// Lo que pasa una vez por noche, de la tercera a la sexta: la regla cambia un rato. Se avisa arriba, suena y cambia la luz
+const SUCESOS = {
+  averia: { aviso: 'Se ha ido la corriente. Sin tele un rato: escucha y alumbra', tono: [0.3, 0.36, 0.55] },
+  recuento: { aviso: 'Berta viene a pasar lista: apágalo todo y no toques nada', dura: 'Berta cuenta. Ni luz, ni máscara, ni tele', tono: [0.62, 0.34, 0.26] },
+  cancion: { aviso: 'Pingo canta solo y se le va la cuerda: cámara 3', tono: [0.5, 0.72, 1.05] },
+  funcion: { aviso: 'Empieza la función: bajan todos a la vez', tono: [1.1, 0.42, 0.46] },
+};
+function suceso(e) {
+  const mas = (t, f) => setTimeout(() => phase === 'play' && !paused && game.suceso?.fase === 'dura' && f(), t * 1000);
+  if (e.estado === 'aviso') {
+    if (e.tipo === 'recuento') {
+      snd.steps(0, 6, 0.4, 0.6, { who: 'bruno' });
+      world.brown(0.8);
+    } else if (e.tipo === 'funcion') {
+      snd.hour();
+      world.brown(1);
+    }
+    caption(`[${SUCESOS[e.tipo].aviso.toLowerCase()}]`);
+    vib([40, 60, 40]);
+    return;
+  }
+  if (e.estado === 'empieza') {
+    world.tono = SUCESOS[e.tipo].tono;
+    if (e.tipo === 'averia') {
+      snd.powerDown();
+      world.brown(1.6);
+      mas(5, () => snd.steps(-0.7, 5, 0.3, 0.4));
+      mas(9, () => snd.steps(0.7, 5, 0.3, 0.4));
+    } else if (e.tipo === 'recuento') {
+      world.visita('bruno', 0.1, 7.9);
+      ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'].forEach((n, i) =>
+        mas(0.8 + i * 1.35, () => {
+          snd.tone({ f: 98 - i * 5, to: 74, type: 'sawtooth', d: 0.5, g: 0.09, lp: 700, wet: 0.5 });
+          snd.cajita(i * 2, 0.05);
+          caption(`«${n}.»`);
+        }),
+      );
+    } else if (e.tipo === 'cancion') for (let i = 0; i < 18; i++) mas(i * 0.7, () => snd.cajita(i, 0.13));
+    else {
+      snd.sting();
+      for (let i = 0; i < 5; i++) mas(1 + i * 3.6, () => (world.brown(0.3), snd.steps(i % 2 ? 0.6 : -0.6, 6, 0.35, 0.24)));
+    }
+    return;
+  }
+  world.tono = null;
+  if (e.tipo === 'recuento') {
+    if (e.estado === 'mal') {
+      world.extra = null;
+      world.brown(0.8);
+      snd.sting();
+      caption('«Tú no estabas en la lista.» [Berta entra, y no se cree la máscara]');
+    } else caption('«Están todos.» [Berta se va, y los demás se calman un rato]');
+  } else if (e.tipo === 'averia') {
+    snd.monitor(true);
+    caption('[vuelve la corriente]');
+  } else if (e.tipo === 'funcion') caption('[se acaba la función]');
 }
 const conLado = () => save.lado || save.muted || save.volume === 0 || save.vFx === 0;
 function moved(e) {

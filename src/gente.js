@@ -79,6 +79,55 @@ export function luzucha(color, tam, suelo) {
   return m;
 }
 
+// Un ojo o un párpado suelto: la pieza viene con los dos y aquí se parte para que cada uno gire sobre su centro
+const OJO = { n_: [0.0425, 0.1097, 0.0826], a_: [0.0383, 0.116, 0.0835] };
+function suelto(geo, s, [x, y, z]) {
+  const g = geo.clone(),
+    P = g.attributes.position,
+    I = g.index ? [...g.index.array] : Array.from({ length: P.count }, (_, i) => i),
+    sale = [];
+  for (let i = 0; i < I.length; i += 3) if ((P.getX(I[i]) + P.getX(I[i + 1]) + P.getX(I[i + 2])) * s > 0) sale.push(I[i], I[i + 1], I[i + 2]);
+  g.setIndex(sale);
+  return g.translate(-s * x, -y, -z);
+}
+// Codos y rodillas: dos posturas dobladas de la misma pieza, para pasar de una a otra sin que se encoja
+const DOBLA = 0.95;
+function dobla(geo, sentido) {
+  if (geo.morphAttributes.position) return;
+  geo.computeBoundingBox();
+  const P = geo.attributes.position,
+    N = geo.attributes.normal,
+    y0 = geo.boundingBox.min.y * 0.47,
+    v = new THREE.Vector3(),
+    X = new THREE.Vector3(1, 0, 0);
+  const caras = [1, 2].map((k) => {
+    const dp = new Float32Array(P.count * 3),
+      dn = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) {
+      const y = P.getY(i),
+        t = Math.max(0, Math.min(1, (y0 + 0.035 - y) / 0.07)),
+        a = -sentido * DOBLA * k * t * t * (3 - 2 * t);
+      v.fromBufferAttribute(P, i);
+      v.y -= y0;
+      v.applyAxisAngle(X, a);
+      dp.set([0, v.y + y0 - y, v.z - P.getZ(i)], i * 3);
+      v.fromBufferAttribute(N, i).applyAxisAngle(X, a);
+      dn.set([v.x - N.getX(i), v.y - N.getY(i), v.z - N.getZ(i)], i * 3);
+    }
+    return [new THREE.BufferAttribute(dp, 3), new THREE.BufferAttribute(dn, 3)];
+  });
+  geo.morphAttributes.position = caras.map((c) => c[0]);
+  geo.morphAttributes.normal = caras.map((c) => c[1]);
+  geo.morphTargetsRelative = true;
+}
+const codo = (m, a) => {
+  const k = Math.max(0, Math.min(2, a / DOBLA));
+  m.morphTargetInfluences[0] = k < 1 ? k : 2 - k;
+  m.morphTargetInfluences[1] = k < 1 ? 0 : k - 1;
+};
+// cuánto abre los ojos según el gesto (giro del párpado: 0 cerrado)
+const ABRE = { alegre: 1.98, serio: 1.9, triste: 1.74, miedo: 2.35 };
+
 const ROPA = { piel: '#a97f68', camisa: '#7d4a4a', pantalon: '#2c3348', pelo: '#2a1b14', zapatos: '#15131a', tira: '#a83c44', ojo: '#e9e4d8', iris: '#4a2c16' };
 // alto en metros; peinado: 'pelo', 'rizos', 'melena' o 'coletas'; gorro: de fiesta; los mayores (1,6 o más) llevan gorra y bigote
 function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = false, ...color }) {
@@ -87,7 +136,7 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
     q = mayor ? 'a_' : 'n_',
     M = tela({ ...ROPA, ...color });
   const pon = (n, padre, x, y, z) => {
-    const o = new THREE.Mesh(P[n], M);
+    const o = new THREE.Mesh(typeof n === 'string' ? P[n] : n, M);
     o.position.set(x, y, z);
     padre.add(o);
     return o;
@@ -98,12 +147,15 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
   pon(q + 'tronco', cuerpo, 0, pierna, 0);
   const cabeza = pon(q + 'cabeza', cuerpo, 0, pierna + tronco * 1.06, 0);
   cabeza.scale.setScalar(mayor ? 1.06 : 1.2);
-  pon(q + 'ojos', cabeza, 0, 0, 0);
-  const lid = pon(q + 'parpados', cabeza, 0, 0, 0),
+  const par = (n) => [1, -1].map((s) => pon(suelto(P[q + n], s, OJO[q]), cabeza, s * OJO[q][0], OJO[q][1], OJO[q][2])),
+    ojos = par('ojos'),
+    lids = par('parpados'),
     gestos = Object.fromEntries(['alegre', 'miedo', 'serio', 'triste'].map((n) => [n, pon(q + n, cabeza, 0, 0, 0)]));
   pon(mayor ? 'a_gorra' : 'n_' + peinado, cabeza, 0, 0, 0);
   if (mayor) pon('a_pelo', cabeza, 0, 0, 0), pon('a_bigote', cabeza, 0, 0, 0);
   if (gorro) pon('n_gorro', cabeza, 0, 0, 0);
+  dobla(P[q + 'brazo'], 1);
+  dobla(P[q + 'pierna'], -1);
   const B = [1, -1].map((s) => {
       const b = pon(q + 'brazo', cuerpo, s * hombro * 0.95, pierna + tronco * 0.86, 0);
       b.scale.x = -s;
@@ -127,18 +179,33 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
   const mueve = (modo, t, f, cara) => {
     const ge = cara || GESTO[modo] || 'serio';
     for (const n in gestos) gestos[n].visible = n === ge;
-    lid.visible = modo === 'llora' || (t * 0.9 + f * 1.3) % 3.1 < 0.11;
+    // parpadea de verdad: baja y sube. Y los ojos van saltando de un sitio a otro, con el cuello detrás
+    const pz = (t * 0.9 + f * 1.3) % 3.1,
+      cierra = modo === 'llora' ? 0.86 : pz < 0.16 ? Math.sin((pz / 0.16) * Math.PI) : 0,
+      n0 = Math.floor(t * 0.75 + f),
+      az = (k) => ((Math.sin((n0 + k) * 78.233 + f * 12.9) * 43758.5453) % 1 + 1) % 1,
+      mx = (az(0) - 0.5) * 0.5,
+      my = (az(7) - 0.5) * 0.2;
+    for (const o of ojos) o.rotation.set(modo === 'mira' ? -0.2 : my, mx, 0);
+    for (const o of lids) o.rotation.x = -(ABRE[ge] - my * 0.6) * (1 - cierra);
     const s = Math.sin(t * 7 + f);
     cuerpo.position.y = 0;
     cuerpo.rotation.set(0, 0, Math.sin(t * 1.4 + f) * 0.03);
-    cabeza.rotation.set(0, Math.sin(t * 0.9 + f) * 0.25, 0);
+    cabeza.rotation.set(Math.sin(t * 0.7 + f * 2) * 0.04, Math.sin(t * 0.9 + f) * 0.22, Math.sin(t * 0.55 + f) * 0.05);
+    cuerpo.scale.y = 1 + 0.006 * Math.sin(t * 2.1 + f); // respira
+    for (const b of B) codo(b, 0.28 + 0.08 * Math.sin(t * 1.3 + f));
+    for (const p of Q) codo(p, 0);
     B[0].rotation.set(0, 0, 0.1);
     B[1].rotation.set(farol ? -0.75 : 0, 0, -0.1);
     if (farol) g.userData.farol.rotation.x = 0.75 + Math.sin(t * 2.2) * 0.08;
     for (const p of Q) p.rotation.set(0, 0, 0);
+    if (modo === 'tapa' || modo === 'encoge' || modo === 'llora' || modo === 'telefono') for (const b of B) codo(b, 0);
+    if (modo === 'senala' || farol) codo(B[1], 0);
     if (modo === 'salta') {
       cuerpo.position.y = Math.max(0, s) * 0.14;
-      for (const [i, b] of B.entries()) b.rotation.set(0, 0, (i ? -1 : 1) * (2.6 + s * 0.25));
+      for (const [i, b] of B.entries()) b.rotation.set(0, 0, (i ? -1 : 1) * (2.45 + s * 0.25));
+      for (const b of B) codo(b, 0.35 - s * 0.3);
+      for (const p of Q) codo(p, Math.max(0, s) * 0.9);
       cabeza.rotation.x = -0.3;
     } else if (modo === 'anda' || modo === 'corre') {
       const v = modo === 'corre' ? 1.5 : 1,
@@ -147,12 +214,20 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       Q[1].rotation.x = -w * 0.6 * v;
       B[0].rotation.x = -w * 0.5 * v;
       if (!farol) B[1].rotation.x = w * 0.5 * v;
+      // la rodilla dobla al traer la pierna de atrás, y al correr los codos van cerrados
+      const w2 = Math.cos(t * 7 * v + f);
+      codo(Q[0], 0.1 + Math.max(0, -w2) * 0.9 * v);
+      codo(Q[1], 0.1 + Math.max(0, w2) * 0.9 * v);
+      codo(B[0], modo === 'corre' ? 1.45 : 0.4 + Math.max(0, w) * 0.35);
+      if (!farol) codo(B[1], modo === 'corre' ? 1.45 : 0.4 + Math.max(0, -w) * 0.35);
       cuerpo.position.y = Math.abs(w) * 0.025;
       cuerpo.rotation.x = modo === 'corre' ? 0.2 : 0.04;
     } else if (modo === 'tira') {
       for (const b of B) b.rotation.x = -1.45 + s * 0.12;
       cuerpo.rotation.x = -0.28 + s * 0.06;
       Q[0].rotation.x = -0.35;
+      for (const b of B) codo(b, 0.25 + s * 0.2);
+      codo(Q[0], 0.4);
     } else if (modo === 'telefono') {
       B[0].rotation.set(-2.2, 0, -0.35);
       cabeza.rotation.set(0.25, -0.2, 0.15);
@@ -164,16 +239,16 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       cuerpo.rotation.x = 0.16;
       if (modo === 'encoge') {
         cuerpo.position.y = -pierna * 0.42;
-        for (const p of Q) p.rotation.x = -1.35;
+        for (const p of Q) p.rotation.x = -1.75, codo(p, 1.85);
       }
     } else if (modo === 'senala') {
       // la mano tendida, con la palma hacia arriba
       B[1].rotation.set(-1.18, 1.45, 0.05);
       cabeza.rotation.y = 0;
     } else if (modo === 'aplaude') {
-      for (const [i, b] of B.entries()) b.rotation.set(-1.25, 0, (i ? 1 : -1) * (0.3 + 0.16 * Math.sin(t * 13 + f)));
+      for (const [i, b] of B.entries()) b.rotation.set(-0.72, 0, (i ? 1 : -1) * (0.3 + 0.16 * Math.sin(t * 13 + f))), codo(b, 0.95);
       cuerpo.position.y = Math.max(0, s) * 0.03;
-    } else if (modo === 'saluda') B[0].rotation.set(0, 0, 2.5 + 0.3 * Math.sin(t * 8));
+    } else if (modo === 'saluda') B[0].rotation.set(0, 0, 2.5 + 0.3 * Math.sin(t * 8)), codo(B[0], 0.4 + 0.3 * Math.sin(t * 8 - 0.8));
   };
   return { g, mueve, cabeza };
 }

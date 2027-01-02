@@ -21,6 +21,13 @@ function play(night, seed, react = 0.6, mira = true) {
     ronda -= 0.05;
     if ((next -= 0.05) > 0) continue;
     next = react;
+    // Berta pasa lista: todo apagado y quieto
+    if (g.suceso?.tipo === 'recuento' && ['aviso', 'dura'].includes(g.suceso.fase)) {
+      if (g.mask) g.toggleMask();
+      else if (g.camOpen) g.setCam(false);
+      else if (g.usage) g.apagar();
+      continue;
+    }
     const turno = (s) => g.c[g.atDoor(s).startsWith('viejo_') ? 'viejo' : g.atDoor(s)].turno;
     const dentro = ['F', 'L', 'R'].filter((s) => g.atDoor(s)).sort((a, b) => turno(a) - turno(b))[0];
     const urgente = g.tiburon || g.atDoor('F') === 'tiko' ? 'F' : g.trasto.side;
@@ -161,9 +168,9 @@ test('a Pingo sin cuerda no le engaña la máscara', () => {
   run(g, 12);
   assert.equal(g.result.by, 'tiko');
 });
-test('chispazos desde la noche 4 y risas desde la 5: sin cámaras se pagan', () => {
-  assert.equal(new Night2({ night: 3 }).chispa, null);
-  assert.equal(new Night2({ night: 4 }).risa, null);
+test('chispazos desde la noche 3 y risas desde la 4: sin cámaras se pagan', () => {
+  assert.equal(new Night2({ night: 2 }).chispa, null);
+  assert.equal(new Night2({ night: 3 }).risa, null);
   const g = new Night2({ night: 5, levels: { ...off, bruno: 1 }, rng: seededRng(2), viejo: 0, risco: 0, tib: 0, trasto: 0 });
   g.chispa.next = 0;
   g.tick(0.05);
@@ -317,4 +324,27 @@ test('al que se ve por la tele se le engaña a la primera; al que no, hay que de
   run(g, 0.6);
   assert.ok(g.drain().some((e) => e.type === 'cegado'));
   assert.equal(g.c.otto.sabe, 0);
+});
+
+test('cada noche cuesta más que la anterior, y no mirar las cámaras se paga', () => {
+  const gana = (n, mira) => Array.from({ length: 60 }, (_, i) => play(n, i * 31 + n, 1.4, mira)).filter((g) => g.result?.type === 'win').length / 60;
+  const si = [1, 2, 3, 4, 5, 6].map((n) => gana(n, true)),
+    no = [3, 4, 5, 6].map((n) => gana(n, false));
+  for (let i = 1; i < 6; i++) assert.ok(si[i] <= si[i - 1] + 0.06, si.join());
+  assert.ok(si[1] >= 0.95 && si[5] >= 0.2, si.join());
+  no.forEach((v, i) => assert.ok(v <= si[i + 2] - 0.15, `${no} ${si}`));
+});
+test('cuando Berta pasa lista hay que estarse quieto', () => {
+  const g = new Night2({ night: 4, levels: { ...off, bruno: 1 }, rng: seededRng(4), viejo: 0, risco: 0, tib: 0, trasto: 0 });
+  g.suceso.en = 1;
+  run(g, 6);
+  assert.equal(g.suceso.fase, 'dura');
+  g.toggleMask();
+  g.tick(0.05);
+  assert.equal(g.c.bruno.at, 'DF');
+  const h = new Night2({ night: 4, levels: { ...off, bruno: 1 }, rng: seededRng(4), viejo: 0, risco: 0, tib: 0, trasto: 0 });
+  h.suceso.en = 1;
+  run(h, 14);
+  assert.equal(h.suceso.fase, 'fin');
+  assert.equal(h.c.bruno.at, 'stage');
 });
