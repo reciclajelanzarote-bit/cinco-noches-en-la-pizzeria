@@ -1872,11 +1872,27 @@ const RARO = {
     caption('[una cajita de música, muy lejos]');
   },
 };
+// el edificio nunca está callado del todo: ruidos muy bajos, a destiempo, que no avisan de nada (por eso no llevan texto)
+const EDIFICIO = [
+  (p) => snd.hiss({ d: 0.5 + Math.random() * 0.9, a: 0.3, g: 0.03, f: 420, to: 260, q: 2.5, pan: p }), // aire por los conductos
+  (p) => snd.drip(p),
+  (p) => [0, 0.13, 0.31].forEach((t) => snd.hiss({ t, d: 0.03, g: 0.05, f: 2600 + Math.random() * 900, q: 9, pan: p })), // chapa que se enfría
+  (p) => snd.hiss({ d: 0.22, g: 0.05, f: 130, to: 70, q: 1.4, pan: p }), // algo que se asienta detrás de la pared
+  (p) => snd.cajita(Math.floor(Math.random() * 8), 0.012, p),
+  () => snd.tic?.(0.3),
+];
+let ruido = 9;
+function edificio(dt) {
+  if (TEST || (ruido -= dt) > 0) return;
+  ruido = (game.hour >= 3 ? 6 : 9) + Math.random() * 12;
+  any(EDIFICIO)(Math.random() * 1.8 - 0.9);
+}
 let raro = null;
 const nuevoRaro = () => ({ t: night === 1 ? 16 + Math.random() * 10 : 40 + Math.random() * 40, quedan: Object.keys(RARO), cara: night <= 3 ? 0.56 + Math.random() * 0.12 : 0 });
 // quién aparece en el apagón de cada una de las tres primeras noches y lo que se lee
 const CARA = { 1: ['tima', '[Jacinta te está mirando. No se mueve]'], 2: ['bruno', '[Berta está aquí. Solo sonríe]'], 3: ['viejo_otto', '[el búho viejo te mira. Hace años que no se mueve]'] };
 function rarezas(dt) {
+  if (phase === 'play') edificio(dt);
   if (!game.toggleMask || curso || (TEST && !window.__raro)) return;
   raro ||= nuevoRaro();
   const sola = !game.apagon && !['aviso', 'dura'].includes(game.suceso?.fase) && !game.camOpen && !game.mask && !['L', 'R', 'F'].some((s) => game.atDoor(s)) && !game.tiburon && !game.trasto.side;

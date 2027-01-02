@@ -2456,12 +2456,15 @@ if (who && this.lights[S] > 0.02) {
     // respira a tirones y de vez en cuando se le va la cabeza
     const v = this.reduced ? 0 : Math.sin(this.t * 2.3) * 0.02,
       tic = !this.reduced && n > 0.25 && Math.sin(this.t * 3.1) + Math.sin(this.t * 7.7) > 1.5 ? 1 : 0;
-    const X = lerp(2.9, raton ? 1.8 : 1.8, e) - v, // dónde queda la cara
-      Y = lerp(0.62, raton ? 1.13 : 1.03, e) + v,
+    // al final ya no asoma: saca medio cuerpo por encima de la mesa y te busca
+    const ff = clamp((n - 0.66) / 0.3, 0, 1),
+      fuera = (this.fueraD = ff * ff * (3 - 2 * ff));
+    const X = lerp(2.9, 1.8, e) - 0.5 * fuera - v, // dónde queda la cara
+      Y = lerp(0.62, raton ? 1.13 : 1.03, e) + 0.26 * fuera + v,
       giro = -s * lerp(1.25, 0.74, e); // mira a la mesa
     const dx = -Math.sin(giro) * s * alto * Math.sin(L),
       dz = Math.cos(giro) * alto * Math.sin(L);
-    this.place(who, [s * (X + dx), -2.05 - dz * 0.8, giro, 'ducto'], Y - 0.74 * talla - alto * Math.cos(L));
+    this.place(who, [s * (X + dx), -2.05 - dz * 0.8 + 0.42 * fuera, giro, 'ducto'], Y - 0.74 * talla - alto * Math.cos(L));
     c.root.scale.multiplyScalar(talla);
     c.shadow.visible = false;
     c.look = 1;
@@ -2473,7 +2476,14 @@ if (who && this.lights[S] > 0.02) {
     for (const m of ['L', 'R']) {
       const l = s * (m === 'L' ? -1 : 1),
         alta = l < 0 ? sube : 0;
-      c.agarre[m] = [s * 2.15, 0.22 + (raton ? 0.66 : 0.72) * alta, -2.05 + l * lerp(raton ? 0.26 : 0.36, 0.5, alta), 1];
+      // una se queda en el marco; con la otra busca a tientas por la mesa
+      const busca = l > 0 ? fuera : 0;
+      c.agarre[m] = [
+        lerp(s * 2.15, s * (0.95 + (this.reduced ? 0 : 0.12 * Math.sin(this.t * 2.1))), busca),
+        lerp(0.22 + (raton ? 0.66 : 0.72) * alta, 0.95, busca),
+        lerp(-2.05 + l * lerp(raton ? 0.26 : 0.36, 0.5, alta), -1.35, busca),
+        1,
+      ];
     }
     this.tapado = { ...this.tapado, [s < 0 ? 'L' : 'R']: this.t };
   }
@@ -3351,7 +3361,7 @@ if (who && this.lights[S] > 0.02) {
       if (li > 0 && !this.jump) {
         const hay = this.t - (this.tapado?.[S] ?? -9) < 0.1;
         // la linterna, de frente y algo de lado: se le ve la cara entera, con la sombra de las cejas y los dientes
-        this.fill.position.set(...(hay ? [sx * 0.95, 0.42, -0.95] : [sx * 2.62, 2.35, -1.15]));
+        this.fill.position.set(...(hay ? [sx * lerp(0.95, 0.3, this.fueraD || 0), lerp(0.42, 0.85, this.fueraD || 0), lerp(-0.95, -0.2, this.fueraD || 0)] : [sx * 2.62, 2.35, -1.15]));
         this.fill.color.set(hay ? '#fff0d4' : '#e2edff');
         this.fill.intensity = (hay ? 3.3 : 13) * li;
         // por detrás, el frío del conducto le recorta las orejas y los hombros

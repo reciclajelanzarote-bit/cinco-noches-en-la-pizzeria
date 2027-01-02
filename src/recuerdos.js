@@ -103,6 +103,7 @@ const TOMAS = { dib: 4, cara: [0.97, 1.04, 0.1, -0.05, 0.07, 0], alto: 1.74, cam
 const VIEJO = { ...TOMAS, pelo: '#b9b4ac', camisa: '#3c4c66', piel: '#9c7662' };
 // Tomas de cine: [segundo, desde, hacia, lente, desde al final, hacia al final, lente al final, caída]. Entre una y otra hay corte.
 const tomas = (w, t, L) => {
+  if (w.trozos) w.trozos.visible = false;
   let i = L.length - 1;
   while (i > 0 && t < L[i][0]) i--;
   const [t0, de, a, f, de2 = de, a2 = a, f2 = f, cae = 0] = L[i],
@@ -112,6 +113,26 @@ const tomas = (w, t, L) => {
 };
 const DURA = [21, 22, 21, 24, 22];
 const apaga = (w, t, a, b) => t > a && t < b && w.brown(0.1);
+// orejas, muelles, tornillos y un ojo: lo que se llevaron de recuerdo
+const piezas = () => {
+  const G = new THREE.Group(),
+    M = (c, metalness = 0, roughness = 0.5) => new THREE.MeshStandardMaterial({ color: c, metalness, roughness }),
+    pelo = M('#8a6a3c'),
+    hierro = M('#8d8a84', 0.8, 0.35),
+    ojo = M('#e8c23a', 0, 0.15),
+    muelle = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => new THREE.Vector3(Math.cos(i * 0.9) * 0.035, i * 0.004, Math.sin(i * 0.9) * 0.035))), 120, 0.006, 5);
+  for (const [geo, mat] of [
+    [new THREE.ConeGeometry(0.07, 0.17, 10).scale(1, 1, 0.35), pelo],
+    [new THREE.ConeGeometry(0.06, 0.15, 10).scale(1, 1, 0.35), pelo],
+    [muelle, hierro],
+    [new THREE.SphereGeometry(0.045, 14, 10), ojo],
+    [new THREE.CylinderGeometry(0.018, 0.018, 0.1, 6), hierro],
+    [new THREE.TorusGeometry(0.05, 0.014, 6, 9), hierro],
+    [muelle, hierro],
+    [new THREE.BoxGeometry(0.15, 0.09, 0.02), pelo],
+  ]) G.add(new THREE.Mesh(geo, mat));
+  return G;
+};
 // lo que pasó, en planos cortos y largos: (mundo, tiempo, gente)
 const ESCENAS = [
   (w, t, g) => {
@@ -132,8 +153,14 @@ const ESCENAS = [
     ]);
     for (const [k, [x, z, r, , y]] of RECUERDOS[0].pon) {
       const s = canta ? Math.sin(t * 3.6 + x) : 0;
-      w.place(k, [x * (tras ? 0.85 : 1), z + (tras ? 0.35 : 0) + paso * 0.45, r + s * 0.18, tras ? 'loom' : 'show', y + Math.abs(s) * 0.03]);
-      if (w.chars[k]) w.chars[k].singing = canta;
+      // mientras cantan, van y vienen por el escenario; luego se agachan hacia la primera fila
+      const baila = canta ? Math.sin(t * 0.9 + x * 2) * 0.16 : 0,
+        baja = k === 'bruno' ? suave((t - 15.6) / 1.6) : suave((t - 18) / 0.9);
+      w.place(k, [x * (tras ? 0.85 : 1) + baila - (k === 'bruno' ? 0.3 * baja * (t < 18.2 ? 1 : 0) : 0), z + (tras ? 0.35 : 0) + paso * 0.45 + (t < 18 ? 0 : 0.15) * baja, r + s * 0.18 + baila, tras ? (baja > 0.3 ? 'ante_' + k : 'loom') : 'show', y + Math.abs(s) * 0.03]);
+      if (w.chars[k]) {
+        w.chars[k].singing = canta;
+        if (tras) w.chars[k].near = 0.2 + 0.6 * baja;
+      }
     }
     const vuelta = (t > 6 && t < 8.4) || (t > 15.4 && t < 18.2); // la niña se gira: primero riendo, luego no
     NINOS.forEach((n, i) => {
@@ -160,7 +187,12 @@ const ESCENAS = [
       [17.6, [-0.4, 1.35, -0.3], [0.95, 1.25, -2.85], 27, [-0.3, 1.35, -0.4], [0.95, 1.38, -2.85], 19],
     ]);
     const triste = solo || seva > 0.8;
-    w.place('tiko', [0, -5.05, seva && !solo ? Math.min(0.55, seva * 0.3) * -1 : 0, triste ? 'tilt' : 'show', 0.3]);
+    // baila con ella; y cuando ya no viene, pasan las noches: cada parpadeo, otra, y siempre el mismo saludo
+    const noche = solo && !fin ? Math.floor((t - 14.4) / 0.62) : -1,
+      N = noche >= 0 ? [[0, 0, 'saludo'], [-0.5, 0.3, 'show'], [0.45, -0.4, 'escucha'], [-0.2, 0.9, 'tilt'], [0.3, Math.PI, 'apagado'], [0, 0, 'tilt']][Math.min(5, noche)] : null,
+      da = t < 8.4 ? Math.sin(t * 2.6) : 0;
+    if (N && (t - 14.4) % 0.62 < 0.09) w.fx.stat = Math.max(w.fx.stat, 0.6);
+    w.place('tiko', [N ? N[0] : da * 0.14, -5.05, N ? N[1] : seva && !solo ? Math.min(0.55, seva * 0.3) * -1 : da * 0.42, N ? N[2] : triste ? 'tilt' : t < 2.6 ? 'saludo' : 'show', 0.3 + Math.abs(da) * 0.05]);
     const c = w.chars.tiko;
     if (c) {
       c.root.position.z += k < 1 ? w.pasos(c, k * 0.95, 0.95) : 0.95;
@@ -191,6 +223,25 @@ const ESCENAS = [
     w.place('risco', [0.1 + Math.sin(t * 2.1) * 0.06 * (1 - cae), -2.9, Math.sin(t * 9) * 0.06 * (1 - cae), cae > 0.5 && !ojo ? 'tilt' : 'ante_risco', -0.36 * cae, cae > 0.5 ? 'agacha' : undefined]);
     if (w.chars.risco) w.chars.risco.near = cae > 0.5 ? (ojo ? 0.35 + 0.1 * Math.sin(t * 20) : 0.05) : 0.3 + 0.3 * Math.sin(t * 14) + tiron * 0.3;
     if (tiron > 0.97 || (t > 9.4 && t < 9.5)) w.fx.stat = Math.max(w.fx.stat, 0.5);
+    // a cada tirón le salta algo, y al caer, todo lo demás
+    w.trozos ||= piezas();
+    w.trozos.visible = true;
+    if (w.trozos.parent !== g.todo) g.todo.add(w.trozos);
+    w.trozos.children.forEach((m, i) => {
+      const t0 = i < 2 ? 3.75 + i * 2.99 : 9.4 + (i % 4) * 0.06,
+        q = t - t0;
+      m.visible = q > 0;
+      if (q <= 0) return;
+      const a = i * 2.4,
+        vx = Math.cos(a) * (0.5 + 0.12 * (i % 3)),
+        vz = 0.35 + 0.3 * Math.abs(Math.sin(a)),
+        y0 = 1.5 - 0.09 * i,
+        vy = 1.9,
+        cae1 = (vy + Math.sqrt(vy * vy + 2 * 9.8 * (y0 - 0.05))) / 9.8,
+        s = Math.min(q, cae1);
+      m.position.set(0.1 + vx * s * 1.1, Math.max(0.05, y0 + vy * s - 4.9 * s * s), -2.8 + vz * s);
+      m.rotation.set(s * 9 + i, s * 7, i);
+    });
     const S = [[-0.85, -2.55, 1.2], [0.95, -2.55, -1.2], [-0.5, -2.1, 2.6], [0.8, -2.05, -2.6]];
     S.forEach(([x, z, r], i) => {
       const f = Math.max(0, t - 10 - i * 0.22),
@@ -208,6 +259,7 @@ const ESCENAS = [
     // la fiesta; se va la luz y se esconden; Berta cruza contando y uno de ellos no puede callar
     const fiesta = t < 7;
     apaga(w, t, 7, 8.6);
+    if (t > 6.9 && t < 7.05) (w.fx.flash = w.reduced ? 0.1 : 0.5), (w.fx.shake = w.reduced ? 0 : 0.03);
     if (t > 12 && t < 15) w.brownT = Math.max(w.brownT || 0, Math.sin(t * 5) > 0.95 ? 0.12 : 0);
     tomas(w, t, [
       [0, [-0.4, 1.9, 0], [0, 1.0, -4.2], 50, [0.2, 1.7, -0.3], [0, 1.0, -4.2], 42],
