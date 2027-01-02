@@ -18,23 +18,23 @@ def hacer(nombre, dedos, pulgar, reloj):
         d = smin(d, dell(P, (.0095, -.0225, -.038), (.0125, .0170, .032), 0), .010)  # la base del pulgar
         d = smin(d, dell(P, (.0085, .0255, -.045), (.0105, .0125, .033), 0), .010)  # el canto
         for i in range(4):  # tendones
-            d = smin(d, dcap(P, (-.0125, KN[i][0] * .45, -.02), (-.0115, KN[i][0], KN[i][1] + .004), .0022, .0034), .008)
+            d = smin(d, dcap(P, (-.0125, KN[i][0] * .45, -.02), (-.0115, KN[i][0], KN[i][1] + .004), .0016, .0026), .012)
         for p, r, _ in D:
             e = dcap(P, tuple(p[0]), tuple(p[1]), r * 1.06, r * .98)
             e = smin(e, dcap(P, tuple(p[1]), tuple(p[2]), r * .98, r * .88), .002); e = smin(e, dcap(P, tuple(p[2]), tuple(p[3]), r * .88, r * .74), .002)
-            for k in (1, 2): e = smin(e, np.linalg.norm(P - p[k].astype('f4'), axis=-1) - r * (1.06 - .08 * k), .003)  # nudillos
-            n = np.linalg.norm(P - (p[0] + np.array((-.004, 0, 0))).astype('f4'), axis=-1) - r * .98; e = smin(e, n, .004); d = smin(d, e, .0035)
+            for k in (1, 2): e = smin(e, np.linalg.norm(P - p[k].astype('f4'), axis=-1) - r * (.99 - .07 * k), .006)  # nudillos
+            n = np.linalg.norm(P - (p[0] + np.array((-.004, 0, 0))).astype('f4'), axis=-1) - r * .90; e = smin(e, n, .010); d = smin(d, e, .0038)
         t = dcap(P, tuple(PU[0]), tuple(PU[1]), rp[0], rp[1]); t = smin(t, dcap(P, tuple(PU[1]), tuple(PU[2]), rp[1], rp[2]), .003); t = smin(t, dcap(P, tuple(PU[2]), tuple(PU[3]), rp[2], rp[3]), .003); d = smin(d, t, .007)
         d = smin(d, dcap(P, (0, 0, -.01), (0, .002, .05), .0215, .0235), .016)
         # pliegues de las falanges, por el dorso
         for p, r, _ in D:
             for k in (1, 2):
                 u = (p[k + 1] - p[k - 1]); u = (u / np.linalg.norm(u)).astype('f4'); q = P - p[k].astype('f4'); s = q @ u; ce = np.linalg.norm(q, axis=-1) < r * 1.7
-                d = d + np.where(ce, .00045 * np.cos(s / r * 9) * np.exp(-(s / r) ** 2 * 2.2), 0)
+                d = d + np.where(ce, .00022 * np.cos(s / r * 11) * np.exp(-(s / r) ** 2 * 4), 0)
         return d
     L = [M3(f, (-.05, -.10, -.21), (.095, .07, .055), .00215, 15000, PIEL)]
     def una(a, b, r, nor):  # uña, sobre la última falange
-        u = Vector(b - a).normalized(); n = Vector(nor); n = (n - u * n.dot(u)).normalized(); w = u.cross(n); c = Vector(b) - u * r * .15 + n * r * .60; vs, fs = [], []; N, K = 9, 7
+        u = Vector(b - a).normalized(); n = Vector(nor); n = (n - u * n.dot(u)).normalized(); w = u.cross(n); c = Vector(b) - u * r * .15 + n * r * .80; vs, fs = [], []; N, K = 9, 7
         for i in range(N):
             for k in range(K):
                 s = (i / (N - 1) - .5) * 2; h = (k / (K - 1) - .5) * 2; an = s * .72 * math.sqrt(max(0, 1 - max(0, h) ** 4 * .5)); vs.append(c + u * (h * r * .82 - .0) + w * math.sin(an) * r * .88 + n * (math.cos(an) - .72) * r * .95 - n * (h * h) * r * .10)
@@ -43,9 +43,9 @@ def hacer(nombre, dedos, pulgar, reloj):
     L.append(una(PU[2], PU[3], rp[3] * 1.05, pulgar_dorso))
     def man(P):  # manga de camisa, con el puño abrochado y las arrugas que se juntan en él
         z = P[..., 2]; an = np.arctan2(P[..., 1], P[..., 0]); ar = suave(z, .045, .075) * (.0030 * np.sin(z * 150 + 2.2 * np.sin(an * 2 + 1)) + .0018 * np.sin(z * 260 + an * 3))
-        d = dcap(P, (0, .002, .06), (.004, .004, .34), .034, .049) + ar; d = smax(d, .052 - z + .0015 * np.sin(an * 2), .004); pu = smax(dcap(P, (0, .002, .02), (0, .002, .08), .0315, .0335), np.abs(z - .055) - .019, .004); pu = smax(pu, -dcap(P, (0, .002, -.02), (0, .002, .1), .0285, .0285), .002)
+        d = dcap(P, (0, .002, .06), (.004, .004, .34), .034, .049) + ar; d = smax(d, .060 - z, .004); pu = smax(dcap(P, (0, .002, .0), (0, .002, .12), .0345, .0375), np.abs(z - .055) - .019, .004); pu = smax(pu, -dcap(P, (0, .002, -.02), (0, .002, .052), .0285, .0285), .002)
         return smin(d, pu, .0025)
-    L.append(M3(man, (-.07, -.07, .03), (.07, .07, .34), .0042, 6000, CAMISA)); L.append(pinta(cyl((-.0325, .006, .055), (-.0355, .006, .055), .0052, .0048, 16, .0008), OJO))
+    L.append(M3(man, (-.07, -.07, .03), (.07, .07, .34), .0030, 7000, CAMISA)); L.append(pinta(cyl((-.0352, .006, .055), (-.0378, .006, .055), .0052, .0048, 16, .0008), OJO))
     if reloj:  # el reloj de Tomás: parado a las nueve
         L.append(pinta(torus((0, .0, .012), .0262, .0042, seg=40, ring=8), ZAP)); L[-1].scale = (1, 1.16, 2.0); apply(L[-1]); L.append(pinta(cyl((-.0235, 0, .012), (-.0315, 0, .012), .0165, .0155, 32, .001), TIRA)); L.append(pinta(cyl((-.0312, 0, .012), (-.0322, 0, .012), .0134, .0134, 32), OJO))
         L += [pinta(box((-.0326, .0000, .0165), (.0006, .0012, .0095)), ZAP), pinta(box((-.0326, .0036, .012), (.0006, .0072, .0013)), ZAP)]

@@ -7,7 +7,7 @@ float raz(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*
 float rui(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
  return mix(mix(mix(raz(i),raz(i+vec3(1,0,0)),f.x),mix(raz(i+vec3(0,1,0)),raz(i+vec3(1,1,0)),f.x),f.y),mix(mix(raz(i+vec3(0,0,1)),raz(i+vec3(1,0,1)),f.x),mix(raz(i+vec3(0,1,1)),raz(i+vec3(1,1,1)),f.x),f.y),f.z); }
 `;
-const tela = (C) => {
+export const tela = (C) => {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true });
   const U = {};
   ['piel', 'camisa', 'pantalon', 'pelo', 'zapatos', 'tira', 'ojo', 'iris'].forEach((k) => (U['c_' + k] = { value: new THREE.Color(C[k]) }));
@@ -402,23 +402,6 @@ export function elenco(escena, cargador, url) {
       p.g.rotation.y = giro;
       p.mueve(modo, t, p.f, cara, this.mira?.(x, z), this.voz?.(id));
       return p.g;
-    },
-    // los brazos de quien mira: los mismos que los de Tomás, con otra camisa
-    brazos(ropa = { camisa: '#39424f', zapatos: '#1b1f26' }) {
-      if (!P) return null;
-      return [1, -1].map((s) => {
-        const M = tela({ ...ROPA, ...ropa });
-        M.side = THREE.DoubleSide;
-        const geo = P.a_brazo.clone();
-        geo.morphAttributes = {};
-        const brazo = new THREE.Mesh(geo, M),
-          agarre = new THREE.Group();
-        brazo.scale.x = -s;
-        brazo.frustumCulled = false;
-        agarre.position.set(0.02, -0.5, 0);
-        brazo.add(agarre);
-        return { brazo, agarre, rueda: s * 1.3 };
-      });
     },
     fin() {
       todo.removeFromParent();

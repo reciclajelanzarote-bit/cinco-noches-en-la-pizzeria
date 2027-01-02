@@ -1,12 +1,13 @@
 // Tus manos en la historia: la derecha lleva la linterna y va hacia donde alumbras; la izquierda va a lo que tocas.
 import * as THREE from 'three';
+import { tela } from './gente.js';
 
-const LISTAS = false; // hasta que estén bien modeladas
-const ABAJO = new THREE.Vector3(0, -1, 0),
-  v = new THREE.Vector3(),
+const v = new THREE.Vector3(),
   w = new THREE.Vector3(),
-  q = new THREE.Quaternion(),
-  r = new THREE.Quaternion();
+  X = new THREE.Vector3(),
+  Y = new THREE.Vector3(),
+  Z = new THREE.Vector3(),
+  B = new THREE.Matrix4();
 const amor = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
 function linterna() {
@@ -36,14 +37,30 @@ function linterna() {
   return g;
 }
 
-// gente: el elenco, que sabe hacer un brazo; cam: la cámara del mundo
-export function brazos(escena, cam, gente, capa) {
+const ROPA = { piel: '#b58467', camisa: '#3d4d66', pantalon: '#2c3348', pelo: '#2a1b14', zapatos: '#1a1512', tira: '#b08d4a', ojo: '#d8ab96', iris: '#4a2c16' };
+function piel() {
+  const m = tela(ROPA),
+    antes = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    antes(s, r);
+    // la linterna va pegada a la mano: sin esto la quemaría
+    const LUZ = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(LUZ, LUZ + ' directLight.color *= clamp(dot(vViewPosition, vViewPosition) * .05, .012, 1.);'))
+      .replace('#include <opaque_fragment>', 'outgoingLight /= 1. + .9 * max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));\n#include <opaque_fragment>');
+  };
+  return m;
+}
+
+// cam: la cámara del mundo; url: las dos manos de blender/manos.py
+export function brazos(escena, cam, cargador, url, capa) {
   const G = new THREE.Group();
   G.visible = false;
   cam.add(G);
   const suelta = !cam.parent;
   if (suelta) escena.add(cam); // para que lo que cuelga de ella se pinte
-  let L = null, // brazo izquierdo y derecho
+  let P = null,
+    L = null, // mano izquierda y derecha
     viva = false,
     pulsada = false,
     desde = 0,
@@ -54,6 +71,11 @@ export function brazos(escena, cam, gente, capa) {
     va = 0, // 0 en reposo, 1 tocando
     hasta = 0,
     giro = 0;
+  cargador.loadAsync(url).then((g) => {
+    P = {};
+    g.scene.updateMatrixWorld(true);
+    g.scene.traverse((o) => o.isMesh && (P[o.name] = o.geometry.clone().applyMatrix4(o.matrixWorld)));
+  }, () => {});
   const pos = [new THREE.Vector3(-0.42, -0.62, -0.42), new THREE.Vector3(0.36, -0.62, -0.5)];
   const punto = (x, y, d) => {
     // del dedo en la pantalla a un sitio delante de la cámara
@@ -80,14 +102,19 @@ export function brazos(escena, cam, gente, capa) {
   capa.addEventListener('click', tecla, true);
   addEventListener('pointerup', alza);
   addEventListener('pointercancel', alza);
-  // pone el brazo i con la mano en p, viniendo del codo en c, y lo gira sobre sí mismo
-  const pon = (i, p, c, rueda) => {
-    const b = L[i].brazo;
-    w.copy(p).sub(c).normalize();
-    q.setFromUnitVectors(ABAJO, w);
-    r.setFromAxisAngle(ABAJO, rueda);
-    b.quaternion.copy(q).multiply(r);
-    b.position.copy(p).addScaledVector(w, -0.475);
+  // pone la mano i en p viniendo del codo en c. El pulgar (z) hacia adelante para llevar la linterna; la palma (x) hacia abajo para tocar
+  const pon = (i, p, c, frente) => {
+    const b = L[i];
+    Y.copy(c).sub(p).normalize();
+    if (i) {
+      Z.copy(frente).addScaledVector(Y, -frente.dot(Y)).normalize();
+      X.crossVectors(Y, Z);
+    } else {
+      X.copy(frente).addScaledVector(Y, -frente.dot(Y)).normalize();
+      Z.crossVectors(X, Y);
+    }
+    b.quaternion.setFromRotationMatrix(B.makeBasis(X, Y, Z));
+    b.position.copy(p).addScaledVector(Y, 0.08);
   };
   const codo = new THREE.Vector3(),
     meta = new THREE.Vector3();
@@ -99,15 +126,25 @@ export function brazos(escena, cam, gente, capa) {
     },
     // lx, ly: dónde alumbras
     anda(dt, lx, ly) {
-      if (!LISTAS) return;
       t += dt;
       if (!L) {
-        const b = gente.brazos?.();
-        if (!b) return;
-        L = b;
-        for (const x of L) G.add(x.brazo);
-        const f = (L[1].luz = linterna());
-        L[1].agarre.add(f);
+        if (!P) return;
+        const m = piel();
+        L = ['abre', 'coge'].map((n) => {
+          const o = new THREE.Group(),
+            k = new THREE.Mesh(P[n], m);
+          k.frustumCulled = false;
+          o.add(k);
+          G.add(o);
+          return o;
+        });
+        // la malla de la mano tiene la palma en +x y el pulgar en +z: sirve para la derecha; la izquierda es su espejo
+        L[0].children[0].scale.z = -1;
+        m.side = THREE.DoubleSide;
+        const f = linterna();
+        f.rotation.y = Math.PI;
+        f.position.set(0.03, -0.083, 0.02);
+        L[1].add(f);
       }
       sube = amor(sube, viva ? 1 : 0, 5, dt);
       G.visible = sube > 0.02;
@@ -121,12 +158,8 @@ export function brazos(escena, cam, gente, capa) {
         oy = 1 - (ly / capa.clientHeight) * 2;
       meta.set(Math.min(an * 0.62, 0.62) * re + ox * 0.05, -f * re * 0.74 + oy * 0.035 - 0.35 * (1 - sube) + res, -re);
       pos[1].lerp(meta, 1 - Math.exp(-9 * dt));
-      codo.set(pos[1].x + 0.13, pos[1].y - 0.3, pos[1].z + 0.34);
-      pon(1, pos[1], codo, L[1].rueda);
-      const linea = punto(lx, ly, 3.2);
-      L[1].luz.parent.updateWorldMatrix(true, false);
-      L[1].luz.lookAt(w.copy(linea).applyMatrix4(cam.matrixWorld)); // mira con +z: el foco va en -z, así que se le da la vuelta
-      L[1].luz.rotateY(Math.PI);
+      codo.set(pos[1].x + 0.1, pos[1].y - 0.33, pos[1].z + 0.16);
+      pon(1, pos[1], codo, w.copy(punto(lx, ly, 3.2)).sub(pos[1]).normalize());
       // la izquierda: fuera de la vista hasta que tocas algo
       const toca = viva && (pulsada || t < hasta) ? 1 : 0;
       va = amor(va, toca, toca ? 15 : 7, dt);
@@ -135,8 +168,8 @@ export function brazos(escena, cam, gente, capa) {
       if (giro && pulsada && t - desde > 0.2) (v.x += 0.07 * Math.cos(t * 9)), (v.y += 0.07 * Math.sin(t * 9)); // dar cuerda
       meta.set(-Math.min(an * 0.66, 0.66) * re, -f * re * 1.02 - 0.3 * (1 - sube) - res, -re * 0.9).lerp(v, va);
       pos[0].copy(meta);
-      codo.set(pos[0].x - 0.16 - 0.1 * va, pos[0].y - 0.28, pos[0].z + 0.34);
-      pon(0, pos[0], codo, L[0].rueda);
+      codo.set(pos[0].x - 0.13 - 0.06 * va, pos[0].y - 0.26, pos[0].z + 0.3);
+      pon(0, pos[0], codo, w.set(0.35, -0.6, -0.72));
     },
     fin() {
       removeEventListener('pointerup', alza);

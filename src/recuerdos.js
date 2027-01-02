@@ -495,7 +495,7 @@ export function historia(d) {
     ant = 0,
     quieta = false;
   const gente = elenco(world.scene, world.loader, world.base + 'gente.glb');
-  const mano = brazos(world.scene, world.cam, gente, capa);
+  const mano = brazos(world.scene, world.cam, world.loader, world.base + 'manos.glb', capa);
   // la boca va con la voz que suena, si es la suya
   gente.voz = (id) => {
     const q = d.nivel?.();
