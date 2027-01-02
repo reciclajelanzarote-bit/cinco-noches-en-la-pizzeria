@@ -398,7 +398,11 @@ void main(){
   c = mix(c, vec3(h(floor(uv*uRes*.4)+fract(uT*1.3)*57.))*(.25+.55*h(vec2(floor(uv.y*60.),floor(uT*30.)))), clamp(uStat,0.,1.)*.86);
   c *= 1.-uVig*smoothstep(.12,.72,r2*1.55);
   c = mix(c, vec3(.75,.02,.01)*(c.r+.25), uFlash);
-  if(bm>.003) c = mix(c, c*mix(vec3(.85,.10,.07),vec3(.35,.01,.01),bl.b)+mix(vec3(.10,.002,.001),vec3(.035,.0,.0),bl.b)+vec3(.42,.2,.18)*smoothstep(.035,.09,bn.y+bn.x*.4)*.55*bl.b, clamp(bm*1.15,0.,.96)); // sangre en la lente: tiñe, dobla la imagen y brilla
+  if(bm>.003){ // sangre en la lente: un líquido con grosor. Fina deja ver y tiñe; gruesa casi negra; el canto se oscurece al secarse y la luz resbala por arriba
+    float g=smoothstep(.1,.85,bl.b), canto=smoothstep(.62,.18,bl.r)*smoothstep(.1,.2,bl.r);
+    vec3 a=exp(-vec3(.55,4.2,4.6)*(.35+1.9*g)); vec3 q=c*a+vec3(.055,.002,.0015)*(1.-.75*g); q*=1.-.45*canto;
+    vec3 nn=normalize(vec3(bn*9.,1.)); float br=pow(max(dot(nn,normalize(vec3(-.35,.62,.55))),0.),26.); q+=vec3(.5,.34,.3)*br*(.25+.75*g)*.5;
+    c=mix(c,q,clamp(bm*(.55+.75*g),0.,.97)); }
   gl_FragColor=vec4(c*uFade,1.);
 }`;
 const BLUR_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D tS; uniform vec2 uD; uniform float uTh;
@@ -849,7 +853,7 @@ export class World {
     const dab = (x, y, r, t, k = 1, st = 1, an = 0) => {
       const p1 = R() * 6.3,
         p2 = R() * 6.3,
-        ir = r > 5 ? 0.24 : 0.08,
+        ir = r > 5 ? 0.1 : 0.05,
         e = r * st * 1.35,
         c = Math.cos(an),
         s = Math.sin(an);
@@ -909,10 +913,10 @@ export class World {
             dab(
               x + Math.cos(b) * (40 + d) - Math.sin(b) * (f * 15 + d * 0.05),
               y + Math.sin(b) * (40 + d) + Math.cos(b) * (f * 15 + d * 0.05),
-              6.5 * (1 - d / 190) * (0.6 + R() * 0.6),
+              5 * (1 - d / 170) * (0.7 + R() * 0.5),
               t + 0.04 + d * 0.0004,
-              0.34 + R() * 0.2,
-              1.8,
+              0.2 + R() * 0.08,
+              2.2,
               b,
             );
       }
@@ -2452,6 +2456,7 @@ export class World {
     this.on = { L: false, R: false };
   }
   endJump() {
+    this.detras(false);
     this.drops.s.fill(0);
     this.drops.m.visible = false;
     for (const c of Object.values(this.chars)) {
@@ -2509,6 +2514,18 @@ export class World {
       this.punch = 0.08;
     }
   }
+  // durante el golpe la sala se pinta al fondo: ni la tele ni el teléfono tapan al que se te echa encima
+  detras(v) {
+    for (const m of this.rooms.office?.group.children || [])
+      if (m.isMesh && m.material.defines?.OFFICE) {
+        m.material.depthWrite = !v;
+        m.renderOrder = v ? -5 : 0;
+      }
+    for (const s of this.rooms.office?.screens || []) {
+      s.material.depthWrite = !v;
+      s.renderOrder = v ? -4 : 0;
+    }
+  }
   stepJump(J, dt) {
     if (J.kind === 'quinto') return this.salto5(J, dt);
     const c = this.chars[J.kind],
@@ -2558,6 +2575,7 @@ export class World {
     }
     if (!J.hit) {
       J.hit = true;
+      this.detras(true);
       c.grab = 0;
       this.look.tp = 0;
       this.look.pitch *= 0.3;
@@ -3073,10 +3091,11 @@ export class World {
     const F = this.foco || 1;
     this.foco = 1;
     this.key.intensity = this.key.userData.i * k * P * F;
-    this.rim.intensity = this.rim.userData.i * k * P * (office || this.isMenu ? 1 : this.contra ? 2.6 : 1.5);
-    this.contra = 0;
-    this.amb.intensity = v.amb[1] * (0.02 + 0.98 * P) * k * (office || this.isMenu ? 1 : 1.5);
-    this.scene.environmentIntensity = (office ? 0.5 : 1.1) * k * P;
+    this.rim.intensity = this.rim.userData.i * k * P * (office || this.isMenu ? 1 : this.filo || (this.contra ? 2.6 : 1.5));
+    const filo = this.filo;
+    this.contra = this.filo = 0;
+    this.amb.intensity = v.amb[1] * (0.02 + 0.98 * P) * k * (office || this.isMenu ? 1 : filo ? 2.4 : 1.5);
+    this.scene.environmentIntensity = (office ? 0.5 : filo ? 1.6 : 1.1) * k * P;
     // en Pizza Cometa las salas están a oscuras: la linterna (gasta pilas) las deja ver
     if (this.oscuro && !office && !this.isMenu && !this.jump) {
       // sin linterna queda la luz de emergencia: se intuye la sala y el bulto, no quién es
@@ -3239,7 +3258,7 @@ export class World {
         dy = h.y + ({ otto: -0.12, bruno: 0.24, viejo_bruno: 0.16, viejo_otto: 0.2, viejo_tima: 0.16, risco: 0.14 }[J.kind] ?? 0.1) - p.y,
         dz = h.z - p.z,
         d = Math.max(0.35, Math.hypot(dx, dy, dz));
-      J.fov = THREE.MathUtils.radToDeg(2 * Math.atan((J.kind === 'tima' ? 0.46 : 0.58) / d));
+      J.fov = THREE.MathUtils.radToDeg(2 * Math.atan((J.kind === 'tima' ? 0.4 : 0.58) / d));
       let ay = Math.atan2(-dx, -dz) - this.cam.rotation.y;
       ay = Math.atan2(Math.sin(ay), Math.cos(ay));
       if (Math.abs(ay) < 1.2) this.cam.rotation.y += ay * J.fw;

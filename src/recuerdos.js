@@ -498,6 +498,7 @@ export function historia(d) {
     };
   }
   function mueveLuz(dt) {
+    world.filo = 4; // buscando o jugando: un filo de luz fría recorta a cada uno, aunque la sala esté a oscuras
     const g = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected);
     let x = Math.abs(g?.axes[2] || 0) > 0.15 ? g.axes[2] : 0,
       y = Math.abs(g?.axes[3] || 0) > 0.15 ? g.axes[3] : 0;

@@ -40,6 +40,7 @@ def cabeza(p, C, v):
         S = par(P / C); d = craneo(S); d = smax(d, -dell(S, (ex, -1.02, ez), (.25, .2, .17), -6), .16)
         c = np.linalg.norm(S - np.array((ex, ey, ez), 'f4'), axis=-1) - (er + .035); z = S[..., 2] - ez; x = S[..., 0] - ex; raja = np.maximum(z + x * .1 - er * (.62 if not v else .42), -z - er * (.55 if not v else .45)); d = smin(d, smax(c, -np.maximum(raja, S[..., 1] - ey), .02), .05)
         if v: d = smin(d, dcv(S, [(.18, -.84, .82), (.33, -.86, .76), (.5, -.72, .84)], [.02, .035, .015]), .05); d = smin(d, dcv(S, [(.17, -.9, .62), (.3, -.82, .46), (.36, -.7, .3)], [.01, .03, .01]), .08)
+        if v: d = smin(d, dell(S, (.33, -.9, 1.2), (.24, .1, .055), 6), .09); d = smin(d, dell(S, (.5, -.7, .78), (.17, .14, .1), -14), .12); d = smin(d, dell(S, (.34, -.52, .24), (.22, .24, .15)), .14)
         h = (.1, .15) if not v else (.12, .17); d = smin(d, dcap(S, (0, -.9, .98), (0, -1.06, .74), .055, h[0]), .1); d = smin(d, dell(S, (.075, -1.02, .7), (.07, .08, .055)), .05); d = smax(d, -dell(S, (.06, -1.1, .645), (.03, .05, .025)), .03)
         o = smin(dell(S, (.96, .06, .86), (.11, .2, .27), 10), dell(S, (.95, .02, .64), (.07, .09, .09)), .06); o = smax(o, -dell(S, (1.05, -.02, .88), (.07, .13, .18), 10), .04); d = smin(d, o, .06)
         d = smin(d, smin(dell(S, (0, -.875, .47 if not v else .44), (.2, .07, .045)), dell(S, (0, -.855, .385 if not v else .36), (.16, .07, .045)), .01), .06) if True else d
@@ -51,6 +52,10 @@ def cabeza(p, C, v):
     for s in (1, -1):
         b = pinta(ell((s * ex * C, ey * C, ez * C), er * C, seg=20), OJO); ojos.append(b); d = Vector((-.02 * s, -1, -.02)).normalized(); c_ = Vector((s * ex, ey, ez)) * C
         ojos.append(pinta(cyl(c_ + d * er * .9 * C, c_ + d * er * 1.012 * C, er * .56 * C, er * .5 * C, 24), IRIS)); ojos.append(pinta(cyl(c_ + d * er * .95 * C, c_ + d * er * 1.03 * C, er * .27 * C, er * .25 * C, 18), ZAP)); g = c_ + d * er * 1.03 * C + Vector((.05, 0, .07)) * C; ojos.append(pinta(ell(g, .028 * C, seg=8), OJO))
+    for s in (1, -1):
+        arco = lambda k, dz, q: Vector((s * ex + q * er * k, ey - math.sqrt(max(0, 1 - (q * .96) ** 2)) * (er + .045), ez + er * dz * math.sqrt(max(0, 1 - q * q)) - q * s * -.02)) * C
+        ojos.append(pinta(tube([arco(1.02, .62 if not v else .44, q) for q in (-.98, -.6, -.2, .2, .6, .98)], [C * k for k in (.006, .018, .026, .026, .018, .006)], 4, sides=6), PELO if not v else PIEL))
+        if not v: ojos += [pinta(tube([arco(1.0, .62, q * s), arco(1.0, .62, q * s) + Vector((s * .05 * (1 + q), -.055, .05)) * C], [C * .012, C * .002], 2, sides=4), PELO) for q in (.45, .7, .9)]
     ojos = pieza(p + '_ojos', *ojos)
     cab = pieza(p + '_cabeza', piel)
     lid = []
@@ -58,7 +63,7 @@ def cabeza(p, C, v):
         L = lambda P, s=s: smax(np.linalg.norm(P / C - np.array((s * ex, ey, ez), 'f4'), axis=-1) - (er + .03), P[..., 1] / C - ey, .01) * C; lid.append(M3(L, ((s * ex - .3) * C, (ey - .3) * C, (ez - .3) * C), ((s * ex + .3) * C, (ey + .05) * C, (ez + .3) * C), C * .045, 500, PIEL)); lid.append(pinta(tube([(Vector((s * ex + q * er * 1.0, ey - math.sqrt(max(0, 1 - q * q)) * (er + .035), ez - .05 * (1 - q * q))) * C) for q in (-.9, -.5, 0, .5, .9)], [.006 * C, .012 * C, .014 * C, .012 * C, .006 * C], 3, sides=5), ZAP))
     pieza(p + '_parpados', *lid)
     # gestos: cejas y boca, pegadas a la piel
-    grueso = .05 if v else .034
+    grueso = .062 if v else .04
     def linea(pts, g, c, sale=.0): return pinta(tube([Vector((x, frente(x, z) - sale, z)) * C for x, z in pts], [C * g * k for k in np.interp(np.linspace(0, 1, len(pts)), [0, .25, .8, 1], [.55, 1, .9, .3])], 3, sides=7), c)
     def boca(con, c, sale):  # relleno del contorno, sobre la piel
         ce = (sum(x for x, _ in con) / len(con), sum(z for _, z in con) / len(con)); n = len(con); vs = [Vector((ce[0], frente(*ce) - sale, ce[1])) * C]
@@ -83,7 +88,7 @@ def cabeza(p, C, v):
     flq = [([(.45, -.35, 2.0), (.1, -.85, 1.85), (-.3, -1.0, 1.55), (-.5, -.95, 1.35)], [.2, .2, .14, .02]), ([(.5, -.4, 1.95), (.35, -.88, 1.78), (.1, -1.03, 1.55), (-.05, -1.02, 1.38)], [.2, .18, .13, .02]), ([(.55, -.3, 1.9), (.65, -.72, 1.7), (.6, -.86, 1.45), (.5, -.9, 1.3)], [.2, .17, .12, .02]), ([(-.2, -.4, 2.0), (-.5, -.72, 1.75), (-.72, -.72, 1.42), (-.78, -.62, 1.15)], [.2, .17, .12, .02]), ([(.1, .5, 2.05), (.15, .75, 2.2), (.1, 1.0, 2.25)], [.16, .09, .01]), ([(-.15, .6, 1.95), (-.25, .95, 1.98), (-.35, 1.2, 1.9)], [.16, .09, .01])]
     if v:
         pelo('_pelo', .55, [([(s * .9, -.25, 1.3), (s * .93, -.3, .9), (s * .9, -.3, .62)], [.09, .07, .02]) for s in (1, -1)], 2200)
-        bg = lambda P: (smin(dcv(par(P / C), [(.03, -1.03, .56), (.16, -1.0, .52), (.33, -.86, .44)], [.06, .075, .012]), 9., .02) + .01 * np.sin(P[..., 0] / C * 60)) * C; pieza(p + '_bigote', M3(bg, (-.5 * C, -1.2 * C, .3 * C), (.5 * C, -.7 * C, .75 * C), C * .03, 900, PELO))
+        bg = lambda P: (smin(dcv(par(P / C), [(.03, -1.03, .56), (.16, -1.0, .52), (.33, -.86, .44)], [.07, .09, .012]), dcv(par(P / C), [(.05, -1.05, .5), (.2, -1.0, .44), (.36, -.84, .34)], [.05, .055, .01]), .03) + .016 * np.sin(P[..., 0] / C * 46 + P[..., 2] / C * 18)) * C; pieza(p + '_bigote', M3(bg, (-.5 * C, -1.2 * C, .3 * C), (.5 * C, -.7 * C, .75 * C), C * .024, 1800, PELO))
         go = lambda P: smin(smax(dell(P / C, (0, .06, 1.62), (1.1, 1.14, .62)), 1.36 - P[..., 2] / C, .05), smax(dell(P / C, (0, -.95, 1.42), (.78, .72, .07)), P[..., 1] / C + .7, .04), .05) * C
         pieza(p + '_gorra', M3(go, (-1.3 * C, -1.8 * C, 1.2 * C), (1.3 * C, 1.4 * C, 2.4 * C), C * .06, 2000, TIRA), pinta(torus((0, .06 * C, 1.43 * C), 1.085 * C, .035 * C, seg=40, ring=8), ZAP), pinta(ell((0, -1.05 * C, 1.72 * C), (.17 * C, .05 * C, .2 * C)), OJO))
     else:
@@ -117,9 +122,9 @@ def cuerpo(p, T, hm, k, v):
     br = lambda P: smin(dcap(P, (0, .004, -A * .3), (0, .008, -A * .5), r * .9, r * .85), dcap(P, (0, .008, -A * .5), (0, -.018, -A * .88), r * .88, r * .6), .01)
     def mano(P):
         h = np.array((0, -.03, -A * .95), 'f4'); q = P - h; d = smin(dell(q, (0, 0, 0), (r * .52, r * .95, r * 1.1)), dcap(P, (0, -.016, -A * .84), (0, -.026, -A * .92), r * .58, r * .6), .012)
-        for i in range(4): y = (i - 1.5) * r * .5; d = smin(d, dcv(q, [(0, y, -r * .8), (r * .12, y * 1.1, -r * 1.55), (r * .42, y * 1.12, -r * (2.15 - .18 * abs(i - 1.4)))], [r * .27, r * .25, r * .2]), .0028)
-        return smin(d, dcv(q, [(0, -r * .6, r * .2), (r * .35, -r * 1.25, -r * .3), (r * .55, -r * 1.35, -r * .95)], [r * .32, r * .28, r * .22]), .005)
-    L = [M3(man, (-.07, -.08, -cz - .01), (.07, .08, .07), .007, 1500, CAMISA), M3(mano, (-.06, -.11, -A * 1.22), (.07, .05, -A * .78), .0048 if not v else .0055, 1700, PIEL)] + ([pinta(torus((0, -.016, -cz + .006), r * 1.02, .007, seg=20, ring=8), CAMISA)] if v else [M3(br, (-.06, -.07, -A * .95), (.06, .07, -A * .2), .007, 700, PIEL), pinta(torus((0, .004, -cz + .002), r * 1.38, .005, seg=22, ring=6), TIRA)]); pieza(p + '_brazo', *L)
+        for i in range(4): y = (i - 1.5) * r * .5; d = smin(d, dcv(q, [(0, y, -r * .8), (r * .05, y * 1.45, -r * 1.65), (r * .3, y * 1.85, -r * (2.5 - .22 * abs(i - 1.4)))], [r * .25, r * .235, r * .17]), .0012)
+        return smin(d, dcv(q, [(0, -r * .6, r * .2), (r * .3, -r * 1.4, -r * .35), (r * .4, -r * 1.75, -r * 1.05)], [r * .3, r * .26, r * .19]), .004)
+    L = [M3(man, (-.07, -.08, -cz - .01), (.07, .08, .07), .007, 1500, CAMISA), M3(mano, (-.07, -.12, -A * 1.3), (.07, .07, -A * .78), .0036 if not v else .0044, 3000, PIEL)] + ([pinta(torus((0, -.016, -cz + .006), r * 1.02, .007, seg=20, ring=8), CAMISA)] if v else [M3(br, (-.06, -.07, -A * .95), (.06, .07, -A * .2), .007, 700, PIEL), pinta(torus((0, .004, -cz + .002), r * 1.38, .005, seg=22, ring=6), TIRA)]); pieza(p + '_brazo', *L)
 def pierna(p, H, k, v):
     cz = H * (.95 if v else .52); L = []
     def pa(P): d = dcap(P, (0, 0, 0), (0, -.006, -H * .5), .068 * k, .056 * k); d = smin(d, dcap(P, (0, -.006, -H * .5), (0, .006, -cz), .056 * k, .05 * k), .02) if v else d; return smax(d + .003 * np.sin(P[..., 2] * 70 + P[..., 0] * 36 + 3 * np.sin(P[..., 1] * 40)) * (suave(np.abs(P[..., 2] + H * .5), .2, 0) + suave(P[..., 2], -H * .8, -H * .92)), -P[..., 2] - cz, .006)

@@ -30,8 +30,12 @@ export function ensayo(c) {
     canta = -1,
     turno = false,
     acerca = 0;
+  const sitios = Q.map((q) => q[2]),
+    donde = Q.map((q) => [...q[2]]); // dónde está ahora cada uno: en la última ronda cambian de sitio a oscuras
+  let truco = false;
   const bs = Q.map(([, nombre], k) => {
     const b = el('button', 'r-punto visto canta', nombre);
+    b.setAttribute('aria-label', nombre);
     b.onclick = () => toca(k);
     return b;
   });
@@ -90,17 +94,32 @@ export function ensayo(c) {
         else if (i === -3) nueva();
         else if (!turno) {
           if (++i < serie.length) suena(serie[i], 0.55 - ronda * 0.07);
-          else {
+          else if (ronda === 2 && !truco) {
+            // se va la luz y, al volver, ya no están donde estaban
+            truco = true;
+            const g = Math.random() < 0.5 ? 1 : 2;
+            Q.forEach((_, n) => (donde[n].meta = sitios[(n + g) % 3]));
+            c.world.brown(1.3);
+            c.d.crujido();
+            c.world.fx.stat = 0.8;
+            c.caja('La luz. Se están moviendo.');
+            bs.forEach((b) => (b.textContent = '?'));
+            i = serie.length - 1;
+            t = 1.9;
+          } else {
             turno = true;
             t = 1e9;
-            c.caja('Te toca. Llámalos en el mismo orden.');
+            c.caja(ronda === 2 ? 'Te toca, pero ya no están donde estaban. Llama al animal, no al sitio.' : 'Te toca. Llámalos en el mismo orden.');
           }
         }
       }
       acerca += (fallos - acerca) * Math.min(1, dt * 3);
       c.world.hideAll();
-      Q.forEach(([k, , [x, z, g]], n) => {
-        const baja = acerca / 2;
+      Q.forEach(([k], n) => {
+        const w = donde[n];
+        if (w.meta) for (let j = 0; j < 3; j++) w[j] += (w.meta[j] - w[j]) * Math.min(1, dt * 3.2);
+        const [x, z, g] = w,
+          baja = acerca / 2;
         c.world.place(k, [x * (1 - 0.3 * baja), z + baja * 1.1, g, canta === n ? 'show' : fallos ? 'loom' : 'show', 0.45 * (1 - Math.min(1, baja * 1.6))]);
         const q = c.world.chars[k];
         if (!q) return;
@@ -130,7 +149,10 @@ export function quieto(c) {
     avisos = 0,
     nota = 0,
     desde = 0,
-    n = 0;
+    n = 0,
+    x = 0,
+    xx = 0,
+    finge = false; // a media cuerda se va la luz: cambia de lado y empieza a amagar
   const b = el('button', 'btn main r-hacer', 'Dar cuerda (mantén)');
   const on = (v) => () => (hago = v);
   b.onpointerdown = (e) => {
@@ -149,6 +171,9 @@ export function quieto(c) {
           est = 'aviso';
           t = 0.62 - k * 0.12;
           c.d.crujido();
+        } else if (est === 'aviso' && finge && Math.random() < 0.42) {
+          est = 'espalda'; // era mentira
+          t = entre(0.9, 1.9);
         } else if (est === 'aviso') {
           est = 'mira';
           desde = 0;
@@ -176,14 +201,25 @@ export function quieto(c) {
           c.texto(avisos === 1 ? 'Te ha visto. Se ha acercado.' : 'Está muy cerca. Una más y te coge.');
           t = 1.2;
         }
-      } else k = Math.max(0, k - dt * 0.012);
+      } else k = Math.max(finge ? 0.5 : 0, k - dt * (finge ? 0.045 : 0.012));
+      if (k > 0.5 && !finge) {
+        finge = true;
+        hago = false;
+        est = 'espalda';
+        t = 2.4;
+        x = Math.random() < 0.5 ? -0.5 : 0.5;
+        c.world.brown(1.2);
+        c.d.crujido();
+        c.texto('Se ha ido la luz un momento. Ahora finge que se gira, y si esperas mucho la cuerda se afloja.');
+      }
+      xx += ((finge ? x : 0) - xx) * Math.min(1, dt * 4);
       b.style.setProperty('--k', k);
       if (k >= 1) return c.gana();
       const obj = est === 'mira' ? 0 : est === 'aviso' ? Math.PI * 0.82 : Math.PI;
       giro += (obj - giro) * Math.min(1, dt * (est === 'mira' ? 14 : 5));
       z += (zT - z) * Math.min(1, dt * 5);
       c.world.hideAll();
-      c.world.place('tiko', [0, z, giro, est === 'mira' ? 'ante_tiko' : 'show', z < -3.9 ? 0.3 : 0]);
+      c.world.place('tiko', [xx, z, giro, est === 'mira' ? 'ante_tiko' : 'show', z < -3.9 ? 0.3 : 0]);
       const q = c.world.chars.tiko;
       if (q) q.look = est === 'mira' ? 1 : 0;
     },
@@ -193,11 +229,11 @@ export function quieto(c) {
 
 // 3. Risco abierto: del pecho le salen cinco cables enredados. Uno suelta chispas: hay que seguirlo con la vista hasta su punta y tocarla.
 const PUNTAS = [
-  [-1.2, 1.72, -2.75],
-  [-1.5, 1.2, -2.5],
-  [-0.95, 0.72, -2.15],
-  [1.15, 0.72, -2.15],
-  [1.55, 1.2, -2.5],
+  [-1.22, 1.62, -2.42],
+  [-1.22, 1.2, -2.42],
+  [-1.22, 0.78, -2.42],
+  [1.36, 1.42, -2.42],
+  [1.36, 0.98, -2.42],
 ];
 export function cables(c) {
   const PLAZO = 48;
@@ -213,24 +249,42 @@ export function cables(c) {
     na = baraja([0, 1, 2, 3, 4]),
     nb = baraja([0, 1, 2, 3, 4]);
   const C0 = [0.1, 1.02, -2.5];
+  // dos armarios de conexiones, de pie a los lados: ahí van enchufados los cables
+  const caja = new THREE.MeshStandardMaterial({ color: '#39423f', metalness: 0.55, roughness: 0.55 }),
+    goma = new THREE.MeshStandardMaterial({ color: '#15181a', roughness: 0.8 });
+  for (const [x, y0, y1] of [[-1.3, 0.5, 1.88], [1.44, 0.7, 1.7]]) {
+    const pon = (w, h, l, y, z, m) => {
+      const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m);
+      q.position.set(x, y, z);
+      grupo.add(q);
+    };
+    pon(0.34, y1 - y0, 0.2, (y0 + y1) / 2, -2.56, caja);
+    pon(0.38, 0.05, 0.24, y1, -2.56, goma);
+    pon(0.07, y0, 0.07, y0 / 2, -2.58, goma);
+    pon(0.4, 0.04, 0.32, 0.02, -2.56, goma);
+  }
   const hilos = pu.map((fin, i) => {
-    // sale del pecho, da dos vueltas por delante cruzándose con los demás y acaba lejos
-    const a = (na[i] / 5) * Math.PI * 2,
-      b = (nb[i] / 5) * Math.PI * 2 + 0.6;
-    const P = [
-      [C0[0] + (i - 2) * 0.05, C0[1] + (i % 2) * 0.09, C0[2]],
-      [C0[0] + Math.cos(a) * 0.42, C0[1] - 0.02 + Math.sin(a) * 0.34, -2.28 + 0.02 * i],
-      [C0[0] + Math.cos(b) * 0.72, C0[1] + 0.06 + Math.sin(b) * 0.46, -2.22 + 0.03 * nb[i]],
-      [fin[0] * 0.8, fin[1] - 0.1, fin[2] + 0.1],
-      fin,
-    ].map((p) => new THREE.Vector3(...p));
+    // sale del pecho, cae por su peso, se cruza con los demás por el suelo y sube hasta su enchufe
+    const a = (na[i] - 2) * 0.36,
+      b = (nb[i] - 2) * 0.34,
+      P = [
+        [C0[0] + (i - 2) * 0.05, C0[1] + (i % 2) * 0.09, C0[2]],
+        [C0[0] + a * 0.55, C0[1] - 0.1 - 0.05 * nb[i], -2.2],
+        [C0[0] + a, 0.36 + 0.09 * nb[i], -1.98 + 0.03 * i],
+        [C0[0] - a * 0.7 + b * 0.4, 0.2 + 0.1 * na[i], -1.9 + 0.03 * nb[i]],
+        [C0[0] + b * 1.1 + fin[0] * 0.25, 0.3 + 0.12 * nb[i], -1.96 + 0.03 * na[i]],
+        [fin[0] * 0.82, fin[1] - 0.3, fin[2] + 0.28],
+        [fin[0], fin[1], fin[2] + 0.1],
+        fin,
+      ].map((p) => new THREE.Vector3(...p));
     const curva = new THREE.CatmullRomCurve3(P, false, 'centripetal');
-    const mat = new THREE.MeshStandardMaterial({ color: ['#6b1f22', '#5a2a1c', '#632430', '#55251f', '#70261c'][i], roughness: 0.45 });
-    const tubo = new THREE.Mesh(new THREE.TubeGeometry(curva, 90, 0.017, 8), mat);
+    const mat = new THREE.MeshStandardMaterial({ color: ['#3b1315', '#33201a', '#2f1620', '#2b1d18', '#42180f'][i], roughness: 0.38 });
+    const tubo = new THREE.Mesh(new THREE.TubeGeometry(curva, 150, 0.0155, 10), mat);
     const clavija = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.1, 14), new THREE.MeshStandardMaterial({ color: '#c8a04a', metalness: 0.8, roughness: 0.35 }));
-    clavija.position.copy(P[4]);
+    clavija.position.copy(P[7]);
+    clavija.rotation.x = Math.PI / 2;
     const luz = luzucha('#ffb45a', 0.34);
-    luz.position.copy(P[4]);
+    luz.position.copy(P[7]);
     luz.material.opacity = 0.35;
     grupo.add(tubo, clavija, luz);
     const b2 = el('button', 'r-borne');
@@ -248,7 +302,7 @@ export function cables(c) {
   const pide = () => {
     vivo = quedan[Math.floor(Math.random() * quedan.length)];
     chispa = -0.4;
-    c.texto(['Un cable suelta chispas. Síguelo desde el pecho y toca la punta donde acaba.', 'Otro. No pierdas la chispa.', 'Ya mueve la cabeza. Sigue.', 'Quedan dos.', 'El último.'][5 - quedan.length]);
+    c.texto(['Un cable suelta chispas. Síguelo desde el pecho y toca la punta donde acaba.', 'Otro. No pierdas la chispa.', 'Ya mueve la cabeza. Sigue.', 'Se ha ido la luz. Quedan dos: fíate de la chispa.', 'El último. Te está mirando.'][5 - quedan.length]);
   };
   const toca = (i) => {
     const h = hilos[i];
@@ -265,11 +319,15 @@ export function cables(c) {
     }
     h.ok = true;
     h.b.disabled = true;
-    h.mat.color.set('#1c2a22');
+    h.mat.color.set('#123a22');
     h.luz.material.color.set('#7cf0a0');
     c.d.nota(5 - quedan.length);
     quedan = quedan.filter((q) => q !== i);
     if (!quedan.length) return c.gana();
+    if (quedan.length === 2) {
+      c.world.brown(1);
+      c.d.crujido();
+    }
     pide();
   };
   c.caja('');
@@ -304,6 +362,7 @@ export function cables(c) {
         c.world.fx.stat = 0.6;
         tiembla = 0.5;
       }
+      if (quedan.length <= 2) c.world.foco = 0.3; // los dos últimos, casi a oscuras
       c.world.hideAll();
       const s = tiembla > 0 ? Math.sin(t * 60) * 0.03 : 0;
       c.world.place('risco', [0.1 + s, -2.9, s, f > 2 ? 'ante_risco' : f ? 'loom' : 'tilt', -0.36 + f * 0.05, 'agacha']);
@@ -512,6 +571,7 @@ export function salon(c) {
   };
   addEventListener('keydown', teclas);
   c.world.plano = [0, 0.35, 0.3, 0, -0.1];
+  c.capa.classList.add('arriba');
   c.caja('', quedate);
   c.capa.querySelector('.r-puntos').append(el('span', 'sr r-oye'));
   pinta();
@@ -564,6 +624,7 @@ export function salon(c) {
     },
     fin() {
       removeEventListener('keydown', teclas);
+      c.capa.classList.remove('arriba');
       grupo.removeFromParent();
       suelta(grupo);
       c.gente.limpia();
@@ -584,7 +645,18 @@ export function turno(c) {
   let t = 0,
     hora = 3;
   c.capa.classList.add('busca');
-  c.caja('Son las 3. Alúmbralos para que se echen atrás. Aguanta hasta las 6.');
+  // la bombilla del techo: un tirón por hora los frena a todos un momento
+  let tiron = 0;
+  const cadena = el('button', 'btn main', 'Tirar de la bombilla');
+  cadena.onclick = () => {
+    if (cadena.disabled) return;
+    cadena.disabled = true;
+    tiron = 1.7;
+    c.d.click();
+    c.d.nota(9);
+    for (const q of Q) q.a = Math.max(0, q.a - 0.16);
+  };
+  c.caja('Son las 3. Alúmbralos para que se echen atrás. Si se te juntan, tira de la bombilla: una vez cada hora.', cadena);
   return {
     frame(dt) {
       t += dt;
@@ -592,22 +664,33 @@ export function turno(c) {
       if (h !== hora && h < 6) {
         hora = h;
         c.d.nota(h);
-        c.texto(h === 4 ? 'Son las 4. Andan más deprisa.' : 'Son las 5. Ya casi.');
+        cadena.disabled = false;
+        // cada hora se va la luz y cambian de sitio; a las 5, el búho aprende a taparse los ojos
+        c.world.brown(1.1);
+        c.d.crujido();
+        const X = baraja([-1.25, 0.05, 1.3]);
+        Q.forEach((q, n) => (q.meta = X[n]));
+        if (h === 5) Q[2].duro = true;
+        c.texto(h === 4 ? 'Son las 4. Han cambiado de sitio y andan más deprisa.' : 'Son las 5. El búho ya no teme a la linterna tanto como antes. Ya casi.');
       }
       if (t >= TURNO) return c.gana();
       const l = c.luz(),
         R = Math.max(95, Math.min(150, c.capa.clientWidth * 0.1));
       c.world.hideAll();
+      tiron = Math.max(0, tiron - dt);
+      c.capa.classList.toggle('penumbra', tiron > 0);
+      if (tiron > 0) c.world.foco = 1.5 + 0.3 * Math.sin(t * 30);
       for (const q of Q) {
+        if (q.meta !== undefined) q.x += (q.meta - q.x) * Math.min(1, dt * 3);
         const D = 1.9,
           z = -3.55 + q.a * D,
           p = c.proy(q.x * (1 - 0.45 * q.a), 1.25, z),
           da = Math.hypot((p.x - l.x) * 1.0, (p.y - l.y) * 0.6) < R * (1 + q.a * 0.5);
-        if (!da) {
+        if (!da && !tiron) {
           const antes = Math.floor(q.a * 5);
           q.a += dt * ritmoViejo(t) * q.prisa;
           if (Math.floor(q.a * 5) > antes) c.d.paso(q.x);
-        } else q.a = Math.max(0, q.a - dt * RECULA);
+        } else q.a = Math.max(0, q.a - dt * RECULA * (q.duro ? 0.55 : 1));
         if (q.a >= 1) return c.pierde(q.k, 'Has dejado uno a oscuras demasiado tiempo.');
         c.world.place(q.k, [q.x * (1 - 0.45 * q.a), -3.55, -q.x * 0.15, q.a > 0.55 ? 'ante_' + q.k : 'tilt']);
         const ch = c.world.chars[q.k];
@@ -616,7 +699,7 @@ export function turno(c) {
       c.world.rooms.taller.sentado.visible = false;
     },
     fin() {
-      c.capa.classList.remove('busca');
+      c.capa.classList.remove('busca', 'penumbra');
     },
   };
 }

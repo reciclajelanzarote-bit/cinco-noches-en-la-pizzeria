@@ -45,6 +45,10 @@ const fresh = () => ({
   muted: false,
   quality: 'auto',
   captions: true,
+  lado: false, // que los subtítulos digan de dónde viene cada ruido
+  vVoz: 1,
+  vFx: 1,
+  vAmb: 1,
   gore: true,
   oye: true,
   // en móviles el micrófono solo se abre si se pide: abrirlo corta la voz de una llamada (WhatsApp, teléfono)
@@ -100,7 +104,7 @@ function clean(s) {
     pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
     mejoras: arr(s.mejoras, (k) => typeof k === 'string' && Object.hasOwn(TAQUILLA, k)),
     sabe: arr(s.sabe, (k) => typeof k === 'string' && Object.hasOwn(MANIAS, k)).slice(0, 1),
-    lecc: arr(s.lecc, (k) => /^(entrada|conducto|tiburon|trasto|cuerda|pingo|risco|chispa|risa|horno)$/.test(k)),
+    lecc: arr(s.lecc, (k) => /^(entrada|conducto|tiburon|trasto|cuerda|pingo|risco|chispa|risa|horno|desconfia)$/.test(k)),
     cintas: arr(s.cintas, (k) => typeof k === 'string' && Object.hasOwn(CINTAS, k)),
     recuerdos: arr(s.recuerdos, (k) => /^r[1-6]$/.test(k)),
     sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko|risco|viejo_(bruno|tima|otto|tiko))[01]$/.test(v)),
@@ -126,7 +130,8 @@ function clean(s) {
   o.pieT = pieOk(pt) ? Object.fromEntries(Object.keys(PIE_T).map((k) => [k, pt[k]])) : { ...PIE_T };
   o.munT = munOk(s.munT) ? Object.fromEntries(Object.keys(MUN_T).map((k) => [k, s.munT[k]])) : { ...MUN_T };
   o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
-  for (const k of ['muted', 'captions', 'gore', 'oye', 'oyeMovil', 'reduced', 'fps', 'guia', 'grande', 'inv', 'dal'])
+  for (const k of ['vVoz', 'vFx', 'vAmb']) o[k] = num(s[k], 0, 1, 1);
+  for (const k of ['muted', 'captions', 'lado', 'gore', 'oye', 'oyeMovil', 'reduced', 'fps', 'guia', 'grande', 'inv', 'dal'])
     o[k] = typeof s[k] === 'boolean' ? s[k] : d[k];
   for (const k of [...KINDS, 'viejo', 'risco', 'tib', 'trasto']) o.custom[k] = Math.round(num(s.custom?.[k], 0, 20, 4));
   return o;
@@ -224,6 +229,8 @@ function open(id, onClose) {
 }
 const anyDialog = () => !!document.querySelector('dialog[open]');
 
+const MANDOS = [['o-vvoz', 'vVoz'], ['o-vfx', 'vFx'], ['o-vamb', 'vAmb']];
+const mezcla = () => snd.mezcla({ voz: save.vVoz, fx: save.vFx, amb: save.vAmb });
 let capT;
 function caption(t) {
   if (!save.captions) return;
@@ -357,6 +364,10 @@ function toMenu() {
   const n = save.unlocked,
     done = save.beaten.includes(5);
   $('m-his-s').textContent = save.historia.hechos.length === CAPITULOS.length ? 'completado' : 'cinco recuerdos de Tomás';
+  const q = nocheAMedias();
+  $('m-sigue').hidden = !q;
+  $('m-play').classList.toggle('main', !q);
+  if (q) $('m-sigue').textContent = `Seguir la noche ${q.n === 7 ? 'personalizada' : q.n}, ${HOURS[q.g.hour].replace(' AM', '')} de la madrugada`;
   $('m-play').textContent = n === 1 && !save.beaten.length ? 'Empezar la noche 1' : `Jugar la noche ${n}`;
   $('m-nights').replaceChildren(
     ...Array.from({ length: done ? 6 : 5 }, (_, i) => {
@@ -373,7 +384,7 @@ function toMenu() {
   show('menu');
   document.body.classList.toggle('navidad', esNavidad());
   if (esNavidad()) nieva($('menu'));
-  focus('m-play');
+  focus(q ? 'm-sigue' : 'm-play');
 }
 $('o-fov').oninput = () => ($('o-fovv').textContent = $('o-fov').value);
 function options() {
@@ -388,6 +399,8 @@ function options() {
   $('o-dal').checked = save.dal;
   $('o-q').value = save.quality;
   $('o-cap').checked = save.captions;
+  $('o-lado').checked = save.lado;
+  for (const [k, v] of MANDOS) $(k).value = Math.round(save[v] * 100);
   $('o-red').checked = save.reduced;
   $('o-gore').checked = save.gore;
   $('o-oye').checked = coarse ? save.oyeMovil : save.oye;
@@ -410,6 +423,9 @@ function options() {
     colores(save.dal);
     save.quality = $('o-q').value;
     save.captions = $('o-cap').checked;
+    save.lado = $('o-lado').checked;
+    for (const [k, v] of MANDOS) save[v] = Number($(k).value) / 100;
+    mezcla();
     save.reduced = $('o-red').checked;
     save.gore = $('o-gore').checked;
     save[coarse ? 'oyeMovil' : 'oye'] = $('o-oye').checked;
@@ -526,6 +542,9 @@ $('o-vol').oninput = (e) => {
   snd.set(e.target.value / 100, $('o-mute').checked);
 };
 $('o-vol').onchange = () => snd.click();
+for (const [k] of MANDOS) $(k).oninput = () => snd.mezcla({ voz: $('o-vvoz').value / 100, fx: $('o-vfx').value / 100, amb: $('o-vamb').value / 100 });
+$('o-vvoz').onchange = () => snd.voz('bruno', 0, { g: 0.5 });
+$('o-vfx').onchange = () => snd.creak();
 $('o-bri').oninput = (e) => {
   world.bright = e.target.value / 100;
 };
@@ -541,6 +560,10 @@ $('r-yes').onclick = () => {
     'muted',
     'quality',
     'captions',
+    'lado',
+    'vVoz',
+    'vFx',
+    'vAmb',
     'gore',
     'oye',
     'reduced',
@@ -566,6 +589,10 @@ $('m-how').onclick = $('p-how').onclick = () => {
   open('d-how');
 };
 $('m-play').onclick = () => elige(save.unlocked);
+$('m-sigue').onclick = () => {
+  retoma = nocheAMedias();
+  if (retoma) startNight(retoma.n, true);
+};
 // cada noche se puede jugar de dos maneras
 let elegida = 1;
 function elige(n) {
@@ -1312,10 +1339,40 @@ addEventListener('keydown', (e) => {
   if (phase === 'cuentos') $('cu-back').click();
   else if (phase === 'recuerdo') recuerdos?.pausa();
 });
+// la noche se va guardando: si el móvil cierra la página o pierde los gráficos, se sigue por donde iba
+const SIGUE = KEY + '_sigue',
+  NO = ['rng', 'events', 'result', 'acc', 'winding'];
+function guardaNoche() {
+  if (!game || game.result || phase !== 'play' || M.on) return;
+  const g = {};
+  for (const k of Object.keys(game)) if (!NO.includes(k)) g[k] = game[k];
+  try {
+    localStorage.setItem(SIGUE, JSON.stringify({ n: night, dif: save.dif, t: Date.now(), g }, (k, v) => (v === Infinity ? '∞' : v)));
+  } catch {
+    /* sin sitio: se pierde solo esta ayuda */
+  }
+}
+const olvidaNoche = () => localStorage.removeItem(SIGUE);
+function nocheAMedias() {
+  try {
+    const q = JSON.parse(localStorage.getItem(SIGUE), (k, v) => (v === '∞' ? Infinity : v));
+    return q && q.g && q.n >= 1 && q.n <= 7 && q.n <= Math.max(7, save.unlocked) && q.dif === save.dif && Date.now() - q.t < 432e5 && q.g.time > 15 ? q : null;
+  } catch {
+    return null;
+  }
+}
+let retoma = null;
 function beginNight() {
   clasica = true; // Pizza Cometa aún no tiene noche a pie: se juega desde la oficina
   const md = modo(night, save.dif);
   game = new Night2({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain, margen: md.margen, ...(night === 7 ? { viejo: save.custom.viejo, risco: save.custom.risco, tib: save.custom.tib, trasto: save.custom.trasto } : {}) });
+  if (retoma) {
+    Object.assign(game, retoma.g, { camOpen: false, mask: false, light: { L: false, R: false, F: false, C: false } });
+    // al volver nadie ataca de golpe
+    for (const c of Object.values(game.c)) c.wait = Math.max(c.wait || 0, 6);
+    for (const k of ['tib', 'trasto']) if (game[k]) game[k].wait = Math.max(game[k].wait, 6);
+    retoma = null;
+  } else olvidaNoche();
   phase = 'play';
   raro = null;
   world.jump && world.endJump();
@@ -1698,6 +1755,7 @@ const LECCIONES = {
   risco: ['Risco ha salido. Búscala en la tele y alúmbrala hasta que vuelva a su cuarto.', (g) => g.c.risco.at === 'guarida' || g.c.risco.at[0] === 'D'],
   chispa: ['Saltan chispas en una sala. Pon ese canal y alúmbralo.', (g) => g.chispa?.cam == null],
   horno: ['Huele a horno: Berta está en el obrador. Tele, cámara 7, y alúmbrala un segundo.', (g) => !(g.c.bruno.horno > 0)],
+  desconfia: ['Nadie lo vio venir por la tele y no se fía: aguanta más la máscara. A los que miras antes, los engañas enseguida.', (g) => !(g.atDoor('L') || g.atDoor('R') || g.atDoor('F'))],
   risa: ['Se ríen en una sala. Pon ese canal y toca «Señuelo».', (g) => g.risa?.cam == null],
 };
 let leccion = null,
@@ -1938,6 +1996,13 @@ function events() {
           caption('[salta un plomo: la tele se apaga y se van pilas]');
         }
         break;
+      case 'visto':
+        snd.tone({ f: 190, to: 120, type: 'triangle', d: 0.35, g: 0.05, wet: 0.6 });
+        caption(`[${CAST[e.who]?.name ?? NOMBRE[e.who]} se para: sabe que lo miras]`);
+        break;
+      case 'desconfia':
+        aprende('desconfia');
+        break;
       case 'horno':
         if (e.estado === 'llega') {
           aprende('horno');
@@ -2105,6 +2170,7 @@ function events() {
         snd.cut(0.03);
         break;
       case 'attack':
+        olvidaNoche();
         if (game.remote) break;
         lose(e.who);
         return;
@@ -2168,6 +2234,7 @@ function rarezas(dt) {
   RARO[raro.quedan.splice(Math.floor(Math.random() * raro.quedan.length), 1)[0]]();
   raro.t = night === 1 ? 20 + Math.random() * 14 : 45 + Math.random() * 45;
 }
+const conLado = () => save.lado || save.muted || save.volume === 0 || save.vFx === 0;
 function moved(e) {
   const at = (r) => game.room === r;
   if (at(e.from) || at(e.to)) {
@@ -2193,7 +2260,9 @@ function moved(e) {
     const pan = e.to === 'DL' ? -0.85 : e.to === 'DR' ? 0.85 : 0;
     snd.steps(pan, 4, 0.95, 0.42, { who: e.who.replace('viejo_', '') });
     snd.voz(e.who.replace('viejo_', ''), pan, { t: 1.4 });
-    caption(e.to === 'DF' ? '[pasos en la entrada]' : `[ruido en el conducto ${e.to === 'DL' ? 'izquierdo' : 'derecho'}]`);
+    // dónde está se oye; escrito solo sale si se pide en Opciones o si se juega sin sonido
+    if (conLado()) caption(e.to === 'DF' ? '[pasos en la entrada]' : `[ruido en el conducto ${e.to === 'DL' ? 'izquierdo' : 'derecho'}]`);
+    else caption(['[algo ha llegado]', '[pasos muy cerca]', '[alguien respira aquí mismo]'][Math.floor(Math.random() * 3)]);
   } else if (e.to === 'DL' || e.to === 'DR') {
     const s = e.to === 'DL' ? 'L' : 'R';
     revealed.delete(e.who + s);
@@ -2235,6 +2304,7 @@ function lose(k) {
   scare(k, () => finNoche(k, `${dark ? WHY.dark : WHY[k]} Eran las ${HOURS[hour].replace(' AM', '')}.`, dark ? TIP.dark : TIP[k]));
 }
 function finNoche(k, why, tip) {
+  olvidaNoche();
   phase = 'lost';
   world.endJump();
   world.fx.fadeT = 1;
@@ -2255,6 +2325,7 @@ function finNoche(k, why, tip) {
   focus('l-again');
 }
 function win(T = null) {
+  olvidaNoche();
   phase = 'won';
   stopCall();
   snd.hush(0.6);
@@ -3220,10 +3291,13 @@ async function boot() {
     return bootFail('Este navegador no puede mostrar gráficos 3D. Activa la aceleración por hardware o prueba con otro navegador.');
   }
   world.onLost = () => {
+    guardaNoche();
     if (phase === 'play' || phase === 'turno') pause();
-    toast('Se han reiniciado los gráficos');
+    toast('El aparato ha cortado los gráficos. Tu noche está guardada.');
   };
   world.onRestored = () => location.reload();
+  setInterval(() => !paused && guardaNoche(), 4000);
+  addEventListener('pagehide', guardaNoche);
   applySettings();
   snd.fetch('assets/');
   const bar = (p) => {
@@ -3253,6 +3327,7 @@ async function boot() {
   $('boot-go').onclick = () => {
     snd.start();
     snd.set(save.volume, save.muted);
+    mezcla();
     snd.ensureLoops();
     toMenu();
     snd.sting();

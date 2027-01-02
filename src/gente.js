@@ -2,13 +2,20 @@
 import * as THREE from 'three';
 
 // las piezas vienen de blender/gente.py; el color de cada vértice dice qué es (piel, camisa, pantalón, pelo, zapatos o gorro)
+const DETALLE = `varying vec3 vG;
+float raz(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float rui(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
+ return mix(mix(mix(raz(i),raz(i+vec3(1,0,0)),f.x),mix(raz(i+vec3(0,1,0)),raz(i+vec3(1,1,0)),f.x),f.y),mix(mix(raz(i+vec3(0,0,1)),raz(i+vec3(1,0,1)),f.x),mix(raz(i+vec3(0,1,1)),raz(i+vec3(1,1,1)),f.x),f.y),f.z); }
+`;
 const tela = (C) => {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true });
   const U = {};
   ['piel', 'camisa', 'pantalon', 'pelo', 'zapatos', 'tira', 'ojo', 'iris'].forEach((k) => (U['c_' + k] = { value: new THREE.Color(C[k]) }));
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = position;');
     s.fragmentShader =
+      DETALLE +
       Object.keys(U)
         .map((k) => `uniform vec3 ${k};\n`)
         .join('') +
@@ -17,8 +24,24 @@ const tela = (C) => {
           '#include <color_fragment>',
           `vec3 w = smoothstep(.25, .65, vColor.rgb), q = 1. - w;
  float p1 = w.r*q.g*q.b, p2 = q.r*w.g*q.b, p3 = q.r*q.g*w.b, p4 = w.r*w.g*q.b, p5 = q.r*w.g*w.b, p6 = w.r*q.g*w.b, p7 = q.r*q.g*q.b, p8 = w.r*w.g*w.b;
- diffuseColor.rgb *= (c_piel*p1 + c_camisa*p2 + c_pantalon*p3 + c_pelo*p4 + c_zapatos*p5 + c_tira*p6 + c_ojo*p7 + c_iris*p8) / max(.001, p1+p2+p3+p4+p5+p6+p7+p8);`,
+ diffuseColor.rgb *= (c_piel*p1 + c_camisa*p2 + c_pantalon*p3 + c_pelo*p4 + c_zapatos*p5 + c_tira*p6 + c_ojo*p7 + c_iris*p8) / max(.001, p1+p2+p3+p4+p5+p6+p7+p8);
+ // la cara (la única piel por encima de su eje): mofletes y nariz con color, sombra en las cuencas, labios y pecas
+ vec3 gc = vec3(abs(vG.x), vG.y, vG.z) / .117; float cara = p1*step(.0, vG.y)*step(vG.y, .2), nf = rui(vG*420.), ng = rui(vG*38.), nh = rui(vec3(vG.x*300., vG.y*22., vG.z*300.));
+ float mof = exp(-dot(gc-vec3(.47,.62,.76), gc-vec3(.47,.62,.76))*11.) + .8*exp(-dot(gc-vec3(0.,.74,1.06), gc-vec3(0.,.74,1.06))*26.) + .5*smoothstep(.85,1.05,gc.x);
+ float cue = exp(-dot(gc-vec3(.35,.97,.78), gc-vec3(.35,.97,.78))*13.), lab = exp(-pow((gc.y-.43)/.075,2.))*smoothstep(.24,.12,gc.x)*smoothstep(.7,.8,gc.z);
+ diffuseColor.rgb *= mix(vec3(1.), vec3(1.12,.72,.66), cara*clamp(mof,0.,1.)*.75); diffuseColor.rgb *= mix(vec3(1.), vec3(.74,.6,.62), cara*cue*.6); diffuseColor.rgb *= mix(vec3(1.), vec3(.95,.55,.54), cara*lab*.75);
+ diffuseColor.rgb *= 1. - p1*(.10*(ng-.5) + .09*(nf-.5)) - cara*step(.80,rui(vG*260.+7.))*.22*clamp(mof*1.4,0.,1.);
+ diffuseColor.rgb *= 1. - (p2+p3)*(.24*(ng-.45) + .10*(nf-.5)) - p6*.14*(nf-.5) - p4*(.75*(nh-.5)) ; diffuseColor.rgb += p4*c_pelo*.7*smoothstep(.66,.9,nh);`,
         )
+        .replace('#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+ { // relieve fino: arrugas y trama en la tela, mechones en el pelo, poro en la piel
+  float cerca = smoothstep(.0045, .0012, length(fwidth(vG)));
+  float trama = sin(vG.x*1500.)*sin(vG.y*1500.)*.00016*cerca, pl = (rui(vG*vec3(26.,11.,26.)+3.)+.5*rui(vG*vec3(60.,30.,60.)))*.0052;
+  float hh = (p2+p3)*(pl+trama) + p4*nh*.0018*smoothstep(.007,.0018,length(fwidth(vG))) + p1*(nf*.00022*cerca + ng*.0006) + p6*nf*.0004;
+  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float de = dot(sx, r1);
+  normal = normalize(abs(de)*normal - sign(de)*(dFdx(hh)*r1 + dFdy(hh)*r2));
+ }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .16, p8 + p7*.35 + p5*.25); roughnessFactor = mix(roughnessFactor, .55, p1); roughnessFactor = mix(roughnessFactor, .5, p4);')
         .replace(
           '#include <opaque_fragment>',
@@ -135,8 +158,8 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       cabeza.rotation.set(0.25, -0.2, 0.15);
     } else if (modo === 'mira') cabeza.rotation.x = -0.35;
     else if (modo === 'tapa' || modo === 'encoge' || modo === 'llora') {
-      // los codos hacia fuera y las manos a la cara
-      for (const [i, b] of B.entries()) b.rotation.set(-2.25, 0, (i ? 1 : -1) * 0.42);
+      // los codos hacia fuera y las manos a las mejillas, con los dedos abiertos: los ojos asoman
+      for (const [i, b] of B.entries()) b.rotation.set(modo === 'llora' ? -2.25 : -2.12, (i ? -1 : 1) * 0.5, (i ? 1 : -1) * (modo === 'llora' ? 0.4 : 0.24));
       cabeza.rotation.set(modo === 'encoge' ? 0.1 : 0.4, 0, Math.sin(t * 23) * 0.015);
       cuerpo.rotation.x = 0.16;
       if (modo === 'encoge') {

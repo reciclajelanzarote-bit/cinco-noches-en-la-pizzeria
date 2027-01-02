@@ -39,6 +39,7 @@
 <section id="menu" class="screen" hidden>
   <header><h1>5 Noches en <br>el Sistema 2</h1><p>Pizza Cometa. Cuida la pizzería hasta las 6. Los animales no duermen, y los de antes siguen en Partes y Servicio.</p><p id="m-gente" hidden></p></header>
   <nav aria-label="Menú principal">
+    <button id="m-sigue" class="btn main" hidden></button>
     <button id="m-play" class="btn main"></button>
     <div id="m-nights" class="nights" role="group" aria-label="Elegir noche"></div>
     <button id="m-historia" class="btn mm">Modo historia <small id="m-his-s"></small></button>
@@ -113,6 +114,9 @@
 
 <dialog id="d-options"><form method="dialog"><h2>Opciones</h2>
   <label class="row">Volumen<input id="o-vol" type="range" min="0" max="100" step="5"><output id="o-volv"></output></label>
+  <label class="row sub">Voces<input id="o-vvoz" type="range" min="0" max="100" step="5"></label>
+  <label class="row sub">Efectos y sustos<input id="o-vfx" type="range" min="0" max="100" step="5"></label>
+  <label class="row sub">Ambiente y música<input id="o-vamb" type="range" min="0" max="100" step="5"></label>
   <label class="row">Silenciar todo<input id="o-mute" type="checkbox"></label>
   <label class="row">Calidad gráfica<select id="o-q"><option value="auto">Automática (busca 60 FPS)</option><option value="2">Alta</option><option value="1">Media</option><option value="0">Baja</option></select></label>
   <label class="row">Sensibilidad al mirar<input id="o-sens" type="range" min="30" max="250" step="10"></label>
@@ -123,6 +127,7 @@
   <label class="row">Decoración de Navidad<select id="o-nav"><option value="auto">Del 1 de diciembre al 7 de enero</option><option value="si">Siempre</option><option value="no">Nunca</option></select></label>
   <label class="row">Mostrar sangre<input id="o-gore" type="checkbox"></label>
   <label class="row">Describir los sonidos en pantalla<input id="o-cap" type="checkbox"></label>
+  <label class="row">Decir también de qué lado vienen (más fácil)<input id="o-lado" type="checkbox"></label>
   <label class="row">Reducir destellos y temblores<input id="o-red" type="checkbox"></label>
   <label class="row" hidden>Los muñecos te oyen por el micrófono (apagado en móviles para no cortar llamadas)<input id="o-oye" type="checkbox"></label>
   <label class="row">Mostrar los FPS<input id="o-fps" type="checkbox"></label>

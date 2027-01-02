@@ -232,8 +232,8 @@ export class Sound {
       b.connect(g);
       o.disconnect();
       o.connect(p);
-      p.connect(this.master);
-      p.connect(this.rev);
+      p.connect(this.mAmb);
+      p.connect(this.mAmbWet);
       b.start();
     });
   }
@@ -304,7 +304,7 @@ export class Sound {
       l.forwardZ.setTargetAtTime(z, c.currentTime, 0.03);
     } else l.setOrientation?.(x, 0, z, 0, 1, 0);
   }
-  play(n, { g = 1, pan = 0, rate = 1, t = 0, lpf = 0, at = null, path = null, dur = 0, off = 0, len = 0 } = {}) {
+  play(n, { g = 1, pan = 0, rate = 1, t = 0, lpf = 0, at = null, path = null, dur = 0, off = 0, len = 0, dry = false } = {}) {
     if (n === 'grito_amigo' && this.ctx && !this.buf[n]) this.buf[n] = this.gritoAmigo();
     if (this.ctx && !this.sint[n] && /^(p_|m_|roce$)/.test(n)) {
       const d = firma(n);
@@ -341,7 +341,7 @@ export class Sound {
       x = p;
       nodos.push(p);
     }
-    x.connect(this.fx);
+    x.connect((dry && this.vox) || this.fx);
     if (this.fxWet && at) {
       const w = c.createGain();
       w.gain.value = 0.16;
@@ -399,6 +399,11 @@ export class Sound {
       const rg = (this.revG = c.createGain());
       rg.gain.value = 0.9;
       this.rev.connect(rg).connect(this.master);
+      // tres mandos: voces, efectos y ambiente, cada uno con su volumen
+      for (const k of ['mVoz', 'mFx', 'mAmb']) (this[k] = c.createGain()).connect(this.master);
+      (this.mFxWet = c.createGain()).connect(this.rev);
+      (this.mAmbWet = c.createGain()).connect(this.rev);
+      this.mezcla();
       this.newBus();
       const cv = new Float32Array(257);
       for (let i = 0; i < 257; i++) {
@@ -486,17 +491,27 @@ export class Sound {
   // Los efectos puntuales van por un canal que se puede cortar de golpe (susto, fin de noche, menú).
   newBus() {
     this.fx = this.ctx.createGain();
-    this.fx.connect(this.master);
+    this.fx.connect(this.mFx);
+    this.vox = this.ctx.createGain();
+    this.vox.connect(this.mVoz);
     this.fxWet = this.ctx.createGain();
-    this.fxWet.connect(this.rev);
+    this.fxWet.connect(this.mFxWet);
   }
   cut(time = 0.05) {
     if (!this.ctx) return;
-    for (const b of [this.fx, this.fxWet]) {
+    for (const b of [this.fx, this.fxWet, this.vox]) {
       b.gain.setTargetAtTime(0, this.ctx.currentTime, time);
       setTimeout(() => b.disconnect(), 1500);
     }
     this.newBus();
+  }
+  // 1 es lo normal; el oído no es lineal, así que se eleva al cuadrado
+  mezcla(v = this.partes || {}) {
+    this.partes = v;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const [k, ...L] of [['voz', 'mVoz'], ['fx', 'mFx', 'mFxWet'], ['amb', 'mAmb', 'mAmbWet']])
+      for (const n of L) this[n].gain.setTargetAtTime((v[k] ?? 1) ** 2, t, 0.05);
   }
   apply() {
     if (this.ctx)
@@ -663,8 +678,8 @@ export class Sound {
       return fl;
     };
     this.loop('ambient', (c, g, o_) => {
-      o_.connect(this.master);
-      o_.connect(this.rev);
+      o_.connect(this.mAmb);
+      o_.connect(this.mAmbWet);
       for (const [f, a] of [
         [41, 0.5],
         [41.6, 0.45],
@@ -691,7 +706,7 @@ export class Sound {
       noiseLoop(c, n, 180, 0.4, 'lowpass', 0.5);
     });
     this.loop('fan', (c, g, o_) => {
-      o_.connect(this.master);
+      o_.connect(this.mAmb);
       const n = c.createGain();
       n.gain.value = 0.5;
       const l = c.createOscillator(),
@@ -711,7 +726,7 @@ export class Sound {
       o.start();
     });
     this.loop('buzz', (c, g, o_) => {
-      o_.connect(this.master);
+      o_.connect(this.mAmb);
       for (const f of [100, 200, 300, 500]) {
         const o = c.createOscillator(),
           h = c.createGain();
@@ -723,7 +738,7 @@ export class Sound {
       }
     });
     this.loop('cam', (c, g, o_) => {
-      o_.connect(this.master);
+      o_.connect(this.mAmb);
       noiseLoop(c, g, 5200, 0.5);
       const o = c.createOscillator(),
         h = c.createGain();
@@ -733,8 +748,8 @@ export class Sound {
       o.start();
     });
     this.loop('breath', (c, g, o_) => {
-      o_.connect(this.master);
-      o_.connect(this.rev);
+      o_.connect(this.mAmb);
+      o_.connect(this.mAmbWet);
       const n = c.createGain();
       n.gain.value = 0.45;
       const l = c.createOscillator(),
@@ -747,8 +762,8 @@ export class Sound {
       noiseLoop(c, n, 620, 2.2, 'bandpass', 0.7);
     });
     this.loop('dread', (c, g, o_) => {
-      o_.connect(this.rev);
-      o_.connect(this.master);
+      o_.connect(this.mAmbWet);
+      o_.connect(this.mAmb);
       for (const f of [233, 247, 262, 277.5]) {
         const o = c.createOscillator(),
           h = c.createGain(),
@@ -826,8 +841,8 @@ export class Sound {
     this.salas = Object.keys(SALA);
     for (const r of this.salas)
       this.loop('sala_' + r, (c, g, o_) => {
-        o_.connect(this.master);
-        o_.connect(this.rev);
+        o_.connect(this.mAmb);
+        o_.connect(this.mAmbWet);
         SALA[r](c, g);
       });
     for (const n of ['ambiente', 'respira']) if (this.buf[n]) this.bed(n);

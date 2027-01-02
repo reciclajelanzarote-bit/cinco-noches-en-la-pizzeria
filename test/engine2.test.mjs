@@ -9,7 +9,7 @@ const run = (g, s) => {
 };
 
 // jugador atento: solo usa lo que vería u oiría una persona, con algo de retraso
-function play(night, seed, react = 0.6) {
+function play(night, seed, react = 0.6, mira = true) {
   const g = new Night2({ night, rng: seededRng(seed) });
   let next = 0,
     tarea = null,
@@ -80,8 +80,12 @@ function play(night, seed, react = 0.6) {
     }
     // sin cámaras no se sabe quién llega: de vez en cuando se miran los huecos
     if (ronda <= 0) {
-      ronda = 5;
-      g.setCam(!g.camOpen);
+      // y se repasan las salas: al que se ha visto venir, la máscara lo engaña antes
+      const sin = ['bruno', 'tima', 'otto', 'viejo'].map((k) => g.c[k]).find((c) => !c.visto && ['dining', 'hallL', 'hallR', 'kitchen', 'cornerL'].includes(c.at));
+      const i = sin && mira ? CAMS.findIndex((c) => c.room === sin.at) : 3;
+      if (!g.camOpen) g.setCam(true);
+      else if (sin && mira && g.cam !== i) g.selectCam(i);
+      else if (!sin || !mira) ronda = 4;
     } else if (g.camOpen) g.setCam(false);
   }
   return g;
@@ -127,7 +131,7 @@ test('la máscara ahuyenta a los nuevos y a los viejos; sin ella atacan', () => 
     };
     let g = make();
     g.toggleMask();
-    run(g, 5);
+    run(g, 7.5); // nadie lo ha visto venir: desconfía y tarda más
     assert.equal(g.result, null);
     assert.equal(g.stats.repelled, 1, k);
     g = make();
