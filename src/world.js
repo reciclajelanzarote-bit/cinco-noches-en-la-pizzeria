@@ -284,6 +284,7 @@ const QUE_HACE = {
   taller: { bruno: ['recuento'], tima: ['abrazo'], otto: ['arrastra'] },
 };
 // Desde la una, cada vez que abres la cámara de casa están en otro cuadro: [dx, dz, giro, postura, altura, agachado] sobre su sitio
+const TINTE_CAM = { stage: [1.06, 0.92, 1.04], dining: [1.1, 1.0, 0.84], reef: [0.82, 1.0, 1.16], hallL: [0.88, 1.05, 0.96], cornerL: [0.98, 1.05, 0.84], hallR: [1.06, 0.97, 0.9], kitchen: [0.9, 1.04, 1.06], taller: [1.12, 0.95, 0.82], guarida: [1.14, 0.9, 0.84], otra: [0.88, 1.04, 0.98] };
 const CUADROS = {
   stage: [
     null,
@@ -1313,47 +1314,64 @@ export class World {
     return room;
   }
   rotulo(room, [txt, x, y, z, w, h, c, bg]) {
-    // letras de neón nítidas delante de las del fondo, que a esa distancia se empastan
+    // letras de neón nítidas delante de las del fondo, que a esa distancia se empastan. Cada noche se pueden fundir algunas
     const H = 128,
       W = Math.round((H * w) / h),
       cv = document.createElement('canvas');
     cv.width = W;
     cv.height = H;
-    const g = cv.getContext('2d');
-    g.fillStyle = bg;
-    g.beginPath();
-    g.roundRect(2, 2, W - 4, H - 4, 26);
-    g.fill();
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    let s = 96;
-    do g.font = `${--s}px Bungee, Impact, sans-serif`;
-    while (g.measureText(txt).width > W - 44);
-    g.lineJoin = 'round';
-    g.shadowColor = c;
-    g.shadowBlur = 22;
-    g.fillStyle = c;
-    g.fillText(txt, W / 2, H / 2 + 6);
-    g.shadowBlur = 6;
-    g.fillText(txt, W / 2, H / 2 + 6);
-    g.shadowBlur = 0;
-    g.globalAlpha = 0.75;
-    g.fillStyle = '#fff1e4';
-    g.save();
-    g.translate(W / 2, H / 2 + 6);
-    g.lineWidth = 7;
-    g.strokeStyle = c;
-    g.fillText(txt, 0, 0);
-    g.globalAlpha = 1;
-    g.strokeText(txt, 0, 0);
-    g.restore();
-    const t = new THREE.CanvasTexture(cv);
+    const g = cv.getContext('2d'),
+      t = new THREE.CanvasTexture(cv);
+    const pinta = (txt, c, fundidas = []) => {
+      g.globalAlpha = 1;
+      g.shadowBlur = 0;
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = bg;
+      g.beginPath();
+      g.roundRect(2, 2, W - 4, H - 4, 26);
+      g.fill();
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.lineJoin = 'round';
+      let s = 96;
+      do g.font = `${--s}px Bungee, Impact, sans-serif`;
+      while (g.measureText(txt).width > W - 44);
+      const x0 = (W - g.measureText(txt).width) / 2;
+      [...txt].forEach((l, i) => {
+        const x = x0 + g.measureText(txt.slice(0, i)).width,
+          y = H / 2 + 6;
+        g.globalAlpha = 1;
+        g.lineWidth = 7;
+        if (fundidas.includes(i)) {
+          g.shadowBlur = 0;
+          g.strokeStyle = '#1b3038';
+          g.strokeText(l, x, y);
+          return;
+        }
+        g.shadowColor = c;
+        g.fillStyle = c;
+        g.shadowBlur = 22;
+        g.fillText(l, x, y);
+        g.shadowBlur = 6;
+        g.fillText(l, x, y);
+        g.shadowBlur = 0;
+        g.globalAlpha = 0.75;
+        g.fillStyle = '#fff1e4';
+        g.strokeStyle = c;
+        g.fillText(l, x, y);
+        g.globalAlpha = 1;
+        g.strokeText(l, x, y);
+      });
+      t.needsUpdate = true;
+    };
+    pinta(txt, c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 16;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true }));
     m.position.set(x, y, z);
+    room.neon = { pinta, txt, c, k: 1 };
     m.onBeforeRender = () => {
-      m.material.color.setScalar(clamp(room.uni?.uK.value.x ?? 1, 0, 1.1) * 0.95);
+      m.material.color.setScalar(clamp(room.uni?.uK.value.x ?? 1, 0, 1.1) * 0.95 * room.neon.k);
     };
     room.group.add(m);
   }
@@ -2015,7 +2033,7 @@ export class World {
       if (n < 0.36) {
         const k = tramo(0.0, 0.1) * (1 - tramo(0.3, 0.35)),
           e = k * k * (3 - 2 * k);
-        this.place(who, [l * 2.0, -8.15, -l * 0.2, 'tilt'], 0);
+        this.place(who, [l * (who === 'tima' ? 1.66 : 2.0), -8.15, -l * 0.2, 'tilt'], 0);
         c.root.rotation.z = l * (0.04 + 0.42 * e);
       } else anda(-7.8, CERCA, tramo(0.36, 1), l * 0.7, 0, n > 0.72 ? ante : 'show');
     } else if (who === 'risco') {
@@ -2099,7 +2117,7 @@ export class World {
   variar(s, visita = 0, k = '') {
     const n = (visita * 7 + k.length * 3 + (this.view || '').length) % 9,
       v = this.rooms[this.view]?.v || { y: 0 },
-      A = { hallL: 0.62, hallR: 0.8, cornerL: 1.05, kitchen: 1.15, dining: 1.35 }[this.view] || 0.9,
+      A = { hallL: 0.5, hallR: 0.8, cornerL: 1.05, kitchen: 1.15, dining: 1.35 }[this.view] || 0.9,
       fondo = /^hall|dining/.test(this.view) ? 1.9 : 0.55,
       l = (visita + k.length) % 2 ? 1 : -1;
     const z0 = -v.y,
@@ -2109,7 +2127,7 @@ export class World {
       [s[0], s[1], s[2], hace, s[4] || 0],
       [s[0] - 0.28, s[1] + 0.25, s[2] + 0.5, queHace(this.view, k, visita + 1), s[4] || 0],
       [l * A, z0 - (/^hall/.test(this.view) ? 2.75 : 1.75), -l * 0.55, 'ante_' + k, 0], // asomado por un lado, cortado por el borde
-      [s[0] + 0.15, s[1] - 0.35, s[2] + 2.7, 'tilt', s[4] || 0], // de espaldas
+      [s[0] + 0.15, s[1] - 0.35, s[2] + l * 2.05, 'tilt', s[4] || 0], // casi de espaldas, con la cara de lado por encima del hombro
       [-l * 0.35, s[1] - fondo, l * 0.25, 'loom', 0], // al fondo, casi solo los ojos
       [s[0] + 0.25, s[1] + 0.45, s[2] - 0.2, queHace(this.view, k, visita + 2), s[4] || 0],
       [l * A * 0.75, s[1] - 0.2, -l * 0.5, 'tilt', -0.36, 'agacha'], // en cuclillas
@@ -2498,7 +2516,8 @@ if (who && this.lights[S] > 0.02) {
     this.solo = k;
   }
 
-  jumpscare(kind, variant) {
+  // de: por dónde estaba entrando (L, R o F); fin: cómo acaba el plano (0 de frente, 1 te levanta, 2 te tumba de lado, 3 te arrastra abajo)
+  jumpscare(kind, variant, de, fin) {
     this.ghost = null;
     const slow = (variant ?? Math.random()) < 0.4;
     this.jump = {
@@ -2508,6 +2527,8 @@ if (who && this.lights[S] > 0.02) {
       pre: slow ? 0.9 + Math.random() * 0.6 : 0.3 + Math.random() * 0.25,
       m: Math.random() < 0.5 ? -1 : 1,
       ceil: Math.random() < 0.55,
+      de,
+      fin: fin ?? { bruno: 1, tima: 2, otto: 3, risco: 0, tiko: 1, viejo_bruno: 3, viejo_tima: 1, viejo_otto: 0, viejo_tiko: 1 }[kind] ?? 0,
       elec: window.__chispa != null ? !!window.__chispa : CORRIENTE && Math.random() < 0.3,
     };
     this.clearBlood();
@@ -2663,6 +2684,17 @@ if (who && this.lights[S] > 0.02) {
       th = Math.sin((T - 0.98) * 19) * bite; // sacude a la presa
     r.position.set(p[0] * m + 0.13 * th, p[1], p[2]);
     r.rotation.set(g[0], g[1] * m, up ? Math.PI + (g[2] - Math.PI) * m : g[2] * m);
+    // viene de donde estaba: del conducto cae de lado y con el cuerpo cruzado; por el pasillo, de frente
+    const ult = C.hit[C.hit.length - 1][0],
+      lado = J.de === 'L' ? -1 : J.de === 'R' ? 1 : 0,
+      ve = lado ? 1 - clamp(T / 0.62, 0, 1) : 0,
+      ven = ve * ve * (3 - 2 * ve),
+      ca = clamp((T - ult + 0.1) / 0.55, 0, 1),
+      cae = this.reduced ? 0 : ca * ca * (3 - 2 * ca);
+    r.position.x += lado * 1.25 * ven;
+    r.position.y += 0.35 * ven;
+    r.rotation.z += lado * 0.55 * ven;
+    r.rotation.y -= lado * 0.7 * ven;
     c.running = T < (C.corre || 0);
     c.over = {
       body: [b[0], b[1] * m + 0.2 * th, b[2] * m],
@@ -2677,6 +2709,10 @@ if (who && this.lights[S] > 0.02) {
       c.grab = clamp((T - t0) / 0.14, 0, 1) ** 2 * 0.95;
     }
     J.cam = [cm[0] * m + K.x[0] + 0.3 * th, cm[1], cm[2] + K.x[1], K.x[2] * 0.6];
+    // y cada uno te deja mirando a un sitio distinto
+    const FI = [[0, 0, 0, 0], [0.2 * m, 0.14, 0, 0.05], [0.5 * m, -0.05, 0.12, -0.05], [-0.22 * m, -0.14, 0.27, -0.08]][J.fin] || [0, 0, 0, 0];
+    for (let i = 0; i < 4; i++) J.cam[i] += FI[i] * cae;
+    J.cam[0] += lado * 0.12 * ven;
     this.punch = cm[3];
     if (c.kind === 'tiko' && T > 1.84) this.fx.fade = this.fx.fadeT = 0;
     if (T > C.hit.find((q) => q[1] >= 1)[0]) this.lensT += dt * 0.5;
@@ -3137,6 +3173,7 @@ if (who && this.lights[S] > 0.02) {
       low = night && night.power < 20 && !night.blackout && office ? 0.8 + 0.2 * Math.sin(t * 5.5) : 1;
     const b = k * low * (0.012 + 0.988 * P);
     u.uK.value.set(b, b * (0.35 + 0.65 * P) + 0.004 * (1 - P), b * (0.35 + 0.65 * P) + 0.01 * (1 - P));
+    if (office) this.tintaNoche && u.uK.value.set(...u.uK.value.toArray().map((v, i) => v * this.tintaNoche[i])), this.alVestir?.(this.t);
     if (office && this.tono) u.uK.value.set(...u.uK.value.toArray().map((v, i) => v * this.tono[i]));
     const F = this.foco || 1;
     this.foco = 1;
@@ -3364,6 +3401,7 @@ if (who && this.lights[S] > 0.02) {
     const pu = this.post.uniforms,
       cam = !office && !this.isMenu ? 1 : 0;
     pu.uT.value = t % 1000;
+    pu.uTint.value.fromArray(TINTE_CAM[this.view] || TINTE_CAM.otra); // cada cámara es de su año: unas tiran a verde, otras a sepia o a azul
     pu.uCam.value = (this.plano || this.recuerdo) && cam ? 0.22 : cam; // los recuerdos no son una cámara de vigilancia: se ven casi limpios
     pu.uStat.value = this.reduced ? Math.min(0.22, f.stat) : f.stat;
     pu.uFlash.value = f.flash;

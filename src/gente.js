@@ -11,13 +11,14 @@ const tela = (C) => {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true });
   const U = {};
   ['piel', 'camisa', 'pantalon', 'pelo', 'zapatos', 'tira', 'ojo', 'iris'].forEach((k) => (U['c_' + k] = { value: new THREE.Color(C[k]) }));
+  U.dib = { value: C.dib || 0 };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = position;');
     s.fragmentShader =
       DETALLE +
       Object.keys(U)
-        .map((k) => `uniform vec3 ${k};\n`)
+        .map((k) => (k === 'dib' ? 'uniform float dib;\n' : `uniform vec3 ${k};\n`))
         .join('') +
       s.fragmentShader
         .replace(
@@ -25,6 +26,15 @@ const tela = (C) => {
           `vec3 w = smoothstep(.25, .65, vColor.rgb), q = 1. - w;
  float p1 = w.r*q.g*q.b, p2 = q.r*w.g*q.b, p3 = q.r*q.g*w.b, p4 = w.r*w.g*q.b, p5 = q.r*w.g*w.b, p6 = w.r*q.g*w.b, p7 = q.r*q.g*q.b, p8 = w.r*w.g*w.b;
  diffuseColor.rgb *= (c_piel*p1 + c_camisa*p2 + c_pantalon*p3 + c_pelo*p4 + c_zapatos*p5 + c_tira*p6 + c_ojo*p7 + c_iris*p8) / max(.001, p1+p2+p3+p4+p5+p6+p7+p8);
+ { // el estampado de la ropa: rayas, estrella de la pizzería, peto o uniforme con bolsillos y botones
+  float fw = fwidth(vG.y)*1.2, del = step(.02, vG.z)*step(0., vG.y); vec3 blanco = vec3(.78,.74,.64);
+  if (dib > .5 && dib < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, c_ojo*.85, p2*smoothstep(-fw, fw, abs(fract(vG.y*19.)-.5)-.31)*.9);
+  if (dib > 1.5 && dib < 2.5) { vec2 e = (vG.xy-vec2(0.,.262))/.05; float an = atan(e.x, e.y), ra = length(e)*(1.+.42*cos(an*5.)*-1.); float es = smoothstep(.95,.85,ra)*del;
+   float co = del*step(e.x,0.)*smoothstep(.12,.05,abs(fract((e.y+e.x*.35)*2.2)-.5))*step(-2.1,e.x)*step(abs(e.y+e.x*.35),.68)*step(.7,length(e)); diffuseColor.rgb = mix(diffuseColor.rgb, c_tira*1.25, p2*max(es, co*.85)); }
+  if (dib > 2.5 && dib < 3.5) { float pe = step(0.,vG.y)*max(step(vG.y,.27)*step(abs(vG.x),.072)*step(.0,vG.z), step(abs(abs(vG.x)-.058),.014)); float co = max(smoothstep(.0045,.002,abs(abs(vG.x)-.064))*step(vG.y,.27), smoothstep(.0045,.002,abs(vG.y-.262))*step(abs(vG.x),.072))*pe; diffuseColor.rgb = mix(diffuseColor.rgb, c_pantalon*1.25, p2*pe); diffuseColor.rgb = mix(diffuseColor.rgb, blanco*.8, p2*co*.6*step(0.,vG.z)); }
+  if (dib > 3.5) { float lin = smoothstep(.0035,.0012,abs(abs(vG.x)-.012))*step(vG.y,.47)*step(.07,vG.y); vec2 b = vec2(vG.x+.078, vG.y-.37); float bo = del*max(smoothstep(.003,.001,abs(max(abs(b.x)-.036,abs(b.y)-.042))), smoothstep(.003,.001,abs(b.y-.018))*step(abs(b.x),.036));
+   diffuseColor.rgb *= 1. - p2*del*.45*max(lin, bo); float su = smoothstep(.35,.8,rui(vG*vec3(9.,7.,9.)+11.)); diffuseColor.rgb *= 1. - p2*.22*su; }
+ }
  // la cara (la única piel por encima de su eje): mofletes y nariz con color, sombra en las cuencas, labios y pecas
  vec3 gc = vec3(abs(vG.x), vG.y, vG.z) / .117; float cara = p1*step(.0, vG.y)*step(vG.y, .2), nf = rui(vG*420.), ng = rui(vG*38.), nh = rui(vec3(vG.x*300., vG.y*22., vG.z*300.));
  float mof = exp(-dot(gc-vec3(.47,.62,.76), gc-vec3(.47,.62,.76))*11.) + .8*exp(-dot(gc-vec3(0.,.74,1.06), gc-vec3(0.,.74,1.06))*26.) + .5*smoothstep(.85,1.05,gc.x);
@@ -37,7 +47,7 @@ const tela = (C) => {
           `#include <normal_fragment_maps>
  { // relieve fino: arrugas y trama en la tela, mechones en el pelo, poro en la piel
   float cerca = smoothstep(.0045, .0012, length(fwidth(vG)));
-  float trama = sin(vG.x*1500.)*sin(vG.y*1500.)*.00016*cerca, pl = (rui(vG*vec3(26.,11.,26.)+3.)+.5*rui(vG*vec3(60.,30.,60.)))*.0052;
+  float trama = sin(vG.x*1500.)*sin(vG.y*1500.)*.00016*cerca, pl = (rui(vG*vec3(26.,11.,26.)+3.)+.5*rui(vG*vec3(60.,30.,60.)))*.0085;
   float hh = (p2+p3)*(pl+trama) + p4*nh*.0018*smoothstep(.007,.0018,length(fwidth(vG))) + p1*(nf*.00022*cerca + ng*.0006) + p6*nf*.0004;
   vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float de = dot(sx, r1);
   normal = normalize(abs(de)*normal - sign(de)*(dFdx(hh)*r1 + dFdy(hh)*r2));
@@ -193,6 +203,10 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
     cuerpo.rotation.set(0, 0, Math.sin(t * 1.4 + f) * 0.03);
     cabeza.rotation.set(Math.sin(t * 0.7 + f * 2) * 0.04, Math.sin(t * 0.9 + f) * 0.22, Math.sin(t * 0.55 + f) * 0.05);
     cuerpo.scale.y = 1 + 0.006 * Math.sin(t * 2.1 + f); // respira
+    // carga el peso en una pierna y luego en la otra
+    const peso = Math.sin(t * 0.45 + f * 1.7);
+    cuerpo.position.x = peso * 0.018;
+    cuerpo.rotation.z = -peso * 0.022;
     for (const b of B) codo(b, 0.28 + 0.08 * Math.sin(t * 1.3 + f));
     for (const p of Q) codo(p, 0);
     B[0].rotation.set(0, 0, 0.1);

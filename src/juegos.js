@@ -3,6 +3,7 @@
 // Devuelven { frame(dt), fin() }. Con teclado: tabulador y Enter; la luz se mueve con las flechas.
 import * as THREE from 'three';
 import { luzucha, suelta } from './gente.js';
+import { girable, llaveDe, enSala, encima } from './manos.js';
 const el = (tag, clase, texto) => {
   const e = document.createElement(tag);
   if (clase) e.className = clase;
@@ -29,7 +30,8 @@ export function ensayo(c) {
     i = -1,
     canta = -1,
     turno = false,
-    acerca = 0;
+    acerca = 0,
+    va = 0;
   const sitios = Q.map((q) => q[2]),
     donde = Q.map((q) => [...q[2]]); // dónde está ahora cada uno: en la última ronda cambian de sitio a oscuras
   let truco = false;
@@ -113,6 +115,9 @@ export function ensayo(c) {
           }
         }
       }
+      // la vista se va con el que canta
+      va += ((canta >= 0 ? donde[canta][0] : 0) - va) * Math.min(1, dt * 2.5);
+      c.world.plano = [va * 0.16, 0, -0.12 * Math.min(1, Math.abs(va)), -va * 0.045, 0];
       acerca += (fallos - acerca) * Math.min(1, dt * 3);
       c.world.hideAll();
       Q.forEach(([k], n) => {
@@ -153,18 +158,20 @@ export function quieto(c) {
     x = 0,
     xx = 0,
     finge = false; // a media cuerda se va la luz: cambia de lado y empieza a amagar
-  const b = el('button', 'btn main r-hacer', 'Dar cuerda (mantén)');
-  const on = (v) => () => (hago = v);
-  b.onpointerdown = (e) => {
-    e.preventDefault();
-    hago = true;
-  };
-  b.onpointerup = b.onpointerleave = b.onpointercancel = b.onblur = on(false);
-  b.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), (hago = true));
-  b.onkeyup = on(false);
-  c.caja('Dale cuerda mientras no mira. Cuando la música se tuerza, suelta.', b);
+  // la llave va en su espalda y se gira con la mano, dando vueltas encima
+  const b = el('button', 'r-llave r-hacer');
+  b.setAttribute('aria-label', 'Llave de Pingo: gírala, o mantén pulsado');
+  const I = girable(b);
+  let cerca = 0,
+    corta = false;
+  c.caja('Coge la llave de su espalda y dale vueltas. Cuando la música se tuerza, suéltala.');
+  c.capa.querySelector('.r-puntos').replaceChildren(b);
   return {
     frame(dt) {
+      const v = I.lee(dt);
+      if (corta) I.baja = false;
+      corta = false;
+      hago = I.baja;
       t -= dt;
       if (t <= 0) {
         if (est === 'espalda') {
@@ -185,26 +192,26 @@ export function quieto(c) {
       }
       desde += dt;
       if (hago) {
-        k = Math.min(1, k + dt / 9);
-        if ((nota -= dt) <= 0) {
+        k = Math.min(1, k + (v * dt) / 6.3);
+        if (v > 0.1 && (nota -= dt) <= 0) {
           nota = est === 'aviso' ? 0.5 : 0.24;
           c.d.nota(n++ % 8, est === 'aviso' ? 0.8 : 1);
         }
         if (est === 'mira' && desde > 0.22) {
           // te ha visto
-          hago = false;
+          corta = true;
           avisos++;
           zT += 0.85;
           c.world.fx.stat = 1.1;
           c.d.susto();
-          if (avisos === 3) return c.pierde('tiko', 'Pingo te ha visto la llave en la mano.');
+          if (avisos === 3) return c.pierde('tiko', 'Pingo te ha pillado con la mano en la llave.');
           c.texto(avisos === 1 ? 'Te ha visto. Se ha acercado.' : 'Está muy cerca. Una más y te coge.');
           t = 1.2;
         }
       } else k = Math.max(finge ? 0.5 : 0, k - dt * (finge ? 0.045 : 0.012));
       if (k > 0.5 && !finge) {
         finge = true;
-        hago = false;
+        corta = true;
         est = 'espalda';
         t = 2.4;
         x = Math.random() < 0.5 ? -0.5 : 0.5;
@@ -222,8 +229,20 @@ export function quieto(c) {
       c.world.place('tiko', [xx, z, giro, est === 'mira' ? 'ante_tiko' : 'show', z < -3.9 ? 0.3 : 0]);
       const q = c.world.chars.tiko;
       if (q) q.look = est === 'mira' ? 1 : 0;
+      const ll = q && llaveDe(q.root);
+      if (ll) ll.rotation.z = I.ang * 2 * Math.PI;
+      // te agachas hacia la llave mientras giras; si se da la vuelta, te echas atrás
+      cerca += ((est === 'mira' ? 0 : hago ? 1 : 0.55) - cerca) * Math.min(1, dt * (est === 'mira' ? 9 : 2.2));
+      c.world.plano = { de: [0.45 - 0.2 * cerca + xx * 0.5, 1.75 - 0.15 * cerca, z + 2.6 - 0.75 * cerca], a: [xx * 0.8, 1.35 - 0.08 * cerca, z], fov: 46 - 5 * cerca, cae: est === 'aviso' ? 0.02 * Math.sin(t * 40) : 0 };
+      const e = ll ? ll.localToWorld(new THREE.Vector3(0, 0, -0.2)) : { x: xx, y: 1.4, z },
+        p = c.proy(e.x, e.y, e.z);
+      encima(b, p, Math.max(130, Math.min(300, c.capa.clientHeight * 0.38)));
+      b.classList.toggle('lejos', est === 'mira');
+      b.classList.toggle('cogida', hago);
     },
-    fin() {},
+    fin() {
+      c.world.plano = null;
+    },
   };
 }
 
@@ -242,7 +261,9 @@ export function cables(c) {
     chispa = 0,
     quedan = [0, 1, 2, 3, 4],
     fase = 0,
-    tiembla = 0;
+    tiembla = 0,
+    cogido = -1,
+    mira = 0;
   const grupo = new THREE.Group();
   c.world.scene.add(grupo);
   const pu = baraja(PUNTAS),
@@ -289,8 +310,32 @@ export function cables(c) {
     grupo.add(tubo, clavija, luz);
     const b2 = el('button', 'r-borne');
     b2.setAttribute('aria-label', `Punta ${i + 1}`);
-    b2.onclick = () => toca(i);
-    return { curva, tubo, mat, clavija, luz, fin, b: b2, ok: false };
+    // la clavija se saca tirando de ella; con teclado, Enter tira solo
+    b2.onclick = (e) => !e.detail && toca(i) && saca(i);
+    b2.onpointerdown = (e) => {
+      e.preventDefault();
+      if (!toca(i)) return;
+      try {
+        b2.setPointerCapture(e.pointerId);
+      } catch {}
+      cogido = i;
+      c.texto('Lo tienes. Tira fuerte hasta que salga.');
+    };
+    b2.onpointermove = (e) => {
+      if (cogido !== i) return;
+      const H = hilos[i],
+        D = new THREE.Vector3(...H.fin).sub(c.world.cam.position).dot(c.world.cam.getWorldDirection(new THREE.Vector3()));
+      enSala(c.world.cam, e.clientX / c.capa.clientWidth, e.clientY / c.capa.clientHeight, D, H.va);
+      H.va.y = Math.max(0.05, H.va.y);
+      if (H.va.distanceTo(H.casa) > 0.3) saca(i);
+    };
+    b2.onpointerup = b2.onpointercancel = () => {
+      if (cogido !== i) return;
+      cogido = -1;
+      hilos[i].va.copy(hilos[i].casa);
+      c.texto('Se ha vuelto a meter. Cógela y tira más lejos.');
+    };
+    return { curva, tubo, mat, clavija, luz, fin, b: b2, ok: false, P, casa: P[7].clone(), va: P[7].clone(), cae: 0 };
   });
   const cabeza = luzucha('#bfe4ff', 0.3),
     cola = Array.from({ length: 5 }, () => luzucha('#5aa8ff', 0.16));
@@ -302,11 +347,19 @@ export function cables(c) {
   const pide = () => {
     vivo = quedan[Math.floor(Math.random() * quedan.length)];
     chispa = -0.4;
-    c.texto(['Un cable suelta chispas. Síguelo desde el pecho y toca la punta donde acaba.', 'Otro. No pierdas la chispa.', 'Ya mueve la cabeza. Sigue.', 'Se ha ido la luz. Quedan dos: fíate de la chispa.', 'El último. Te está mirando.'][5 - quedan.length]);
+    c.texto(['Un cable suelta chispas. Síguelo desde el pecho y tira de la clavija donde acaba.', 'Otro. No pierdas la chispa.', 'Ya mueve la cabeza. Sigue.', 'Se ha ido la luz. Quedan dos: fíate de la chispa.', 'El último. Te está mirando.'][5 - quedan.length]);
+  };
+  // el cable sigue a la clavija
+  const tiende = (h) => {
+    h.P[7].copy(h.clavija.position);
+    h.P[6].copy(h.clavija.position).lerp(h.P[5], 0.18);
+    h.curva.updateArcLengths();
+    h.tubo.geometry.dispose();
+    h.tubo.geometry = new THREE.TubeGeometry(h.curva, 110, 0.0155, 8);
   };
   const toca = (i) => {
     const h = hilos[i];
-    if (h.ok) return;
+    if (h.ok) return false;
     if (i !== vivo) {
       t -= 6;
       tiembla = 0.7;
@@ -315,8 +368,16 @@ export function cables(c) {
       c.world.brown(0.5);
       c.texto('Ese no era. Ha notado el calambre.');
       chispa = -0.6;
-      return;
+      return false;
     }
+    return true;
+  };
+  const saca = (i) => {
+    const h = hilos[i];
+    if (h.ok) return;
+    cogido = -1;
+    h.cae = 0.001;
+    c.d.metal();
     h.ok = true;
     h.b.disabled = true;
     h.mat.color.set('#123a22');
@@ -351,7 +412,19 @@ export function cables(c) {
         s.material.opacity = (n ? 0.6 : 1) * (0.7 + 0.3 * Math.random());
       });
       for (const h of hilos) {
-        const p = c.proy(...h.fin);
+        if (h.cae) {
+          // suelta, cae al suelo y rebota
+          h.cae = Math.min(1, h.cae + dt * 1.6);
+          h.va.y += (0.05 - h.va.y) * Math.min(1, dt * 7 * h.cae);
+          h.va.z += (-2.0 - h.va.z) * Math.min(1, dt * 3);
+          h.clavija.rotation.z += dt * 5 * (1 - h.cae);
+        }
+        if (h.clavija.position.distanceToSquared(h.va) > 1e-5) {
+          h.clavija.position.lerp(h.va, Math.min(1, dt * 22));
+          h.luz.position.copy(h.clavija.position);
+          tiende(h);
+        }
+        const p = c.proy(...(h.ok ? h.fin : h.clavija.position));
         h.b.style.left = p.x + 'px';
         h.b.style.top = p.y + 'px';
       }
@@ -362,6 +435,9 @@ export function cables(c) {
         c.world.fx.stat = 0.6;
         tiembla = 0.5;
       }
+      // la vista se va un poco hacia el lado del cable que tienes en la mano
+      mira += ((cogido >= 0 ? Math.sign(hilos[cogido].fin[0]) : 0) - mira) * Math.min(1, dt * 3);
+      c.world.plano = [mira * 0.08, -0.55, -0.1 - Math.abs(mira) * 0.12, -mira * 0.025, -0.07];
       if (quedan.length <= 2) c.world.foco = 0.3; // los dos últimos, casi a oscuras
       c.world.hideAll();
       const s = tiembla > 0 ? Math.sin(t * 60) * 0.03 : 0;
@@ -598,6 +674,7 @@ export function salon(c, saca) {
     fila = [],
     nin = [0, 1, 2].map(() => null);
   let acaba = 0,
+    vista = 0,
     t = 0;
   const teclas = (e) => {
     const m = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -SALON.W, ArrowDown: SALON.W }[e.key];
@@ -621,7 +698,23 @@ export function salon(c, saca) {
         q.k = Math.min(1, q.k + dt / 0.42);
         en[k] = [q.de[0] + (q.a[0] - q.de[0]) * q.k, q.de[1] + (q.a[1] - q.de[1]) * q.k];
       }
+      // nadie se mete dentro de nadie: los muñecos son anchos y guardan su sitio
+      const aparta = (a, b, d, ca, cb) => {
+        const dx = b[0] - a[0] || 0.01,
+          dz = b[1] - a[1],
+          l = Math.hypot(dx, dz) || 0.01,
+          f = Math.max(0, d - l) / l;
+        a[0] -= dx * f * ca;
+        a[1] -= dz * f * ca;
+        b[0] += dx * f * cb;
+        b[1] += dz * f * cb;
+      };
+      if (!acaba) aparta(en.yo, en.berta, 1.15, 0, 1), aparta(en.yo, en.vico, 1.15, 0, 1);
+      aparta(en.berta, en.vico, 1.35, 0.5, 0.5);
       const W = c.world;
+      // la vista va contigo
+      vista += (en.yo[0] - vista) * Math.min(1, dt * 2);
+      W.plano = [vista * 0.16, 0.35, 0.3, 0, -0.1];
       W.hideAll();
       const pon = (id, k) => {
         const q = M[k],
@@ -634,7 +727,7 @@ export function salon(c, saca) {
       pon('bruno', 'berta');
       pon('otto', 'vico');
       c.gente.limpia();
-      c.gente.pon('farolero', { alto: 1.7, camisa: '#2f4468', pantalon: '#22283a', pelo: '#4a4038', tira: '#6a2228', farol: true }, en.yo[0], en.yo[1], M.yo.giro, M.yo.k < 1 ? 'anda' : 'quieto', t);
+      c.gente.pon('farolero', { dib: 4, alto: 1.7, camisa: '#2f4468', pantalon: '#22283a', pelo: '#4a4038', tira: '#6a2228', farol: true }, en.yo[0], en.yo[1], M.yo.giro, M.yo.k < 1 ? 'anda' : 'quieto', t);
       if (saca)
         s.plomos.forEach((p, i) => {
           const o = fila.indexOf(i),
@@ -647,6 +740,8 @@ export function salon(c, saca) {
           q[0] += dx * paso;
           q[1] += dz * paso;
           if (d > 0.05) q[2] = Math.atan2(dx, dz);
+          for (const g of ['berta', 'vico']) aparta(en[g], q, 0.85, 0, 1);
+          for (let j = 0; j < i; j++) nin[j] && aparta(nin[j], q, 0.45, 0, 1);
           c.gente.pon('n' + i, c.ninos[i], q[0], q[1], q[2], o < 0 ? 'encoge' : d > 0.05 ? 'corre' : 'quieto', t, 0, 'miedo');
         });
       luz.position.set(en.yo[0], 0.012, en.yo[1]);

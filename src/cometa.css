@@ -256,7 +256,7 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
 #recuerdo.escena::after { inset: 0; height: auto; background: linear-gradient(transparent 62%, #04060dd0 92%), radial-gradient(transparent 55%, #000a 100%); }
 .r-punto.marco { width: 92px; height: 72px; border-radius: 8px; background: transparent; border: 3px solid #ffd23a; } .r-punto.marco.visto { border-color: #8fd8a0; }
 .r-borne, .r-paso { position: absolute; width: 56px; height: 56px; min-height: 0; padding: 0; transform: translate(-50%, -50%); border: 0; border-radius: 50%; background: transparent; pointer-events: auto; z-index: 1; cursor: pointer; }
-.r-borne { border: 2px solid #ffce7a88; } .r-borne:hover, .r-borne:focus-visible, .r-paso:focus-visible { outline: 3px solid #ffd23a; } .r-borne:disabled { border-color: #7cf0a0; }
+.r-borne { touch-action: none; cursor: grab; border: 2px solid #ffce7a88; } .r-borne:hover, .r-borne:focus-visible, .r-paso:focus-visible { outline: 3px solid #ffd23a; } .r-borne:disabled { border-color: #7cf0a0; }
 .r-paso { width: 74px; height: 46px; } .r-paso:hover { background: #8fd8ff33; } .r-paso[hidden], .r-punto[hidden] { display: none; }
 .r-para { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 2px solid #f6ead2; background: linear-gradient(90deg, transparent 36%, #f6ead2 36% 44%, transparent 44% 56%, #f6ead2 56% 64%, transparent 64%) center / 100% 40% no-repeat #172038d9; pointer-events: auto; z-index: 2; }
 #recuerdo.lista .r-para { display: none; }
@@ -315,7 +315,7 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
 }
 @media (max-height: 500px) and (min-width: 640px) {
   #menu { align-items: flex-start; text-align: left; padding-left: max(18px, env(safe-area-inset-left)); background: linear-gradient(90deg, #081126f0, #081126c8 36%, transparent 62%); }
-  #menu header { align-self: flex-start; padding: 0; background: none; } #menu h1 { font-size: clamp(24px, 4.4vw, 40px); }
+  #menu header { align-self: flex-start; padding: 0; background: none; } #menu h1 { font-size: clamp(24px, 4.4vw, 40px); margin-bottom: 14px; }
   #menu nav { align-self: flex-start; justify-content: flex-start; max-width: 54vw; } #menu nav .nights { justify-content: flex-start; }
   #menu nav .link { min-height: 40px; padding: 2px 10px; font-size: 14px; }
 }
@@ -327,8 +327,15 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
 #vistos b { padding: 3px 10px 3px 22px; border-radius: 999px; background: #0d1836d9; border: 1px solid #ffd23f88; color: #ffe9a8; font: 600 .8rem Rubik, sans-serif; position: relative; }
 #vistos b::before { content: ''; position: absolute; left: 8px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #ffd23f; }
 @media (max-height: 480px) { #vistos { top: 84px; gap: 3px; } #vistos small { display: none; } #vistos b { font-size: .7rem; padding-block: 1px; } }
-.r-tuerca i { position: absolute; inset: 4px; border-radius: 50%; border: 4px solid #ffd23a; transform: scale(var(--s, 0)); pointer-events: none; }
-.r-tuerca { border: 3px solid #f6ead2cc; } .r-tuerca:disabled { border-color: #f6ead233; } .r-tuerca.ya { background: #8fd8a055; } .r-tuerca.ya i { border-color: #8fd8a0; } .r-tuerca.hecho { border-color: #7cf0a0; }
+/* piezas que se giran con la mano: un aro alrededor, sin tapar la pieza */
+#recuerdo .r-llave { position: absolute; transform: translate(-50%, -50%); width: 150px; height: 150px; min-height: 0; padding: 0; border: 0; border-radius: 50%; pointer-events: auto; cursor: grab; z-index: 1; background: conic-gradient(#8fd8a0 calc(var(--k, 0) * 360deg), #f6ead233 0); -webkit-mask: radial-gradient(closest-side, #0003 88%, #000 89%); mask: radial-gradient(closest-side, #0003 88%, #000 89%); }
+#recuerdo .r-llave::after { content: ''; position: absolute; inset: 0; background: conic-gradient(from 20deg, transparent 0 62%, #ffd23a 88%, transparent 89%); border-radius: 50%; animation: gira-pista 2.4s linear infinite; opacity: .8; }
+#recuerdo .r-llave { touch-action: none; }
+#recuerdo .r-llave.cogida { cursor: grabbing; } #recuerdo .r-rosca.ya { filter: drop-shadow(0 0 12px #3cff84) brightness(1.3); } #recuerdo .r-llave.cogida::after { opacity: 0; } #recuerdo .r-llave.lejos { visibility: hidden; }
+#recuerdo .r-llave:focus-visible { outline: 3px solid #ffd23a; }
+#recuerdo .r-rosca { background: conic-gradient(#f6ead2 calc(min(var(--k, 0), var(--de)) * 360deg), #f6ead244 0 calc(var(--de) * 360deg), #3cff84 0 calc(var(--a) * 360deg), #ff4a30 0); -webkit-mask: radial-gradient(closest-side, #0000 82%, #000 83%); mask: radial-gradient(closest-side, #0000 82%, #000 83%); }
+@keyframes gira-pista { to { transform: rotate(360deg) } }
+@media (prefers-reduced-motion: reduce) { #recuerdo .r-llave::after { animation: none; } }
 #d-options .grupo { margin: 16px 0 4px; padding-bottom: 4px; border-bottom: 2px solid #ff8a2a; font-size: 1rem; text-align: left; color: inherit; } #d-options h2 + .grupo { margin-top: 4px; }
 /* arriba, todo en una columna: cuerda de Pingo junto a las pilas, luego el aviso y luego la llamada */
 @media (min-width: 601px) { #pingo-mini { top: calc(10px + var(--st, 0px)); transform: translateX(88px); } }

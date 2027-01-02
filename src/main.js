@@ -1,3 +1,4 @@
+import { visteNoche } from './noches.js';
 import { esNavidad, modoNavidad, NAV_CLAVE } from './fecha.js';
 import { nieva, tocaMenu } from './nieve.js';
 import './roto.js';
@@ -852,7 +853,7 @@ function scare(k, end, variante) {
   snd.tone({ f: 90, to: 25, d: 0.3, g: 0.5 });
   screamed = k;
   jumpEnd = end;
-  world.jumpscare(k, variante);
+  world.jumpscare(k, variante, phase === 'menu' ? undefined : ['L', 'R', 'F'].find((s) => game?.atDoor?.(s) === k));
 }
 function stepScare() {
   const J = world.jump;
@@ -1055,6 +1056,7 @@ function beginNight() {
   acto = null;
   world.clearBlood();
   world.stains(night);
+  visteNoche(world, night);
   world?.setDecay(Math.min(1, 0.45 + night * 0.1));
   $('hud').classList.remove('out');
   for (const c of Object.values(world.chars)) c.singing = false;
@@ -2980,7 +2982,7 @@ if (TEST)
       world.fx.fade = world.fx.fadeT = 1;
       world.isMenu = false;
       world.zoom = 1;
-      world.jumpscare(k, v);
+      world.jumpscare(k, v, window.__de);
       world.jump.pre = 0.42;
       world.jump.m = 1;
       for (let i = 0; i < t; i += 0.05) world.render(Math.min(0.05, t - i), null);

@@ -15,7 +15,7 @@ export const RECUERDOS = [
     rotulos: [[0, '1987. El primer ensayo. Cantaban los tres.'], [3.6, 'Berta siempre empezaba.'], [6, 'Los niños se sabían todas las canciones.'], [8.4, 'Yo también.'], [10.6, 'A las diez se fue la luz. Solo un momento.'], [13, 'Al volver, ya no cantaban. Miraban.'], [15.4, '«¿Por qué nos miran?» Aquel niño lo vio antes que yo.', 'nin_3'], [18.2, 'Les dije que era parte del número.']],
     sala: 'stage',
     nuevos: true,
-    pon: [['bruno', [0, -3.75, 0, 'show', 0.45]], ['tima', [-1.45, -3.7, 0.25, 'show', 0.45]], ['otto', [1.32, -3.45, -0.25, 'show', 0.45]]],
+    pon: [['bruno', [0, -3.75, 0, 'show', 0.45]], ['tima', [-1.2, -3.6, 0.15, 'show', 0.45]], ['otto', [1.32, -3.45, -0.25, 'show', 0.45]]],
     c: [
       [0, 1.9, -3.7, 'Berta', 'A Berta la pagué a plazos. La primera noche horneó cuarenta pizzas de mentira y los niños pidieron probarlas.'],
       [-1.45, 2.15, -3.65, 'Jacinta', 'Jacinta contaba a los niños al entrar y al salir. Nunca se equivocaba. Para eso la hicimos.'],
@@ -92,14 +92,14 @@ const suave = (x) => {
   return x * x * (3 - 2 * x);
 };
 const NINOS = [
-  { alto: 1.1, gorro: true, camisa: '#8c2f35', pantalon: '#26344e', pelo: '#3b2415', tira: '#d8a53a' },
-  { alto: 1.25, peinado: 'rizos', pelo: '#171213', camisa: '#2f6a66', pantalon: '#3c3a34', tira: '#b04a50', piel: '#7a5340' },
-  { alto: 1.08, peinado: 'melena', camisa: '#b98a34', pantalon: '#4a2c2c', pelo: '#8a4a22', tira: '#3f8a86' },
-  { alto: 1.18, camisa: '#445a94', pantalon: '#2c2622', pelo: '#20140e', piel: '#c0906f' },
-  { alto: 1.05, peinado: 'rizos', gorro: true, camisa: '#6d7c4a', pantalon: '#33384e', pelo: '#a8753a', tira: '#7a4a9a' },
+  { dib: 2, alto: 1.1, gorro: true, camisa: '#8c2f35', pantalon: '#26344e', pelo: '#3b2415', tira: '#d8a53a' },
+  { dib: 1, alto: 1.25, peinado: 'rizos', pelo: '#171213', camisa: '#2f6a66', pantalon: '#3c3a34', tira: '#b04a50', piel: '#7a5340' },
+  { dib: 3, alto: 1.08, peinado: 'melena', camisa: '#b98a34', pantalon: '#4a2c2c', pelo: '#8a4a22', tira: '#3f8a86' },
+  { dib: 1, alto: 1.18, camisa: '#445a94', pantalon: '#2c2622', pelo: '#20140e', piel: '#c0906f' },
+  { dib: 2, alto: 1.05, peinado: 'rizos', gorro: true, camisa: '#6d7c4a', pantalon: '#33384e', pelo: '#a8753a', tira: '#7a4a9a' },
 ];
-const LUCIA = { alto: 1.02, peinado: 'coletas', camisa: '#b56a2c', pantalon: '#4a2a4a', pelo: '#2a1710', tira: '#d8423a' };
-const TOMAS = { alto: 1.74, camisa: '#4a648c', pantalon: '#22283a', pelo: '#4a4038', tira: '#6a2228' };
+const LUCIA = { dib: 2, alto: 1.02, peinado: 'coletas', camisa: '#b56a2c', pantalon: '#4a2a4a', pelo: '#2a1710', tira: '#d8423a' };
+const TOMAS = { dib: 4, alto: 1.74, camisa: '#4a648c', pantalon: '#22283a', pelo: '#4a4038', tira: '#6a2228' };
 const VIEJO = { ...TOMAS, pelo: '#b9b4ac', camisa: '#3c4c66', piel: '#9c7662' };
 // Tomas de cine: [segundo, desde, hacia, lente, desde al final, hacia al final, lente al final, caída]. Entre una y otra hay corte.
 const tomas = (w, t, L) => {
@@ -167,7 +167,7 @@ const ESCENAS = [
       c.singing = t < 8.4;
     }
     if (!mayor) g.pon('lucia', LUCIA, -0.38, -2.6, t > 3.8 && t < 6.2 ? 0.3 : Math.PI - 0.1, t < 3.8 ? 'saluda' : 'aplaude', t);
-    else if (seva < 2.6) g.pon('lucia2', { ...LUCIA, alto: 1.5, peinado: 'melena', camisa: '#4a5a6a' }, -0.62 - seva * 1.05, -2.5, seva ? -Math.PI / 2 : t > 10.4 ? 0.25 : Math.PI - 0.5, seva ? 'anda' : 'quieto', t, 0, t < 10.4 ? 'alegre' : 'triste');
+    else if (seva < 2.6) g.pon('lucia2', { ...LUCIA, dib: 0, alto: 1.5, peinado: 'melena', camisa: '#4a5a6a' }, -0.62 - seva * 1.05, -2.5, seva ? -Math.PI / 2 : t > 10.4 ? 0.25 : Math.PI - 0.5, seva ? 'anda' : 'quieto', t, 0, t < 10.4 ? 'alegre' : 'triste');
     apaga(w, t, 8.3, 8.5);
     apaga(w, t, 14.1, 14.4);
     if (!fin) g.pon('tomas', TOMAS, 1.95, -2.5, 2.6, solo ? 'quieto' : 'tira', t, 0, solo ? 'triste' : 'alegre');
@@ -284,7 +284,7 @@ export const FINALES = [
       if (w.chars.tiko) w.chars.tiko.singing = t < 14.4;
       for (const [k, x, r] of [['bruno', -1.35, 0.5], ['otto', 1.3, -0.5]]) t > 7 && w.place(k, [x, -3.75, r, 'tilt']);
       if (t < 10.4) g.pon('viejo', VIEJO, 0.45 + va, -2.5, va > 0 && va < 2.6 ? Math.PI / 2 : t < 3.6 ? -0.15 : 0.9, va > 0 ? 'anda' : 'quieto', t, 0, t < 3.6 ? 'triste' : 'alegre');
-      if (t > 3.6 && t < 10.4) g.pon('lucia2', { ...LUCIA, alto: 1.5, peinado: 'melena', camisa: '#4a5a6a' }, 1.15 + va, -2.55, va > 0 ? Math.PI / 2 : -0.8, va > 0 ? 'anda' : 'quieto', t, 0, 'alegre');
+      if (t > 3.6 && t < 10.4) g.pon('lucia2', { ...LUCIA, dib: 0, alto: 1.5, peinado: 'melena', camisa: '#4a5a6a' }, 1.15 + va, -2.55, va > 0 ? Math.PI / 2 : -0.8, va > 0 ? 'anda' : 'quieto', t, 0, 'alegre');
       apaga(w, t, 14.4, 15);
     },
   },
@@ -353,7 +353,7 @@ export const FINALES = [
 ];
 
 // los cuatro dibujos de cera de la pared, del primero al último
-function dibujo(n) {
+export function dibujo(n) {
   const c = document.createElement('canvas');
   c.width = 220;
   c.height = 170;

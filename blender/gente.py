@@ -29,6 +29,19 @@ def curv(pts, rs, n=5):
     return o, g
 def dcv(S, pts, rs, k=.02): return dtubo(S, *curv(pts, rs), k)
 
+def tirabuzones(C, n=92, semi=5):
+    """Rizos de verdad: muelles cortos repartidos por el casco, cada uno con su caída."""
+    vs, fs, K, L = [], [], 5, 15; R = np.random.default_rng(semi)
+    for i in range(n):
+        z = 1 - 1.5 * (i + .5) / n; a = i * 2.39996; q = math.sqrt(1 - z * z); d = Vector((math.cos(a) * q, math.sin(a) * q, z))
+        if d.z < .42 and d.y < -.25: continue  # la cara, libre
+        base = Vector((0, .1, 1.2)) + Vector((d.x * 1.0, d.y * 1.0, d.z * .98)); eje = (d * 1.0 + Vector((R.normal() * .25, R.normal() * .25, -.35 - .25 * (d.z < .3)))).normalized(); u = eje.orthogonal().normalized(); w = eje.cross(u); ra = .1 + R.random() * .045; la = .2 + R.random() * .16; gi = (1.6 + R.random() * .8) * 2 * math.pi * (1 if R.random() < .5 else -1); f0 = R.random() * 6.28; b0 = len(vs)
+        pt = lambda t: base + eje * (la * t - .05) + (u * math.cos(f0 + gi * t) + w * math.sin(f0 + gi * t)) * ra * (1 - .35 * t)
+        for k in range(L):
+            t = k / (L - 1); c = pt(t); tg = (pt(t + .01) - pt(t - .01)).normalized(); n1 = tg.cross(eje).normalized(); n2 = tg.cross(n1); g = .062 * (1 - .75 * max(0, t - .6) / .4)
+            vs += [(c + (n1 * math.cos(x) + n2 * math.sin(x)) * g) * C for x in np.linspace(0, 2 * math.pi, K, endpoint=False)]
+        fs += [(b0 + k * K + j, b0 + k * K + (j + 1) % K, b0 + (k + 1) * K + (j + 1) % K, b0 + (k + 1) * K + j) for k in range(L - 1) for j in range(K)]; fs.append(tuple(b0 + (L - 1) * K + j for j in range(K)))
+    me = bpy.data.meshes.new('rz'); me.from_pydata(vs, [], fs); [setattr(x, 'use_smooth', True) for x in me.polygons]; me.update(); return pinta(link(bpy.data.objects.new('rz', me)), PELO)
 def cabeza(p, C, v):
     """v: adulto. La nuca está en el origen; S son coordenadas en radios de cabeza."""
     ex, ez, ey, er = (.36, .93, -.70, .215) if not v else (.33, 1.0, -.72, .165); nl = -.5 if not v else -.55
@@ -94,14 +107,14 @@ def cabeza(p, C, v):
         go = lambda P: smin(smax(dell(P / C, (0, .06, 1.62), (1.1, 1.14, .62)), 1.36 - P[..., 2] / C, .05), smax(dell(P / C, (0, -.95, 1.42), (.78, .72, .07)), P[..., 1] / C + .7, .04), .05) * C
         pieza(p + '_gorra', M3(go, (-1.3 * C, -1.8 * C, 1.2 * C), (1.3 * C, 1.4 * C, 2.4 * C), C * .06, 2000, TIRA), pinta(torus((0, .06 * C, 1.43 * C), 1.085 * C, .035 * C, seg=40, ring=8), ZAP), pinta(ell((0, -1.05 * C, 1.72 * C), (.17 * C, .05 * C, .2 * C)), OJO))
     else:
-        pelo('_pelo', .45, flq); pelo('_rizos', .3, [([(math.sin(a) * 1.0, .1 - math.cos(a) * 1.0 * (1 if abs(a) > .9 else .97), h), (math.sin(a + .12) * 1.12, .1 - math.cos(a + .12) * 1.1, h + .06)], [.19, .17]) for h, n_ in ((1.55, 11), (1.2, 9), (.85, 7)) for a in [(-math.pi + .75 * (1 if h < 1.5 else 0)) + 0 + (2 * math.pi - 1.5 * (1 if h < 1.5 else 0)) * k / n_ + (math.pi if False else 0) for k in range(n_)] if not (h < 1.5 and abs(a) < .95)] + [([(math.sin(a) * .5, .1 - math.cos(a) * .5, 2.0), (math.sin(a) * .6, .1 - math.cos(a) * .6, 2.12)], [.24, .2]) for a in np.linspace(0, 6.28, 6, endpoint=False)], 6500, riz=17)
+        pelo('_pelo', .45, flq); pelo('_rizos', .42, [], 2000, [tirabuzones(C)])
         pelo('_melena', -.15, flq[:4] + [([(s * .95, -.1, 1.3), (s * 1.05, -.12, .7), (s * .95, -.2, .05), (s * .8, -.3, -.2)], [.18, .2, .17, .03]) for s in (1, -1)], 3800)
         pelo('_coletas', .5, flq[:4] + [([(s * .85, .15, 1.35), (s * 1.25, .2, 1.35), (s * 1.55, .18, .95), (s * 1.5, .1, .35), (s * 1.62, .05, .05)], [.12, .22, .27, .2, .02]) for s in (1, -1)], 3800, [pinta(torus((s * 1.02 * C, .17 * C, 1.37 * C), .15 * C, .07 * C, (0, 80, 0), seg=18, ring=10), TIRA) for s in (1, -1)])
         g1 = pinta(cyl((.05 * C, .05 * C, 1.95 * C), (.2 * C, .16 * C, 3.45 * C), .6 * C, .015 * C, 32), TIRA); ra = [pinta(torus(Vector((.05, .05, 1.95)).lerp(Vector((.2, .16, 3.45)), t) * C, .6 * C * (1 - t) + .01 * C, .03 * C, (math.degrees(-.08), math.degrees(.1), 0), seg=28, ring=6), OJO) for t in (.02, .3, .55, .75)]; pieza(p + '_gorro', g1, *ra, pinta(fuse([ell((.2 * C + random.uniform(-.1, .1) * C, .16 * C + random.uniform(-.1, .1) * C, 3.5 * C + random.uniform(-.08, .08) * C), .11 * C, seg=8) for _ in range(9)], C * .04, 1, 500), CAMISA))
 
 def cuerpo(p, T, hm, k, v):
     """Tronco: cadera en 0. Camisa por encima del pantalón, con pliegues, cuello y dobladillo."""
-    plg = lambda S: .0035 * k * np.sin(S[..., 2] * 75 + 14 * np.abs(S[..., 0]) + 2.5 * np.sin(S[..., 0] * 30)) * suave(S[..., 2], T * .62, T * .12)
+    plg = lambda S: k * (.0062 * np.sin(S[..., 2] * 62 + 16 * np.abs(S[..., 0]) + 3 * np.sin(S[..., 0] * 23) + 2 * np.sin(S[..., 1] * 19)) * suave(S[..., 2], T * .62, T * .1) + .0045 * np.sin(S[..., 2] * 48 - 62 * np.abs(S[..., 0])) * suave(np.abs(S[..., 0]), .05, .11) * suave(S[..., 2], T * .5, T * .75))
     def cam(P):
         S = par(P); d = smin(dell(S, (0, 0, T * .32), (.125 * k, .098 * k, T * .42)), dell(S, (0, .0, T * .7), (.118 * k, .088 * k, T * .28)), .05)
         if v: d = smin(d, dell(S, (0, -.05, T * .3), (.12 * k, .1, T * .26)), .06)
@@ -120,7 +133,7 @@ def cuerpo(p, T, hm, k, v):
     def man(P):  # manga con pliegues en el codo y en el puño
         d = dcap(P, (0, 0, 0), (0, .006, -cz * .55), r * 1.35, r * 1.2) if v else dcap(P, (0, 0, 0), (0, .004, -cz), r * 1.35, r * 1.4)
         if v: d = smin(d, dcap(P, (0, .006, -cz * .55), (0, -.016, -cz), r * 1.2, r * 1.0), .01)
-        return smax(d + .0028 * np.sin(P[..., 2] * 95 + P[..., 0] * 40) * (suave(np.abs(P[..., 2] + cz * .55), .12, .0) if v else .7), -P[..., 2] - cz, .005)
+        return smax(d + .0046 * np.sin(P[..., 2] * 95 + P[..., 0] * 40) * (suave(np.abs(P[..., 2] + cz * .55), .12, .0) if v else .7), -P[..., 2] - cz, .005)
     br = lambda P: smin(dcap(P, (0, .004, -A * .3), (0, .008, -A * .5), r * .9, r * .85), dcap(P, (0, .008, -A * .5), (0, -.018, -A * .88), r * .88, r * .6), .01)
     def mano(P):
         h = np.array((0, -.03, -A * .95), 'f4'); q = P - h; d = smin(dell(q, (0, 0, 0), (r * .52, r * .95, r * 1.1)), dcap(P, (0, -.016, -A * .84), (0, -.026, -A * .92), r * .58, r * .6), .012)

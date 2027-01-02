@@ -1,4 +1,6 @@
 // La segunda mitad de cada recuerdo: se gana la primera parte y la cosa cambia. Si se pierde aquí, se repite solo esta mitad.
+import { girable, manivela, tornillo, enSala, encima } from './manos.js';
+import { suelta } from './gente.js';
 import { ensayo, quieto, cables, salon, turno } from './juegos.js';
 const el = (tag, clase, texto) => {
   const e = document.createElement(tag);
@@ -29,6 +31,7 @@ function callados(c) {
     n = 0,
     compas = 0,
     fallos = 0,
+    va = 0,
     acaba = 0;
   const falla = (q, texto) => {
     c.world.fx.stat = 1.2;
@@ -81,6 +84,10 @@ function callados(c) {
         }
       }
       W.hideAll();
+      // la vista se va hacia el que baja
+      const peor = Q.reduce((a, q) => (q.a > a.a ? q : a));
+      va += (peor.x * Math.min(1, peor.a * 2) - va) * Math.min(1, dt * 2);
+      W.plano = [va * 0.2, 0, -0.2 * Math.min(1, Math.abs(va)), -va * 0.05, 0];
       for (const q of Q) {
         if (q.calla) {
           const antes = Math.floor(q.a * 4);
@@ -125,29 +132,37 @@ function compas(c) {
     k = 0,
     ira = 0.1,
     t = 0,
-    hago = false,
     nota = 0,
     n = 0,
     baila = 0,
     medio = false,
+    gira = 0,
     dicho = '';
-  const b = el('button', 'btn main r-hacer', 'Girar la llave (mantén y suelta)'),
+  // la caja de música se tiene en la mano: la canción va al paso de la manivela
+  const b = el('button', 'r-llave r-hacer'),
+    I = girable(b),
+    cm = manivela(),
     pista = el('div', 'r-ritmo'),
     zona = el('i'),
     aguja = el('b');
   pista.setAttribute('aria-hidden', 'true');
   pista.append(zona, aguja);
-  mantiene(b, (q) => (hago = q));
+  b.setAttribute('aria-label', 'Manivela: gírala, o mantén pulsado y suelta');
+  c.world.scene.add(cm);
   const di = (s) => s !== dicho && c.texto((dicho = s));
-  c.caja('', pista, b);
-  di('Ya baila. Que no se pare ni se acelere: lleva la aguja por la franja verde.');
+  c.caja('', pista);
+  c.capa.querySelector('.r-puntos').replaceChildren(b);
+  di('Ya baila al paso de tu manivela. Gírala sin que la aguja salga de la franja verde.');
   return {
     frame(dt) {
       t += dt;
       const W = c.world,
         w = COMPAS.ancho(k),
         m = 0.5 + 0.27 * Math.sin(t * 0.55) * Math.min(1, t / 4) + 0.1 * Math.sin(t * 1.3) * k;
-      v = Math.max(0, Math.min(1, v + dt * (hago ? 0.52 : -0.44)));
+      const vu = I.lee(dt);
+      // con la mano manda la velocidad; manteniendo pulsado, sube sola y baja al soltar
+      v = Math.max(0, Math.min(1, I.baja && I.movido ? v + (Math.min(1, vu / 1.9) - v) * Math.min(1, dt * 3.2) : v + dt * (I.baja ? 0.52 : -0.44)));
+      gira += v * 1.6 * dt;
       const fuera = Math.abs(v - m) > w / 2;
       if (fuera && t > 1.5) ira += dt / COMPAS.aguanta;
       else {
@@ -166,7 +181,7 @@ function compas(c) {
         c.d.crujido();
         c.d.dice('luc_2');
       }
-      di(ira > 0.6 ? (v > m ? 'Demasiado deprisa. Suelta, que se te echa encima.' : 'Se está parando. Dale cuerda.') : medio ? '«¡Canta, Pingo, canta!»' : 'Ya baila. Que no se pare ni se acelere: lleva la aguja por la franja verde.');
+      di(ira > 0.6 ? (v > m ? 'Demasiado deprisa. Suelta, que se te echa encima.' : 'Se está parando. Dale cuerda.') : medio ? '«¡Canta, Pingo, canta!»' : 'Ya baila al paso de tu manivela. Gírala sin que la aguja salga de la franja verde.');
       if ((nota -= dt) <= 0) {
         nota = 0.52 - 0.34 * v;
         c.d.nota(n++ % 18, 0.9);
@@ -181,78 +196,99 @@ function compas(c) {
         q.near = ira * 0.7;
         q.look = quieto ? 1 : 0;
       }
+      W.plano = { de: [0.25 + 0.1 * Math.sin(baila * 0.25), 1.62, -0.55 - 0.35 * ira], a: [0.18, 1.12, -4.2], fov: 42 - 6 * ira, cae: 0.02 * Math.sin(baila * 0.5) * (1 - ira) };
+      const w0 = c.capa.clientWidth,
+        h0 = c.capa.clientHeight,
+        lado = Math.max(130, Math.min(200, h0 * 0.28)),
+        px = w0 > h0 ? w0 * 0.71 : w0 * 0.5,
+        py = c.suelo() - lado * 0.36;
+      enSala(W.cam, px / w0, py / h0, 1.15, cm.position);
+      cm.quaternion.copy(W.cam.quaternion);
+      cm.scale.setScalar((lado / h0) * 2 * Math.tan((W.cam.fov * Math.PI) / 360) * 1.15 * 3.1);
+      cm.rotateX(-0.1 + 0.02 * Math.sin(t * 2));
+      cm.userData.gira.rotation.z = -gira * 2 * Math.PI;
+      encima(b, { x: px, y: py }, lado);
+      b.classList.toggle('cogida', I.baja);
     },
     fin() {
+      cm.removeFromParent();
+      suelta(cm);
+      c.world.plano = null;
       const q = c.world.chars.tiko;
       if (q) Object.assign(q, { singing: false, look: 0 });
     },
   };
 }
 
-// 3. Cerrarle el pecho: cuatro tornillos, y se aprietan justo cuando el aro encaja. Con la risa se sacude.
+// 3. Cerrarle el pecho: cuatro tornillos que se giran con la mano hasta la marca verde. Si te pasas, se ríe.
 const TORNILLOS = [[-0.02, 1.01], [0.25, 1.02], [0.03, 0.86], [0.23, 0.86]];
-export const TUERCA = { margen: 0.2, da: 2, fallos: 4 };
+export const TUERCA = { margen: 0.13, fallos: 4, plazo: [11, 9.5, 8.5, 7.5], afloja: 0.12 };
 function tornillos(c) {
   let i = 0,
-    da = 0,
-    s = 2.6,
+    va = 0, // vueltas dadas
+    meta = entre(1.6, 2.3),
+    plazo = TUERCA.plazo[0],
     fallos = 0,
     sacude = 0,
     t = 0,
-    espera = 0.8;
-  const bs = TORNILLOS.map((_, k) => {
-    const b = el('button', 'r-borne r-tuerca');
-    b.setAttribute('aria-label', `Tornillo ${k + 1}`);
-    b.append(el('i'));
-    b.onclick = () => aprieta(k);
-    return b;
+    espera = 0.8,
+    tic = 0,
+    mx = 0.1,
+    my = 0.95,
+    alza = 0;
+  const P = TORNILLOS.map(() => {
+    const q = tornillo();
+    c.world.scene.add(q);
+    return q;
   });
-  const activa = () => {
-    bs.forEach((b, k) => {
-      b.disabled = k !== i;
-      b.classList.toggle('hecho', k < i);
-    });
-    bs[i]?.focus({ preventScroll: true });
+  const b = el('button', 'r-llave r-hacer r-rosca'),
+    I = girable(b, 0.5);
+  const di = ['Coge el tornillo y gíralo. Suéltalo cuando el aro llegue a lo verde.', 'El de al lado. Si lo dejas a medias, se afloja.', 'Le tiembla el pecho. Date prisa.', 'El último. No le mires a los ojos.'];
+  const nombra = () => b.setAttribute('aria-label', `Tornillo ${i + 1} de 4: gíralo, o mantén pulsado, y suelta en lo verde`);
+  const falla = (texto) => {
+    fallos++;
+    sacude = 0.9;
+    espera = 0.9;
+    I.baja = false;
+    va = Math.max(0, va - 1);
+    plazo = TUERCA.plazo[i];
+    c.world.fx.stat = 1;
+    c.d.crujido();
+    c.world.brown(0.4);
+    if (fallos === TUERCA.fallos) return c.pierde('risco', 'Se ha reído. Y al reírse te ha cogido la mano.');
+    c.texto(texto + ['', ' Le ha dado la risa.', ' Ha levantado la cabeza.', ' Te ha cogido la manga. Una más y no te suelta.'][fallos]);
   };
-  const aprieta = (k) => {
-    if (k !== i || espera > 0) return;
-    if (Math.abs(s - 1) > TUERCA.margen) {
-      fallos++;
-      sacude = 0.9;
-      espera = 0.9;
-      s = 2.6;
-      c.world.fx.stat = 1;
-      c.d.crujido();
-      c.world.brown(0.4);
-      if (fallos === TUERCA.fallos) return c.pierde('risco', 'Se ha reído. Y al reírse te ha cogido la mano.');
-      return c.texto(['Se te ha escapado. Le ha dado la risa.', 'Otra vez. Ha levantado la cabeza.', 'Te ha cogido la manga. Una más y no te suelta.'][fallos - 1]);
-    }
-    c.d.metal();
-    da++;
-    s = 2.6;
-    espera = 0.25;
-    if (da < TUERCA.da) return c.texto('Bien. Otra vuelta.');
-    da = 0;
-    i++;
-    activa();
-    if (i === bs.length) {
-      espera = 1.4;
-      return c.texto('Ya está cerrado. Por primera vez en años, se queda callado.');
-    }
-    c.texto(['', 'El de al lado.', 'Le tiembla el pecho. Ahora va más deprisa.', 'El último. No le mires a los ojos.'][i]);
-  };
-  c.caja('Ahora ciérrale el pecho. Toca el tornillo justo cuando el aro encaje en él.');
-  c.capa.querySelector('.r-puntos').replaceChildren(...bs);
-  c.world.plano = { de: [0.1, 1.22, -0.75], a: [0.1, 0.98, -2.9], fov: 40, cae: 0 };
-  activa();
+  c.caja(di[0]);
+  c.capa.querySelector('.r-puntos').replaceChildren(b);
+  nombra();
+  b.focus({ preventScroll: true });
   return {
     frame(dt) {
       t += dt;
       sacude = Math.max(0, sacude - dt);
-      if ((espera -= dt) <= 0) {
-        if (i === bs.length) return c.gana();
-        s -= dt * (0.95 + i * 0.16 + da * 0.12);
-        if (s < 0.62) s = 2.6;
+      const v = I.lee(dt),
+        puede = (espera -= dt) <= 0;
+      if (puede && i === 4) return c.gana();
+      if (puede && i < 4) {
+        plazo -= dt;
+        if (I.baja) {
+          va += v * dt;
+          if (Math.floor(va * 6) > tic) c.d.click();
+          tic = Math.floor(va * 6);
+          if (va > meta + TUERCA.margen) return falla('Te has pasado de rosca.');
+        } else if (va > meta - TUERCA.margen) {
+          c.d.metal();
+          va = tic = 0;
+          P[i].listo = true;
+          i++;
+          espera = i === 4 ? 1.4 : 0.35;
+          meta = entre(1.5, 2.5);
+          plazo = TUERCA.plazo[i] || 9;
+          b.hidden = i === 4;
+          nombra();
+          c.texto(di[i] || 'Ya está cerrado. Por primera vez en años, se queda callado.');
+        } else va = Math.max(0, va - TUERCA.afloja * dt);
+        if (plazo <= 0) return falla('Has tardado demasiado.');
       }
       const W = c.world,
         d = sacude ? Math.sin(t * 55) * 0.045 * sacude : 0,
@@ -265,15 +301,29 @@ function tornillos(c) {
         q.near = sacude ? 0.9 : 0.1 + f * 0.15;
         q.look = f ? 1 : 0;
       }
-      bs.forEach((b, k) => {
-        const p = c.proy(TORNILLOS[k][0] + 0.03 + d, TORNILLOS[k][1] + r - 0.02, -2.5 + f * 0.1);
-        b.style.left = p.x + 'px';
-        b.style.top = p.y + 'px';
-        b.style.setProperty('--s', k === i && espera <= 0 ? Math.max(0.6, s) : 0);
-        b.classList.toggle('ya', k === i && Math.abs(s - 1) < TUERCA.margen);
+      const T = TORNILLOS[Math.min(i, 3)];
+      mx += (T[0] - mx) * Math.min(1, dt * 3);
+      my += (T[1] - my) * Math.min(1, dt * 3);
+      // de cerca para trabajar; al acabar o cuando se ríe, la vista sube a su cara
+      const cara = i === 4 || sacude ? 1 : 0;
+      alza += (cara - alza) * Math.min(1, dt * 4);
+      W.plano = { de: [0.1 + (mx - 0.1) * 0.6, 1.16 + 0.1 * alza, -1.35 + 0.45 * alza + f * 0.1], a: [0.1 + (mx - 0.1) * 0.7, my - 0.03 + 0.29 * alza, -2.9 + f * 0.1], fov: 40, cae: 0 };
+      P.forEach((o, k) => {
+        const k1 = o.listo ? 1 : k === i ? Math.min(1, va / meta) : 0;
+        o.position.set(TORNILLOS[k][0] + 0.03 + d, TORNILLOS[k][1] + r - 0.02, -2.475 + f * 0.1 + 0.045 * (1 - k1));
+        if (k === i) o.userData.gira.rotation.z = -va * 2 * Math.PI;
       });
+      if (i < 4) encima(b, c.proy(...P[i].position.toArray()), Math.max(120, Math.min(190, c.capa.clientHeight * 0.25)));
+      b.style.setProperty('--k', va / (meta + 0.5));
+      b.style.setProperty('--de', (meta - TUERCA.margen) / (meta + 0.5));
+      b.style.setProperty('--a', (meta + TUERCA.margen) / (meta + 0.5));
+      b.style.setProperty('--p', Math.max(0, plazo / (TUERCA.plazo[i] || 9)));
+      b.classList.toggle('ya', va > meta - TUERCA.margen);
+      b.classList.toggle('cogida', I.baja);
     },
     fin() {
+      for (const o of P) o.removeFromParent(), suelta(o);
+      c.world.plano = null;
       const q = c.world.chars.risco;
       if (q) q.look = 0;
     },
