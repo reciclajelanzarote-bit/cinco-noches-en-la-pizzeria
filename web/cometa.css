@@ -309,3 +309,9 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
   #menu nav { align-self: flex-start; justify-content: flex-start; max-width: 33vw; }
   #menu nav #m-play { margin: 0 0 4px; } #menu nav .nights { justify-content: flex-start; }
 }
+@media (max-height: 500px) and (min-width: 640px) {
+  #menu { align-items: flex-start; text-align: left; padding-left: max(18px, env(safe-area-inset-left)); background: linear-gradient(90deg, #081126f0, #081126c8 36%, transparent 62%); }
+  #menu header { align-self: flex-start; padding: 0; background: none; } #menu h1 { font-size: clamp(24px, 4.4vw, 40px); }
+  #menu nav { align-self: flex-start; justify-content: flex-start; max-width: 54vw; } #menu nav .nights { justify-content: flex-start; }
+  #menu nav .link { min-height: 40px; padding: 2px 10px; font-size: 14px; }
+}
