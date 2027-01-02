@@ -777,7 +777,7 @@ export function historia(d) {
     huellas: ({ r, vistas }) => {
       extra = new THREE.Group();
       world.scene.add(extra);
-      world.plano = [0, 0.25, 0.35, 0, -0.27]; // la vista baja hasta el suelo, que es donde está la pista
+      world.plano = [0, 0.05, -0.1, 0, -0.27]; // la vista baja hasta el suelo, que es donde está la pista
       const mapa = huella(),
         L = [];
       let de = [-2.5, -2.55];
