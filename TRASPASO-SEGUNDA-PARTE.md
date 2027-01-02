@@ -51,9 +51,19 @@ Método: encargo sin notas anteriores (`herramientas/ENCARGO-JUECES.md` es el de
 - Máscara (`blender/mascara2.py`) y oficina (`blender/salas2.py`, `blender/carteles2.py`) nuevas.
 - Para importar los muñecos en `bpy` hay que quitarles antes la compresión meshopt y el color por vértice con gltf-transform.
 
+## Hecho después de la ronda 8
+
+- Historia rehecha: escenas con niños, Lucía y Tomás (`src/gente.js`, `blender/gente.py`), cinco maneras de buscar, cables y comedor en 3D, pausa. Los cinco juegos se han ganado enteros en el navegador con un jugador automático.
+- Cada uno llega a la entrada de una manera (`entra` en `src/world.js`) y se da la vuelta a pasitos (`gira`). La jirafa ya no se pone de lado.
+- Conductos: agachados y asomándose (`tumbado`). Antes iban tumbados, como se pidió, pero se veían mal y la persona pidió arreglarlo.
+- Luz propia en cada ataque (`LUZ_ATAQUE`) y las caras encuadradas.
+- Noches 4 a 6: el tiburón no coincide con otro en la oficina y la linterna gasta menos (`AHORRO` en `src/engine2.js`).
+- Ayuda con todos (`HOW_OTROS` en `src/story.js`) y paneles a dos columnas con los botones siempre a la vista.
+- Cámaras sin linterna: silueta y ojos. Suelo de la entrada sin franja negra.
+
 ## Falta
 
-Lo que digan los jueces de la ronda 8 (`/mnt/project-files/jueces/` en el proyecto de Claude).
+Lo que digan los jueces de la última ronda (`/mnt/project-files/jueces/` en el proyecto de Claude).
 
 **Sin probar:** sonido oído por alguien, móviles reales, fluidez y una noche entera ganada a mano en el navegador.
 

@@ -3101,7 +3101,7 @@ export class World {
     f.shake = damp(f.shake, 0, 7, dt);
     for (const c of Object.values(this.chars))
       if (c.root.visible) {
-        c.eyeMat.emissiveIntensity = this.eyesOnly ? (Math.sin(t * 3.1) > -0.55 ? 6 : 0.2) : J ? 1.5 : this.isMenu ? 1.5 : 2.6;
+        c.eyeMat.emissiveIntensity = this.eyesOnly ? (Math.sin(t * 3.1) > -0.55 ? 6 : 0.2) : J ? 1.5 : this.isMenu ? 1.5 : c.pose === 'ducto' ? 7 : 2.6;
         c.model.visible = true;
         this.animate(c, dt);
         this.peina(c);
