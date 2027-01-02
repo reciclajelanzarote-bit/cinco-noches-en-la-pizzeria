@@ -409,3 +409,4 @@ body.calma .ctrl:focus-visible { opacity: 1 !important; }
 #view { background: #081126 url(assets/arranque.webp) center/cover; }
 /* el encargo, en una o dos líneas anchas arriba: nunca una columna estrecha sobre la cara de nadie */
 @media (orientation: landscape) { #recuerdo.arriba:not(.lista) .r-caja { width: min(1040px, calc(100vw - 150px)); } #recuerdo.arriba:not(.lista) .r-caja p { max-width: 74ch; flex: 0 1 auto; min-width: min(46ch, 50vw); } }
+.r-punto.canta.solo-teclas:not(:focus-visible) { opacity: 0 !important; pointer-events: none; }

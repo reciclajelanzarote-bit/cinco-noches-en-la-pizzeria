@@ -191,6 +191,7 @@ Reglas de la oficina: `src/engine2.js`. Historia: `src/recuerdos.js`. Textos: `s
 La persona paró el proyecto a las 11:30 y lo retomó a las 16:25. Nada publicado: espera al 10 de los jueces o a que ella diga otra cosa.
 - **Ronda 18:** 7,35 y 7,1. Las nueve salas nuevas ya están a tamaño real, con miniaturas, portada y dibujos de capítulos.
 - **Arreglado después:** en la historia las opciones se tocan sobre las cosas (`situa` en `recuerdos.js`, `.r-cosa`); cada visita a la puerta tiene otra postura (`planta` en `world.js`); las noches 1 y 2 tienen suceso (`SUCESO` en `engine2.js`); cámaras a oscuras con visión nocturna (`uNoc`); sangre sin gotas redondas (`lensBlood`); gritos con capas propias (`scream`); a Trasto se le espanta a golpes en la mesa (`golpear`, botón `b-golpe`): tres a oscuras, uno con la luz encima.
+- **Ronda 19:** 7,6 y 7,47 (la mejor). Arreglado después: posturas en la puerta con las manos en el marco y la barbilla en la mesa (`planta`), noche 6 más dura, visión nocturna que deja al muñeco en bulto, función en corro (`representa`), puerta de la taquilla, enchufes, chispas y destornillador (`src/chapa.js`, `destornillador` en `manos.js`), parpadeo y pelo de la gente, dientes de Berta (`dientes(..., 'viejo')` en `caras.py`), letrero de Pingo más bajo.
 - **No se toca:** la oficina y el pasillo que se ve desde ella, aunque los jueces lo critiquen.
 
 ## El local nuevo (2 de enero)

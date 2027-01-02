@@ -705,7 +705,7 @@ const PLANTA = { bruno: [1.08, 0.99, 1.08], tima: [0.96, 0.92, 0.96], otto: [1, 
 const ROTULO = {
   stage: ['PIZZA COMETA', -0.35, 2.96, -4.95, 1.65, 0.3, '#4af0ff', '#04121c'],
   office: ['PIZZA COMETA', 0, 2.6, -3.3, 1.5, 0.22, '#4af0ff', '#04121c'],
-  reef: ['EL RINCÓN DE PINGO', 0, 2.77, -3.48, 2.2, 0.3, '#5fe9ff', '#03141c'],
+  reef: ['EL RINCÓN DE PINGO', 0, 2.61, -3.46, 2.05, 0.3, '#5fe9ff', '#03141c'],
 };
 const STAIN = `precision highp float;varying vec2 vUv;uniform float a,k,sd,l;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+sd)*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}

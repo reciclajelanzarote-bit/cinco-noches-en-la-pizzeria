@@ -21,13 +21,13 @@ const mantiene = (b, pon) => {
 };
 
 // 1. Después del apagón ya no cantan todos: el que se calla te mira y baja. Hay que nombrarlo para que vuelva a cantar.
-export const CALLA = { dura: 26, plazo: (k) => 3.4 - 1.1 * k, cada: (k) => 2.1 - 1.15 * k };
+export const CALLA = { dura: 26, plazo: (k) => 3.4 - 1.1 * k, cada: (k) => 2.1 - 1.15 * k, luz: 0.5, harta: 2.4 };
 function callados(c) {
   const Q = [
     ['tima', 'Jacinta', -1.45, -3.7, 0.25],
     ['bruno', 'Berta', 0, -3.75, 0],
     ['otto', 'Vico', 1.32, -3.45, -0.25],
-  ].map(([k, nombre, x, z, g], i) => ({ k, nombre, x, z, g, i, calla: false, a: 0, dolido: c.r.mudo === i }));
+  ].map(([k, nombre, x, z, g], i) => ({ k, nombre, x, z, g, i, calla: false, a: 0, dolido: c.r.mudo === i, foco: 0, harto: 0, alto: [2.05, 1.62, 1.6][i] }));
   let t = 0,
     prox = 1.6,
     n = 0,
@@ -41,8 +41,16 @@ function callados(c) {
     if (++fallos === 3) return c.pierde(q.k, 'Se han callado los tres. Ya no están en el escenario.');
     c.texto(texto);
   };
+  const vuelve = (q) => {
+    q.calla = false;
+    q.foco = q.harto = 0;
+    q.brinca = 0.5;
+    c.d.nota(q.i * 2 + 4);
+    c.texto('Vuelve a cantar. Vigila a los otros.');
+  };
   const bs = Q.map((q) => {
-    const b = el('button', 'r-punto visto canta', q.nombre);
+    const b = el('button', 'r-punto visto canta solo-teclas', q.nombre);
+    // se hace con la linterna; el botón solo aparece al llegar a él con el teclado
     b.onclick = () => {
       if (acaba) return;
       if (!q.calla) {
@@ -50,14 +58,12 @@ function callados(c) {
         q.a = 0.3;
         return falla(q, `${q.nombre} estaba cantando y la has interrumpido.`.replace('Vico estaba cantando y la', 'Vico estaba cantando y lo'));
       }
-      q.calla = false;
-      c.d.nota(q.i * 2 + 4);
-      c.texto('Vuelve a cantar. Vigila a los otros.');
+      vuelve(q);
     };
     return b;
   });
   const dol = Q.find((q) => q.dolido);
-  c.caja(`Ahora cantan los tres a la vez. El que se calle es el que te ha visto: tócalo antes de que baje.${dol ? ` ${dol.nombre} se acuerda de que le mandaste callar y baja más deprisa.` : ''}`);
+  c.caja(`Ahora cantan los tres a la vez. El que se calle es el que te ha visto: alúmbrale la cara hasta que vuelva a cantar.${dol ? ` ${dol.nombre} se acuerda de que le mandaste callar y baja más deprisa.` : ''}`);
   c.capa.querySelector('.r-puntos').replaceChildren(...bs);
   return {
     frame(dt) {
@@ -91,7 +97,27 @@ function callados(c) {
       const peor = Q.reduce((a, q) => (q.a > a.a ? q : a));
       va += (peor.x * Math.min(1, peor.a * 2) - va) * Math.min(1, dt * 2);
       W.plano = [va * 0.2, 0, -0.2 * Math.min(1, Math.abs(va)), -va * 0.05, 0];
+      const l = c.luz(),
+        R = Math.max(80, Math.min(130, c.capa.clientHeight * 0.17));
       for (const q of Q) {
+        // la luz en la cara: al que calla lo devuelve a la canción; al que canta, si insistes, lo distrae
+        const cara = c.proy(q.px ?? q.x, q.py ?? q.alto + 0.45, q.pz ?? q.z),
+          dado = !acaba && Math.hypot(cara.x - l.x, cara.y - l.y) < R;
+        q.brinca = Math.max(0, (q.brinca || 0) - dt);
+        if (q.calla) {
+          q.harto = 0;
+          q.foco = dado ? q.foco + dt : Math.max(0, q.foco - dt * 2);
+          if (q.foco > CALLA.luz) vuelve(q);
+        } else {
+          q.foco = 0;
+          q.harto = dado ? q.harto + dt : Math.max(0, q.harto - dt);
+          if (q.harto > CALLA.harta) {
+            q.harto = 0;
+            q.calla = true;
+            q.a = 0;
+            c.texto(`Le has dado demasiada luz a ${q.nombre}. Ha dejado de cantar.`);
+          }
+        }
         if (q.calla) {
           const antes = Math.floor(q.a * 4);
           q.a += ((q.dolido ? 1.35 : 1) * dt) / CALLA.plazo(k);
@@ -107,7 +133,16 @@ function callados(c) {
           x = q.x * (1 - 0.55 * a),
           z = q.z + a * 1.45;
         W.place(q.k, [x, z, q.g * (1 - a), q.calla ? (a > 0.45 ? 'ante_' + q.k : 'tilt') : 'show', 0.45 * (1 - Math.min(1, Math.max(0, a - 0.25) * 2.5))]);
+        q.px = x;
+        q.pz = z;
+        q.py = q.alto * (1 - 0.06 * a) + 0.45 * (1 - Math.min(1, Math.max(0, a - 0.25) * 2.5));
         const ch = W.chars[q.k];
+        if (ch) {
+          // con la luz encima se encoge y tiembla; cuando vuelve a la canción da un respingo
+          const u = q.calla ? Math.min(1, q.foco / CALLA.luz) : 0;
+          ch.root.rotation.z = u * 0.05 * Math.sin(t * 46);
+          ch.root.position.y += q.brinca > 0 ? 0.07 * Math.sin((q.brinca / 0.5) * Math.PI) : 0;
+        }
         if (ch) {
           ch.singing = !q.calla;
           ch.near = a * 0.7;
