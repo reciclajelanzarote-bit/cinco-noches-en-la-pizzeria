@@ -92,7 +92,7 @@ function clean(s) {
     medals: arr(s.medals, (m) => m in MEDALS),
     endings: arr(s.endings, (e) => e === 'off' || e === 'stay'),
     pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
-    lecc: arr(s.lecc, (k) => /^(entrada|conducto|tiburon|trasto|cuerda|pingo|risco|chispa|risa|horno|desconfia|nofia)$/.test(k)),
+    lecc: arr(s.lecc, (k) => /^(entrada|conducto|tiburon|trasto|cuerda|pingo|risco|chispa|risa|horno|desconfia|nofia|averia|recuento|cancion|funcion)$/.test(k)),
     cintas: arr(s.cintas, (k) => typeof k === 'string' && Object.hasOwn(CINTAS, k)),
     recuerdos: arr(s.recuerdos, (k) => /^r[1-6]$/.test(k)),
     sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko|risco|viejo_(bruno|tima|otto|tiko))[01]$/.test(v)),
@@ -208,11 +208,26 @@ const mezcla = () => snd.mezcla({ voz: save.vVoz, fx: save.vFx, amb: save.vAmb }
 let capT;
 function caption(t) {
   if (!save.captions) return;
-  const c = $('cap');
+  // cada uno dura lo que se tarda en leerlo; si llega otro, el primero aguanta lo justo y luego pasa el siguiente
+  const ahora = performance.now();
+  capCola = capCola.slice(-1).concat(t);
+  if (ahora < capHasta) {
+    clearTimeout(capT);
+    capT = setTimeout(capSigue, Math.max(0, capHasta - ahora));
+  } else capSigue();
+}
+let capCola = [],
+  capHasta = 0;
+function capSigue() {
+  const c = $('cap'),
+    t = capCola.shift();
+  clearTimeout(capT);
+  if (!t) return c.classList.remove('on');
   c.textContent = t;
   c.classList.add('on');
-  clearTimeout(capT);
-  capT = setTimeout(() => c.classList.remove('on'), 2300);
+  const dura = Math.max(2200, 1200 + 60 * t.length);
+  capHasta = performance.now() + Math.min(1700, dura * 0.6);
+  capT = setTimeout(capSigue, capCola.length ? capHasta - performance.now() : dura);
 }
 let toastT;
 const toasts = [];
@@ -670,7 +685,7 @@ function extras(k = xk, sec = xs) {
   show('extras');
 }
 const OTROS = {
-  risco: { n: 'Risco', r: 'La hiena rota', b: 'Los niños la desmontaron en un cumpleaños para ver por dónde le salía la risa. Nadie la volvió a montar bien.', h: 'Desde la noche 3. Búscala en las cámaras y alúmbrala un momento: se vuelve a su cuarto. En la entrada la máscara la engaña, pero te muerde las pilas.' },
+  risco: { n: 'Risco', r: 'La hiena rota', b: 'Los niños la desmontaron en un cumpleaños para ver por dónde le salía la risa. Nadie la volvió a montar bien.', h: 'Desde la noche 4. Búscala en las cámaras y alúmbrala un momento: se vuelve a su cuarto. En la entrada la máscara la engaña, pero te muerde las pilas.' },
   trasto: { n: 'Trasto', r: 'El mapache de las pilas', b: 'Recogía las fichas que se caían bajo las mesas. Ahora recoge otra cosa.', h: 'Entra por un conducto: alúmbralo antes de que te robe pilas.' },
   viejos: { n: 'Los viejos', r: 'La primera función', b: 'Los cuatro de antes. Tomás no quiso tirarlos y siguen en Partes y Servicio.', h: 'Desde la noche 3. Si llega uno, máscara.' },
   tiburon: { n: 'El tiburón viejo', r: 'El del pasillo', b: 'De todos, el único que aprendió que debajo de la máscara hay alguien.', h: 'Desde la noche 2. La máscara no sirve: enfócale en la entrada hasta que se vaya.' },
@@ -1332,7 +1347,9 @@ function avisos(g) {
   const necio = g.mask ? listillo(g) : null,
     vistos = ['bruno', 'tima', 'otto', 'viejo'].filter((q) => g.c[q]?.visto > 0);
   const sq = ['aviso', 'dura'].includes(g.suceso?.fase) ? SUCESOS[g.suceso.tipo] : null,
-    dice = sq && ((g.suceso.fase === 'dura' && sq.dura) || sq.aviso);
+    // la primera vez se dice qué hacer; después, solo lo que pasa (con ayuda, siempre)
+    guia = (k) => save.dif === 'ayuda' || !save.lecc.includes(k),
+    dice = sq && (guia(g.suceso.tipo) ? (g.suceso.fase === 'dura' && sq.dura) || sq.aviso : sq.corto);
   const k = `${dice}|${x}|${y}|${g.cam}|${g.camOpen}|${necio}|${vistos}`;
   if (k === avisoX) return;
   avisoX = k;
@@ -1342,7 +1359,7 @@ function avisos(g) {
   });
   $('vistos').hidden = !vistos.length;
   $('vistos').replaceChildren(nodo('small', 'Ya los has visto'), ...vistos.map((q) => nodo('b', nombreDe(q === 'viejo' ? 'viejo_' + g.c.viejo.who : q))));
-  const t = [dice, necio && 'No se cree la máscara: deslúmbralo antes', x !== null && `Chispazos en el canal ${x + 1}: alúmbralo`, y !== null && `Risa en el canal ${y + 1}: señuelo`].filter(Boolean).join(' · ');
+  const t = [dice, necio && (guia('desconfia') ? 'No se cree la máscara: deslúmbralo antes' : 'No se cree la máscara'), x !== null && `Chispazos en el canal ${x + 1}${guia('chispa') ? ': alúmbralo' : ''}`, y !== null && `Risa en el canal ${y + 1}${guia('risa') ? ': señuelo' : ''}`].filter(Boolean).join(' · ');
   $('aviso-x').textContent = t;
   $('aviso-x').hidden = !t;
   planoPinta(g);
@@ -1878,10 +1895,10 @@ function rarezas(dt) {
 }
 // Lo que pasa una vez por noche, de la tercera a la sexta: la regla cambia un rato. Se avisa arriba, suena y cambia la luz
 const SUCESOS = {
-  averia: { aviso: 'Se ha ido la corriente. Sin tele un rato: escucha y alumbra', tono: [0.3, 0.36, 0.55] },
-  recuento: { aviso: 'Berta viene a pasar lista: apágalo todo y no toques nada', dura: 'Berta cuenta. Ni luz, ni máscara, ni tele', tono: [0.62, 0.34, 0.26] },
-  cancion: { aviso: 'Pingo canta solo y se le va la cuerda: cámara 3', tono: [0.5, 0.72, 1.05] },
-  funcion: { aviso: 'Empieza la función: bajan todos a la vez', tono: [1.1, 0.42, 0.46] },
+  averia: { aviso: 'Se ha ido la corriente. Sin tele un rato: escucha y alumbra', corto: 'Se ha ido la corriente', tono: [0.34, 0.4, 0.55] },
+  recuento: { aviso: 'Berta viene a pasar lista: apágalo todo y no toques nada', dura: 'Berta cuenta. Ni luz, ni máscara, ni tele', corto: 'Berta pasa lista', tono: [0.74, 0.54, 0.46] },
+  cancion: { aviso: 'Pingo canta solo y se le va la cuerda: cámara 3', corto: 'Pingo canta solo', tono: [0.62, 0.8, 1.02] },
+  funcion: { aviso: 'Empieza la función: bajan todos a la vez', corto: 'Empieza la función', tono: [1.02, 0.66, 0.64] },
 };
 const luego = [];
 const pasaLuego = (g) => {
@@ -1926,6 +1943,7 @@ function suceso(e) {
     return;
   }
   world.tono = null;
+  if (e.estado !== 'mal' && !save.lecc.includes(e.tipo)) save.lecc.push(e.tipo);
   if (e.tipo === 'recuento') {
     if (e.estado === 'mal') {
       world.extra = null;

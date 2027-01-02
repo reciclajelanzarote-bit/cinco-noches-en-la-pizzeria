@@ -110,7 +110,7 @@ function callados(c) {
           ch.near = a * 0.7;
           ch.look = q.calla ? 1 : 0;
         }
-        const p = c.proy(x, 1.0 + 0.45 * (1 - a), z),
+        const p = c.proy(x, 0.12 + 0.45 * (1 - a), z),
           b = bs[q.i];
         b.style.left = p.x + 'px';
         b.style.top = Math.min(p.y, c.suelo()) + 'px';

@@ -266,9 +266,9 @@ test('la linterna también alumbra las cámaras y gasta pilas', () => {
   assert.equal(g.light.C, false);
 });
 
-test('la hiena sale de su cuarto desde la noche 3 y la linterna por la cámara la deja quieta', () => {
-  assert.equal(new Night2({ night: 2 }).riscoK, 0);
-  const g = new Night2({ night: 3, rng: seededRng(4), levels: off, viejo: 0 });
+test('la hiena sale de su cuarto desde la noche 4 y la linterna por la cámara la deja quieta', () => {
+  assert.equal(new Night2({ night: 3 }).riscoK, 0);
+  const g = new Night2({ night: 4, rng: seededRng(4), levels: off, viejo: 0 });
   assert.equal(g.c.risco.at, 'guarida');
   g.setCam(true);
   g.selectCam(8);

@@ -26,7 +26,8 @@ export const CALLS = {
   4: [
     'Escucha. El día que cerramos había niños en el salón.',
     'Yo tenía que dar cuerda a Pingo a las nueve. Me entretuve.',
-    'No dejes que se pare. Por favor.',
+    'Y Risco se ha levantado. Si la ves arrastrarse por una cámara, alúmbrala y volverá a su cuarto.',
+    'No dejes que Pingo se pare. Por favor.',
   ],
   5: [
     'Última noche. Te he mentido un poco.',
@@ -124,7 +125,7 @@ export const HOW = {
 export const HOW_OTROS = [
   ['Trasto', 'El mapache. Asoma por un conducto: enfócale medio segundo o te roba pilas.'],
   ['Tiburón viejo', 'Noche 2 en adelante. Sale del fondo del pasillo. La máscara no le engaña: luz a la entrada.'],
-  ['Risco', 'Noche 3 en adelante. Se arrastra por las salas. Enfócalo por la cámara un segundo largo y vuelve a su cuarto. Si llega, máscara: pierdes pocas pilas.'],
+  ['Risco', 'Noche 4 en adelante. Se arrastra por las salas. Enfócalo por la cámara un segundo largo y vuelve a su cuarto. Si llega, máscara: pierdes pocas pilas.'],
   ['Toro, cabra y búho viejos', 'Noche 3 en adelante. Entran por delante. Máscara enseguida.'],
   ['Chispazos', 'Noche 3 en adelante. Alumbra esa sala por la cámara: si no, te quedas sin tele, sin pilas y con visita.'],
   ['Risas', 'Noche 4 en adelante. Pon el señuelo en la sala donde suenan: si no, el que se ríe viene y no se cree la máscara.'],

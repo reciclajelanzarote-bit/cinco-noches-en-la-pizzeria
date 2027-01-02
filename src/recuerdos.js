@@ -92,14 +92,14 @@ const suave = (x) => {
   return x * x * (3 - 2 * x);
 };
 const NINOS = [
-  { dib: 2, alto: 1.1, gorro: true, camisa: '#8c2f35', pantalon: '#26344e', pelo: '#3b2415', tira: '#d8a53a' },
-  { dib: 1, alto: 1.25, peinado: 'rizos', pelo: '#171213', camisa: '#2f6a66', pantalon: '#3c3a34', tira: '#b04a50', piel: '#7a5340' },
-  { dib: 3, alto: 1.08, peinado: 'melena', camisa: '#b98a34', pantalon: '#4a2c2c', pelo: '#8a4a22', tira: '#3f8a86' },
-  { dib: 1, alto: 1.18, camisa: '#445a94', pantalon: '#2c2622', pelo: '#20140e', piel: '#c0906f' },
-  { dib: 2, alto: 1.05, peinado: 'rizos', gorro: true, camisa: '#6d7c4a', pantalon: '#33384e', pelo: '#a8753a', tira: '#7a4a9a' },
+  { dib: 2, cara: [1.05, 0.95, 0.02, 0.1, -0.03, 0.2], iris: '#3f5a2c', alto: 1.1, gorro: true, camisa: '#8c2f35', pantalon: '#26344e', pelo: '#3b2415', tira: '#d8a53a' },
+  { dib: 1, cara: [0.94, 1.07, 0.1, -0.04, 0.07, 0], alto: 1.25, peinado: 'rizos', pelo: '#171213', camisa: '#2f6a66', pantalon: '#3c3a34', tira: '#b04a50', piel: '#7a5340' },
+  { dib: 3, cara: [1.0, 0.98, -0.07, 0.05, 0.03, 1], iris: '#3d6a7a', piel: '#c79a7e', alto: 1.08, peinado: 'melena', camisa: '#b98a34', pantalon: '#4a2c2c', pelo: '#8a4a22', tira: '#3f8a86' },
+  { dib: 1, cara: [0.95, 1.03, 0.05, -0.05, 0.1, 0.3], alto: 1.18, camisa: '#445a94', pantalon: '#2c2622', pelo: '#20140e', piel: '#c0906f' },
+  { dib: 2, cara: [1.07, 0.94, 0.0, 0.13, -0.02, 0.6], iris: '#6a4a1c', alto: 1.05, peinado: 'rizos', gorro: true, camisa: '#6d7c4a', pantalon: '#33384e', pelo: '#a8753a', tira: '#7a4a9a' },
 ];
-const LUCIA = { dib: 2, alto: 1.02, peinado: 'coletas', camisa: '#b56a2c', pantalon: '#4a2a4a', pelo: '#2a1710', tira: '#d8423a' };
-const TOMAS = { dib: 4, alto: 1.74, camisa: '#4a648c', pantalon: '#22283a', pelo: '#4a4038', tira: '#6a2228' };
+const LUCIA = { dib: 2, cara: [0.97, 1.0, -0.04, 0.02, 0.04, 0.4], iris: '#2c4a3a', alto: 1.02, peinado: 'coletas', camisa: '#b56a2c', pantalon: '#4a2a4a', pelo: '#2a1710', tira: '#d8423a' };
+const TOMAS = { dib: 4, cara: [0.97, 1.04, 0.1, -0.05, 0.07, 0], alto: 1.74, camisa: '#4a648c', pantalon: '#22283a', pelo: '#4a4038', tira: '#6a2228' };
 const VIEJO = { ...TOMAS, pelo: '#b9b4ac', camisa: '#3c4c66', piel: '#9c7662' };
 // Tomas de cine: [segundo, desde, hacia, lente, desde al final, hacia al final, lente al final, caída]. Entre una y otra hay corte.
 const tomas = (w, t, L) => {
@@ -890,12 +890,13 @@ export function historia(d) {
         q('p').textContent = t;
         q('.r-acc').replaceChildren(...cosas, boton('Salir', lista));
       },
-      gana: (x) => vivo && (acaba(), r.gana ? r.gana(x) : hecho(i)),
+      gana: (x) => vivo && (acaba(), (r.fallos = 0), (r.lento = false), r.gana ? r.gana(x) : hecho(i)),
       ninos: NINOS,
       lucia: LUCIA,
       pierde: (quien, t) => {
         if (!vivo) return;
         acaba();
+        r.fallos = (r.fallos || 0) + 1;
         d.susto();
         d.grito(quien);
         world.hideAll();
@@ -906,7 +907,11 @@ export function historia(d) {
         luego(() => {
           world.hideAll();
           for (const [n, q2] of r.pon) world.chars[n] && world.place(n, q2);
-          q('.r-acc').replaceChildren(boton('Volver a intentarlo', () => juego(i, r), true), boton('Salir', lista));
+          // a la segunda que se pierde se ofrece ayuda: más lento, o seguir con la historia
+          const ayuda = [];
+          if (r.fallos >= 2 && !r.lento && r.juego !== 'salon') ayuda.push(boton('Más despacio', () => ((r.lento = true), juego(i, r))));
+          if (r.fallos >= 2 && !r.gana) ayuda.push(boton('Ver cómo acaba', () => ((r.fallos = 0), (r.lento = false), hecho(i))));
+          q('.r-acc').replaceChildren(boton('Volver a intentarlo', () => juego(i, r), true), ...ayuda, boton('Salir', lista));
         }, 1100);
       },
     };
@@ -914,7 +919,7 @@ export function historia(d) {
     limpia = () => J.fin();
     bucle((dt) => {
       mueveLuz(dt);
-      if (vivo) J.frame(dt);
+      if (vivo) J.frame(r.lento ? dt * 0.68 : dt);
     });
   }
   function fin(i) {

@@ -75,13 +75,100 @@ const COSAS = [
   [5, 9, () => dibujo(2), 1.6, 1.3, 0.32, 0.25, 0.1],
   [6, 9, () => escrito('FALTA UNO', '#a3120e'), 1.74, 1.7, 0.66, 0.155, 0.06],
 ];
+// Cosas de bulto: cada noche alguien ha estado aquí antes que tú
+const MAT = (color, mas = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, ...mas });
+const pieza = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  return m;
+};
+function globo(color, x, y, z, k = 1) {
+  const g = new THREE.Group(),
+    b = pieza(new THREE.SphereGeometry(0.13 * k, 28, 22), MAT(color, { roughness: 0.22 }), 0, 0, 0);
+  b.scale.y = 1.2;
+  const P = [0, 1, 2, 3].map((i) => new THREE.Vector3(Math.sin(i * 1.7) * 0.03, -0.17 * k - i * 0.24, 0));
+  g.add(b, pieza(new THREE.ConeGeometry(0.022 * k, 0.035 * k, 10), b.material, 0, -0.168 * k, 0), new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 20, 0.0025, 5), MAT('#d8cfb8')));
+  g.position.set(x, y, z);
+  g.userData.vive = (t) => {
+    g.position.y = y + 0.025 * Math.sin(t * 0.8 + x * 5);
+    g.rotation.z = 0.07 * Math.sin(t * 0.6 + x * 3);
+  };
+  return g;
+}
+// una lámpara arrancada del techo, colgando del cable, que a ratos da un chispazo
+function lampara(x, y, z) {
+  const g = new THREE.Group(),
+    pende = new THREE.Group(),
+    luz = new THREE.MeshBasicMaterial({ color: '#20302c' });
+  pende.add(pieza(new THREE.CylinderGeometry(0.006, 0.006, 0.7, 6), MAT('#15171a'), 0, -0.35, 0), pieza(new THREE.BoxGeometry(0.72, 0.05, 0.13), MAT('#8f958f', { metalness: 0.5 }), 0.2, -0.78, 0, 0, 0.2, -0.5), pieza(new THREE.CylinderGeometry(0.022, 0.022, 0.64, 12), luz, 0.18, -0.815, 0, 0, 0.2, Math.PI / 2 - 0.5));
+  g.add(pende);
+  g.position.set(x, y, z);
+  g.userData.vive = (t, quieto) => {
+    pende.rotation.z = quieto ? 0 : 0.06 * Math.sin(t * 1.1);
+    const q = !quieto && Math.sin(t * 0.9) > 0.55 && Math.sin(t * 37) * Math.sin(t * 23) > 0.1;
+    luz.color.set(q ? '#c8fff0' : '#20302c');
+  };
+  return g;
+}
+// banderines de cumpleaños, rotos por un lado
+function banderines(x0, x1, y, z, rota) {
+  const g = new THREE.Group(),
+    N = 13,
+    C = ['#b8433a', '#d9a13a', '#3f8a86', '#7a5a9a'].map((c) => MAT(c, { side: THREE.DoubleSide, roughness: 0.9 })),
+    pt = (u) => new THREE.Vector3(x0 + (x1 - x0) * u * (rota ? 0.78 : 1), y - 0.17 * Math.sin(Math.PI * Math.min(1, u * 1.02)) - (rota ? 0.95 * Math.max(0, u - 0.62) ** 1.2 * 2.2 : 0), z),
+    tri = new THREE.Shape([new THREE.Vector2(-0.055, 0), new THREE.Vector2(0.055, 0), new THREE.Vector2(0, -0.14)]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 14 }, (_, i) => pt(i / 13))), 60, 0.004, 5), MAT('#cfc4a8')));
+  for (let i = 0; i < N; i++) {
+    if (rota && i % 5 === 3) continue;
+    const a = pt((i + 0.5) / N),
+      b = pt((i + 0.6) / N),
+      m = new THREE.Mesh(new THREE.ShapeGeometry(tri), C[i % 4]);
+    m.position.copy(a);
+    m.rotation.set(0.1, 0.2 * Math.sin(i * 2), Math.atan2(b.y - a.y, b.x - a.x));
+    g.add(m);
+  }
+  return g;
+}
+// la cabeza de uno de los viejos, dejada encima de la mesa. Cada hora mira a otro lado
+function cabeza(world, k, x, y, z, talla, giro) {
+  const c = world.chars[k];
+  if (!c?.bones?.head) return null;
+  const g = new THREE.Group(),
+    h = c.bones.head.clone(true),
+    caja = new THREE.Box3();
+  h.position.set(0, 0, 0);
+  h.rotation.set(0, 0, 0);
+  g.add(h);
+  g.updateMatrixWorld(true);
+  caja.setFromObject(h);
+  h.position.set(-(caja.min.x + caja.max.x) / 2, -caja.min.y, -(caja.min.z + caja.max.z) / 2);
+  g.userData.prestada = true;
+  g.position.set(x, y, z);
+  g.scale.setScalar(talla / (caja.max.y - caja.min.y));
+  g.rotation.set(0.05, giro, 0.12);
+  g.userData.vive = (t) => (g.rotation.y = giro + [0, 0.5, -0.35, 0.8, 0.15][Math.floor(t / 45) % 5]);
+  return g;
+}
+function atrezo(world, n, G) {
+  const L = [];
+  if (n === 2) L.push(globo('#b8332e', -1.18, 1.95, -3.1));
+  if (n === 3) L.push(lampara(-0.45, 2.55, -4.3), globo('#b8332e', 1.02, 1.1, -3.05, 0.8));
+  if (n === 4) L.push(banderines(-1.5, 1.5, 2.43, -3.15, false), globo('#3f8a86', -1.2, 1.9, -3.1), globo('#d9a13a', -0.98, 2.05, -3.2, 0.9));
+  if (n === 5) L.push(banderines(-1.5, 1.5, 2.43, -3.15, true), lampara(0.5, 2.55, -4.6), cabeza(world, 'viejo_tima', -0.62, 0.8, -1.35, 0.3, 0.45));
+  if (n === 6) L.push(lampara(-0.5, 2.55, -4.3), ...[[-1.25, 1.9], [-1.02, 2.06], [1.2, 1.95], [1.0, 1.75], [-1.1, 1.55]].map(([x, y], i) => globo(i === 2 ? '#c22a22' : '#17151c', x, y, -3.1 - 0.05 * i, 0.9 + 0.1 * (i % 3))), cabeza(world, 'viejo_tima', -0.66, 0.8, -1.35, 0.3, 0.45), cabeza(world, 'viejo_otto', 0.1, 0.8, -1.45, 0.27, -0.1));
+  const vivos = L.filter(Boolean);
+  G.add(...vivos);
+  world.atrezoVive = (t) => vivos.forEach((o) => o.userData.vive?.(t, world.reduced));
+}
 export function visteNoche(world, n) {
   const room = world.rooms?.office;
   world.tintaNoche = TINTA[n] || null;
-  world.alVestir = null;
+  world.alVestir = world.atrezoVive = null;
   if (!room) return;
   if (room.cosas) {
     room.cosas.removeFromParent();
+    room.cosas.children.filter((o) => o.userData.prestada).forEach((o) => o.removeFromParent()); // las cabezas comparten piezas con su dueño
     room.cosas.traverse((m) => m.material && (m.material.map?.dispose(), m.material.dispose(), m.geometry.dispose()));
   }
   const G = (room.cosas = new THREE.Group());
@@ -101,6 +188,7 @@ export function visteNoche(world, n) {
     G.add(m);
   }
   room.group.add(G);
+  atrezo(world, n, G);
   // el rótulo: en la 4 se funde una letra, en la 5 dos y parpadea, y en la 6 a ratos dice otra cosa
   const N = room.neon;
   if (!N) return;

@@ -34,8 +34,8 @@ const V = {
     h: 1.5,
     lon: 105,
     lat: [-50, 46],
-    fov: 60,
-    pitch: -3,
+    fov: 51,
+    pitch: -2,
     amb: ['#5a5264', 0.5],
     key: [[0, 2.5, -1.2], '#ffc58a', 9],
     rim: [[0, 2.2, 1], '#6f86c8', 3],
@@ -1648,6 +1648,10 @@ export class World {
     );
     sh.rotation.x = -Math.PI / 2;
     sh.position.y = 0.006;
+    // otra más pequeña y más negra justo bajo los pies: sin ella parece que flotan
+    const pie = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.8), sh.material);
+    pie.position.set(0, 0.02, 0.002);
+    sh.add(pie);
     c.shadow = sh;
     root.add(sh);
     c.mano = {};
@@ -1888,6 +1892,7 @@ export class World {
     this.w = w;
     this.h = h;
     this.cam.aspect = w / h;
+    this.cam.updateProjectionMatrix(); // sin esto la oficina se quedaba estirada a lo ancho hasta que algo cambiara la lente
   }
   // en lo más ligero no hay sombras: son otra pasada entera por cada luz
   sombras() {
@@ -2033,8 +2038,11 @@ export class World {
       if (n < 0.36) {
         const k = tramo(0.0, 0.1) * (1 - tramo(0.3, 0.35)),
           e = k * k * (3 - 2 * k);
-        this.place(who, [l * (who === 'tima' ? 1.66 : 2.0), -8.15, -l * 0.2, 'tilt'], 0);
-        c.root.rotation.z = l * (0.04 + 0.42 * e);
+        // sale del fondo, donde no llega la luz: una cabeza ladeada en lo negro que se esconde y vuelve más cerca
+        this.place(who, [l * 0.55, -11.6 + 1.7 * e, -l * 0.15, 'tilt'], 0);
+        c.root.rotation.z = -l * 0.06 * e;
+        c.over = { head: [0.12, -l * 0.15, -l * 0.55 * e], jaw: 0.25 * e, neck: 0 };
+        c.near = 0.3 * e;
       } else anda(-7.8, CERCA, tramo(0.36, 1), l * 0.7, 0, n > 0.72 ? ante : 'show');
     } else if (who === 'risco') {
       // pegada a la pared y a cuatro patas; a mitad de camino se levanta
@@ -2291,20 +2299,30 @@ if (who && this.lights[S] > 0.02) {
       c.near = 0.35 + 0.3 * n;
       this.bulto = this.t;
       this.luzActo = A.tipo === 'llega' ? 0.1 * n : 0.2 + 0.28 * Math.max(0, 1 - ((t - 0.8 + 1.35) % 1.35) / 0.5);
-      this.tinteActo = '#ff9a66';
+      this.tinteActo = '#ffc9a0';
       if (A.tipo === 'recuento') c.root.rotation.y = Math.sin(Math.floor((t - 0.8) / 1.35) * 2.1) * 0.22;
     } else if (A.tipo === 'cancion') {
-      // los demás han salido al pasillo a oírlo: de espaldas, meciéndose a la vez. Hacia el final, uno se vuelve
-      this.luzActo = 0.5 * clamp(t / 1.5, 0, 1) * clamp((14 - t) / 1.5, 0, 1);
-      this.tinteActo = '#6fb8ff';
-      [['tima', -0.85, -6.6], ['bruno', 0.05, -6.1], ['otto', 0.9, -6.7]].forEach(([k, x, z], i) => {
+      // los demás han salido al pasillo a oírlo: llegan de uno en uno, cada uno escucha a su manera, y de uno en uno se acuerdan de ti
+      this.luzActo = 0.6 * clamp(t / 1.5, 0, 1) * clamp((14 - t) / 1.5, 0, 1);
+      this.tinteActo = '#b9dcff';
+      [['tima', -0.95, -6.3, 'abrazo', 0.2, 6.2], ['bruno', 0.1, -5.5, 'apagado', 1.1, 10.4], ['otto', 1.0, -6.9, 'alas', 0.6, 8.3]].forEach(([k, x, z, pose, sale, seda], i) => {
         if (!hay(k)) return;
-        const vuelve = k === 'otto' ? clamp((t - 8.5) / 0.35, 0, 1) : 0;
-        this.place(k, [x, z, Math.PI * (1 - vuelve) + 0.1 * (i - 1), vuelve > 0.5 ? 'tilt' : 'loom'], 0);
-        const c = this.chars[k];
-        c.root.rotation.z = vuelve > 0 ? 0 : Math.sin(t * 2.1) * 0.07;
+        const c = this.chars[k],
+          f = clamp((t - sale) / 2.6, 0, 1),
+          cabeza = clamp((t - seda) / 0.25, 0, 1), // primero gira solo la cabeza
+          vuelve = clamp((t - seda - 1.3) / 1.2, 0, 1);
+        if (f <= 0) return;
+        const giro = Math.PI * (1 - vuelve) * (i % 2 ? -1 : 1) + 0.25 * (i - 1);
+        this.place(k, [x, z + 1.9 * (f - 1), f < 1 ? 0.15 * (1 - i) : giro, vuelve > 0.9 ? ['tilt', 'loom', 'ante_otto'][i] : f < 1 ? 'loom' : pose], 0);
+        if (f < 1) {
+          c.root.position.z = z - 1.9 + this.pasos(c, f * 1.9, 1.9);
+          return;
+        }
+        c.root.rotation.z = cabeza ? 0 : Math.sin(t * (1.9 + i * 0.35) + i * 2.1) * (0.05 + 0.03 * i);
+        c.over = null;
+        if (cabeza && vuelve < 1) c.over = { head: [0.05, (i % 2 ? 1 : -1) * 2.2 * cabeza * (1 - vuelve), 0.2 * cabeza], jaw: 0.3 * cabeza, neck: 0 };
         c.look = vuelve;
-        c.near = vuelve * 0.5;
+        c.near = Math.max(cabeza * 0.3, vuelve * 0.6);
       });
     } else if (A.tipo === 'telon' || A.tipo === 'funcion') {
       // la función: focos de color, uno para cada uno, y a cada cambio han bajado un poco más
@@ -2312,12 +2330,16 @@ if (who && this.lights[S] > 0.02) {
         paso = A.tipo === 'telon' ? -1 : Math.floor(t / 3.3);
       if (t > fin) return;
       this.luzActo = A.tipo === 'telon' ? 0.45 * clamp((t - 0.8) / 0.4, 0, 1) : this.reduced ? 0.5 : 0.25 + 0.75 * golpe(3.3, 1.9);
-      this.tinteActo = paso < 0 ? '#ff5a50' : ['#ff4a5c', '#ffd25a', '#55c8ff'][paso % 3];
+      this.tinteActo = paso < 0 ? '#ffc4a8' : ['#ffb3a6', '#ffe6b0', '#bfe6ff'][paso % 3];
       const avanza = Math.min(5, paso + 1) * 0.42;
       [['tima', -0.95], ['bruno', 0], ['otto', 0.95]].forEach(([k, x], i) => {
         if (!hay(k)) return;
         const suyo = paso >= 0 && paso % 3 === i;
-        this.place(k, [x * (suyo ? 0.6 : 1), -6.9 + avanza + (suyo ? 0.7 : 0), -x * 0.15, suyo ? 'ante_' + k : paso < 0 ? 'saludo' : 'micro'], 0);
+        // cada uno hace su número, a destiempo; al que le toca el foco se adelanta andando
+        const num = [['recuento', 'saludo', 'abrazo'], ['micro', 'saludo', 'loom'], ['alas', 'abrazo', 'escucha']][i],
+          ant = suyo ? 0.7 * clamp(((t % 3.3) - 0.1) / 0.9, 0, 1) : 0;
+        this.place(k, [x * (suyo ? 0.6 : 1.05), -6.9 + avanza + [0, 0.25, -0.35][i] + ant, -x * 0.2 + 0.14 * Math.sin(t * 1.7 + i * 2), suyo ? 'ante_' + k : paso < 0 ? num[1] : num[Math.floor(t / 1.9 + i * 0.7) % 3]], 0);
+        this.chars[k].root.rotation.z = suyo ? 0 : 0.05 * Math.sin(t * 2.3 + i * 1.9);
         this.chars[k].near = suyo ? 0.6 : 0.1;
       });
     }
@@ -3173,7 +3195,7 @@ if (who && this.lights[S] > 0.02) {
       low = night && night.power < 20 && !night.blackout && office ? 0.8 + 0.2 * Math.sin(t * 5.5) : 1;
     const b = k * low * (0.012 + 0.988 * P);
     u.uK.value.set(b, b * (0.35 + 0.65 * P) + 0.004 * (1 - P), b * (0.35 + 0.65 * P) + 0.01 * (1 - P));
-    if (office) this.tintaNoche && u.uK.value.set(...u.uK.value.toArray().map((v, i) => v * this.tintaNoche[i])), this.alVestir?.(this.t);
+    if (office) this.tintaNoche && u.uK.value.set(...u.uK.value.toArray().map((v, i) => v * this.tintaNoche[i])), this.alVestir?.(this.t), this.atrezoVive?.(this.t);
     if (office && this.tono) u.uK.value.set(...u.uK.value.toArray().map((v, i) => v * this.tono[i]));
     const F = this.foco || 1;
     this.foco = 1;
@@ -3258,7 +3280,7 @@ if (who && this.lights[S] > 0.02) {
         this.fill.color.set(acto ? this.tinteActo : '#fff1d6');
         // de lejos se queda corta: primero es un bulto, y solo de cerca se le ve la cara
         const claro = clamp((4.9 - d) / 2.1, 0, 1);
-        this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * (0.34 + 0.66 * claro * claro) * LF * (Object.values(this.chars).some((c) => c.root.visible && /^viejo_(otto|tima)/.test(c.kind)) ? 2.5 : 1); // los dos viejos de pelo apagado, con más luz
+        this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * ((acto ? 0.85 : 0.46) + (acto ? 0.15 : 0.54) * claro * claro) * LF * (Object.values(this.chars).some((c) => c.root.visible && /^viejo_(otto|tima)/.test(c.kind)) ? 2.5 : 1); // los dos viejos de pelo apagado, con más luz
         this.key.intensity = 0.25;
         this.amb.intensity = 0.05 * LF;
         this.scene.environmentIntensity = 0.17;
@@ -3267,7 +3289,7 @@ if (who && this.lights[S] > 0.02) {
         // un filo frío por detrás los despega del pasillo negro
         this.rim.position.set(1.7, 2.9, -0.35 - d - 1.6);
         this.rim.color.set(acto ? this.tinteActo : '#7fb0ff');
-        this.rim.intensity = 17 * LF;
+        this.rim.intensity = (acto ? 30 : 23) * LF;
       } else if (!this.jump) {
         this.fill.intensity = 0;
         if (this.t - (this.bulto ?? -9) < 0.1 && !night?.mask) {

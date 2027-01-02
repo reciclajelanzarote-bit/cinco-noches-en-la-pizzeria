@@ -12,11 +12,19 @@ const tela = (C) => {
   const U = {};
   ['piel', 'camisa', 'pantalon', 'pelo', 'zapatos', 'tira', 'ojo', 'iris'].forEach((k) => (U['c_' + k] = { value: new THREE.Color(C[k]) }));
   U.dib = { value: C.dib || 0 };
+  // cada cara es de alguien: nariz, mofletes, barbilla y frente distintos
+  const [, , nariz = 0, moflete = 0, barba = 0, pecas = 0] = C.cara || [];
+  const F = { uCara: { value: new THREE.Vector4(nariz, moflete, barba, pecas) } };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = position;');
+    Object.assign(s.uniforms, U, F);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG; uniform vec4 uCara;').replace('#include <begin_vertex>', `#include <begin_vertex>
+vG = position;
+{ vec3 g = vec3(abs(position.x), position.yz) / .117; float pi = (1. - step(color.r, .4)*abs(step(.5, color.g) - step(.5, color.b)))*step(0., g.y)*step(.35, g.z);
+  transformed += pi * ( vec3(0., -.25, 1.)*exp(-dot(g-vec3(0.,.72,1.08), g-vec3(0.,.72,1.08))*16.)*uCara.x
+   + vec3(sign(position.x)*.75, 0., .55)*exp(-dot(g-vec3(.52,.55,.72), g-vec3(.52,.55,.72))*7.)*uCara.y
+   + vec3(0., -.8, .6)*exp(-dot(g-vec3(0.,.16,.82), g-vec3(0.,.16,.82))*9.)*uCara.z ) * .117; }`);
     s.fragmentShader =
-      DETALLE +
+      'uniform vec4 uCara;\n' + DETALLE +
       Object.keys(U)
         .map((k) => (k === 'dib' ? 'uniform float dib;\n' : `uniform vec3 ${k};\n`))
         .join('') +
@@ -40,7 +48,7 @@ const tela = (C) => {
  float mof = exp(-dot(gc-vec3(.47,.62,.76), gc-vec3(.47,.62,.76))*11.) + .8*exp(-dot(gc-vec3(0.,.74,1.06), gc-vec3(0.,.74,1.06))*26.) + .5*smoothstep(.85,1.05,gc.x);
  float cue = exp(-dot(gc-vec3(.35,.97,.78), gc-vec3(.35,.97,.78))*13.), lab = exp(-pow((gc.y-.43)/.075,2.))*smoothstep(.24,.12,gc.x)*smoothstep(.7,.8,gc.z);
  diffuseColor.rgb *= mix(vec3(1.), vec3(1.12,.72,.66), cara*clamp(mof,0.,1.)*.75); diffuseColor.rgb *= mix(vec3(1.), vec3(.74,.6,.62), cara*cue*.6); diffuseColor.rgb *= mix(vec3(1.), vec3(.95,.55,.54), cara*lab*.75);
- diffuseColor.rgb *= 1. - p1*(.10*(ng-.5) + .09*(nf-.5)) - cara*step(.80,rui(vG*260.+7.))*.22*clamp(mof*1.4,0.,1.);
+ diffuseColor.rgb *= 1. - p1*(.10*(ng-.5) + .09*(nf-.5)) - cara*step(.80-.12*uCara.w,rui(vG*260.+7.))*(.22+.3*uCara.w)*clamp(mof*1.4,0.,1.);
  diffuseColor.rgb *= 1. - (p2+p3)*(.24*(ng-.45) + .10*(nf-.5)) - p6*.14*(nf-.5) - p4*(.75*(nh-.5)) ; diffuseColor.rgb += p4*c_pelo*.7*smoothstep(.66,.9,nh);`,
         )
         .replace('#include <normal_fragment_maps>',
@@ -52,7 +60,7 @@ const tela = (C) => {
   vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float de = dot(sx, r1);
   normal = normalize(abs(de)*normal - sign(de)*(dFdx(hh)*r1 + dFdy(hh)*r2));
  }`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .16, p8 + p7*.35 + p5*.25); roughnessFactor = mix(roughnessFactor, .55, p1); roughnessFactor = mix(roughnessFactor, .5, p4);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .16, p8 + p7*.35 + p5*.25); roughnessFactor = mix(roughnessFactor, .62 - .16*nf, p1); roughnessFactor = mix(roughnessFactor, .5, p4);')
         .replace(
           '#include <opaque_fragment>',
           `vec3 nn = normalize(normal);
@@ -156,7 +164,10 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
   g.add(cuerpo);
   pon(q + 'tronco', cuerpo, 0, pierna, 0);
   const cabeza = pon(q + 'cabeza', cuerpo, 0, pierna + tronco * 1.06, 0);
-  cabeza.scale.setScalar(mayor ? 1.06 : 1.2);
+  const [an = 1, al = 1] = color.cara || [];
+  cabeza.scale.setScalar(mayor ? 1.06 : 1.16);
+  cabeza.scale.x *= an;
+  cabeza.scale.y *= al;
   const par = (n) => [1, -1].map((s) => pon(suelto(P[q + n], s, OJO[q]), cabeza, s * OJO[q][0], OJO[q][1], OJO[q][2])),
     ojos = par('ojos'),
     lids = par('parpados'),

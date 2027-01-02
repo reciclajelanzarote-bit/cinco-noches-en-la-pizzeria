@@ -2,6 +2,8 @@ import { esNavidad } from './fecha.js';
 // Efectos propios sintetizados con blender/sonidos.py; si alguno no carga, se genera uno sencillo al vuelo.
 export const FILES = [
   'ambiente',
+  'ambiente2',
+  'ambiente3',
   'apagon',
   'carne',
   'carrera',
@@ -227,6 +229,7 @@ export class Sound {
       return;
     }
     if (n === 'ambiente' || n === 'respira') this.bed(n);
+    if (n === 'ambiente2' || n === 'ambiente3') this.fondo(n);
     if (n.startsWith('tema_')) this.theme(n);
   }
   theme(n) {
@@ -242,6 +245,18 @@ export class Sound {
       p.connect(this.mAmb);
       p.connect(this.mAmbWet);
       b.start();
+    });
+  }
+  // fondos largos que se van sumando con las horas: tuberías y el salón vacío
+  fondo(n) {
+    if (this.loops[n] || !this.buf[n]) return;
+    this.loop(n, (c, g, o) => {
+      const b = c.createBufferSource();
+      b.buffer = this.buf[n];
+      b.loop = true;
+      b.connect(g);
+      o.connect(this.mAmb);
+      b.start(0, Math.random() * b.buffer.duration);
     });
   }
   bed(n) {
@@ -917,6 +932,7 @@ export class Sound {
         SALA[r](c, g);
       });
     for (const n of ['ambiente', 'respira']) if (this.buf[n]) this.bed(n);
+    for (const n of ['ambiente2', 'ambiente3']) this.fondo(n);
   }
   sala(r) {
     for (const k of this.salas || []) this.level('sala_' + k, k === r ? 0.16 : 0, 0.25);
@@ -927,6 +943,8 @@ export class Sound {
     if (this.calma < -5.5 || (this.calma < 0 && peligro > 0.3)) this.calma = 45 + Math.random() * 50;
     const k = fuera ? 0 : this.calma < 0 ? 0.04 : cam ? 0.45 : 1;
     this.level('ambient', fuera ? 0.12 : (0.42 + hora * 0.05) * (this.calma < 0 ? 0.12 : 1), this.calma < 0 ? 0.5 : 1.4);
+    this.level('ambiente2', k * (0.2 + 0.05 * hora) * (1 - 0.5 * peligro), 2.5);
+    this.level('ambiente3', k * Math.max(0, hora - 1.5) * 0.09 * (1 - peligro), 3);
     this.level('cap_grave', k * (0.04 + 0.018 * hora), 1.6);
     this.level('cap_chapa', k * clamp((hora - 1) / 4, 0, 1) * 0.5, 2.2);
     this.level('cap_aguda', k * (clamp((hora - 3) / 3, 0, 1) * 0.16 + peligro * 0.42), 1.2);

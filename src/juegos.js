@@ -130,7 +130,12 @@ export function ensayo(c) {
         if (!q) return;
         q.singing = canta === n;
         q.near = canta === n ? 0.25 : 0;
-        const p = c.proy(x * (1 - 0.3 * baja), 1.0 + 0.45 * (1 - baja), z + baja * 1.1);
+        const p = c.proy(x * (1 - 0.3 * baja), 0.12 + 0.45 * (1 - baja), z + baja * 1.1);
+        if (canta === n) {
+          // el foco va al que canta: se le ve antes que el nombre
+          const f = c.proy(x * (1 - 0.3 * baja), 1.9 + 0.3 * (1 - baja), z + baja * 1.1);
+          c.world.haz = [(f.x / c.capa.clientWidth) * 2 - 1, 1 - (f.y / c.capa.clientHeight) * 2];
+        }
         bs[n].style.left = p.x + 'px';
         bs[n].style.top = Math.min(p.y, c.suelo()) + 'px';
         bs[n].style.opacity = turno ? 1 : 0.55;

@@ -340,3 +340,26 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
 /* arriba, todo en una columna: cuerda de Pingo junto a las pilas, luego el aviso y luego la llamada */
 @media (min-width: 601px) { #pingo-mini { top: calc(10px + var(--st, 0px)); transform: translateX(88px); } }
 body:has(#aviso-x:not([hidden])) .phone, body:has(#aviso-x:not([hidden])):has(#cams:not([hidden])) .phone { top: calc(94px + var(--st)); }
+/* las ventanas son la carta vieja de la pizzería: papel doblado, grasa, el cerco de un vaso y celo */
+:root { --papel:
+  radial-gradient(circle at 88% 82%, transparent 44px, #6b3d1438 46px 50px, transparent 53px),
+  radial-gradient(circle at 87.4% 82.6%, transparent 50px, #6b3d141f 52px 55px, transparent 58px),
+  radial-gradient(ellipse 120px 84px at 9% 24%, #8a5a1c30, #8a5a1c1a 62%, transparent 70%),
+  radial-gradient(ellipse 70px 50px at 17% 91%, #8a5a1c38, #8a5a1c1c 60%, transparent 72%),
+  radial-gradient(ellipse 46px 38px at 73% 8%, #a8300c26, transparent 70%),
+  linear-gradient(90deg, transparent calc(50% - 7px), #5a381817 50%, #fff3 calc(50% + 1px), transparent calc(50% + 8px)),
+  linear-gradient(0deg, transparent calc(50% - 6px), #5a381814 50%, #fff2 calc(50% + 1px), transparent calc(50% + 7px)),
+  linear-gradient(160deg, #e3cf9f, #d3b985 55%, #bd9d66); --papel-liso: #cfb47e; }
+dialog, #recuerdo.lista .r-caja { background: var(--papel) var(--papel-liso); border-radius: 5px 7px 4px 8px; border-top: 0; box-shadow: inset 0 0 46px #5a30105c, inset 0 0 3px #3a1c08, 0 0 0 1px #2a1508, 0 26px 80px #000d; }
+dialog { background-attachment: local; }
+dialog h2, #recuerdo.lista h2 { color: #7d1d06; text-shadow: 1px 1px 0 #f3dfae; letter-spacing: .02em; }
+#d-how dt, dialog summary { color: #7d1d06 !important; }
+dialog .mut, dialog small, dialog kbd { color: #37203a; }
+dialog input:not([type='range']):not([type='checkbox']), dialog select { background: #f0dfb4; }
+#d-how > form > .acts, #d-custom > form > .acts { background: #cfb47ee8; border-top-color: #5a301055; }
+#d-options .grupo { border-bottom: 2px dashed #7d1d0699; }
+#recuerdo.lista .r-carta img { filter: sepia(.25) contrast(1.05); }
+/* los nombres, a los pies de cada muñeco: lo que manda es quién canta, no el cartel */
+.r-punto.canta { background: #172038b0; border-width: 2px; padding: 4px 12px; font-size: .85rem; }
+.r-punto.canta.ya { background: #ffd23a; }
+#d-how .tarjetas b, #d-how .tarjetas h3 { color: #8a2406; }

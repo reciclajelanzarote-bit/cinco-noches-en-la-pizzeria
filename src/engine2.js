@@ -16,14 +16,14 @@ export const COSTE_PINGO = 5; // % de pilas que cuesta, además de la luz
 export const ESPANTAR = 0.6; // segundos de luz para echar al tiburón
 export const ESPANTAR_TRASTO = 0.5;
 export const MORDISCO = 7; // % de pilas que se lleva Risco si llega hasta la máscara
-const NIVEL_RISCO = [0, 0, 0, 2, 3, 4, 5, 5]; // la hiena, desde la noche 3
+const NIVEL_RISCO = [0, 0, 0, 0, 3, 4, 5, 5]; // la hiena, desde la noche 4: en la 3 ya hay bastante que aprender
 export const HAMBRE = 3.2; // lo que aguanta de más Berta delante de la máscara si no se le apagó el horno
 export const HORNO = 1.1; // segundos de luz en el obrador para quitarle el hambre
 export const VIEJOS = ['bruno', 'tima', 'otto'];
 const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
 export const ROBO = [0, 20, 14, 14, 12, 12, 12, 18];
 const AHORRO = [1, 4.2, 2.3, 0.65, 0.65, 0.32, 0.23, 0.5]; // las últimas noches piden más luz: las pilas son mejores
-const AIRE = [0, 2.3, 0.6, 6, 6, 8, 10, 4]; // margen extra al empezar
+const AIRE = [0, 0.6, 0.3, 7, 6, 8, 10, 4]; // margen extra al empezar
 // Al que se ha visto venir por la tele se le engaña pronto. El que llega sin que nadie lo haya mirado desconfía de la máscara
 export const VISTO = 0.35; // segundos mirándolo en cualquier sala que no sea la suya
 export const CAUTO = 12; // segundos de más que tarda en atacar el que se ha visto venir
@@ -32,8 +32,8 @@ const DESCONFIA = [0, 0, 1.3, 1, 1.2, 1.4, 1.6, 1.4];
 // Desde la noche 3 el que nadie ha visto venir no se cree la máscara hasta que se le deslumbra: linterna primero y máscara después
 const SUSTO = [0, 0, 1, 0, 0, 0, 0, 0.5]; // el primero que se te pasa no castiga de más: castiga la costumbre (osadia)
 export const CEGAR = 0.45;
-const CORTESIA = [0, 0, 0, 3, 3, 4, 5, 3];
-const MAS = { 1: { bruno: 2, tima: 6, otto: 4 }, 2: { bruno: 3, tima: 6, otto: 4 } }; // las dos primeras, más movidas que en el motor de base
+const CORTESIA = [0, 0, 0, 4, 4.5, 5, 5, 3];
+const MAS = { 1: { bruno: 7, tima: 11, otto: 9 }, 2: { bruno: 5, tima: 8, otto: 6 } }; // las dos primeras, más movidas que en el motor de base
 const VIDAS = { otto: 1.6 }; // por los conductos se tarda más en mirar: Vico da un poco más de tiempo
 // lo que pasa seguro en las dos primeras noches, para que nadie las termine sin haberse asustado
 // una vez por noche, desde la tercera, la pizzería cambia de regla un rato. [qué pasa, a qué segundo]
@@ -214,7 +214,7 @@ export class Night2 extends Night {
         c.leave += d;
         c.terco = d > 0;
         c.sabe = this.night >= 3 ? CEGAR + this.osadia * OSADIA.luz : 0;
-        c.wait -= c.sabe ? SUSTO[Math.min(7, this.night)] + this.osadia * OSADIA.prisa : d * 0.65;
+        c.wait -= c.sabe ? SUSTO[Math.min(7, this.night)] + this.osadia * OSADIA.prisa * (this.night === 3 ? 0.45 : 1) : d * 0.65;
         if (c.sabe && this.osadia < OSADIA.max && ++this.osadia === 3) this.emit('osados');
         if (d) this.emit('desconfia', { who: k === 'viejo' ? 'viejo_' + c.who : k, side: to[1] });
       } else c.terco = c.sabe = 0;
