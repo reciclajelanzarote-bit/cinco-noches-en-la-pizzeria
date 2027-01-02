@@ -5,7 +5,7 @@ import './roto.js';
 import { gente } from './visitas.js';
 import { Night2, modo } from './engine2.js';
 import { ADJACENT, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN } from './engine.js';
-import { World, JUMP } from './world.js';
+import { World, dura } from './world.js';
 import { Sound } from './audio.js';
 import { historia, FINALES } from './recuerdos.js';
 import { instala } from './instala.js';
@@ -885,7 +885,7 @@ function stepScare() {
     if (!J.zum) snd.play('descarga', { g: 0.9 });
     J.zum = true;
   }
-  if (J.t >= J.pre + JUMP && jumpEnd) {
+  if (J.t >= J.pre + dura(J.kind) && jumpEnd) {
     const f = jumpEnd;
     jumpEnd = null;
     f();

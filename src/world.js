@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { LuzFina } from './luzfina.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { CLIPS, GAIT, PASO, key } from './clips.js';
+import { CLIPS, REMATE, GAIT, PASO, key } from './clips.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const rad = THREE.MathUtils.degToRad;
@@ -384,7 +384,8 @@ const PUESTA = {
   viejo_tima: [[0, [0, 0, 0, 0, 1.2]], [0.5, [0, 0, 0, 0, 1.2]], [0.85, [-0.4, -0.38, 0.05, 1.05, 1.35]], [1.5, [-0.4, -0.4, 0, 1.15, 1.2]], [2, [-0.2, -0.3, 0, 0.9, 1]]], // te tumba la cabeza en la mesa
   viejo_otto: [[0, [0, 0, 0.1, 0, 1.3]], [0.5, [0, 0, 0.1, 0, 1.3]], [1.3, [0, 0.1, 0.1, -1.3, 1.35]], [1.75, [0, 0.1, 0.35, -2.6, 1.3]], [2, [0, 0.1, 0.3, -3.1, 1.2]]], // te gira la cabeza como gira la suya
 };
-export const JUMP = 2; // lo que dura el ataque, después de la espera a oscuras
+export const JUMP = 2.1; // se alarga en los que tienen remate
+export const dura = (k) => (REMATE[k] ? 2.8 : JUMP); // lo que dura el ataque, después de la espera a oscuras
 const CAPAS = [0, 6, 12]; // capas de pelo, como mucho, según la calidad; de lejos bastan dos o tres
 const EYE = { bruno: ['#ff3a8a', 0.33], tima: ['#c8ff2a', 0.32], otto: ['#b9d8ff', 0.36], tiko: ['#ff8a1a', 0.34], risco: ['#ffcf1a', 0.34], trasto: ['#ffe04a', 0.34] };
 
@@ -2195,6 +2196,7 @@ export class World {
     return c && !this.chars[k]?.singing ? [s[0] + c[0], s[1] + c[1], c[2], c[3], (s[4] || 0) + (c[4] || 0), c[5]] : s;
   }
   sync(game) {
+    this.hora = game.hour || 0;
     this.hideAll();
     this.eyesOnly = false;
     if (this.dead && this.view !== 'office') return;
@@ -2876,7 +2878,12 @@ if (who && this.lights[S] > 0.02) {
         K.x[a] += K.v[a] * h;
       }
     }
-    const at = (n) => key(C[n], T),
+    // después de los golpes, cada uno termina a su manera
+    const RM = this.reduced ? null : REMATE[J.kind],
+      rs = RM ? clamp((T - RM.t0) / 0.18, 0, 1) : 0,
+      mez = (a, b) => (Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], rs)) : lerp(a, b, rs));
+    J.rem = rs ? [rs, key(RM.v, T)] : null;
+    const at = (n) => (rs && RM[n] ? mez(key(C[n], T), key(RM[n], T)) : key(C[n], T)),
       p = at('p'),
       g = at('r'),
       b = at('b'),
@@ -2926,7 +2933,7 @@ if (who && this.lights[S] > 0.02) {
     for (let i = 0; i < 4; i++) J.cam[i] += FI[i] * cae;
     J.cam[0] += lado * 0.12 * ven;
     this.punch = cm[3];
-    if (c.kind === 'tiko' && T > 1.84) this.fx.fade = this.fx.fadeT = 0;
+    if (J.kind === 'viejo_tiko' && T > 1.84) this.fx.fade = this.fx.fadeT = 0;
     if (T > C.hit.find((q) => q[1] >= 1)[0]) this.lensT += dt * 0.5;
     J.fw = (this.reduced ? 0.45 : 0.86) * clamp((T - 0.1) / 0.16, 0, 1) ** 2;
     J.fov ??= 40;
@@ -2977,7 +2984,7 @@ if (who && this.lights[S] > 0.02) {
       }
       R.frame(dt, this.cam, L);
     }
-    if (T > JUMP - 0.12) this.fx.fadeT = 0;
+    if (T > dura(J.kind) - 0.1) this.fx.fade = this.fx.fadeT = 0;
   }
   note(lines) {
     this.rooms.office?.note.userData.draw(lines);
@@ -3648,6 +3655,17 @@ if (who && this.lights[S] > 0.02) {
       this.cam.position.y += J.cam[1];
       this.cam.rotation.x += J.cam[2];
       this.cam.position.z -= J.cam[3];
+    }
+    if (J?.hit && J.rem) {
+      const [w, [x, y, z, tx, ty, tz, gi, le]] = J.rem,
+        m = J.m,
+        ob = (this._ro ||= new THREE.PerspectiveCamera());
+      ob.position.set(x * m, y, z);
+      ob.lookAt(tx * m, ty, tz);
+      ob.rotateZ(gi * m);
+      this.cam.position.lerp(ob.position, w);
+      this.cam.quaternion.slerp(ob.quaternion, w);
+      J.fov = lerp(J.fov ?? le, le, w);
     }
     if (shake) {
       this.cam.position.x += (Math.random() - 0.5) * shake;
