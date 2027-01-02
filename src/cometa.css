@@ -363,3 +363,10 @@ dialog input:not([type='range']):not([type='checkbox']), dialog select { backgro
 .r-punto.canta { background: #172038b0; border-width: 2px; padding: 4px 12px; font-size: .85rem; }
 .r-punto.canta.ya { background: #ffd23a; }
 #d-how .tarjetas b, #d-how .tarjetas h3 { color: #8a2406; }
+/* leído el encargo, el texto se aparta y deja ver la escena; vuelve si cambia */
+#recuerdo.arriba:not(.lista) .r-caja { align-items: flex-start; flex-direction: row; justify-content: center; gap: 10px; }
+#recuerdo.arriba:not(.lista) .r-acc { flex-wrap: nowrap; flex: none; margin: 0; }
+#recuerdo.arriba:not(.lista) .r-acc button { white-space: nowrap; }
+#recuerdo.arriba:not(.lista) .r-caja p { max-width: 46ch; }
+#recuerdo.arriba.leido:not(.lista) .r-caja p { opacity: 0; max-width: 0; max-height: 0; padding: 0; overflow: hidden; transition: opacity .5s, max-width 0s .5s, max-height 0s .5s, padding 0s .5s; }
+@media (orientation: portrait) { #recuerdo.arriba:not(.lista) .r-caja { flex-direction: column-reverse; align-items: center; top: 62px; } }

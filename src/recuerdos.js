@@ -467,6 +467,19 @@ export function historia(d) {
     extra = null;
   };
   const q = (s) => capa.querySelector(s);
+  // en los juegos de suelo el encargo se aparta cuando ya ha dado tiempo a leerlo
+  if (typeof MutationObserver === 'function' && q('p')) {
+    let dicho = '',
+      reloj = 0;
+    new MutationObserver(() => {
+      const t = q('p').textContent;
+      if (t === dicho) return;
+      dicho = t;
+      capa.classList.remove('leido');
+      clearTimeout(reloj);
+      reloj = setTimeout(() => capa.classList.add('leido'), 3500 + t.length * 65);
+    }).observe(q('p'), { childList: true, characterData: true, subtree: true });
+  }
   const boton = (texto, fn, main) => {
     const b = document.createElement('button');
     b.className = main ? 'btn main' : 'btn';

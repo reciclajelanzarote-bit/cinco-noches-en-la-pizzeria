@@ -116,6 +116,16 @@ Método: encargo sin notas anteriores (`herramientas/ENCARGO-JUECES.md` es el de
 - Gente (`blender/gente.py`, `src/gente.js`): rizos en muelle, ropa estampada distinta (`dib` 1 a 4), pliegues y cambio de peso.
 - Ataques: el muñeco llega por donde estaba (`de`) y cada uno acaba con otro encuadre (`fin`). Cada cámara tiene su color (`TINTE_CAM`).
 
+## Hecho después de la ronda 14
+
+- **Fallo gordo arreglado:** la oficina se dibujaba estirada a lo ancho (faltaba `updateProjectionMatrix` al cambiar de tamaño). Encuadre nuevo a 51 grados.
+- Curva: Risco entra en la noche 4, algo de peligro en la 1 y una 3 menos brusca (`MAS`, `AIRE`, `CORTESIA` en `src/engine2.js`).
+- Sucesos del pasillo: llegan y se giran de uno en uno. El aviso rojo solo dice la solución la primera vez o con ayuda (`save.lecc`).
+- Objetos en 3D que cambian cada noche (`src/noches.js`: globos, banderines, lámpara caída, cabezas de los viejos en la mesa).
+- Caras distintas por persona (`cara` y `iris` en `src/recuerdos.js`, se deforman en `src/gente.js`).
+- Historia: a las dos derrotas, «Más despacio» y «Ver cómo acaba». Nombres a los pies. El texto de arriba se aparta al leerlo (`leido`).
+- Menús como carta vieja (`--papel` en `src/cometa.css`), subtítulos que duran según su largo, fondos largos (`blender/fondos.py`).
+
 ## Falta
 
 Lo que digan los jueces de la última ronda (`/mnt/project-files/jueces/` en el proyecto de Claude).

@@ -155,10 +155,10 @@ function atrezo(world, n, G) {
   if (n === 2) L.push(globo('#b8332e', -1.18, 1.95, -3.1));
   if (n === 3) L.push(lampara(-0.45, 2.55, -4.3), globo('#b8332e', 1.02, 1.1, -3.05, 0.8));
   if (n === 4) L.push(banderines(-1.5, 1.5, 2.43, -3.15, false), globo('#3f8a86', -1.2, 1.9, -3.1), globo('#d9a13a', -0.98, 2.05, -3.2, 0.9));
-  if (n === 5) L.push(banderines(-1.5, 1.5, 2.43, -3.15, true), lampara(0.5, 2.55, -4.6), cabeza(world, 'viejo_tima', -0.62, 0.8, -1.35, 0.3, 0.45));
-  if (n === 6) L.push(lampara(-0.5, 2.55, -4.3), ...[[-1.25, 1.9], [-1.02, 2.06], [1.2, 1.95], [1.0, 1.75], [-1.1, 1.55]].map(([x, y], i) => globo(i === 2 ? '#c22a22' : '#17151c', x, y, -3.1 - 0.05 * i, 0.9 + 0.1 * (i % 3))), cabeza(world, 'viejo_tima', -0.66, 0.8, -1.35, 0.3, 0.45), cabeza(world, 'viejo_otto', 0.1, 0.8, -1.45, 0.27, -0.1));
+  if (n === 5) L.push(banderines(-1.5, 1.5, 2.43, -3.15, true), lampara(0.5, 2.55, -4.6), cabeza(world, 'viejo_tima', -0.4, 0.8, -1.5, 0.28, 0.25));
+  if (n === 6) L.push(lampara(-0.5, 2.55, -4.3), ...[[-1.25, 1.9], [-1.02, 2.06], [1.2, 1.95], [1.0, 1.75], [-1.1, 1.55]].map(([x, y], i) => globo(i === 2 ? '#c22a22' : '#17151c', x, y, -3.1 - 0.05 * i, 0.9 + 0.1 * (i % 3))), cabeza(world, 'viejo_tima', -0.4, 0.8, -1.5, 0.28, 0.25), cabeza(world, 'viejo_otto', 0.14, 0.8, -1.6, 0.27, -0.1));
   const vivos = L.filter(Boolean);
-  G.add(...vivos);
+  if (vivos.length) G.add(...vivos);
   world.atrezoVive = (t) => vivos.forEach((o) => o.userData.vive?.(t, world.reduced));
 }
 export function visteNoche(world, n) {

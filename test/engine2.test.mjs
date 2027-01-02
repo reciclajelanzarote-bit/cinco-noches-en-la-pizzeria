@@ -165,7 +165,7 @@ test('a Pingo sin cuerda no le engaña la máscara', () => {
   const g = new Night2({ night: 3, levels: { ...off, tiko: 5 }, rng: seededRng(3), viejo: 0, risco: 0, tib: 0, trasto: 0 });
   g.move('tiko', 'DF');
   g.toggleMask();
-  run(g, 12);
+  run(g, 20); // la noche 3 da más margen que antes
   assert.equal(g.result.by, 'tiko');
 });
 test('chispazos desde la noche 3 y risas desde la 4: sin cámaras se pagan', () => {
