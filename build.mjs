@@ -2,7 +2,8 @@ import { build } from 'esbuild'; import { cpSync, mkdirSync, readdirSync, readFi
 mkdirSync('web', { recursive: true });
 await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'esm', target: 'es2021', outfile: 'web/game.js', legalComments: 'eof' });
 for (const f of ['index.html', 'style.css', 'cometa.css', 'manifest.webmanifest', '_headers']) cpSync('src/' + f, 'web/' + f);
-const lista = readdirSync('web/assets', { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).replaceAll('\\', '/').slice(4)).sort();
+const lista = readdirSync('web/assets', { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).replaceAll('\\', '/').slice(4))
+  .filter((f) => !/voz_[ht]\d|jugador\.glb|quinto\.jpg|juegos\/(?!susto_)/.test(f)).sort(); // lo del multijugador y del juego anterior no se baja
 writeFileSync('web/sw.js', `self.__LISTA = ${JSON.stringify(lista)};\n` + readFileSync('src/sw.js', 'utf8'));
 console.log('web/ lista');
 // node build.mjs wifi: carpeta dist/noche-wifi con todo para jugar por el Wi-Fi sin internet (solo hace falta tener Node)

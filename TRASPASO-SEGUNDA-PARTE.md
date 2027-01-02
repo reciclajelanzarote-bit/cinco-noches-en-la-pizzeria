@@ -95,6 +95,16 @@ Método: encargo sin notas anteriores (`herramientas/ENCARGO-JUECES.md` es el de
 - Manos y pelo de la gente (`blender/gente.py`). Fondo sonoro por capas con silencios (`capas`) y un motivo por personaje (`delata`) en `src/audio.js`.
 - Fuera del juego el código del primero (turno a pie, compañía, cuentos, quinto traje). Sus carpetas `src/turno`, `src/red` y `src/abierto` siguen en el repositorio, pero no se empaquetan.
 
+## Hecho después de la ronda 12
+
+- Reglas: quien llega sin que lo hayas visto venir aguanta más la luz (`osadia`), así que las cámaras cuentan. Las risas y las chispas castigan si se dejan pasar. Curva creciente. Suceso propio en las noches 3 a 6 (avería, Berta pasa lista, la canción de Pingo, la función). Trasto ya en la noche 1.
+- Historia: cada juego tiene segunda parte en `src/juegos2.js` (los que se callan, llevar el compás, cerrar el pecho, sacar a los niños, aguantar la respiración). Si se pierde ahí, se repite solo esa mitad (`r.parte`).
+- Voces de Lucía, los niños y Berta contando: `blender/voces3.py`. Sonidos que delatan a cada uno: `blender/motivos.py` (`motivo_*.mp3`), ya no son pitidos.
+- Personas: ojos y párpados sueltos que se mueven, codos y rodillas que doblan (`src/gente.js`).
+- Cámaras 1, 3 y 9: cada vez que se abren, otro cuadro (`CUADROS` en `world.js`), desde la una.
+- Ataques de Berta, Jacinta y la cabra: mejor encuadre y luz. Trasto y Vico llenan el conducto.
+- Opciones en cuatro grupos, README nuevo y 4 MB menos de descarga en segundo plano.
+
 ## Falta
 
 Lo que digan los jueces de la última ronda (`/mnt/project-files/jueces/` en el proyecto de Claude).

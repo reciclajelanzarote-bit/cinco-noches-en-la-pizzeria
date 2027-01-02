@@ -269,6 +269,7 @@ const ESCENA = {
   abrazo: P3(0.06, [0.3, 0.2, 0.2], 0.1, [-0.65, 0, -0.42], -1.5, [-0.6, 0, 0.42], -1.6), // abrazándose a sí mismo
   alas: P3(-0.05, [-0.12, 0.15, 0], 0.4, [-1.0, 0, 1.15], -0.35, [-1.0, 0, -1.15], -0.35), // brazos abiertos
   risa: P3(-0.16, [-0.42, 0, 0.14], 0.95, [-0.6, 0, 0], -1.35, [0.25, 0, -0.3], -0.5), // riéndose hacia el techo
+  apagado: P3(0.3, [0.62, 0.05, 0.12], 0.3, [0.28, 0, 0.1], -0.06, [0.3, 0, -0.1], -0.04), // sin corriente: colgando de sí mismo
   arrastra: P3(0.24, [-0.16, 0.1, -0.3], 0.35, [0.45, 0, 0.3], 0, [-0.35, 0, -0.1], -0.4), // un brazo atrás, como si tirase de algo
 };
 const QUE_HACE = {
@@ -281,6 +282,23 @@ const QUE_HACE = {
   reef: { bruno: ['rebusca', 'saludo', 'mesa'], tima: ['escucha', 'recuento', 'mesa'], otto: ['alas', 'escucha', 'rebusca'] },
   guarida: { risco: ['risa', 'rebusca', 'arrastra'] },
   taller: { bruno: ['recuento'], tima: ['abrazo'], otto: ['arrastra'] },
+};
+// Desde la una, cada vez que abres la cámara de casa están en otro cuadro: [dx, dz, giro, postura, altura, agachado] sobre su sitio
+const CUADROS = {
+  stage: [
+    null,
+    { bruno: [-0.1, 0, -0.35, 'apagado'], tima: [0.25, 0.25, 0.95, 'escucha'], otto: [0, 0, 2.75, 'abrazo'] },
+    { bruno: [0, 0.8, 0, 'ante_bruno'], tima: [0, 0, 0.5, 'apagado'], otto: [0, 0, -1.0, 'tilt'] },
+    { bruno: [0.1, -0.1, 2.7, 'loom'], tima: [0, 0, 0.9, 'recuento'], otto: [-0.75, 0.85, 0.1, 'tilt', -0.36, 'agacha'] },
+    { bruno: [0, 0, 0.1, 'apagado'], tima: [0.35, 0.75, 0, 'ante_tima'], otto: [0.1, 0, -0.2, 'apagado'] },
+  ],
+  reef: [
+    null,
+    { tiko: [0, 0, 2.85, 'loom'] },
+    { tiko: [0.35, 0.1, -0.5, 'apagado', -0.36, 'agacha'] },
+    { tiko: [-0.55, 0.2, 1.2, 'apagado'] },
+    { tiko: [0.2, 0.3, 0, 'ante_tiko'] },
+  ],
 };
 const queHace = (sala, k, n) => { const q = QUE_HACE[sala]?.[k.replace('viejo_', '')]; return q ? q[n % q.length] : 'tilt'; };
 const reposo = (c, t) => (REPOSO[c.kind] || REPOSO.bruno)[Math.floor(t / 7.3) % 3];
@@ -2101,6 +2119,7 @@ export class World {
   }
   // Al abrir una cámara, a veces no te miran todavía
   distract() {
+    this.cuadro = ((this.cuadro || 0) + 1 + Math.floor(Math.random() * 3)) % 60;
     for (const c of Object.values(this.chars)) {
       c.away = (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.25);
       c.yaw = c.away;
@@ -2111,6 +2130,11 @@ export class World {
     }
   }
   // Coloca a los personajes según el estado de la noche
+  encuadre(k, s, game) {
+    const L = CUADROS[this.view],
+      c = (game.hour || 0) >= 1 && L && L[(this.cuadro || 0) % L.length]?.[k];
+    return c && !this.chars[k]?.singing ? [s[0] + c[0], s[1] + c[1], c[2], c[3], (s[4] || 0) + (c[4] || 0), c[5]] : s;
+  }
   sync(game) {
     this.hideAll();
     this.eyesOnly = false;
@@ -2143,7 +2167,7 @@ if (who && this.lights[S] > 0.02) {
     }
     for (const k of ['bruno', 'tima', 'otto'])
       if (game.c[k].at === this.view && !(game.levels[k] === 0 && this.view !== 'stage')) {
-        this.place(k, this.view === 'stage' ? this.spot(k) : this.variar(this.spot(k), game.c[k].visita, k));
+        this.place(k, this.view === 'stage' ? this.encuadre(k, this.spot(k), game) : this.variar(this.spot(k), game.c[k].visita, k));
         this.walkIn(this.chars[k]);
       }
     const v = game.c.viejo; // el muñeco viejo que anda suelto, y en Partes y Servicio los que quedan
@@ -2155,11 +2179,11 @@ if (who && this.lights[S] > 0.02) {
     }
     const hiena = game.c.risco;
     if (hiena && hiena.at === this.view && SPOT[this.view]?.risco && this.chars.risco) {
-      this.place('risco', this.variar(SPOT[this.view].risco, hiena.visita, 'risco'));
+      this.place('risco', this.variar(SPOT[this.view].risco, this.view === 'guarida' ? this.cuadro || 0 : hiena.visita, 'risco'));
       this.walkIn(this.chars.risco);
     }
     const t = game.c.tiko;
-    if (this.view === 'reef' && t.at === 'reef') this.place('tiko', REEF[Math.min(2, t.stage)]);
+    if (this.view === 'reef' && t.at === 'reef') this.place('tiko', t.stage ? REEF[Math.min(2, t.stage)] : this.encuadre('tiko', REEF[0], game));
     if (this.view === 'hallL' && t.at === 'hallL') {
       const k = clamp(1 - t.run / 3.6, 0, 1);
       this.place('tiko', [0.1 * Math.sin(k * 40), lerp(-8.6, -0.4, k), 0, 'lunge']);

@@ -329,3 +329,4 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
 @media (max-height: 480px) { #vistos { top: 84px; gap: 3px; } #vistos small { display: none; } #vistos b { font-size: .7rem; padding-block: 1px; } }
 .r-tuerca i { position: absolute; inset: 4px; border-radius: 50%; border: 4px solid #ffd23a; transform: scale(var(--s, 0)); pointer-events: none; }
 .r-tuerca { border: 3px solid #f6ead2cc; } .r-tuerca:disabled { border-color: #f6ead233; } .r-tuerca.ya { background: #8fd8a055; } .r-tuerca.ya i { border-color: #8fd8a0; } .r-tuerca.hecho { border-color: #7cf0a0; }
+#d-options .grupo { margin: 16px 0 4px; padding-bottom: 4px; border-bottom: 2px solid #ff8a2a; font-size: 1rem; text-align: left; color: inherit; } #d-options h2 + .grupo { margin-top: 4px; }
