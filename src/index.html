@@ -136,17 +136,14 @@
 
 
 <dialog id="d-custom"><form method="dialog"><h2>Noche personalizada</h2><p class="mut">0 lo apaga. 20 no perdona.</p><div id="cu-list"></div>
-  <div class="chips"><button type="button" class="chip" data-p="3">Suave</button><button type="button" class="chip" data-p="10">Dura</button><button type="button" class="chip" data-p="20">Todos a 20</button></div>
-  <div class="acts"><button type="button" id="cu-go" class="btn main">Empezar</button></div>
-  <div class="acts"><button class="link">Volver</button></div></form></dialog>
+  <div class="acts"><span class="chips"><button type="button" class="chip" data-p="3">Suave</button><button type="button" class="chip" data-p="10">Dura</button><button type="button" class="chip" data-p="20">Todos a 20</button></span><button class="link">Volver</button><button type="button" id="cu-go" class="btn main" autofocus>Empezar</button></div></form></dialog>
 
 <dialog id="d-how"><form method="dialog"><h2>Cómo se juega</h2>
   <p>Aguanta de 12 a 6. Lo demás te lo cuenta el juego la primera vez que pasa.</p>
   <ul class="tarjetas"><li><b>Máscara</b>Si alguien llega a la entrada o a un conducto.</li><li><b>Linterna</b>Para ver, para parar a quien alumbras y para el tiburón, Trasto y Pingo. Las pilas no se recargan.</li><li><b>Tele</b>Para saber por dónde vienen y dar cuerda a Pingo.</li></ul>
-  <button type="button" id="how-otra" class="link">Repetir los avisos desde el principio</button>
   <dl id="how-cast"></dl>
   <p class="mut keys"><kbd>A</kbd> máscara · <kbd>D</kbd> linterna · <kbd>Q</kbd> <kbd>E</kbd> conductos · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>9</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>W</kbd> (mantener) dar cuerda a Pingo · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados.</p>
-  <div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
+  <div class="acts"><button type="button" id="how-otra" class="link">Repetir los avisos</button><button class="btn main" autofocus>Entendido</button></div></form></dialog>
 
 <section id="extras" class="screen" hidden aria-labelledby="ex-t">
   <nav class="ex-nav"><h2 id="ex-t">Extras</h2><div id="ex-secs" role="group" aria-label="Apartados"></div><button id="x-back" class="btn">Volver</button></nav>
@@ -161,7 +158,7 @@
 <dialog id="d-pause"><form method="dialog"><h2>Pausa</h2><div class="stack"><button class="btn main">Reanudar</button><button id="p-options" type="button" class="btn">Opciones</button><button id="p-how" type="button" class="btn">Cómo se juega</button><button id="p-exit" type="button" class="link">Salir al menú</button></div></form></dialog>
 
 
-<dialog id="d-instala"><form method="dialog"><h2>Instalar el juego</h2><p id="in-msg"></p><ol id="in-pasos"></ol><div class="acts"><button class="btn main">Entendido</button></div></form></dialog>
+<dialog id="d-instala"><form method="dialog"><h2>Instalar el juego</h2><p id="in-msg"></p><ol id="in-pasos"></ol><div class="acts"><button type="button" id="how-otra" class="link">Repetir los avisos</button><button class="btn main" autofocus>Entendido</button></div></form></dialog>
 <dialog id="d-rotate"><form method="dialog"><h2>Gira el móvil</h2><p>En horizontal cabe todo: se ve más sala y los mandos no se estorban.</p><div class="acts"><button class="link">Jugar así de todos modos</button></div></form></dialog>
 <dialog id="d-reset"><form method="dialog"><h2>¿Borrar la partida?</h2><p>Se pierden las noches superadas y los logros. No se puede deshacer.</p><div class="acts"><button class="link">Cancelar</button><button id="r-yes" type="button" class="btn bad">Borrar la partida</button></div></form></dialog>
 <noscript><p class="noscript">Este juego necesita JavaScript.</p></noscript>

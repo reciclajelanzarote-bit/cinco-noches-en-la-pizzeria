@@ -118,6 +118,15 @@ export const HOW = {
   tiko: 'Noches 2 en adelante. Dale cuerda en la cámara 3. Si llega a la entrada, deslúmbralo dos segundos.',
   quinto: 'No sale en esta pizzería.',
 };
+// los que no van en la personalizada uno a uno, también para «Cómo se juega»
+export const HOW_OTROS = [
+  ['Trasto', 'El mapache. Asoma por un conducto: enfócale medio segundo o te roba pilas.'],
+  ['Tiburón viejo', 'Noche 2 en adelante. Sale del fondo del pasillo. La máscara no le engaña: luz a la entrada.'],
+  ['Risco', 'Noche 3 en adelante. Se arrastra por las salas. Enfócalo por la cámara un segundo largo y vuelve a su cuarto. Si llega, máscara: pierdes pocas pilas.'],
+  ['Toro, cabra y búho viejos', 'Noche 3 en adelante. Entran por delante. Máscara enseguida.'],
+  ['Chispazos', 'Noche 4 en adelante. Alumbra esa sala por la cámara antes de que se vaya la tele.'],
+  ['Risas', 'Noche 5 en adelante. Pon el señuelo en la sala donde suenan.'],
+];
 export const WHY = {
   bruno: 'Berta ha llenado la entrada entera y te ha tragado la luz.',
   tima: 'Jacinta ha asomado el cuello por encima de la mesa.',

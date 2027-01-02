@@ -19,7 +19,7 @@ import { TAQUILLA, ofrece } from './turno/taquilla.js';
 import { MANIAS } from './turno/memoria.js';
 import { CINTAS, cartucho, RECUERDOS as NOCHES_REC } from './cartucho.js';
 import { Cuento, voces } from './turno/historia.js';
-import { CALLS as LLAMADAS, CALLS_PIE, PIE, WHY_PIE, TIP_PIE, BIO, HOW, WHY, TIP, MEDALS, END, NOTES } from './story.js';
+import { CALLS as LLAMADAS, CALLS_PIE, PIE, WHY_PIE, TIP_PIE, BIO, HOW, HOW_OTROS, WHY, TIP, MEDALS, END, NOTES } from './story.js';
 const CALLS = { ...LLAMADAS, ...CALLS_PIE };
 
 const $ = (id) => document.getElementById(id);
@@ -567,12 +567,14 @@ function elige(n) {
   startNight(n, !(TEST && window.__pie));
 }
 $('how-cast').replaceChildren(
-  ...KINDS.flatMap((k) => {
-    const a = document.createElement('dt'),
+  ...[...KINDS.map((k) => [CAST[k].name, HOW[k]]), ...HOW_OTROS].map(([quien, que]) => {
+    const d = document.createElement('div'),
+      a = document.createElement('dt'),
       b = document.createElement('dd');
-    a.textContent = CAST[k].name;
-    b.textContent = HOW[k];
-    return [a, b];
+    a.textContent = quien;
+    b.textContent = que;
+    d.append(a, b);
+    return d;
   }),
 );
 
@@ -582,7 +584,7 @@ $('m-custom').onclick = () => {
       const l = document.createElement('label');
       l.className = 'row';
       l.innerHTML = `<b></b><input type="range" min="0" max="20" step="1"><output></output>`;
-      l.firstChild.textContent = CAST[k]?.name ?? { viejo: 'Los viejos', risco: 'Risco', tib: 'Tiburón viejo (0 = no sale)', trasto: 'Trasto (0 = no sale)' }[k];
+      l.firstChild.textContent = CAST[k]?.name ?? { viejo: 'Los viejos', risco: 'Risco', tib: 'Tiburón viejo', trasto: 'Trasto' }[k];
       const i = l.querySelector('input'),
         o = l.querySelector('output');
       i.dataset.k = k;

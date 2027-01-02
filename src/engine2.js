@@ -20,6 +20,7 @@ const NIVEL_RISCO = [0, 0, 0, 2, 3, 4, 5, 5]; // la hiena, desde la noche 3
 export const VIEJOS = ['bruno', 'tima', 'otto'];
 const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
 export const ROBO = [0, 12, 16, 17, 18, 18, 19, 22];
+const AHORRO = [1, 1, 1, 1, 0.8, 0.66, 0.58, 0.7]; // las últimas noches piden más luz: las pilas son mejores
 const AIRE = [0, 2.6, 2.1, 1.7, 1.4, 1.2, 1, 1.2]; // margen extra al empezar
 
 const CAMINOS = {
@@ -202,7 +203,7 @@ export class Night2 extends Night {
     } else this.fog = Math.max(0, this.fog - dt / DESEMPAÑAR);
     if (this.usage) {
       this.stats.lightTime += dt;
-      this.power = Math.max(0, this.power - GASTO_LUZ * this.drainK * dt);
+      this.power = Math.max(0, this.power - GASTO_LUZ * AHORRO[Math.min(7, this.night)] * this.drainK * dt);
       if (this.power === 0) {
         this.apagar();
         this.emit('sinpilas');
@@ -324,7 +325,7 @@ export class Night2 extends Night {
 
   // dos no caben en el mismo hueco
   libre(to) {
-    return !DENTRO.has(to) || !this.atDoor(to[1]);
+    return !DENTRO.has(to) || (!this.atDoor(to[1]) && !(to === 'DF' && this.tiburon)); // el tiburón llena la entrada él solo
   }
 
   stepWalker(k, dt) {
@@ -397,9 +398,11 @@ export class Night2 extends Night {
     if (!t) return;
     if (!t.dentro) {
       if ((t.next -= dt) > 0) return;
+      // pide justo lo contrario que los de la máscara: no llega mientras haya otro en la oficina
+      if (['L', 'R', 'F'].some((s) => this.atDoor(s))) return void (t.next = 1.5);
       t.dentro = true;
       t.luz = 0;
-      t.wait = 10.5 - Math.min(6, this.night) * 0.4 + this.margen;
+      t.wait = 11 - Math.min(6, this.night) * 0.35 + this.margen;
       this.emit('tiburon', { llega: true });
       return;
     }

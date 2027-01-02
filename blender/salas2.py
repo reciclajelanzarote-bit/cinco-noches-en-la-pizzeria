@@ -114,7 +114,7 @@ def wallmat(top, bot, line=1.05, tile=False, stripe='#8a6a2a'):
 def office(B):
     """Oficina abierta: sin puertas. Dos conductos de ventilación abiertos, sin rejas, a los lados y una gran entrada delante."""
     W = 2.2; wall = wallmat('#17314a', '#0f1c2e', 1.0, tile=True, stripe='#c9772a'); fl = checker('#0d3b45', '#0b0d14', .46, .16)
-    occ(quad_h((0, 1, 0), 8.4, 7, fl)); occ(quad_h((0, 1, 2.75), 8.4, 7, B['ceil'])); quad((0, -1.8, 1.375), 2 * W, 2.75, '+Y', wall)
+    occ(quad_h((0, .45, 0), 8.4, 5.9, fl)); occ(quad_h((0, .45, 2.75), 8.4, 5.9, B['ceil']))  # acaban justo donde empieza el pasillo: si se pisan, sale una franja negra; quad((0, -1.8, 1.375), 2 * W, 2.75, '+Y', wall)
     # pared del fondo con la entrada grande, sin puerta
     for s in (1, -1): occ(box((s * 1.72, 3.44, 1.375), (.96, .08, 2.75), mat=wall), box((s * 1.24, 3.37, 1.2), (.1, .1, 2.4), bevel=.015, mat=B['gold']))
     occ(box((0, 3.44, 2.58), (2.48, .08, .34), mat=wall), box((0, 3.37, 2.42), (2.6, .1, .1), bevel=.015, mat=B['gold']))

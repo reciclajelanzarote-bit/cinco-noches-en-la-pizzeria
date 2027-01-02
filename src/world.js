@@ -17,6 +17,18 @@ const rad = THREE.MathUtils.degToRad;
 const lerp = THREE.MathUtils.lerp,
   clamp = THREE.MathUtils.clamp;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+// luz de cada ataque: [contraluz, luz de arriba, fuerza del contraluz, linterna]
+const LUZ_ATAQUE = {
+  bruno: ['#ff7a1e', '#ffd2a0', 10, '#ffe6c4'],
+  tima: ['#ffd23a', '#fff0c0', 7, '#fff2d8'],
+  otto: ['#7a46ff', '#a9b8ff', 13, '#e8e4ff'],
+  tiko: ['#35c6ff', '#c4ecff', 11, '#eef8ff'],
+  risco: ['#ff2a14', '#ffcfae', 8, '#ffe2c8'],
+  viejo_bruno: ['#ff3a10', '#8f5a3a', 9, '#ffd9b4'],
+  viejo_tima: ['#8dff5a', '#cfe8b0', 8, '#f0ffdc'],
+  viejo_otto: ['#d046ff', '#b0a0d8', 9, '#f4e2ff'],
+  viejo_tiko: ['#18e0c0', '#a8e4ff', 10, '#e2fff8'],
+};
 const DEF = { y: 0, lon: 75, lat: [-62, 26] };
 
 // Cámara y luces de cada sala. Coordenadas de juego: x derecha, y arriba, -z hacia delante.
@@ -305,6 +317,8 @@ const POSE = {
     foreR: [-0.5, 0, 0],
   },
   // delante de la mesa, cada uno con su manera de mirarte
+  vase: { lean: 0.1, head: [0.18, 0, 0.05], jaw: 0.1, armL: [0.08, 0, 0.1], armR: [0.02, 0, -0.1], foreL: [-0.28, 0, 0], foreR: [-0.2, 0, 0] }, // se marcha, con los brazos colgando
+  ducto: { lean: 0.7, head: [-0.5, 0, 0], jaw: 0.4, armL: [-1.5, 0, 0.3], armR: [-1.5, 0, -0.3], foreL: [-0.8, 0, 0], foreR: [-0.8, 0, 0] },
   ante_bruno: { lean: 0.3, head: [-0.22, 0, 0.08], jaw: 0.95, armL: [-0.85, 0.1, 0.2], armR: [-0.55, -0.1, -0.3], foreL: [-1.25, 0, 0], foreR: [-1.45, 0, 0] },
   ante_tima: { lean: 0.42, head: [-0.1, 0, -0.62], jaw: 0.35, armL: [0.25, 0, 0.04], armR: [0.15, 0, -0.04], foreL: [-0.1, 0, 0], foreR: [-0.1, 0, 0] },
   ante_otto: { lean: 0.2, head: [-0.05, 0.2, 0.3], jaw: 0.6, armL: [-2.3, 0, 0.5], armR: [-2.3, 0, -0.5], foreL: [-0.9, 0, 0], foreR: [-0.9, 0, 0] },
@@ -1799,7 +1813,6 @@ export class World {
     this.scene.environment = this.rooms[name].env;
   }
   hideAll() {
-    if (this.sombraDucto) this.sombraDucto.visible = false;
     for (const c of Object.values(this.chars)) c.root.visible = false;
     if (this.q5) this.q5.c.root.visible = false;
   }
@@ -1857,6 +1870,72 @@ export class World {
     c.paso = { S, e, mala, cae: n > 0 && f < para ? Math.sin((Math.PI * f) / para) * Math.exp((-3 * f) / para) * 2 : 0, P };
     return (n + e) * S;
   }
+  // Girar sin patinar: pasitos en el sitio, y el cuerpo solo da la vuelta mientras hay un pie en el aire
+  gira(c, de, a, k, N = 5) {
+    const P = PASO[c.id] || PASO[c.kind] || PASO.bruno,
+      q = clamp(k * N, 0, N - 1e-4),
+      n = Math.floor(q),
+      u = clamp((q - n - 0.2) / 0.8, 0, 1),
+      e = u * u * (3 - 2 * u);
+    c.paso = { S: 0.07, e, mala: n % 2 === 1, cae: 0, P: { ...P, alza: P.alza * 0.32, brazo: 0, vai: P.vai * 1.3 } };
+    c.root.rotation.y = de + (a - de) * ((n + e) / N);
+  }
+  // Cada uno llega a la entrada a su manera. n: de 0 (acaba de llegar) a 1 (encima de la mesa)
+  entra(who, n, dx) {
+    const c = this.chars[who],
+      CERCA = -3.15,
+      ante = 'ante_' + who;
+    const anda = (de, a, k, x0, x1, pose, giro = 0) => {
+      const D = a - de;
+      this.place(who, [0, de, giro, pose], 0);
+      const d = this.reduced ? k * D : this.pasos(c, k * D, D),
+        f = clamp(d / D, 0, 1);
+      c.root.position.z += d;
+      c.root.position.x += x0 + (x1 - x0) * f + dx;
+    };
+    const tramo = (a, b) => clamp((n - a) / (b - a), 0, 1);
+    if (who === 'tima' || who === 'viejo_otto') {
+      // primero solo asoma la cabeza por la esquina del fondo; la esconde; y luego ya está dentro
+      const l = who === 'tima' ? 1 : -1;
+      if (n < 0.36) {
+        const k = tramo(0.0, 0.1) * (1 - tramo(0.3, 0.35)),
+          e = k * k * (3 - 2 * k);
+        this.place(who, [l * 2.0, -8.15, -l * 0.2, 'tilt'], 0);
+        c.root.rotation.z = l * (0.04 + 0.42 * e);
+      } else anda(-7.8, CERCA, tramo(0.36, 1), l * 0.7, 0, n > 0.72 ? ante : 'show');
+    } else if (who === 'risco') {
+      // pegada a la pared y a cuatro patas; a mitad de camino se levanta
+      const k = tramo(0, 0.5),
+        sube = tramo(0.5, 0.62);
+      if (sube < 1) {
+        const a = this.reduced ? 0 : Math.sin(n * 60) * 0.16 * (1 - sube);
+        this.place(who, [-0.78 + dx, -6.3 + k * 1.9, 0.3, 'reach', -0.5 * (1 - sube), 'agacha'], -0.5 * (1 - sube) + Math.abs(a) * 0.15);
+        const g = 1 - sube;
+        c.legs = [(-1.55 + a) * g, (-1.3 - a) * g, (2.35 - a) * g + 0.06, (2.15 + a) * g + 0.06];
+        c.root.rotation.z = a * 0.3;
+      } else anda(-4.4, CERCA, tramo(0.62, 1), -0.78, 0, n > 0.75 ? ante : 'tilt');
+    } else if (who === 'tiko') {
+      // quieto, mirándote. Un parpadeo de pasitos y está más cerca. Quieto otra vez
+      const q = Math.min(2.999, n * 3),
+        i = Math.floor(q),
+        k = clamp((q - i - 0.62) / 0.38, 0, 1),
+        Z = [-6.4, -5.1, -3.95, CERCA];
+      anda(Z[i], Z[i + 1], k, [0.5, -0.4, 0.25][i], [-0.4, 0.25, 0][i], n > 0.72 ? ante : 'show');
+      if (!k) c.root.rotation.z = [0, 0.09, -0.12][i];
+    } else if (who === 'viejo_tima') {
+      // viene de espaldas; se da la vuelta cuando ya la tienes delante
+      if (n < 0.58) anda(-6.4, -4.1, tramo(0, 0.58), -0.3, 0.1, 'tilt', Math.PI);
+      else if (n < 0.76) {
+        this.place(who, [0.1 + dx, -4.1, Math.PI, 'tilt'], 0);
+        this.gira(c, Math.PI, 0, tramo(0.58, 0.76), 4);
+      } else anda(-4.1, CERCA, tramo(0.76, 1), 0.1, 0, ante);
+    } else if (who === 'viejo_bruno') {
+      // no cabe recto: viene con el hombro rozando la pared
+      const r = 1 - tramo(0.6, 0.85);
+      anda(-6.2, CERCA, n, 0.62, 0, n > 0.66 ? ante : 'loom', -0.5 * r);
+      c.root.rotation.z = -0.1 * r;
+    } else anda(-6.4, CERCA, n, 0, 0, n > 0.62 ? ante : n > 0.3 ? 'loom' : 'show');
+  }
   // Se marcha y se le ve: de pie se da la vuelta y se pierde en lo oscuro; por el conducto, recula
   huir(who, side, prisa) {
     const c = this.chars[who];
@@ -1869,28 +1948,25 @@ export class World {
     const c = this.chars[H.who],
       t = (this.t - H.t0) * (H.prisa ? 1.7 : 1);
     const ocupado = H.side === 'F' ? game.atDoor('F') || (game.tiburon && H.who === 'viejo_tiko') : game.atDoor(H.side) || game.trasto?.side === H.side;
-    if (ocupado || t > (H.side === 'F' ? 5 : 2)) {
+    if (ocupado || t > (H.side === 'F' ? 5.6 : 2)) {
       this.huida = null;
       return;
     }
     if (!(this.lights[H.side] > 0.02 || game.mask)) return;
     if (H.side !== 'F') {
       const a = this.reduced ? 1 : Math.abs(Math.sin(t * 5));
-      this.tumbado(H.who, H.side === 'L' ? -1 : 1, 1 - t * 2.6 - a * 0.12, H.who === 'trasto' ? 0.6 : 0.86);
+      this.tumbado(H.who, H.side === 'L' ? -1 : 1, 1 - t * 2.6 - a * 0.12, H.who === 'trasto' ? 0.76 : 0.86);
       return;
     }
-    const gira = clamp((t - 0.55) / 0.8, 0, 1),
+    const gira = clamp((t - 0.5) / 1.5, 0, 1),
       D = 3.3;
-    this.place(H.who, [H.x * (1 - gira), H.z, 0, t < 0.55 ? 'tilt' : 'show'], 0);
-    if (t > 1.35) c.root.position.z -= this.pasos(c, ((t - 1.35) / 3.65) * D, D);
-    else if (t > 0.55) {
-      // la vuelta, en dos pasos cortos sin moverse del sitio
-      this.pasos(c, gira * 0.5, 0.5);
-      c.paso.S *= 0.35;
-    }
-    c.root.rotation.y = Math.PI * gira * gira * (3 - 2 * gira);
-    c.look = t < 0.8 ? 1 : 0;
-    if (t < 0.55) c.root.position.z -= Math.sin(clamp(t / 0.3, 0, 1) * Math.PI * 0.5) * (H.prisa ? 0.3 : 0.08); // el respingo
+    this.place(H.who, [H.x * (1 - gira), H.z, 0, t < 0.5 ? 'tilt' : 'vase'], 0);
+    if (gira >= 1) {
+      c.root.rotation.y = Math.PI;
+      c.root.position.z -= this.pasos(c, ((t - 2) / 3.6) * D, D);
+    } else if (gira > 0) this.gira(c, 0, H.x < 0 ? -Math.PI : Math.PI, gira);
+    c.look = t < 0.9 ? 1 : 0;
+    if (t < 0.5) c.root.position.z -= Math.sin(clamp(t / 0.3, 0, 1) * Math.PI * 0.5) * (H.prisa ? 0.3 : 0.08); // el respingo
   }
   // cada vez que llega a una sala se planta de otra manera: de lado, asomado, medio de espaldas o echándose encima
   variar(s, visita = 0, k = '') {
@@ -2009,18 +2085,15 @@ export class World {
         s = S === 'L' ? -1 : 1;
       const c2 = this.chars[who];
       if (S === 'F') {
-        this.place(who, [game.tiburon ? -0.6 : 0, -4.9, 0, n > 0.62 ? 'ante_' + who : 'tilt'], 0);
+        // con la máscara puesta ya lo tienes delante
+        this.entra(who, n, game.tiburon ? -0.6 : 0);
         c2.root.scale.multiplyScalar(1 + 0.14 * n);
-        // anda a pasos lentos hasta la mesa; con la máscara puesta ya lo tienes delante
-        const D = 1.75;
-        if (game.mask || this.reduced) c2.root.position.z += n * D;
-        else c2.root.position.z += this.pasos(c2, n * D, D);
       } else this.tumbado(who, s, n, 0.86);
       c2.near = n;
     }
     const t = game.trasto;
     if (t.side && (this.lights[t.side] > 0.02 || game.mask) && this.chars.trasto)
-      this.tumbado('trasto', t.side === 'L' ? -1 : 1, clamp(1 - t.wait / 7, 0, 1), 0.6);
+      this.tumbado('trasto', t.side === 'L' ? -1 : 1, clamp(1 - t.wait / 7, 0, 1), 0.76);
     if (game.tiburon && (this.lights.F > 0.02 || game.mask) && this.chars.viejo_tiko) {
       const n = clamp(1 - game.tib.wait / 9, 0, 1);
       const c = this.chars.viejo_tiko;
@@ -2030,40 +2103,36 @@ export class World {
     }
     this.pintaHuida(game);
   }
-  // En el conducto van tumbados, arrastrándose hacia ti
+  // En el conducto van agachados y a oscuras: primero los ojos y las garras en el marco; luego sacan la cabeza y los hombros hacia ti
   tumbado(who, s, n, talla) {
     const c = this.chars[who],
-      ry = -s * Math.PI * 0.5;
-    this.place(who, [0, -2.05, ry, 'door'], 0);
-    this.spider(c, true, n < 0.95 && !this.reduced, 0); // boca abajo, con la cara levantada hacia la mesa
-    // avanza a tirones: una mano se suelta, se alarga y vuelve a agarrarse al marco; la otra aguanta
-    const q = this.reduced ? 0 : this.t * 1.1,
-      f = q % 1,
-      alza = f < 0.45 ? Math.sin((f / 0.45) * Math.PI) : 0,
-      tira = f < 0.45 ? 0 : Math.sin(((f - 0.45) / 0.55) * Math.PI),
-      lado = Math.floor(q) % 2 ? 'L' : 'R';
-    c.root.position.set(s * (lerp(2.6, 2.1, n) + 1.45 * talla - 0.05 * tira), 0.4 + 0.03 * tira, -2.05);
+      e = n * n * (3 - 2 * n),
+      raton = who === 'trasto',
+      L = lerp(0.55, 1.0, e), // cuánto se vuelca hacia fuera
+      alto = (c.headPos.y - 0.74) * talla;
+    // respira a tirones y de vez en cuando se le va la cabeza
+    const v = this.reduced ? 0 : Math.sin(this.t * 2.3) * 0.02,
+      tic = !this.reduced && n > 0.25 && Math.sin(this.t * 3.1) + Math.sin(this.t * 7.7) > 1.5 ? 1 : 0;
+    const X = lerp(2.9, raton ? 1.95 : 1.84, e) - v, // dónde queda la cara
+      Y = lerp(0.62, raton ? 0.8 : 0.96, e) + v,
+      giro = -s * lerp(1.25, 0.74, e); // mira a la mesa
+    const dx = -Math.sin(giro) * s * alto * Math.sin(L),
+      dz = Math.cos(giro) * alto * Math.sin(L);
+    this.place(who, [s * (X + dx), -2.05 - dz * 0.8, giro, 'ducto'], Y - 0.74 * talla - alto * Math.cos(L));
+    c.root.scale.multiplyScalar(talla);
+    c.shadow.visible = false;
+    c.look = 1;
+    c.legs = [-1.5, -1.5, 2.3, 2.3];
+    c.over = { body: [L, 0, 0], head: [-L * 0.95 - 0.08, 0, -s * 0.22 + tic * 0.6 * s], jaw: Math.max(0.15 + 0.6 * e, tic * 0.9), neck: 0.02 };
+    // una mano en el borde de abajo; la otra sube por el marco cuando ya sale
+    const sube = clamp((n - 0.35) / 0.3, 0, 1);
     c.agarre = {};
     for (const m of ['L', 'R']) {
-      const a2 = m === lado ? alza : 0;
-      c.agarre[m] = [s * (2.19 - 0.16 * a2), 0.2 + 0.2 * a2, -2.05 + s * (m === 'L' ? -1 : 1) * (who === 'trasto' ? 0.24 : 0.37), 1];
+      const l = s * (m === 'L' ? -1 : 1),
+        alta = l < 0 ? sube : 0;
+      c.agarre[m] = [s * 2.15, 0.22 + (raton ? 0.5 : 0.72) * alta, -2.05 + l * lerp(raton ? 0.26 : 0.36, 0.5, alta), 1];
     }
-    this.sombraDucto ||= (() => {
-      const o = new THREE.Mesh(c.shadow.geometry, c.shadow.material.clone());
-      o.rotation.x = -Math.PI / 2;
-      this.scene.add(o);
-      return o;
-    })();
-    this.sombraDucto.visible = true;
-    this.sombraDucto.position.set(s * 2.75, 0.19, -2.05);
-    this.sombraDucto.scale.set(0.9, 0.62, 1);
-    c.root.rotation.set(Math.PI / 2, ry, 0);
-    c.root.scale.multiplyScalar(talla);
-    // panza al suelo: los codos apoyados delante y las piernas estiradas detrás
-    const a = this.reduced ? 0 : Math.sin(this.t * 5) * 0.3;
-    c.over.arm = [-2.35 + a, -2.35 - a, 0.12];
-    c.mira = true;
-    c.legs = [0.06 + a * 0.2, 0.06 - a * 0.2, 0.2, 0.2];
+    this.tapado = { ...this.tapado, [s < 0 ? 'L' : 'R']: this.t };
   }
   // Cada noche y cada hora se colocan un poco distinto: cerca, lejos, de espaldas o ladeados
   spot(k) {
@@ -2440,13 +2509,15 @@ export class World {
       dd = Math.max(0.3, Math.hypot(dx, dy, dz)),
       ld = Math.min(0.62, dd * 0.75);
     this.fill.position.set(hp.x + (dx / dd) * ld + 0.2 * m, hp.y + (dy / dd) * ld - 0.1, hp.z + (dz / dd) * ld);
-    this.fill.color.set('#ffe2c8');
+    this.fill.color.set((LUZ_ATAQUE[J.kind] || LUZ_ATAQUE.risco)[3]);
     this.fill.intensity = 1.7 * strobe * hot;
     this.rim.position.set(-1.1 * m, 2.3, -1.9);
-    this.rim.color.set('#ff2a14');
-    this.rim.intensity = 7;
+    // cada uno trae su luz: el horno de Berta, el hielo de Pingo, la noche de Vico...
+    const LZ = LUZ_ATAQUE[J.kind] || LUZ_ATAQUE.risco;
+    this.rim.color.set(LZ[0]);
+    this.rim.intensity = LZ[2];
     this.key.position.set(0.5 * m, 1.9, -0.1);
-    this.key.color.set('#cfe0ff');
+    this.key.color.set(LZ[1]);
     this.key.intensity = 1.6 * strobe;
     this.amb.intensity = 0.3;
     this.scene.environmentIntensity = 0.3;
@@ -2868,10 +2939,11 @@ export class World {
     this.scene.environmentIntensity = (office ? 0.5 : 1.1) * k * P;
     // en Pizza Cometa las salas están a oscuras: la linterna (gasta pilas) las deja ver
     if (this.oscuro && !office && !this.isMenu && !this.jump) {
-      const f = 0.016 + 1.32 * this.lights.C;
+      // sin linterna queda la luz de emergencia: se intuye la sala y el bulto, no quién es
+      const f = ({ stage: 0.05, dining: 0.05, reef: 0.07, kitchen: 0.06 }[this.view] ?? 0.105) * (1 - this.lights.C) + 1.33 * this.lights.C;
       u.uK.value.multiplyScalar(f);
       this.key.intensity *= f;
-      this.rim.intensity *= 0.04 + this.lights.C;
+      this.rim.intensity *= 0.75 + 0.3 * this.lights.C;
       this.amb.intensity *= f;
       this.scene.environmentIntensity *= f;
     }
@@ -2885,7 +2957,8 @@ export class World {
           m.material.uniforms.uShift.value = -lift;
           m.visible = D > 0.01;
         }
-        u['k' + S].value = this.lights[S];
+        // quien está dentro tapa la luz: el fondo del conducto se queda oscuro
+        u['k' + S].value = this.lights[S] * (this.t - (this.tapado?.[S] ?? -9) < 0.1 ? 0.045 : 1);
         u.uShut.value[S === 'L' ? 'x' : 'y'] = D;
       }
       u.kF.value = this.lights.F;
@@ -2893,9 +2966,11 @@ export class World {
         sx = S === 'L' ? -1 : 1,
         li = this.lights[S];
       if (li > 0 && !this.jump) {
-        this.fill.position.set(sx * 2.62, 2.35, -1.15);
-        this.fill.color.set('#e2edff');
-        this.fill.intensity = 13 * li;
+        const hay = this.t - (this.tapado?.[S] ?? -9) < 0.1;
+        // la linterna le da desde la mesa y desde abajo: brillan los ojos y los dientes y lo demás se queda en el conducto
+        this.fill.position.set(...(hay ? [sx * 1.0, 0.72, -0.75] : [sx * 2.62, 2.35, -1.15]));
+        this.fill.color.set(hay ? '#fff0d4' : '#e2edff');
+        this.fill.intensity = (hay ? 3.3 : 13) * li;
         this.rim.position.set(sx * 3.4, 2.4, -3.5);
         this.rim.color.set('#a9c4ff');
         this.rim.intensity = 9 * li;
@@ -2904,11 +2979,14 @@ export class World {
       } else if (this.lights.F > 0 && !this.jump) {
         // la linterna hacia la entrada
         // alumbra lo mismo esté cerca o lejos: así no quema las caras
-        let d = 3.6;
+        let d = 6.2;
+        if (!Object.values(this.chars).some((c) => c.root.visible)) d = 3.6;
         for (const c of Object.values(this.chars)) if (c.root.visible) d = Math.min(d, -0.35 - c.root.position.z);
         this.fill.position.set(0.45, d < 3.2 ? 0.95 : 1.3, -0.35); // de cerca, desde abajo: las cuencas quedan negras
         this.fill.color.set('#fff1d6');
-        this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * this.lights.F;
+        // de lejos se queda corta: primero es un bulto, y solo de cerca se le ve la cara
+        const claro = clamp((4.9 - d) / 2.1, 0, 1);
+        this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * (0.16 + 0.84 * claro * claro) * this.lights.F;
         this.key.intensity = 0.4;
         this.amb.intensity = 0.2 * this.lights.F;
       } else if (!this.jump) this.fill.intensity = 0;
@@ -2991,10 +3069,10 @@ export class World {
       const h = this.chars[J.kind].bones.head.getWorldPosition((this._hq ||= new THREE.Vector3())),
         p = this.cam.position,
         dx = h.x - p.x,
-        dy = h.y + (/otto$/.test(J.kind) ? -0.12 : 0.1) - p.y,
+        dy = h.y + ({ otto: -0.12, bruno: 0.24, viejo_bruno: 0.16, viejo_otto: 0.2, viejo_tima: 0.16, risco: 0.14 }[J.kind] ?? 0.1) - p.y,
         dz = h.z - p.z,
         d = Math.max(0.35, Math.hypot(dx, dy, dz));
-      J.fov = THREE.MathUtils.radToDeg(2 * Math.atan(0.46 / d));
+      J.fov = THREE.MathUtils.radToDeg(2 * Math.atan((J.kind === 'tima' ? 0.46 : 0.58) / d));
       let ay = Math.atan2(-dx, -dz) - this.cam.rotation.y;
       ay = Math.atan2(Math.sin(ay), Math.cos(ay));
       if (Math.abs(ay) < 1.2) this.cam.rotation.y += ay * J.fw;
