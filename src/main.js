@@ -6,7 +6,7 @@ import { Night2, modo } from './engine2.js';
 import { ADJACENT, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN, POCA_CUERDA } from './engine.js';
 import { World, JUMP } from './world.js';
 import { Sound } from './audio.js';
-import { historia } from './recuerdos.js';
+import { historia, FINALES } from './recuerdos.js';
 import { instala } from './instala.js';
 import { guia } from './guia.js';
 import { mando } from './mando.js';
@@ -817,6 +817,7 @@ const RELLENA = {
           nervios: [save.sustos.length, SUSTOS.length * 2],
           finales: [save.endings.length, 2],
           historia: [save.historia.hechos.length, CAPITULOS.length],
+          cierres: [save.historia.cierres.length, 4],
           recuerdos: [save.historia.notas.length, RECUERDOS],
         }[id];
         if (v && !ok) x.textContent += ` (${v[0]} de ${v[1]})`;
@@ -857,6 +858,12 @@ const RELLENA = {
           ? pista(t, 'fin_' + k, END[k], 1)
           : cerrada('Final ' + (i + 1), 'Supera la noche 5 y elige para descubrirlo.'),
       ),
+      ...FINALES.map((f, i) => {
+        if (!save.historia.cierres.includes(i + 1)) return cerrada(`Historia, final ${i + 1}`, 'Termina el modo historia: depende de cuántos niños salgan y de lo que hagas con la llave.');
+        const e = nodo('div', null, 'ex-pista');
+        e.append(nodo('h4', `Historia: ${f.t}`), nodo('p', f.rotulos.map((r) => r[1]).join(' ')));
+        return e;
+      }),
     );
   },
 };
@@ -1282,6 +1289,7 @@ $('m-historia').onclick = () => {
       if (!save.historia.cierres.includes(n)) save.historia.cierres.push(n);
       persist();
       medal('memoria');
+      if (save.historia.cierres.length === 4) medal('cierres');
     },
     elegir: (n) => {
       const id = 'r' + n;

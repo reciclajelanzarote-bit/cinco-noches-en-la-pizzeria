@@ -158,6 +158,7 @@ export const TIP = {
 export const MEDALS = {
   primera: ['Primer turno', 'Supera la noche 1'],
   memoria: ['Las nueve en punto', 'Termina el modo historia'],
+  cierres: ['Las cuatro llaves', 'Descubre los cuatro finales del modo historia'],
   contrato: ['Contrato cumplido', 'Supera la noche 5'],
   pesadilla: ['Pesadilla', 'Supera la noche 6'],
   ahorro: ['Factura baja', 'Termina una noche con el 45 % o más'],
