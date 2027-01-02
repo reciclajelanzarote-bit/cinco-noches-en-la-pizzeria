@@ -290,3 +290,13 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
   #d-how .tarjetas { margin: 6px 0; font-size: .85rem; }
   #d-how > form > .acts, #d-custom > form > .acts { padding: 4px 0 8px; }
 }
+/* los recuerdos, como fotos de un álbum */
+#recuerdo.lista .r-caja { width: min(860px, 96vw); }
+#recuerdo.lista .r-acc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#recuerdo.lista .r-acc > .btn { grid-column: 1 / -1; justify-self: center; }
+.r-carta { position: relative; padding: 6px 6px 8px; border: 0; border-radius: 6px; background: #fffaf0; color: #172038; font: inherit; font-weight: 600; font-size: .92rem; line-height: 1.2; cursor: pointer; box-shadow: 0 3px 10px #0005; transition: transform .15s; }
+.r-carta:nth-child(odd) { transform: rotate(-.8deg); } .r-carta:nth-child(even) { transform: rotate(.7deg); }
+.r-carta img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 3px; margin-bottom: 6px; background: #0b1022; }
+.r-carta:hover:not(:disabled), .r-carta:focus-visible { transform: scale(1.03); outline: 3px solid #ff8a2a; }
+.r-carta:disabled { cursor: default; } .r-carta:disabled img { filter: grayscale(1) brightness(.28); } .r-carta:disabled span { opacity: .6; }
+@media (max-height: 500px) { #recuerdo.lista .r-acc { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; } #recuerdo.lista .r-caja { width: 97vw; } .r-carta { font-size: .72rem; padding: 4px 4px 6px; } .r-carta img { aspect-ratio: 1; } }

@@ -544,13 +544,22 @@ export function historia(d) {
     q('.r-puntos').replaceChildren();
     q('h2').textContent = 'Modo historia';
     q('p').textContent = 'Cinco recuerdos de Tomás. Mira, toca lo que veas y escucha.';
+    const carta = (n, texto, abierta, hecha, fn) => {
+      const b = boton('', fn),
+        im = new Image(),
+        t = document.createElement('span');
+      b.className = 'r-carta' + (hecha ? ' hecha' : '');
+      im.src = `assets/rec_${n}.webp`;
+      im.alt = '';
+      t.textContent = texto;
+      b.append(im, t);
+      b.disabled = !abierta;
+      return b;
+    };
+    const F = d.finales().length;
     q('.r-acc').replaceChildren(
-      ...RECUERDOS.map((r, i) => {
-        const b = boton(`${i + 1}. ${r.t}${hechos.includes(i + 1) ? ' ✓' : ''}`, () => abrir(i), false);
-        b.disabled = i > 0 && !hechos.includes(i);
-        return b;
-      }),
-      ...(hechos.includes(5) ? [boton(`Las nueve en punto. Finales: ${d.finales().length} de ${FINALES.length}`, epilogo, true)] : []),
+      ...RECUERDOS.map((r, i) => carta(i + 1, `${i + 1}. ${r.t}${hechos.includes(i + 1) ? ' ✓' : ''}`, !i || hechos.includes(i), hechos.includes(i + 1), () => abrir(i))),
+      carta(6, hechos.includes(5) ? `Las nueve en punto. Finales: ${F} de ${FINALES.length}` : 'El final', hechos.includes(5), F === FINALES.length, epilogo),
       boton('Volver', salir),
     );
   }

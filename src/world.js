@@ -3129,9 +3129,9 @@ export class World {
           this.key.intensity = 0.02;
           this.amb.intensity = 0.03;
           this.scene.environmentIntensity = 0.04;
-          this.rim.position.set(0.9, 2.6, -7);
+          this.rim.position.set(1.9, 3.1, -5.2);
           this.rim.color.set('#6f9fe0');
-          this.rim.intensity = 26;
+          this.rim.intensity = 11;
         }
       }
       if (night && night.hour !== undefined) {
