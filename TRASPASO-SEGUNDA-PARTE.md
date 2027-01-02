@@ -61,6 +61,17 @@ Método: encargo sin notas anteriores (`herramientas/ENCARGO-JUECES.md` es el de
 - Ayuda con todos (`HOW_OTROS` en `src/story.js`) y paneles a dos columnas con los botones siempre a la vista.
 - Cámaras sin linterna: silueta y ojos. Suelo de la entrada sin franja negra.
 
+## Hecho después de la ronda 9
+
+- Estilo pedido por la persona: guapos, no realistas, que den miedo pero no tanto; la oficina, al mismo nivel. Los muñecos son cáscaras pintadas y limpias, esculpidas en `blender/caras.py` y `blender/escultura.py`. Los cuatro viejos llevan la misma cáscara, pero gastada y rota (`blender/viejos.py`).
+- Cada muñeco: `python blender/personajes2.py carpeta nombre` (vico, trasto, berta, jacinta, pingo, risco) o `python blender/viejos.py carpeta bruno`; después `gltf-transform` weld, simplify (0.45, error 0.0006), webp (86) y meshopt a `web/assets`.
+- Retratos para carteles y fichas: `blender/retratos.py`, luego `blender/carteles2.py`. Oficina: `blender/oficina.py`.
+- Personas con cara, gestos, pelo y ropa (`blender/gente.py`, `src/gente.js`). Escenas por planos (`tomas` en `src/recuerdos.js`).
+- Final jugado, «Las nueve en punto» (`final` en `src/juegos.js`, `FINALES` en `src/recuerdos.js`): cuerda o linterna; cuatro finales según salgan todos los niños y qué se haga con la llave.
+- Noche 1: cosas raras que no piden respuesta (`rarezas` en `src/main.js`). Noche 3 en adelante: el horno de Berta, que se corta alumbrándola en la cámara 7 (`HORNO`, `HAMBRE` en `src/engine2.js`).
+- Dificultad más suave en las noches 4 a 6 (`AHORRO`, `ROBO`): `node test/balance2.mjs`.
+- Mando probado solo con uno simulado. Ayuda con una ficha por personaje.
+
 ## Falta
 
 Lo que digan los jueces de la última ronda (`/mnt/project-files/jueces/` en el proyecto de Claude).

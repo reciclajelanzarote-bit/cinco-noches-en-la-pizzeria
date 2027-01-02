@@ -805,10 +805,25 @@ export function historia(d) {
     asustando = true;
     luego(() => {
       const [n, s] = r.pon.length ? r.pon[Math.floor(Math.random() * r.pon.length)] : ['bruno', [0, -3, 0, 'loom', 0]];
+      const modo = (susto.n = ((susto.n ?? Math.floor(Math.random() * 3)) + 1) % 3),
+        lado = Math.random() < 0.5 ? 1 : -1,
+        pon = (x, z, tuerce = 0, pose = 'lunge') => {
+          world.hideAll();
+          if (!world.chars[n]) return;
+          world.place(n, [x, z, -x * 0.5, pose, -0.25]);
+          world.chars[n].root.rotation.z = tuerce;
+        };
       capa.classList.add('fogonazo');
       d.crujido();
+      // en uno de cada tres se acerca a parpadeos antes de echarse encima
+      if (modo === 2)
+        [[150, -3.2], [330, -2.3]].forEach(([ms, z]) => {
+          luego(() => (pon(lado * 0.4, z, 0, 'loom'), capa.classList.remove('fogonazo', 'busca')), ms);
+          luego(() => (capa.classList.add('fogonazo'), d.crujido()), ms + 110);
+        });
       luego(() => {
-        world.chars[n] && world.place(n, [0, -1.25, 0, 'lunge', -0.25]);
+        if (modo === 1) pon(lado * 0.55, -1.35, lado * 0.75); // asoma torcido por un lado
+        else pon(0, -1.25);
         capa.classList.remove('fogonazo', 'busca');
         world.fx.stat = 1.3;
         d.susto();

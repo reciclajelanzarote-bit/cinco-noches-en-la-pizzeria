@@ -255,3 +255,27 @@ test('la hiena sale de su cuarto desde la noche 3 y la linterna por la cámara l
   for (let i = 0; i < 400 && g.c.risco.at === 'guarida'; i++) g.stepWalker('risco', 0.05);
   assert.equal(g.c.risco.at, 'dining');
 });
+
+test('el horno de Berta: si no se la alumbra en el obrador, aguanta más delante de la máscara', () => {
+  const nueva = () => {
+    const g = new Night2({ night: 3, rng: seededRng(4) });
+    g.move('bruno', 'kitchen');
+    assert.ok(g.c.bruno.horno > 0);
+    return g;
+  };
+  const a = nueva();
+  a.move('bruno', 'hallR');
+  a.move('bruno', 'DF');
+  assert.equal(a.c.bruno.hambre, true);
+  assert.ok(a.c.bruno.leave > 5);
+  const b = nueva();
+  b.c.bruno.hambre = false;
+  b.setCam(true);
+  b.cam = CAMS.findIndex((c) => c.room === 'kitchen');
+  b.toggleLight('C');
+  for (let i = 0; i < 20; i++) b.stepWalker('bruno', 0.1);
+  assert.equal(b.c.bruno.horno, 0);
+  b.move('bruno', 'hallR');
+  b.move('bruno', 'DF');
+  assert.ok(!b.c.bruno.hambre && b.c.bruno.leave <= 4);
+});
