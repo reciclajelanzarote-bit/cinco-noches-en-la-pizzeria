@@ -395,3 +395,5 @@ body.calma .ctrl:focus-visible { opacity: 1 !important; }
 #b-tapa.subido { background: linear-gradient(#2c6b46, #17402a); }
 #b-tapa.ya:not(.subido) { background: linear-gradient(#a5321f, #6a1a10); box-shadow: 0 0 26px #ff5a3cb0; }
 #recuerdo .r-acc .btn.r-otra { min-width: 40px; padding: 7px 0; }
+/* con ratón, el botón de la tele es discreto y deja ver la mesa */
+@media (pointer: fine) { .ctl #b-cam { flex: 0 1 200px; width: 200px; min-height: 44px; margin-inline: auto; opacity: .88; } .ctl #b-cam:is(:hover, :focus-visible) { opacity: 1; } }

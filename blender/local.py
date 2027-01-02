@@ -452,7 +452,7 @@ def stage(B):
     ti, n, pos = _m('tierra'); c = n.mix(n.ramp(n.noise(1.5, 9, .62, pos, .4), .5, .55), srgb('#1b4f8a'), srgb('#4f7a3a')); c = n.mix(n.ramp(n.noise(2.2, 8, .65, pos, 1.2), .56, .72), c, srgb('#dfe6ea')); _sal(n, ti, c, .5); occ(ell((-2.35, 5.75, 1.75), .72, mat=ti, seg=56)); torus((-2.35, 5.75, 1.75), .78, .012, (80, 0, 0), E_('atm', '#6fc8ff', 2), seg=72)
     cab = Vector((1.55, 5.3, 2.95)); ell(cab, (.34, .1, .34), mat=E_('cometa', '#ffd27a', 4)); torus(cab + Vector((0, -.08, 0)), .42, .02, (90, 0, 0), E_('aro', '#ff7a2a', 7))
     for j, (col, dz, largo) in enumerate((('#ff7a2a', .3, 3.6), ('#ff3a8a', 0, 4.0), ('#3ae0ff', -.3, 3.1))): tube([cab + Vector((-.3, -.06, dz * .8)), cab + Vector((-largo * .45, -.04, dz - .12)), cab + Vector((-largo * .75, -.02, dz - .42)), cab + Vector((-largo, 0, dz - .95))], [.03, .024, .016, .004], 14, E_('cola%d' % j, col, 5))
-    text('PIZZA COMETA', (-.35, 4.98, 2.78), .42, E_('neon', '#4af0ff', 5), ext=.02)
+    text('PIZZA COMETA', (-.35, 4.98, 2.96), .42, E_('neon', '#4af0ff', 5), ext=.02)
     # cohete aterrizado, con escalerilla, y una bandera
     co = liso('cohete_n', '#c9c0aa', .35, .3, .8, .2); q = Vector((2.45, 4.75, .45))
     for (z0, r0), (z1, r1) in zip(((.35, .2), (.6, .3), (1.2, .31), (1.6, .2), (1.95, .02)), ((.6, .3), (1.2, .31), (1.6, .2), (1.95, .02))): occ(cyl(q + Vector((0, 0, z0)), q + Vector((0, 0, z1)), r0, r1, 44, mat=co if z0 < 1.2 else B['red']))
