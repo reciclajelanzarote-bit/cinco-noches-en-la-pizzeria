@@ -405,3 +405,5 @@ body.calma .ctrl:focus-visible { opacity: 1 !important; }
 .r-cosa:is(:hover, :focus-visible)::before { background: #ffd23a33; border-color: #ffd23a; } .r-cosa:focus-visible { outline: 3px solid #ffd23a; outline-offset: 3px; border-radius: 12px; }
 @keyframes aro { 50% { transform: scale(.88); opacity: .65; } } @media (prefers-reduced-motion: reduce) { .r-cosa::before { animation: none; } }
 @media (max-height: 460px) { #boot { gap: 7px; padding-block: 10px; } #boot p { margin: 0; } #boot p:not(.neon) { font-size: 14px; } #boot .neon { font-size: 34px; } #boot .warn-note { position: static; font-size: 12px; } }
+/* mientras llega el primer dibujo en 3D, detrás ya está el escenario */
+#view { background: #081126 url(assets/arranque.webp) center/cover; }
