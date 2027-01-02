@@ -2608,7 +2608,7 @@ if (who && this.lights[S] > 0.02) {
       ld = Math.min(0.62, dd * 0.75);
     this.fill.position.set(hp.x + (dx / dd) * ld + 0.2 * m, hp.y + (dy / dd) * ld - 0.1, hp.z + (dz / dd) * ld);
     this.fill.color.set((LUZ_ATAQUE[J.kind] || LUZ_ATAQUE.risco)[3]);
-    this.fill.intensity = 1.7 * strobe * hot;
+    this.fill.intensity = ({ tima: 0.85, viejo_tiko: 1.25, tiko: 1.4 }[J.kind] || 1.7) * strobe * hot;
     this.rim.position.set(-1.1 * m, 2.3, -1.9);
     // cada uno trae su luz: el horno de Berta, el hielo de Pingo, la noche de Vico...
     const LZ = LUZ_ATAQUE[J.kind] || LUZ_ATAQUE.risco;
@@ -3179,7 +3179,7 @@ if (who && this.lights[S] > 0.02) {
         const d = new THREE.Vector3(haz[0], haz[1], 0.5).unproject(this.cam).sub(this.cam.position).normalize();
         this.fill.position.copy(this.cam.position).add(new THREE.Vector3(0.28, -0.22, 0));
         this.fill.color.set('#ffdcaa');
-        this.fill.intensity = 62 * k * F;
+        this.fill.intensity = 90 * k * F;
         this.key.intensity *= 0.35;
         this.apuntaA = this.cam.position.clone().addScaledVector(d, 4);
       }

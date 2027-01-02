@@ -757,6 +757,7 @@ export function final(c) {
     if (i !== undefined) fuera.push([i, t]);
   };
   // 2. Los tres se ponen en fila y pasan lista: hay que haber contado bien a los que salían
+  let foco3 = 0;
   const SALA3 = [['tima', -1.3], ['bruno', 0], ['otto', 1.3]];
   const lista = () => {
     parte = 2;
@@ -793,6 +794,10 @@ export function final(c) {
       W.place(k, [x + Math.sign(x || 1) * va * 0.9, -3.05 + (k === 'bruno' ? 0.25 : 0) - va * 0.8, -x * 0.2, responde === 0 && k === 'bruno' ? 'reach' : cuenta ? 'tilt' : 'loom']);
       if (W.chars[k]) W.chars[k].near = responde === 0 && k === 'bruno' ? 0.8 : cuenta ? 0.35 : 0.1;
     });
+    // el foco va pasando del uno al otro mientras cuentan
+    const q = responde < 0 ? SALA3[Math.floor(t2 * 1.1) % 3][1] : 0;
+    foco3 += (q - foco3) * Math.min(1, dt * 7);
+    W.haz = [foco3 * 0.42, 0.28];
     W.place('tiko', [0, -4.5, 0, 'tilt', 0.3]);
     if (responde >= 0 && t2 > 2.8) {
       if (perdidos >= 5) return c.pierde('bruno', 'Berta los ha contado a todos. No le falta ninguno.');
