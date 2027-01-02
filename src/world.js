@@ -1591,6 +1591,17 @@ export class World {
       c.bones[n] = e;
       c.rest[n] = e.quaternion.clone();
     }
+    // Jacinta: carrillos de goma que unen la mandíbula con el cráneo; sin ellos, de lado parecía suelta
+    if (k === 'tima' && c.bones.jaw) {
+      const goma = new THREE.MeshStandardMaterial({ color: '#200807', roughness: 0.5 }),
+        bola = new THREE.SphereGeometry(1, 20, 14);
+      for (const [x, y, z, a, b, d] of [[0, -0.005, 0.0, 0.08, 0.036, 0.06], [0.066, 0.0, 0.075, 0.016, 0.05, 0.075], [-0.066, 0.0, 0.075, 0.016, 0.05, 0.075]]) {
+        const o = new THREE.Mesh(bola, goma);
+        o.scale.set(a, b, d);
+        o.position.set(x, y, z);
+        c.bones.head.add(o);
+      }
+    }
     const [map, em] = OJO_VIVO[k] ? ojoVivo(...OJO_VIVO[k]) : eyeTexture(...EYE[tipo], tipo === 'otto');
     c.eyeMat = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: '#fff', emissiveIntensity: 1.2, roughness: 0.08 });
     const geo = new THREE.SphereGeometry(1, 28, 20);
@@ -1650,7 +1661,7 @@ export class World {
       };
       add(m, 0.036, 0, 0);
       for (let i = 0; i < 5; i++) add(m, 0.05, 0, 0, 0.12 + i * 0.19, 0.07);
-      for (let i = 0; i < 3; i++) add(q, 0.011, Math.sin(i * 2.1 + 0.5) * 0.062, Math.cos(i * 2.1 + 0.5) * 0.062);
+      if (k !== 'tima') for (let i = 0; i < 3; i++) add(q, 0.011, Math.sin(i * 2.1 + 0.5) * 0.062, Math.cos(i * 2.1 + 0.5) * 0.062);
       b.parent.add(n);
     }
     c.model = g.scene;
@@ -1684,6 +1695,7 @@ export class World {
     }
     const patch = (s) => {
       Object.assign(s.uniforms, {
+        uSu: (this.uSu ||= { value: new THREE.Vector3(0, 0, 1) }), // dentro del conducto, la luz no llega al suelo
         uCo: (this.uCo ||= { value: 0 }), // contraluz frío: que no se pierdan contra la pared
         uG: c.uG,
         uE: c.uE,
@@ -1705,7 +1717,7 @@ export class World {
         )
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=q0;transformed=(uRestI*vec4(q1,1.)).xyz;');
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uG,uR,uJ,uS,uB,uW,uCo;uniform vec3 uE[2];varying vec3 vR;' + DECAY)
+        .replace('#include <common>', '#include <common>\nuniform float uG,uR,uJ,uS,uB,uW,uCo;uniform vec3 uSu;uniform vec3 uE[2];varying vec3 vR;' + DECAY)
         .replace('#include <map_fragment>', '#include <map_fragment>\ndecay(diffuseColor.rgb);')
         .replace(
           '#include <roughnessmap_fragment>',
@@ -1718,7 +1730,7 @@ export class World {
         )
         .replace(
           '#include <opaque_fragment>',
-          'if(uS<1.5){float fz=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight+=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*fz*1.6*(1.-torn)*(1.-wet);}\nif(uCo>0.){float cz=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);outgoingLight+=uCo*vec3(.34,.5,.82)*cz*(.35+.65*smoothstep(-.3,.8,normal.y))*smoothstep(1.2,3.,length(vViewPosition));}\n#include <opaque_fragment>',
+          'if(uS<1.5){float fz=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);outgoingLight+=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*fz*1.6*(1.-torn)*(1.-wet);}\nif(uCo>0.){float cz=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.6);outgoingLight+=uCo*vec3(.34,.5,.82)*cz*(.35+.65*smoothstep(-.3,.8,normal.y))*smoothstep(1.2,3.,length(vViewPosition));}\nif(uSu.x>0.)outgoingLight*=mix(1.,smoothstep(uSu.y,uSu.z,cameraPosition.y-dot(viewMatrix[1].xyz,vViewPosition)),uSu.x);\n#include <opaque_fragment>',
         );
     };
     m.onBeforeCompile = patch;
@@ -2739,6 +2751,10 @@ export class World {
     if (!this.chars[kind] || !v || this.view === 'office') return;
     this.ghost = { kind, t: 0.42, lens: true };
   }
+  // la linterna en los ojos: se echa atrás y se tapa la cara
+  deslumbra(who) {
+    if (this.chars[who]) this.chars[who].ciego = 1.5;
+  }
   brown(t = 0.7) {
     this.brownT = t;
   }
@@ -2826,6 +2842,18 @@ export class World {
       c.twitchAx = Math.floor(Math.random() * 3);
     }
     c.twitch *= Math.exp(-9 * dt);
+    if (c.ciego > 0) {
+      c.ciego -= dt;
+      const q = this.reduced ? 3 : 9;
+      tr.head[0] = damp(tr.head[0], 0.3, q, dt);
+      tr.head[1] = damp(tr.head[1], 0.5, q, dt);
+      for (const [a, f, l] of [['armL', 'foreL', 1], ['armR', 'foreR', -1]]) {
+        tr[a][0] = damp(tr[a][0], -1.55, q, dt);
+        tr[a][2] = damp(tr[a][2], -0.35 * l, q, dt);
+        tr[f][0] = damp(tr[f][0], -1.6, q, dt);
+      }
+      tr.lean = damp(tr.lean, -0.12, q, dt);
+    }
     const show = c.pose === 'show' && c.singing,
       br = Math.sin(t * 1.1) * 0.012,
       sing = show ? Math.max(0, Math.sin(t * 7.2)) * 0.3 : 0,
@@ -2838,7 +2866,7 @@ export class World {
         b.quaternion.copy(c.rest[n]).multiply(this._q.setFromEuler(this._e.set(e[0], e[1], e[2])));
       }
     };
-    for (const n of ['head', 'armL', 'armR', 'foreL', 'foreR']) for (let i = 0; i < 3; i++) tr[n][i] = damp(tr[n][i], p[n][i], 6, dt);
+    if (!(c.ciego > 0.3)) for (const n of ['head', 'armL', 'armR', 'foreL', 'foreR']) for (let i = 0; i < 3; i++) tr[n][i] = damp(tr[n][i], p[n][i], 6, dt);
     tr.jaw = damp(tr.jaw, p.jaw + sing + 0, 9, dt);
     const tiembla = p.esc ? Math.sin(t * 0.9) * 0.025 + Math.max(0, Math.sin(t * 0.37) - 0.93) * 1.6 * Math.sin(t * 31) * 0.09 : 0; // tenso, con algún temblor
     if (tiembla) (tr.head[1] += tiembla * 0.3), (tr.armL[0] += tiembla * 0.12), (tr.armR[0] -= tiembla * 0.12);
@@ -3139,6 +3167,8 @@ export class World {
       this.amb.intensity *= f;
       this.scene.environmentIntensity *= f;
     }
+    this.uSu?.value.set(0, 0, 1);
+    this.fill.shadow.intensity = 1;
     if (office) {
       for (const S of ['L', 'R']) {
         const D = (this.doors[S] = damp(this.doors[S], this.closed?.[S] ? 1 : 0, this.closed?.[S] ? 17 : 11, dt));
@@ -3179,21 +3209,27 @@ export class World {
         this.rim.intensity = (hay ? 3.2 : 9) * li;
         this.key.intensity = hay ? 0.15 : 0.4;
         this.amb.intensity = (hay ? 0.16 : 0.25) * li;
-        if (hay) this.scene.environmentIntensity = 0.3;
+        if (hay) {
+          this.scene.environmentIntensity = 0.3;
+          this.fill.shadow.intensity = 0.62; // que las orejas no queden como un recorte negro
+          this.uSu?.value.set(1, 0.12, 0.68);
+        }
       } else if (this.lights.F > 0 && !this.jump) {
         // la linterna hacia la entrada
         // alumbra lo mismo esté cerca o lejos: así no quema las caras
         let d = 6.2;
         if (!Object.values(this.chars).some((c) => c.root.visible)) d = 3.6;
         for (const c of Object.values(this.chars)) if (c.root.visible) d = Math.min(d, -0.35 - c.root.position.z);
-        this.fill.position.set(0.45, d < 3.2 ? 0.95 : 1.3, -0.35); // de cerca, desde abajo: las cuencas quedan negras
+        this.fill.position.set(lerp(1.25, 0.5, clamp((d - 2.6) / 2, 0, 1)), lerp(0.72, 1.3, clamp((d - 2.6) / 1.6, 0, 1)), -0.35); // de cerca, desde abajo: las cuencas quedan negras
         this.fill.color.set('#fff1d6');
         // de lejos se queda corta: primero es un bulto, y solo de cerca se le ve la cara
         const claro = clamp((4.9 - d) / 2.1, 0, 1);
         this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * (0.16 + 0.84 * claro * claro) * this.lights.F;
         this.key.intensity = 0.25;
-        this.amb.intensity = 0.1 * this.lights.F;
-        this.scene.environmentIntensity = 0.28;
+        this.amb.intensity = 0.05 * this.lights.F;
+        this.scene.environmentIntensity = 0.17;
+        // la linterna apunta a la cara: de la barriga para abajo se pierden en lo oscuro, y de cerca la mesa les hace sombra
+        this.uSu?.value.set(0.94, lerp(0.95, 0.15, clamp((d - 2.6) / 2, 0, 1)), lerp(1.62, 1.0, clamp((d - 2.6) / 2, 0, 1)));
         // un filo frío por detrás los despega del pasillo negro
         this.rim.position.set(1.7, 2.9, -0.35 - d - 1.6);
         this.rim.color.set('#7fb0ff');

@@ -706,7 +706,7 @@ export function turno(c) {
 
 // 6. Las nueve en punto: cuerda o linterna, las dos manos no dan para más. Con cada trozo de canción un niño echa a correr;
 // si un animal llega hasta ellos, a uno lo vuelven a contar. gana(salvados) y lo que pasa luego depende de cuántos salgan.
-export const FINAL = { cuerda: 17, recula: 0.5, pierde: 3 };
+export const FINAL = { cuerda: 14, recula: 0.5, pierde: 3, anda: 0.36, de: -1.9, a: 2.0 };
 export const ritmoFinal = (k) => 0.082 + 0.045 * k;
 export function final(c) {
   const CALLES = [-1.5, 0.85, 1.8],
@@ -727,7 +727,13 @@ export function final(c) {
     fuera = [], // [niño, cuándo echó a correr]
     perdidos = 0,
     apagon = false,
-    fin = 0;
+    fin = 0,
+    parte = 1, // 1 la canción, 2 pasar lista, 3 la que falta
+    t2 = 0,
+    responde = -1,
+    lx = FINAL.de,
+    sustos = 0,
+    parada = 0;
   const b = el('button', 'btn main r-hacer', 'Dar cuerda (mantén)');
   b.onpointerdown = (e) => {
     e.preventDefault();
@@ -748,8 +754,123 @@ export function final(c) {
     const i = dentro.shift();
     if (i !== undefined) fuera.push([i, t]);
   };
+  // 2. Los tres se ponen en fila y pasan lista: hay que haber contado bien a los que salían
+  const SALA3 = [['tima', -1.3], ['bruno', 0], ['otto', 1.3]];
+  const lista = () => {
+    parte = 2;
+    t2 = fin = 0;
+    c.capa.classList.remove('busca', 'sinluz', 'penumbra');
+    c.world.brown(0.9);
+    c.d.crujido();
+    const ns = [1, 2, 3, 4, 5].map((n) => {
+      const q = el('button', 'btn r-num', String(n));
+      q.onclick = () => responde < 0 && contesta(n);
+      return q;
+    });
+    c.caja('La luz vuelve y ya están delante. Berta pasa lista: ¿cuántos han salido?', ...ns);
+  };
+  const contesta = (n) => {
+    const bien = n === 5 - perdidos;
+    responde = bien ? 1 : 0;
+    t2 = 0;
+    if (!bien) {
+      perdidos++;
+      c.world.fx.stat = 1.2;
+      c.d.susto();
+    } else c.d.nota(9);
+    c.caja(bien ? 'Berta repite el número. Le cuadra. Se apartan.' : 'Berta vuelve a contar. No le cuadra, y se queda con uno.');
+  };
+  const pasaLista = (dt) => {
+    t2 += dt;
+    const W = c.world,
+      va = responde < 0 ? 0 : Math.max(0, t2 - 1.2);
+    W.hideAll();
+    c.gente.limpia();
+    SALA3.forEach(([k, x], i) => {
+      const cuenta = responde < 0 && Math.floor(t2 * 1.1) % 3 === i; // la cabeza se le va al que toca
+      W.place(k, [x + Math.sign(x || 1) * va * 0.9, -3.05 + (k === 'bruno' ? 0.25 : 0) - va * 0.8, -x * 0.2, responde === 0 && k === 'bruno' ? 'reach' : cuenta ? 'tilt' : 'loom']);
+      if (W.chars[k]) W.chars[k].near = responde === 0 && k === 'bruno' ? 0.8 : cuenta ? 0.35 : 0.1;
+    });
+    W.place('tiko', [0, -4.5, 0, 'tilt', 0.3]);
+    if (responde >= 0 && t2 > 2.8) {
+      if (perdidos >= 5) return c.pierde('bruno', 'Berta los ha contado a todos. No le falta ninguno.');
+      busca3();
+    }
+  };
+  // 3. Queda una que nadie contó: Lucía. Solo anda si la alumbras, y los de detrás solo se paran si los alumbras a ellos
+  const busca3 = () => {
+    parte = 3;
+    t2 = 0;
+    lx = FINAL.de;
+    c.capa.classList.add('busca', 'penumbra');
+    c.world.brown(0.7);
+    c.caja('Queda una niña más, y nadie la ha contado: Lucía, la de todas las noches. Alúmbrala y andará hacia la salida.');
+    Q.forEach((q, i) => Object.assign(q, { a: -0.25 - i * 0.55, lado: i % 2 ? 1 : -1, espera: 0 }));
+  };
+  const acompaña = (dt) => {
+    t2 += dt;
+    const W = c.world,
+      l = c.luz(),
+      R = Math.max(95, Math.min(150, c.capa.clientWidth * 0.1)),
+      da = (x, y, z, m = 1) => {
+        const p = c.proy(x, y, z);
+        return Math.hypot(p.x - l.x, (p.y - l.y) * 0.55) < R * m;
+      };
+    W.hideAll();
+    c.gente.limpia();
+    const con = parada <= 0 && !fin && da(lx, 0.75, -2.35, 0.8);
+    parada = Math.max(0, parada - dt);
+    if (con) {
+      const antes = Math.floor(lx * 2.4);
+      lx += dt * FINAL.anda;
+      if (Math.floor(lx * 2.4) > antes) c.d.paso(lx * 0.4);
+      if (lx >= FINAL.a) {
+        fin = 2.4;
+        c.texto('Lucía llega a la puerta. Su padre la espera con la gorra en la mano.');
+        c.d.nota(12);
+      }
+    }
+    for (const q of Q) {
+      if (fin) continue;
+      const x = lx + q.lado * (1.5 - 1.0 * Math.max(0, q.a)),
+        z = -3.9 + Math.max(0, q.a) * 1.15;
+      if (q.a > -0.05 && da(x, 1.35, z, 0.85)) {
+        q.a -= dt * 0.75;
+        if (q.a <= -0.05) Object.assign(q, { a: -entre(0.2, 0.55), lado: -q.lado });
+      } else {
+        const antes = Math.floor(q.a * 5);
+        q.a += dt * (0.1 + 0.02 * (lx + 2)) * q.prisa;
+        if (q.a > 0 && Math.floor(q.a * 5) > antes) c.d.paso(x);
+      }
+      if (q.a >= 1) {
+        // la coge de la mano y la devuelve al telón
+        sustos++;
+        W.fx.stat = 1.3;
+        c.d.susto();
+        if (sustos >= 3) return c.pierde(q.k, 'Lucía ha vuelto detrás del telón. Mañana a las nueve, otra vez.');
+        c.texto(`${q.nombre} la ha cogido de la mano y la ha llevado atrás. Alúmbralo a él antes de que llegue.`);
+        lx = Math.max(FINAL.de, lx - 1.3);
+        parada = 1.2;
+        Q.forEach((o, i) => (o.a = -0.3 - i * 0.4));
+        break;
+      }
+      if (q.a <= 0) continue;
+      W.place(q.k, [x, z, -q.lado * 0.35, q.a > 0.5 ? 'reach' : 'loom']);
+      const ch = W.chars[q.k];
+      if (ch) ch.near = q.a * 0.7;
+    }
+    W.place('tiko', [0, -4.5, Math.sin(t2 * 1.4) * 0.2, 'show', 0.3]);
+    if (globalThis.__noche) globalThis.LX = lx; // para la partida de prueba
+    c.gente.pon('lucia', c.lucia, lx, -2.35, con || fin ? Math.PI / 2 : 0.25, con || fin ? 'anda' : 'encoge', t2, 0, fin ? 'alegre' : 'triste');
+    if (fin) {
+      lx += dt * 0.35;
+      if ((fin -= dt) <= 0) c.gana(5 - perdidos);
+    }
+  };
   return {
     frame(dt) {
+      if (parte === 2) return pasaLista(dt);
+      if (parte === 3) return acompaña(dt);
       t += dt;
       const gira = (hago || tecla) && !fin;
       b.style.setProperty('--k', k);
@@ -779,6 +900,7 @@ export function final(c) {
         fin = 2.6;
         while (dentro.length) corre();
         c.texto('La canción ha llegado al final.');
+        b.remove();
         b.disabled = true;
       }
       const l = c.luz(),
@@ -837,7 +959,7 @@ export function final(c) {
         const f = (t - t0) * 1.5;
         if (f < 3.4) c.gente.pon('n' + i, c.ninos[i], ESC[i][0] + f, ESC[i][1] + 0.1, Math.PI / 2, 'corre', t, 0, 'alegre');
       }
-      if (fin && (fin -= dt) <= 0) c.gana(5 - perdidos);
+      if (fin && (fin -= dt) <= 0) lista();
     },
     fin() {
       removeEventListener('keydown', baja);

@@ -78,6 +78,7 @@
 <section id="cams" class="screen" hidden aria-label="Cámaras de seguridad">
   <div id="plano" hidden></div>
   <div class="cam-l"><span class="rec">REC</span><b id="c-name"></b><small id="c-id"></small></div>
+  <div id="vistos" hidden></div>
   <div class="cam-r">
     <button id="b-mapa" class="ctrl plano" aria-controls="plano" aria-expanded="false"><span>Plano</span></button>
     <button id="b-plano" class="ctrl plano" aria-controls="map" aria-expanded="true"><span>Canales</span><kbd>T</kbd></button>
@@ -145,7 +146,7 @@
 
 <dialog id="d-how"><form method="dialog"><h2>Cómo se juega</h2>
   <p>Aguanta de 12 a 6. Lo demás te lo cuenta el juego la primera vez que pasa.</p>
-  <ul class="tarjetas"><li><b>Máscara</b>Si alguien llega a la entrada o a un conducto.</li><li><b>Linterna</b>Para ver, para parar a quien alumbras y para el tiburón, Trasto y Pingo. Las pilas no se recargan.</li><li><b>Tele</b>Para saber por dónde vienen y dar cuerda a Pingo.</li></ul>
+  <ul class="tarjetas"><li><b>Máscara</b>Si alguien llega a la entrada o a un conducto.</li><li><b>Linterna</b>Para ver, para parar a quien alumbras y para el tiburón, Trasto y Pingo. Las pilas no se recargan.</li><li><b>Tele</b>Para ver por dónde vienen: al que has visto lo engaña la máscara. Y para dar cuerda a Pingo.</li></ul>
   <div id="how-cast" role="group" aria-label="Quién es quién"></div>
   <p class="mut keys"><kbd>A</kbd> máscara · <kbd>D</kbd> linterna · <kbd>Q</kbd> <kbd>E</kbd> conductos · <kbd>Espacio</kbd> cámaras · <kbd>1</kbd> a <kbd>9</kbd> elegir cámara · <kbd>S</kbd> señuelo · <kbd>R</kbd> reiniciar cámara · <kbd>W</kbd> (mantener) dar cuerda a Pingo · <kbd>Esc</kbd> pausa. En el móvil, arrastra para mirar a los lados.</p>
   <div class="acts"><button type="button" id="how-otra" class="link">Repetir los avisos</button><button class="btn main" autofocus>Entendido</button></div></form></dialog>

@@ -104,7 +104,7 @@ function clean(s) {
     pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
     mejoras: arr(s.mejoras, (k) => typeof k === 'string' && Object.hasOwn(TAQUILLA, k)),
     sabe: arr(s.sabe, (k) => typeof k === 'string' && Object.hasOwn(MANIAS, k)).slice(0, 1),
-    lecc: arr(s.lecc, (k) => /^(entrada|conducto|tiburon|trasto|cuerda|pingo|risco|chispa|risa|horno|desconfia)$/.test(k)),
+    lecc: arr(s.lecc, (k) => /^(entrada|conducto|tiburon|trasto|cuerda|pingo|risco|chispa|risa|horno|desconfia|nofia)$/.test(k)),
     cintas: arr(s.cintas, (k) => typeof k === 'string' && Object.hasOwn(CINTAS, k)),
     recuerdos: arr(s.recuerdos, (k) => /^r[1-6]$/.test(k)),
     sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko|risco|viejo_(bruno|tima|otto|tiko))[01]$/.test(v)),
@@ -1723,14 +1723,18 @@ let avisoX = '';
 function avisos(g) {
   const x = g.chispa?.cam ?? null,
     y = g.risa?.cam ?? null;
-  const k = `${x}|${y}|${g.cam}|${g.camOpen}`;
+  const necio = g.mask ? listillo(g) : null,
+    vistos = ['bruno', 'tima', 'otto', 'viejo'].filter((q) => g.c[q]?.visto > 0);
+  const k = `${x}|${y}|${g.cam}|${g.camOpen}|${necio}|${vistos}`;
   if (k === avisoX) return;
   avisoX = k;
   [...$('map').querySelectorAll('button')].forEach((b, i) => {
     b.classList.toggle('chispa', i === x);
     b.classList.toggle('risa', i === y);
   });
-  const t = [x !== null && `Chispazos en el canal ${x + 1}: alúmbralo`, y !== null && `Risa en el canal ${y + 1}: señuelo`].filter(Boolean).join(' · ');
+  $('vistos').hidden = !vistos.length;
+  $('vistos').replaceChildren(nodo('small', 'Ya los has visto'), ...vistos.map((q) => nodo('b', nombreDe(q === 'viejo' ? 'viejo_' + g.c.viejo.who : q))));
+  const t = [necio && 'No se cree la máscara: deslúmbralo antes', x !== null && `Chispazos en el canal ${x + 1}: alúmbralo`, y !== null && `Risa en el canal ${y + 1}: señuelo`].filter(Boolean).join(' · ');
   $('aviso-x').textContent = t;
   $('aviso-x').hidden = !t;
   planoPinta(g);
@@ -1756,8 +1760,18 @@ const LECCIONES = {
   chispa: ['Saltan chispas en una sala. Pon ese canal y alúmbralo.', (g) => g.chispa?.cam == null],
   horno: ['Huele a horno: Berta está en el obrador. Tele, cámara 7, y alúmbrala un segundo.', (g) => !(g.c.bruno.horno > 0)],
   desconfia: ['Nadie lo vio venir por la tele y no se fía: aguanta más la máscara. A los que miras antes, los engañas enseguida.', (g) => !(g.atDoor('L') || g.atDoor('R') || g.atDoor('F'))],
+  nofia: ['No lo viste venir y no se cree la máscara. Primero deslúmbralo con la linterna; después, máscara. A los que miras antes por la tele los engañas a la primera.', (g) => !listillo(g)],
   risa: ['Se ríen en una sala. Pon ese canal y toca «Señuelo».', (g) => g.risa?.cam == null],
 };
+// quién está dentro sin creerse la máscara todavía
+const listillo = (g) => {
+  const d = ['F', 'L', 'R'].find((x) => {
+    const w = g.atDoor?.(x);
+    return w && g.c[w.startsWith('viejo_') ? 'viejo' : w].sabe > 0;
+  });
+  return d ? g.atDoor(d) : null;
+};
+const nombreDe = (k) => CAST[k]?.name ?? NOMBRE[k];
 let leccion = null,
   leccionT = 0;
 function aprende(k) {
@@ -2001,7 +2015,17 @@ function events() {
         caption(`[${CAST[e.who]?.name ?? NOMBRE[e.who]} se para: sabe que lo miras]`);
         break;
       case 'desconfia':
-        aprende('desconfia');
+        aprende(game.night >= 3 ? 'nofia' : 'desconfia');
+        if (game.night >= 3) {
+          snd.tone({ f: 88, to: 52, type: 'sawtooth', t: 0.7, d: 0.7, g: 0.07, wet: 0.5 });
+          snd.tone({ f: 96, to: 58, type: 'sawtooth', t: 1.25, d: 0.5, g: 0.05, wet: 0.5 });
+        }
+        break;
+      case 'cegado':
+        world.deslumbra(e.who);
+        snd.tone({ f: 620, to: 140, type: 'sawtooth', d: 0.4, g: 0.05, wet: 0.5 });
+        caption('[se tapa los ojos: ahora, la máscara]');
+        vib(40);
         break;
       case 'horno':
         if (e.estado === 'llega') {
@@ -2212,20 +2236,23 @@ const RARO = {
   },
 };
 let raro = null;
-const nuevoRaro = () => ({ t: night === 1 ? 16 + Math.random() * 10 : 40 + Math.random() * 40, quedan: Object.keys(RARO), cara: night === 1 ? 0.58 + Math.random() * 0.12 : 0 });
+const nuevoRaro = () => ({ t: night === 1 ? 16 + Math.random() * 10 : 40 + Math.random() * 40, quedan: Object.keys(RARO), cara: night <= 3 ? 0.56 + Math.random() * 0.12 : 0 });
+// quién aparece en el apagón de cada una de las tres primeras noches y lo que se lee
+const CARA = { 1: ['tima', '[Jacinta te está mirando. No se mueve]'], 2: ['bruno', '[Berta está aquí. Solo sonríe]'], 3: ['viejo_otto', '[el búho viejo te mira. Hace años que no se mueve]'] };
 function rarezas(dt) {
   if (!game.toggleMask || game.remote || curso || (TEST && !window.__raro)) return;
   raro ||= nuevoRaro();
   const sola = !game.camOpen && !game.mask && !['L', 'R', 'F'].some((s) => game.atDoor(s)) && !game.tiburon && !game.trasto.side;
-  // noche 1, pasada la mitad: se va la luz y, al volver, Jacinta está delante. Solo mira. Otro apagón y ya no está
+  // noches 1 a 3, pasada la mitad: se va la luz y, al volver, hay alguien delante. Solo mira. Otro apagón y ya no está
   if (raro.cara && game.time / (game.hourSeconds * 6) > raro.cara && sola) {
     raro.cara = 0;
     raro.t = 25;
     world.brown(1.5);
     snd.creak();
     caption('[se va la luz]');
-    world.visita('tima', 1.1, 2.6);
-    setTimeout(() => phase === 'play' && (snd.sting(), snd.voz('tima', 0, { g: 0.5 }), vib([30, 40, 90]), caption('[Jacinta te está mirando. No se mueve]')), 1150);
+    const [quien, dice] = CARA[night];
+    world.visita(quien, 1.1, 2.6);
+    setTimeout(() => phase === 'play' && (snd.sting(), snd.voz(quien.replace('viejo_', ''), 0, { g: 0.5 }), vib([30, 40, 90]), caption(dice)), 1150);
     setTimeout(() => phase === 'play' && (world.brown(1.1), snd.glitch()), 3400);
     return;
   }

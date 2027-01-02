@@ -21,7 +21,8 @@ function play(night, seed, react = 0.6, mira = true) {
     ronda -= 0.05;
     if ((next -= 0.05) > 0) continue;
     next = react;
-    const dentro = ['F', 'L', 'R'].find((s) => g.atDoor(s));
+    const turno = (s) => g.c[g.atDoor(s).startsWith('viejo_') ? 'viejo' : g.atDoor(s)].turno;
+    const dentro = ['F', 'L', 'R'].filter((s) => g.atDoor(s)).sort((a, b) => turno(a) - turno(b))[0];
     const urgente = g.tiburon || g.atDoor('F') === 'tiko' ? 'F' : g.trasto.side;
     if (urgente) {
       if (g.mask) g.toggleMask();
@@ -29,12 +30,19 @@ function play(night, seed, react = 0.6, mira = true) {
       else if (!g.light[urgente]) g.toggleLight(urgente);
       continue;
     }
-    if (g.usage && !(g.light.C && g.camOpen && (g.chispa?.cam === g.cam || g.c.risco.at === CAMS[g.cam].room))) {
+    if (g.usage && !(dentro && g.light[dentro]) && !(g.light.C && g.camOpen && (g.chispa?.cam === g.cam || g.c.risco.at === CAMS[g.cam].room))) {
       g.apagar();
       continue;
     }
     if (dentro) {
-      if (!g.mask) g.toggleMask();
+      const quien = g.atDoor(dentro),
+        c = g.c[quien.startsWith('viejo_') ? 'viejo' : quien];
+      if (c.sabe > 0) {
+        // nadie lo vio venir: primero la linterna
+        if (g.mask) g.toggleMask();
+        else if (g.camOpen) g.setCam(false);
+        else if (!g.light[dentro]) g.toggleLight(dentro);
+      } else if (!g.mask) g.toggleMask();
       continue;
     }
     if (g.mask) {
@@ -81,7 +89,7 @@ function play(night, seed, react = 0.6, mira = true) {
     // sin cámaras no se sabe quién llega: de vez en cuando se miran los huecos
     if (ronda <= 0) {
       // y se repasan las salas: al que se ha visto venir, la máscara lo engaña antes
-      const sin = ['bruno', 'tima', 'otto', 'viejo'].map((k) => g.c[k]).find((c) => !c.visto && ['dining', 'hallL', 'hallR', 'kitchen', 'cornerL'].includes(c.at));
+      const sin = ['bruno', 'tima', 'otto', 'viejo'].map((k) => g.c[k]).find((c) => !(c.visto > 1) && ['dining', 'hallL', 'hallR', 'kitchen', 'cornerL'].includes(c.at));
       const i = sin && mira ? CAMS.findIndex((c) => c.room === sin.at) : 3;
       if (!g.camOpen) g.setCam(true);
       else if (sin && mira && g.cam !== i) g.selectCam(i);
@@ -131,7 +139,13 @@ test('la máscara ahuyenta a los nuevos y a los viejos; sin ella atacan', () => 
     };
     let g = make();
     g.toggleMask();
-    run(g, 7.5); // nadie lo ha visto venir: desconfía y tarda más
+    run(g, 3); // nadie lo ha visto venir: no se cree la máscara
+    assert.equal(g.stats.repelled, 0, k);
+    g.toggleMask();
+    g.toggleLight(spot[1]);
+    run(g, 0.6);
+    g.toggleMask();
+    run(g, 6);
     assert.equal(g.result, null);
     assert.equal(g.stats.repelled, 1, k);
     g = make();
@@ -282,4 +296,25 @@ test('el horno de Berta: si no se la alumbra en el obrador, aguanta más delante
   b.move('bruno', 'hallR');
   b.move('bruno', 'DF');
   assert.ok(!b.c.bruno.hambre && b.c.bruno.leave <= 4);
+});
+
+test('al que se ve por la tele se le engaña a la primera; al que no, hay que deslumbrarlo', () => {
+  const make = (visto) => {
+    const g = new Night2({ night: 7, levels: { ...off, otto: 1 }, rng: seededRng(3), viejo: 0, risco: 0, tib: 0, trasto: 0 });
+    g.rules.amago = 0;
+    if (visto) g.c.otto.visto = 2;
+    g.move('otto', 'DR');
+    return g;
+  };
+  let g = make(true);
+  assert.equal(g.c.otto.sabe, 0);
+  g.toggleMask();
+  run(g, 4);
+  assert.equal(g.stats.repelled, 1);
+  g = make(false);
+  assert.ok(g.c.otto.sabe > 0);
+  g.toggleLight('R');
+  run(g, 0.6);
+  assert.ok(g.drain().some((e) => e.type === 'cegado'));
+  assert.equal(g.c.otto.sabe, 0);
 });

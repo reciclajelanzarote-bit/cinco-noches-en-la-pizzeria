@@ -886,6 +886,7 @@ export function historia(d) {
       },
       gana: (x) => vivo && (acaba(), r.gana ? r.gana(x) : hecho(i)),
       ninos: NINOS,
+      lucia: LUCIA,
       pierde: (quien, t) => {
         if (!vivo) return;
         acaba();
@@ -937,7 +938,7 @@ export function historia(d) {
     capa.classList.remove('busca', 'lista');
     q('.r-puntos').replaceChildren();
     q('h2').textContent = 'Las nueve en punto';
-    q('p').textContent = 'Son las nueve. Los cinco niños siguen escondidos en el recuerdo. Con la canción entera podrán salir.';
+    q('p').textContent = 'Son las nueve. Los cinco niños siguen escondidos en el recuerdo. Con la canción entera podrán salir. Cuéntalos bien.';
     q('.r-acc').replaceChildren(boton('Dar cuerda a Pingo', () => juego(-1, EPI), true), boton('Salir', lista));
     d.elegir(6);
     world.plano = { de: [0.2, 1.7, -0.1], a: [0, 1.2, -3.8], fov: 46, cae: 0 };
@@ -956,7 +957,7 @@ export function historia(d) {
       tomas(world, t, [[0, [0, 1.6, 0], [0.1, 1.25, -2.9], 40, [0, 1.55, -0.3], [0.1, 1.4, -2.7], 27]]);
       world.place('tiko', [-0.75, -4.2, 0.1, 'show', 0.3]);
       gente.pon('viejo', VIEJO, 0.35, -2.6, -0.1, t > 2.5 ? 'senala' : 'quieto', t, 0, todos ? 'alegre' : 'triste');
-      q('p').textContent = t < 2.5 ? (todos ? 'Han salido los cinco. Tomás estaba en la puerta, contándolos.' : `Han salido ${salvados}. Tomás mira el rincón y no dice nada.`) : 'Te tiende la mano. Quiere la llave. ¿Qué haces?';
+      q('p').textContent = t < 2.5 ? (todos ? 'Han salido los cinco, y Lucía con ellos. Tomás los ha contado en la puerta.' : `Lucía ha salido. De los cinco, ${salvados}. Tomás mira el rincón y no dice nada.`) : 'Te tiende la mano. Quiere la llave. ¿Qué haces?';
     });
   }
   function cierra(n) {

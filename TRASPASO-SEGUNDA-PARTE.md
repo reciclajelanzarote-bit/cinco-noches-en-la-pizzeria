@@ -38,6 +38,7 @@ Escrito el 1 de enero de 2027 para seguir en otra cuenta de Claude. Léelo enter
 | 8 | 6,6 y 6,9 |
 | 9 | 6,9 y 6,6 |
 | 10 | 6,7 y 7,0 |
+| 11 | 7,0 y 7,2 |
 
 Meta pedida: 8 (o 8,5). En una tarjeta eligió «Seguir hasta el 8» antes de publicar. Después de la ronda 6 se arregló la hiena en la entrada y otras quejas; **esos cambios no están puntuados**.
 

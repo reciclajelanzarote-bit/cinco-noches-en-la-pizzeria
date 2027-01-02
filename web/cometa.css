@@ -319,3 +319,10 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
   #menu nav .link { min-height: 40px; padding: 2px 10px; font-size: 14px; }
 }
 #d-options .row.sub { padding-left: 26px; opacity: .88; font-size: .94em; }
+
+#vistos { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 158px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: none; }
+#vistos[hidden] { display: none; }
+#vistos small { color: #d9e6ff; font: 500 .72rem Rubik, sans-serif; text-shadow: 0 1px 3px #000; }
+#vistos b { padding: 3px 10px 3px 22px; border-radius: 999px; background: #0d1836d9; border: 1px solid #ffd23f88; color: #ffe9a8; font: 600 .8rem Rubik, sans-serif; position: relative; }
+#vistos b::before { content: ''; position: absolute; left: 8px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #ffd23f; }
+@media (max-height: 480px) { #vistos { top: 84px; gap: 3px; } #vistos small { display: none; } #vistos b { font-size: .7rem; padding-block: 1px; } }
