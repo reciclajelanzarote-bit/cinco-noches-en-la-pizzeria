@@ -494,7 +494,19 @@ export function historia(d) {
     ant = 0,
     quieta = false;
   const gente = elenco(world.scene, world.loader, world.base + 'gente.glb');
-  if (window.__noche) window.__noche.hist = { gente, ESCENAS, FINALES, i: 0, anda: (dt) => cada?.(dt), juega: (i, parte) => (abrir(i), para(), (RECUERDOS[i].parte = parte), juego(i, RECUERDOS[i])) }; // para las fotos de prueba
+  // todos miran de reojo al muñeco que tienen más cerca
+  const aQuien = new THREE.Vector3();
+  gente.mira = (x, z) => {
+    let mejor = null,
+      d0 = 16;
+    for (const c of Object.values(world.chars)) {
+      if (!(world.t - c.puestoT < 0.25)) continue;
+      const d = (c.root.position.x - x) ** 2 + (c.root.position.z - z) ** 2;
+      if (d < d0) (d0 = d), (mejor = c);
+    }
+    return mejor ? aQuien.set(mejor.root.position.x, mejor.root.position.y + 1.55, mejor.root.position.z) : null;
+  };
+  if (window.__noche) window.__noche.hist = { gente, ESCENAS, FINALES, i: 0, anda: (dt) => cada?.(dt), final: () => (epilogo(), juego(-1, EPI)), juega: (i, parte) => (abrir(i), para(), (RECUERDOS[i].parte = parte), juego(i, RECUERDOS[i])) }; // para las fotos de prueba
   // todo el tiempo de la historia pasa por aquí: así la pausa lo para entero
   const pasa = (ahora) => {
     raf = requestAnimationFrame(pasa);

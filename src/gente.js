@@ -16,7 +16,7 @@ const tela = (C) => {
   const [, , nariz = 0, moflete = 0, barba = 0, pecas = 0] = C.cara || [];
   const F = { uCara: { value: new THREE.Vector4(nariz, moflete, barba, pecas) } };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U, F);
+    Object.assign(s.uniforms, U, F, { uFilo: FILO });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vG; uniform vec4 uCara;').replace('#include <begin_vertex>', `#include <begin_vertex>
 vG = position;
 { vec3 g = vec3(abs(position.x), position.yz) / .117; float pi = (1. - step(color.r, .4)*abs(step(.5, color.g) - step(.5, color.b)))*step(0., g.y)*step(.35, g.z);
@@ -24,7 +24,7 @@ vG = position;
    + vec3(sign(position.x)*.75, 0., .55)*exp(-dot(g-vec3(.52,.55,.72), g-vec3(.52,.55,.72))*7.)*uCara.y
    + vec3(0., -.8, .6)*exp(-dot(g-vec3(0.,.16,.82), g-vec3(0.,.16,.82))*9.)*uCara.z ) * .117; }`);
     s.fragmentShader =
-      'uniform vec4 uCara;\n' + DETALLE +
+      'uniform vec4 uCara; uniform vec3 uFilo;\n' + DETALLE +
       Object.keys(U)
         .map((k) => (k === 'dib' ? 'uniform float dib;\n' : `uniform vec3 ${k};\n`))
         .join('') +
@@ -66,7 +66,8 @@ vG = position;
           `vec3 nn = normalize(normal);
  outgoingLight += c_piel * vec3(1., .42, .3) * p1 * .10 * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse); // la piel deja pasar algo de luz
  // un filo de luz fría solo por arriba y por detrás, como el del escenario
- outgoingLight += vec3(.10, .15, .26) * pow(1. - abs(dot(nn, normalize(vViewPosition))), 3.) * smoothstep(-.2, .9, nn.y + .4*nn.x);
+ outgoingLight += max(uFilo - vec3(.1, .15, .26), 0.) * .22 * diffuseColor.rgb; // con luz cálida, también un poco de frente
+ outgoingLight += uFilo * pow(1. - abs(dot(nn, normalize(vViewPosition))), 3.) * smoothstep(-.2, .9, nn.y + .4*nn.x);
  #include <opaque_fragment>`,
         );
   };
@@ -85,6 +86,9 @@ export const brillo = () => {
   return (halo = new THREE.CanvasTexture(c));
 };
 // un resplandor: suelo = tumbado en el suelo; si no, mira siempre a la cámara
+// el color del filo: frío casi siempre; en el último capítulo, cálido, para que los niños no se fundan con el azul
+export const FILO = { value: new THREE.Vector3(0.1, 0.15, 0.26) };
+export const filo = (r = 0.1, g = 0.15, b = 0.26) => FILO.value.set(r, g, b);
 export function luzucha(color, tam, suelo) {
   const op = { map: brillo(), color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
   if (!suelo) {
@@ -187,7 +191,7 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
   pon(q + 'tronco', cuerpo, 0, pierna, 0);
   const cabeza = pon(q + 'cabeza', cuerpo, 0, pierna + tronco * 1.06, 0);
   const [an = 1, al = 1] = color.cara || [];
-  cabeza.scale.setScalar(mayor ? 1.06 : 1.16);
+  cabeza.scale.setScalar(mayor ? 1 : 1.08);
   cabeza.scale.x *= an;
   cabeza.scale.y *= al;
   const par = (n) => [1, -1].map((s) => pon(suelto(P[q + n], s, OJO[q]), cabeza, s * OJO[q][0], OJO[q][1], OJO[q][2])),
@@ -224,7 +228,13 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
   M.side = THREE.DoubleSide;
   // modos: quieto, salta (con los brazos en alto), anda, corre, tira (de algo), telefono, mira (hacia arriba), tapa (se tapa la cara), encoge, senala, llora, aplaude, saluda
   const GESTO = { salta: 'alegre', aplaude: 'alegre', saluda: 'alegre', corre: 'miedo', encoge: 'miedo', mira: 'miedo', tapa: 'miedo', telefono: 'triste', llora: 'triste', tira: mayor ? 'serio' : 'alegre' };
-  const mueve = (modo, t, f, cara) => {
+  let antesG = '',
+    cambio = 0,
+    cuY = 0,
+    cuX = 0,
+    tA = 0;
+  const aMi = new THREE.Vector3();
+  const mueve = (modo, t, f, cara, blanco) => {
     const ge = cara || GESTO[modo] || 'serio';
     const H = HABLA[modo],
       // sílabas: abre y cierra a golpes desiguales, con pausas
@@ -233,9 +243,17 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
     for (const n in gestos) {
       gestos[n][0].visible = n === ge;
       gestos[n][1].visible = n === bo;
+      // las cejas viven: suben con las sílabas, una más que la otra, y dan un respingo al cambiar de gesto
+      gestos[n][0].position.y = (n === ge ? 1 : 0) * (voz * 0.008 + 0.014 * cambio + 0.0025 * Math.sin(t * 0.8 + f * 5));
+      gestos[n][0].rotation.z = 0.05 * Math.sin(t * 0.43 + f * 9) + (ge === 'miedo' ? 0.015 * Math.sin(t * 19 + f) : 0);
+      gestos[n][1].position.x = 0.0035 * Math.sin(t * 0.61 + f * 4);
       gestos[n][1].scale.y = n !== bo ? 1 : H ? (ge === 'alegre' ? 0.75 + voz * 0.9 : bo === 'miedo' ? 0.3 + voz * 0.9 : 1) : 1;
     }
     // parpadea de verdad: baja y sube. Y los ojos van saltando de un sitio a otro, con el cuello detrás
+    const dtA = Math.max(0, Math.min(0.1, t - tA));
+    tA = t;
+    if (ge !== antesG) (cambio = antesG ? 1 : 0), (antesG = ge);
+    cambio *= Math.exp(-5 * dtA);
     const pz = (t * 0.9 + f * 1.3) % 3.1,
       cierra = modo === 'llora' ? 0.86 : pz < 0.16 ? Math.sin((pz / 0.16) * Math.PI) : 0,
       n0 = Math.floor(t * 0.75 + f),
@@ -244,6 +262,18 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       my = (az(7) - 0.5) * 0.2;
     for (const o of ojos) o.rotation.set(modo === 'mira' ? -0.2 : my, mx, 0);
     for (const o of lids) o.rotation.x = -(ABRE[ge] - my * 0.6) * (1 - cierra);
+    // si hay algo que dé miedo a la vista, los ojos se le van primero y luego la cabeza; de vez en cuando miran a otro lado
+    let gy = 0,
+      gx = 0;
+    if (blanco && modo !== 'telefono' && modo !== 'llora' && az(3) > 0.22) {
+      aMi.copy(blanco).sub(g.position);
+      const a = Math.atan2(aMi.x, aMi.z) - g.rotation.y,
+        y = Math.atan2(Math.sin(a), Math.cos(a));
+      if (Math.abs(y) < 2) (gy = Math.max(-0.85, Math.min(0.85, y))), (gx = -Math.max(-0.1, Math.min(0.5, Math.atan2(aMi.y - alto * 0.85, Math.hypot(aMi.x, aMi.z)))));
+    }
+    cuY += (gy - cuY) * (1 - Math.exp(-4 * dtA));
+    cuX += (gx - cuX) * (1 - Math.exp(-4 * dtA));
+    for (const o of ojos) (o.rotation.y += Math.max(-0.42, Math.min(0.42, gy - cuY * 0.7))), (o.rotation.x += (gx - cuX * 0.8) * 0.8);
     const s = Math.sin(t * 7 + f);
     cuerpo.position.y = 0;
     cuerpo.rotation.set(0, 0, Math.sin(t * 1.4 + f) * 0.03);
@@ -309,6 +339,14 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       for (const [i, b] of B.entries()) b.rotation.set(-0.72, 0, (i ? 1 : -1) * (0.3 + 0.16 * Math.sin(t * 13 + f))), codo(b, 0.95);
       cuerpo.position.y = Math.max(0, s) * 0.03;
     } else if (modo === 'saluda') B[0].rotation.set(0, 0, 2.5 + 0.3 * Math.sin(t * 8)), codo(B[0], 0.4 + 0.3 * Math.sin(t * 8 - 0.8));
+    cabeza.rotation.y += cuY * 0.75;
+    cabeza.rotation.x += cuX * 0.7 + voz * 0.05;
+    if (ge === 'miedo' && modo === 'quieto') {
+      // encogido de hombros, con un temblor y las manos recogidas delante
+      cuerpo.position.x += Math.sin(t * 27 + f) * 0.0022;
+      cuerpo.rotation.x = 0.07;
+      for (const [i, b] of B.entries()) if (!(farol && i)) b.rotation.set(-0.5, 0, (i ? 1 : -1) * 0.12), codo(b, 1.35 + 0.05 * Math.sin(t * 21 + i));
+    }
   };
   return { g, mueve, cabeza };
 }
@@ -328,6 +366,7 @@ export function elenco(escena, cargador, url) {
   escena.add(todo);
   return {
     todo,
+    mira: null, // a qué miran todos: lo pone quien monta la escena
     limpia: () => [...L.values()].forEach((p) => (p.g.visible = false)),
     pon(id, op, x, z, giro = 0, modo = 'quieto', t = 0, y = 0, cara = null) {
       if (!P) return null;
@@ -341,7 +380,7 @@ export function elenco(escena, cargador, url) {
       p.g.visible = true;
       p.g.position.set(x, y, z);
       p.g.rotation.y = giro;
-      p.mueve(modo, t, p.f, cara);
+      p.mueve(modo, t, p.f, cara, this.mira?.(x, z));
       return p.g;
     },
     fin() {

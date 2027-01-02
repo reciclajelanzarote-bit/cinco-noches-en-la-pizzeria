@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SALON, salonNuevo, salonSaca, salonTurno, lejos, ritmoViejo, TURNO, RECULA } from '../src/juegos.js';
+import { SALON, VASOS, AGUANTA, puedeBajo, salonNuevo, salonSaca, salonTurno, lejos, ritmoViejo, TURNO, RECULA } from '../src/juegos.js';
 import { seededRng } from '../src/engine.js';
 import { CLIPS, PASO } from '../src/clips.js';
 
@@ -93,4 +93,52 @@ test('sacar a los niños también se puede ganar siempre', () => {
       n = gana(s);
     assert.ok(n >= 8 && n <= 60, `partida ${i}: ${n} (${s.plomos})`);
   }
+});
+test('bajo la mesa no te cogen, pero no te puedes quedar a vivir', () => {
+  // junto a una mesa (8) y con Berta a tres pasos
+  let s = { ...salonNuevo(azar(1)), yo: 0, berta: 9, paso: 0, vico: 20, plomos: [26, 20, 6] };
+  assert.ok(puedeBajo({ ...s, yo: 7 }) && !puedeBajo({ ...s, yo: 10, berta: 11 }));
+  s.yo = 7;
+  for (let i = 0; i < AGUANTA; i++) {
+    s = salonTurno(s, s.yo, 'bajo');
+    assert.equal(s.fin, 0);
+    assert.equal(s.bajo, i + 1);
+  }
+  assert.equal(salonTurno(s, s.yo, 'bajo'), s); // ya no aguanta más
+});
+test('el vaso roto se lleva a los dos a mirar, y se acaban', () => {
+  let s = { ...salonNuevo(azar(2)), yo: 31, berta: 9, paso: 0, vico: 0 };
+  const a = lejos(s.vico, 13);
+  s = salonTurno(s, 13, 'vaso');
+  assert.ok(lejos(s.vico, 13) < a && s.oye === 13 && s.vasos === 1);
+  s = salonTurno(s, 7, 'vaso');
+  assert.equal(salonTurno(s, 7, 'vaso'), s);
+});
+test('saber usar la mesa y el vaso ayuda de verdad', () => {
+  // con ellos, la partida más corta nunca es más larga, y alguna se acorta
+  const corta = (s0, tretas) => {
+    const vistos = new Set(),
+      cola = [[s0, 0]];
+    for (const [s, n] of cola) {
+      if (s.fin > 0) return n;
+      if (s.fin) continue;
+      const S = [0, 1, -1, SALON.W, -SALON.W].map((d) => salonTurno(s, s.yo + d));
+      if (tretas) S.push(salonTurno(s, s.yo, 'bajo'), ...VASOS.map((p) => salonTurno(s, p, 'vaso')));
+      for (const q of S) {
+        const k = [clave(q), q.bajo, q.vasos, q.oye].join();
+        if (q === s || vistos.has(k)) continue;
+        vistos.add(k);
+        cola.push([q, n + 1]);
+      }
+    }
+    return 99;
+  };
+  let mejor = 0;
+  for (let i = 0; i < 6; i++) {
+    const a = corta(salonNuevo(azar(i)), false),
+      b = corta(salonNuevo(azar(i)), true);
+    assert.ok(b <= a);
+    mejor += b < a;
+  }
+  assert.ok(mejor >= 2, `mejor ${mejor}`);
 });

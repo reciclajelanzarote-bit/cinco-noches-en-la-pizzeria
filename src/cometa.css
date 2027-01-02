@@ -379,3 +379,12 @@ body.apagon :is(#b-lL, #b-lR, #b-lF, #b-cam) { opacity: .18; }
 body.calma:not(.apagon) #ctl .ctrl:not([aria-pressed="true"]) { opacity: .34; }
 body.calma .ctrl:focus-visible { opacity: 1 !important; }
 @media (pointer: coarse) { body.calma:not(.apagon) #ctl .ctrl:not([aria-pressed="true"]) { opacity: .6; } }
+/* girar deprisa hace ruido: el aro de la llave se pone rojo y tiembla */
+.r-llave { filter: drop-shadow(0 0 calc(var(--ruido, 0) * 22px) #ff3a2a); }
+/* decisiones dentro de los juegos: varios botones en fila, sin tapar la escena */
+#recuerdo .r-acc .btn[hidden] { display: none; }
+#recuerdo .r-acc .btn:disabled { opacity: .45; }
+/* con muchas opciones, los botones en una fila y el texto debajo, a lo ancho */
+#recuerdo.arriba:not(.lista) .r-caja:has(.r-acc .btn:nth-child(4)) { flex-direction: column-reverse; align-items: center; gap: 6px; }
+#recuerdo.arriba:not(.lista) .r-caja:has(.r-acc .btn:nth-child(4)) .r-acc { flex-wrap: wrap; }
+#recuerdo.arriba:not(.lista) .r-caja:has(.r-acc .btn:nth-child(4)) p { max-width: 70ch; }

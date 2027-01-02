@@ -2,7 +2,7 @@
 // c: { world, d, r, caja(texto, ...cosas), capa, proy(x, y, z), luz(), gana(), pierde(quien, texto), cosa(clase) }
 // Devuelven { frame(dt), fin() }. Con teclado: tabulador y Enter; la luz se mueve con las flechas.
 import * as THREE from 'three';
-import { luzucha, suelta } from './gente.js';
+import { luzucha, suelta, filo } from './gente.js';
 import { girable, llaveDe, enSala, encima } from './manos.js';
 const el = (tag, clase, texto) => {
   const e = document.createElement(tag);
@@ -31,7 +31,10 @@ export function ensayo(c) {
     canta = -1,
     turno = false,
     acerca = 0,
-    va = 0;
+    va = 0,
+    mudo = -1, // al que mandas callar antes de la última: no canta, pero anda suelto
+    suelto = 0,
+    elige = false;
   const sitios = Q.map((q) => q[2]),
     donde = Q.map((q) => [...q[2]]); // dónde está ahora cada uno: en la última ronda cambian de sitio a oscuras
   let truco = false;
@@ -43,10 +46,49 @@ export function ensayo(c) {
   });
   c.capa.querySelector('.r-puntos').replaceChildren(...bs);
   const nueva = () => {
-    serie = Array.from({ length: RONDAS[ronda] }, () => Math.floor(Math.random() * 3));
+    const V = [0, 1, 2].filter((k) => k !== mudo);
+    serie = Array.from({ length: RONDAS[ronda] }, () => V[Math.floor(Math.random() * V.length)]);
     // que no salga tres veces seguidas el mismo
-    for (let k = 2; k < serie.length; k++) if (serie[k] === serie[k - 1] && serie[k] === serie[k - 2]) serie[k] = (serie[k] + 1) % 3;
+    for (let k = 2; k < serie.length; k++) if (serie[k] === serie[k - 1] && serie[k] === serie[k - 2]) serie[k] = V[(V.indexOf(serie[k]) + 1) % V.length];
     repite();
+  };
+  // oírlo otra vez ayuda, pero mientras cantan se acercan
+  const otra = el('button', 'btn', 'Que lo repitan (se acercan)');
+  otra.onclick = () => {
+    if (!turno) return;
+    fallos += 0.5;
+    c.d.paso(0);
+    if (fallos >= 3) return c.pierde('bruno', 'De tanto repetir, han llegado hasta ti.');
+    i = -2;
+    turno = false;
+    otra.disabled = true;
+    c.caja('Otra vez, desde el principio. Han bajado medio paso.');
+    t = 1.1;
+  };
+  // antes de la última: con uno callado hay menos que recordar, pero ese deja el escenario
+  const reparte = () => {
+    elige = true;
+    t = 1e9;
+    const calla = (k) => {
+      elige = false;
+      mudo = c.r.mudo = k;
+      suelto = 0;
+      if (k >= 0) {
+        c.world.brown(0.5);
+        c.d.crujido();
+      }
+      nueva();
+      if (k >= 0) c.caja(`${Q[k][1]} ya no canta. Si se acerca, tóca${k === 2 ? 'lo para echarlo' : 'la para echarla'} atrás. Escucha a los otros dos.`);
+    };
+    c.caja(
+      'Falta la última, la más larga. Puedes callar a uno y habrá menos que recordar, pero el que calla se baja del escenario.',
+      ...Q.map(([, n], k) => {
+        const b = el('button', 'btn', 'Callar a ' + n);
+        b.onclick = () => calla(k);
+        return b;
+      }),
+      Object.assign(el('button', 'btn main', 'Que canten los tres'), { onclick: () => calla(-1) }),
+    );
   };
   const repite = () => {
     turno = false;
@@ -62,17 +104,24 @@ export function ensayo(c) {
     bs.forEach((b, n) => b.classList.toggle('ya', n === k));
   };
   const toca = (k) => {
+    if (k === mudo && !elige) {
+      if (suelto > 0.12) {
+        suelto = Math.max(0, suelto - 0.5);
+        c.d.metal();
+      }
+      return;
+    }
     if (!turno) return;
     suena(k, 0.35);
     if (serie[voy] !== k) {
       fallos++;
       c.d.crujido();
       c.world.fx.stat = 1;
-      if (fallos === 3) return c.pierde(Q[k][0], 'Han bajado del escenario.');
+      if (fallos >= 3) return c.pierde(Q[k][0], 'Han bajado del escenario.');
       c.world.brown(0.6);
       turno = false;
       i = -2;
-      c.caja(fallos === 1 ? 'Así no era. Han dado un paso.' : 'Otro fallo. El siguiente los baja del escenario.');
+      c.caja(fallos < 2 ? 'Así no era. Han dado un paso.' : 'Otro fallo. El siguiente los baja del escenario.');
       t = 1.6;
       return;
     }
@@ -93,7 +142,7 @@ export function ensayo(c) {
           bs.forEach((b) => b.classList.remove('ya'));
           t = turno ? 1e9 : 0.16;
         } else if (i === -2) repite();
-        else if (i === -3) nueva();
+        else if (i === -3) ronda === 2 && !elige ? reparte() : nueva();
         else if (!turno) {
           if (++i < serie.length) suena(serie[i], 0.55 - ronda * 0.07);
           else if (ronda === 2 && !truco) {
@@ -111,12 +160,26 @@ export function ensayo(c) {
           } else {
             turno = true;
             t = 1e9;
-            c.caja(ronda === 2 ? 'Te toca, pero ya no están donde estaban. Llama al animal, no al sitio.' : 'Te toca. Llámalos en el mismo orden.');
+            otra.disabled = false;
+            c.caja(ronda === 2 ? 'Te toca, pero ya no están donde estaban. Llama al animal, no al sitio.' : 'Te toca. Llámalos en el mismo orden.', otra);
           }
         }
       }
-      // la vista se va con el que canta
-      va += ((canta >= 0 ? donde[canta][0] : 0) - va) * Math.min(1, dt * 2.5);
+      if (mudo >= 0 && !elige) {
+        const antes = Math.floor(suelto * 4);
+        suelto += dt / 8;
+        if (Math.floor(suelto * 4) > antes) c.d.paso(donde[mudo][0] / 2);
+        if (suelto >= 1) {
+          suelto = 0.25;
+          fallos++;
+          c.world.fx.stat = 1.2;
+          c.d.susto();
+          if (fallos >= 3) return c.pierde(Q[mudo][0], (mudo === 2 ? 'Lo' : 'La') + ' callaste. No hizo ruido al acercarse.');
+          c.texto(`${Q[mudo][1]} ha llegado hasta los niños sin hacer ruido. Tóca${mudo === 2 ? 'lo' : 'la'} antes de que se acerque tanto.`);
+        }
+      }
+      // la vista se va con el que canta, o con el que anda suelto cuando se acerca
+      va += ((mudo >= 0 && suelto > 0.55 ? donde[mudo][0] : canta >= 0 ? donde[canta][0] : 0) - va) * Math.min(1, dt * 2.5);
       c.world.plano = [va * 0.16, 0, -0.12 * Math.min(1, Math.abs(va)), -va * 0.045, 0];
       acerca += (fallos - acerca) * Math.min(1, dt * 3);
       c.world.hideAll();
@@ -124,12 +187,13 @@ export function ensayo(c) {
         const w = donde[n];
         if (w.meta) for (let j = 0; j < 3; j++) w[j] += (w.meta[j] - w[j]) * Math.min(1, dt * 3.2);
         const [x, z, g] = w,
-          baja = acerca / 2;
-        c.world.place(k, [x * (1 - 0.3 * baja), z + baja * 1.1, g, canta === n ? 'show' : fallos ? 'loom' : 'show', 0.45 * (1 - Math.min(1, baja * 1.6))]);
+          baja = acerca / 2 + (n === mudo ? suelto * 0.85 : 0);
+        c.world.place(k, [x * (1 - 0.3 * baja), z + baja * 1.1, g, n === mudo ? (suelto > 0.5 ? 'ante_' + k : 'tilt') : canta === n ? 'show' : fallos ? 'loom' : 'show', 0.45 * (1 - Math.min(1, baja * 1.6))]);
         const q = c.world.chars[k];
         if (!q) return;
         q.singing = canta === n;
-        q.near = canta === n ? 0.25 : 0;
+        q.near = n === mudo ? suelto * 0.7 : canta === n ? 0.25 : 0;
+        q.look = n === mudo ? 1 : 0;
         const p = c.proy(x * (1 - 0.3 * baja), 0.12 + 0.45 * (1 - baja), z + baja * 1.1);
         if (canta === n) {
           // el foco va al que canta: se le ve antes que el nombre
@@ -138,11 +202,11 @@ export function ensayo(c) {
         }
         bs[n].style.left = p.x + 'px';
         bs[n].style.top = Math.min(p.y, c.suelo()) + 'px';
-        bs[n].style.opacity = turno ? 1 : 0.55;
+        bs[n].style.opacity = n === mudo ? Math.min(1, 0.25 + suelto * 1.5) : turno ? 1 : 0.55;
       });
     },
     fin() {
-      for (const [k] of Q) if (c.world.chars[k]) c.world.chars[k].singing = false;
+      for (const [k] of Q) if (c.world.chars[k]) Object.assign(c.world.chars[k], { singing: false, look: 0 });
     },
   };
 }
@@ -162,6 +226,9 @@ export function quieto(c) {
     n = 0,
     x = 0,
     xx = 0,
+    ruido = 0, // girar deprisa suena: cuanto más, antes se vuelve
+    monedas = 2,
+    caida = 0,
     finge = false; // a media cuerda se va la luz: cambia de lado y empieza a amagar
   // la llave va en su espalda y se gira con la mano, dando vueltas encima
   const b = el('button', 'r-llave r-hacer');
@@ -169,7 +236,22 @@ export function quieto(c) {
   const I = girable(b);
   let cerca = 0,
     corta = false;
-  c.caja('Coge la llave de su espalda y dale vueltas. Cuando la música se tuerza, suéltala.');
+  const moneda = el('button', 'btn', 'Tirar una moneda al fondo (2)');
+  moneda.onclick = () => {
+    if (!monedas || est === 'lejos') return;
+    // se va a mirar la moneda y te deja la espalda libre, pero al volver se queda más cerca
+    monedas--;
+    est = 'lejos';
+    t = 3.4;
+    caida = 0.35;
+    ruido = 0;
+    zT = Math.min(zT + 0.35, -3);
+    moneda.textContent = `Tirar una moneda al fondo (${monedas})`;
+    moneda.disabled = !monedas;
+    c.d.click();
+    c.texto('Mira hacia la moneda. Gira deprisa ahora, que no te oye.');
+  };
+  c.caja('Coge la llave de su espalda y dale vueltas. Deprisa acabas antes, pero te oye. Cuando la música se tuerza, suéltala.', moneda);
   c.capa.querySelector('.r-puntos').replaceChildren(b);
   return {
     frame(dt) {
@@ -183,9 +265,15 @@ export function quieto(c) {
       if (corta) I.baja = false;
       corta = false;
       hago = I.baja;
-      t -= dt;
+      if (caida > 0 && (caida -= dt) <= 0) c.d.metal();
+      if (est !== 'lejos') ruido = Math.max(0, Math.min(1, ruido + (hago ? Math.max(0, v - 0.75) * 0.9 : 0) * dt - 0.22 * dt));
+      t -= dt * (est === 'espalda' ? 1 + ruido * 2 : 1);
       if (t <= 0) {
-        if (est === 'espalda') {
+        if (est === 'lejos') {
+          est = 'aviso';
+          t = 0.8;
+          c.d.crujido();
+        } else if (est === 'espalda') {
           est = 'aviso';
           t = 0.62 - k * 0.12;
           c.d.crujido();
@@ -233,7 +321,7 @@ export function quieto(c) {
       xx += ((finge ? x : 0) - xx) * Math.min(1, dt * 4);
       b.style.setProperty('--k', k);
       if (k >= 1) return c.gana();
-      const obj = est === 'mira' ? 0 : est === 'aviso' ? Math.PI * 0.82 : Math.PI;
+      const obj = est === 'mira' ? 0 : est === 'aviso' ? Math.PI * 0.82 : est === 'lejos' ? Math.PI * 1.13 : Math.PI * (1 - 0.11 * ruido); // si te oye, va volviendo la cabeza
       giro += (obj - giro) * Math.min(1, dt * (est === 'mira' ? 14 : 5));
       z += (zT - z) * Math.min(1, dt * 5);
       c.world.hideAll();
@@ -244,7 +332,8 @@ export function quieto(c) {
       if (ll) ll.rotation.z = I.ang * 2 * Math.PI;
       // te agachas hacia la llave mientras giras; si se da la vuelta, te echas atrás
       cerca += ((est === 'mira' ? 0 : hago ? 1 : 0.55) - cerca) * Math.min(1, dt * (est === 'mira' ? 9 : 2.2));
-      c.world.plano = { de: [0.45 - 0.2 * cerca + xx * 0.5, 1.75 - 0.15 * cerca, z + 2.6 - 0.75 * cerca], a: [xx * 0.8, 1.35 - 0.08 * cerca, z], fov: 46 - 5 * cerca, cae: est === 'aviso' ? 0.02 * Math.sin(t * 40) : 0 };
+      c.world.plano = { de: [0.45 - 0.2 * cerca + xx * 0.5, 1.75 - 0.15 * cerca, z + 2.6 - 0.75 * cerca], a: [xx * 0.8, 1.35 - 0.08 * cerca, z], fov: 46 - 5 * cerca, cae: est === 'aviso' ? 0.02 * Math.sin(t * 40) : ruido * 0.05 };
+      b.style.setProperty('--ruido', ruido);
       b.classList.toggle('lejos', est === 'mira');
       b.classList.toggle('cogida', hago);
     },
@@ -352,7 +441,23 @@ export function cables(c) {
   reloj.append(el('i'));
   c.capa.append(reloj);
   c.capa.querySelector('.r-puntos').replaceChildren(...hilos.map((h) => h.b));
+  // los dos últimos mueven cosas distintas y solo da tiempo a cortar uno: lo que dejes lo sufres al cerrarle el pecho
+  const LADOS = ['ojos', 'mano'];
+  let parejas = null;
+  const pareja = () => {
+    parejas = Object.fromEntries(quedan.map((q, n) => [q, LADOS[n]]));
+    chispa = -0.4;
+    for (const q of quedan) {
+      const o = parejas[q] === 'ojos';
+      hilos[q].mat.color.set(o ? '#8a1d16' : '#1c4f8a');
+      hilos[q].luz.material.color.set(o ? '#ff5a3c' : '#5ab4ff');
+      hilos[q].luz.material.opacity = 0.8;
+      hilos[q].b.setAttribute('aria-label', o ? 'Cable rojo, el de los ojos' : 'Cable azul, el de la mano');
+    }
+    c.texto('Solo te da tiempo a uno. El rojo le mueve los ojos y el azul, la mano. Arranca el que más miedo te dé.');
+  };
   const pide = () => {
+    if (quedan.length === 2) return pareja();
     vivo = quedan[Math.floor(Math.random() * quedan.length)];
     chispa = -0.4;
     c.texto(['Un cable suelta chispas. Síguelo desde el pecho y tira de la clavija donde acaba.', 'Otro. No pierdas la chispa.', 'Ya mueve la cabeza. Sigue.', 'Se ha ido la luz. Quedan dos: fíate de la chispa.', 'El último. Te está mirando.'][5 - quedan.length]);
@@ -368,6 +473,7 @@ export function cables(c) {
   const toca = (i) => {
     const h = hilos[i];
     if (h.ok) return false;
+    if (parejas) return true;
     if (i !== vivo) {
       t -= 6;
       tiembla = 0.7;
@@ -392,7 +498,10 @@ export function cables(c) {
     h.luz.material.color.set('#7cf0a0');
     c.d.nota(5 - quedan.length);
     quedan = quedan.filter((q) => q !== i);
-    if (!quedan.length) return c.gana();
+    if (parejas) {
+      c.r.dejo = parejas[quedan[0]];
+      return c.gana();
+    }
     if (quedan.length === 2) {
       c.world.brown(1);
       c.d.crujido();
@@ -416,7 +525,7 @@ export function cables(c) {
       [cabeza, ...cola].forEach((s, n) => {
         const u = chispa - n * 0.02;
         s.visible = u > 0 && u < hasta;
-        if (s.visible) hilos[vivo].curva.getPoint(u, s.position);
+        if (s.visible) hilos[parejas ? quedan[n % quedan.length] : vivo].curva.getPoint(u, s.position);
         s.material.opacity = (n ? 0.6 : 1) * (0.7 + 0.3 * Math.random());
       });
       for (const h of hilos) {
@@ -449,7 +558,7 @@ export function cables(c) {
       if (quedan.length <= 2) c.world.foco = 0.3; // los dos últimos, casi a oscuras
       c.world.hideAll();
       const s = tiembla > 0 ? Math.sin(t * 60) * 0.03 : 0;
-      c.world.place('risco', [0.1 + s, -2.9, s, f > 2 ? 'ante_risco' : f ? 'loom' : 'tilt', -0.36 + f * 0.05, 'agacha']);
+      c.world.place('risco', [0.1 + s, -2.9, s, f > 2 || (parejas && Math.sin(t * 2.3) > 0.6) ? 'ante_risco' : f ? 'loom' : 'tilt', -0.36 + f * 0.05, 'agacha']);
       const q = c.world.chars.risco;
       if (q) {
         q.near = tiembla > 0 ? 0.9 : k * 0.5;
@@ -511,7 +620,7 @@ export const salonNuevo = (azar = Math.random) => {
     else if (azar() < 0.08) plomos.length = 0;
   }
   const paso = Math.floor(azar() * 3);
-  return { yo: SALON.salida, plomos, berta: SALON.ronda[paso], paso, vico: SALON.vico, ruido: -1, turno: 0, quedan: 7, fin: 0 };
+  return { yo: SALON.salida, plomos, berta: SALON.ronda[paso], paso, vico: SALON.vico, ruido: -1, turno: 0, quedan: 7, fin: 0, bajo: 0, vasos: 2, oye: -1 };
 };
 // la vuelta: con la luz dada hay que recoger a los niños de tres mesas y sacarlos. Berta ya no va a un turno sí y otro no
 const MESAS = [7, 9, 15, 11, 13, 19, 23, 25, 27, 21];
@@ -522,25 +631,39 @@ export const salonSaca = (azar = Math.random) => {
     if (L.every((q) => lejos(p, q) >= 3)) L.push(p);
     else if (azar() < 0.08) L.length = 0;
   }
-  return { yo: SALON.cuadro, plomos: L, berta: 24, paso: 5, vico: 21, ruido: -1, turno: 0, quedan: 7, fin: 0, meta: SALON.salida, saca: true };
+  return { yo: SALON.cuadro, plomos: L, berta: 24, paso: 5, vico: 21, ruido: -1, turno: 0, quedan: 7, fin: 0, bajo: 0, vasos: 1, oye: -1, meta: SALON.salida, saca: true };
 };
-// un turno: s → s nuevo. fin: 1 ganado, -1 cogido
-export function salonTurno(s, a) {
-  if (a !== s.yo && (!vecinos(s.yo).includes(a) || SALON.mesas.includes(a))) return s;
-  const n = { ...s, yo: a, turno: s.turno + 1 };
-  const i = s.plomos.indexOf(a);
+// debajo de una mesa no te huelen ni te ven, si no te han visto meterte. El farol ahoga: tres turnos como mucho
+export const AGUANTA = 3;
+export const mesaCerca = (p) => vecinos(p).find((q) => SALON.mesas.includes(q)) ?? -1;
+export const puedeBajo = (s) => !s.fin && s.bajo < AGUANTA && mesaCerca(s.yo) >= 0 && (s.bajo > 0 || Math.min(lejos(s.berta, s.yo), lejos(s.vico, s.yo)) > 1);
+// un vaso que se rompe lejos: van los dos a mirar, menos Berta si ya te huele
+export const VASOS = [7, 13, 22, 26];
+// un turno: s → s nuevo. fin: 1 ganado, -1 cogido. que: 'bajo' (a la mesa) o 'vaso' (a = dónde cae)
+export function salonTurno(s, a, que) {
+  if (que === 'bajo' ? !puedeBajo(s) : que === 'vaso' ? !s.vasos || !VASOS.includes(a) : a !== s.yo && (!vecinos(s.yo).includes(a) || SALON.mesas.includes(a))) return s;
+  const n = { ...s, yo: que ? s.yo : a, turno: s.turno + 1, bajo: que === 'bajo' ? s.bajo + 1 : 0 };
+  if (que === 'vaso') {
+    n.vasos--;
+    n.ruido = n.oye = a;
+  }
+  const i = s.plomos.indexOf(n.yo);
   if (i >= 0 && n.quedan & (1 << i)) {
     n.quedan &= ~(1 << i);
-    n.ruido = a; // al cogerlo, tintinea
+    n.ruido = n.yo; // al cogerlo, tintinea
   }
-  const cogido = () => n.berta === n.yo || n.vico === n.yo;
+  const cogido = () => !n.bajo && (n.berta === n.yo || n.vico === n.yo);
   const cruce = (antes, ahora) => antes === n.yo && ahora === s.yo;
   if (cogido()) return { ...n, fin: -1 };
   if (!n.quedan && n.yo === (n.meta ?? SALON.cuadro)) return { ...n, fin: 1 };
   // Berta: te huele a dos casillas y entonces anda a un turno sí y otro no; si no, sigue su ronda
   const b0 = n.berta;
-  if (lejos(n.berta, n.yo) <= 2) {
+  if (!n.bajo && lejos(n.berta, n.yo) <= 2) {
+    n.oye = -1;
     if (n.saca ? n.turno % 3 : n.turno % 2) n.berta = camino(n.berta, n.yo);
+  } else if (n.oye >= 0) {
+    n.berta = camino(n.berta, n.oye);
+    if (n.berta === n.oye) n.oye = -1;
   } else if (SALON.ronda.includes(n.berta)) {
     n.paso = (SALON.ronda.indexOf(n.berta) + 1) % SALON.ronda.length;
     n.berta = SALON.ronda[n.paso];
@@ -550,7 +673,7 @@ export function salonTurno(s, a) {
     n.vico = camino(n.vico, n.ruido);
     if (n.vico === n.ruido) n.ruido = -1;
   }
-  if (cogido() || cruce(b0, n.berta) || cruce(v0, n.vico)) n.fin = -1;
+  if (cogido() || (!que && (cruce(b0, n.berta) || cruce(v0, n.vico)))) n.fin = -1;
   return n;
 }
 export function salon(c, saca) {
@@ -593,7 +716,17 @@ export function salon(c, saca) {
   const bs = Array.from({ length: 4 }, () => el('button', 'r-paso'));
   c.capa.querySelector('.r-puntos').replaceChildren(...bs);
   const quedate = el('button', 'btn', 'Quedarse quieto');
-  quedate.onclick = () => ir(s.yo);
+  quedate.onclick = () => (apunta ? apuntar(false) : ir(s.yo));
+  let apunta = false; // eligiendo dónde tirar el vaso
+  const bajo = el('button', 'btn', 'Meterse bajo la mesa'),
+    vaso = el('button', 'btn', 'Tirar un vaso');
+  bajo.onclick = () => ir(s.yo, 'bajo');
+  const apuntar = (q) => {
+    apunta = q;
+    pinta();
+    if (q) c.texto('¿Dónde lo tiras? Irán a mirar donde se rompa.');
+  };
+  vaso.onclick = () => s.vasos && apuntar(!apunta);
   const cuerpo = (p) => ({ de: sitio(p), a: sitio(p), k: 1, giro: 0 });
   const M = { yo: cuerpo(s.yo), berta: cuerpo(s.berta), vico: cuerpo(s.vico) };
   M.yo.giro = Math.PI;
@@ -604,6 +737,20 @@ export function salon(c, saca) {
   };
   let pasos4 = [];
   const pinta = () => {
+    quedate.textContent = apunta ? 'Mejor no' : 'Quedarse quieto';
+    bajo.disabled = apunta || !puedeBajo(s);
+    bajo.textContent = s.bajo ? `Seguir debajo (${AGUANTA - s.bajo})` : 'Meterse bajo la mesa';
+    vaso.disabled = !s.vasos || apunta;
+    vaso.textContent = `Tirar un vaso (${s.vasos})`;
+    if (apunta) {
+      pasos4 = VASOS;
+      bs.forEach((b, i) => {
+        b.hidden = false;
+        b.onclick = () => ir(VASOS[i], 'vaso');
+        b.setAttribute('aria-label', 'Tirar el vaso ' + ['al fondo a la izquierda', 'al fondo a la derecha', 'cerca a la izquierda', 'cerca a la derecha'][i]);
+      });
+      return;
+    }
     pasos4 = [-1, 1, -SALON.W, SALON.W].map((d) => s.yo + d).map((p) => (vecinos(s.yo).includes(p) && !SALON.mesas.includes(p) ? p : -1));
     bs.forEach((b, i) => {
       const p = pasos4[i];
@@ -612,10 +759,12 @@ export function salon(c, saca) {
       b.setAttribute('aria-label', `Ir ${['a la izquierda', 'a la derecha', 'al fondo', 'hacia delante'][i]}${s.plomos.some((q, j) => q === p && s.quedan & (1 << j)) ? (saca ? ': hay un niño escondido' : ': hay un plomo') : ''}`);
     });
     const faltan = [0, 1, 2].filter((i) => s.quedan & (1 << i)).length,
-      cerca = lejos(s.berta, s.yo) <= 2;
+      cerca = !s.bajo && lejos(s.berta, s.yo) <= 2;
     // se enseña jugando: cada frase sale cuando hace falta
     const sigue = 3 - faltan;
-    if (saca)
+    if (s.bajo) c.texto(s.bajo >= AGUANTA ? 'El farol te ahoga. Tienes que salir ya.' : s.bajo === 1 ? 'Estás debajo. Aquí no te huelen. Espera a que pasen.' : 'Se oyen pisadas al lado del mantel. No te muevas.');
+    else if (s.oye >= 0 && !cerca) c.texto('El vaso se ha roto. Van los dos a mirar. Aprovecha.');
+    else if (saca)
       c.texto(
         cerca
           ? 'Berta os ha oído. Ahora anda más deprisa: aléjate.'
@@ -629,13 +778,15 @@ export function salon(c, saca) {
       );
     else c.texto(
       cerca
-        ? 'Berta te huele a dos pasos y viene. Aléjate de ella.'
+        ? 'Berta te huele a dos pasos y viene. Aléjate de ella o tira un vaso.'
         : s.ruido >= 0
           ? 'El plomo ha tintineado. Vico no ve, pero viene al ruido: vete de ahí.'
           : s.turno === 0
             ? 'Eres el del farol. Toca un círculo del suelo para dar un paso. Ellos andan cuando tú andas.'
             : s.turno === 1
               ? 'Berta da vueltas a la mesa del centro. Que no te pille a menos de tres pasos.'
+              : s.turno === 3
+                ? 'Junto a una mesa te puedes esconder debajo. Y un vaso roto se los lleva a otro lado.'
               : faltan
                 ? `Te ${faltan > 1 ? 'faltan ' + faltan + ' plomos' : 'falta un plomo'}: son las luces amarillas.`
                 : 'Ya están los tres. Llévalos al cuadro, la luz verde del fondo.',
@@ -647,12 +798,14 @@ export function salon(c, saca) {
       .map(([p, q]) => `${q}, a ${lejos(p, s.yo)} pasos ${lado(p)}`)
       .join('. ');
   };
-  const ir = (p) => {
+  const ir = (p, que) => {
     if (s.fin || p < 0) return;
     const antes = s,
-      n = salonTurno(s, p);
+      n = salonTurno(s, p, que);
     if (n === s) return;
     s = n;
+    apunta = false;
+    if (que === 'vaso') vuela = { de: sitio(s.yo), a: sitio(p), k: 0 };
     for (const k of ['yo', 'berta', 'vico']) {
       const q = M[k],
         d = sitio(s[k]);
@@ -671,7 +824,7 @@ export function salon(c, saca) {
     }
     else c.d.click();
     if (s.berta !== antes.berta) c.d.paso(sitio(s.berta)[0] / 3);
-    if (Math.min(lejos(s.berta, s.yo), lejos(s.vico, s.yo)) <= 2) {
+    if (!s.bajo && Math.min(lejos(s.berta, s.yo), lejos(s.vico, s.yo)) <= 2) {
       c.d.crujido();
       c.world.fx.stat = 0.4;
     }
@@ -683,17 +836,30 @@ export function salon(c, saca) {
     nin = [0, 1, 2].map(() => null);
   let acaba = 0,
     vista = 0,
+    bajoX = 0,
+    bajoZ = 0,
+    hondo = 0, // cuánto has bajado la vista, metido debajo de la mesa
+    vuela = null,
     t = 0;
+  const copa = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.2, 14), new THREE.MeshStandardMaterial({ color: '#bfe2ee', roughness: 0.15, transparent: true, opacity: 0.85, emissive: '#2b4a55' })),
+    trozos = Array.from({ length: 9 }, () => {
+      const m = new THREE.Mesh(new THREE.TetrahedronGeometry(0.05), copa.material);
+      m.visible = false;
+      grupo.add(m);
+      return m;
+    });
+  copa.visible = false;
+  grupo.add(copa);
   const teclas = (e) => {
     const m = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -SALON.W, ArrowDown: SALON.W }[e.key];
-    if (!m || c.pausado()) return;
+    if (!m || c.pausado() || apunta) return;
     e.preventDefault();
     ir(pasos4.includes(s.yo + m) ? s.yo + m : -1);
   };
   addEventListener('keydown', teclas);
   c.world.plano = [0, 0.35, 0.3, 0, -0.1];
   c.capa.classList.add('arriba');
-  c.caja('', quedate);
+  c.caja('', quedate, bajo, vaso);
   c.capa.querySelector('.r-puntos').append(el('span', 'sr r-oye'));
   pinta();
   return {
@@ -717,16 +883,17 @@ export function salon(c, saca) {
         b[0] += dx * f * cb;
         b[1] += dz * f * cb;
       };
-      if (!acaba) aparta(en.yo, en.berta, 1.15, 0, 1), aparta(en.yo, en.vico, 1.15, 0, 1);
+      if (!acaba) aparta(en.yo, en.berta, s.bajo ? 0.9 : 1.15, 0, 1), aparta(en.yo, en.vico, s.bajo ? 0.9 : 1.15, 0, 1);
       aparta(en.berta, en.vico, 1.35, 0.5, 0.5);
       const W = c.world;
       // la vista va contigo
       vista += (en.yo[0] - vista) * Math.min(1, dt * 2);
-      W.plano = [vista * 0.16, 0.35, 0.3, 0, -0.1];
+      hondo += ((s.bajo ? 1 : 0) - hondo) * Math.min(1, dt * 3);
+      W.plano = [vista * (0.16 + 0.1 * hondo), 0.35 - 0.95 * hondo, 0.3 - 0.9 * hondo, 0.012 * hondo * Math.sin(t * 1.7), -0.1 + 0.16 * hondo];
       W.hideAll();
       const pon = (id, k) => {
         const q = M[k],
-          cerca = lejos(s[k], s.yo) <= 2;
+          cerca = !s.bajo && lejos(s[k], s.yo) <= 2;
         W.place(id, [en[k][0], en[k][1], cerca ? Math.atan2(en.yo[0] - en[k][0], en.yo[1] - en[k][1]) : q.giro, cerca ? 'reach' : 'loom']);
         const ch = W.chars[id];
         if (ch && q.k < 1) W.pasos(ch, q.k * 1.1, 1.1);
@@ -734,8 +901,29 @@ export function salon(c, saca) {
       };
       pon('bruno', 'berta');
       pon('otto', 'vico');
-      c.gente.limpia();
-      c.gente.pon('farolero', { dib: 4, alto: 1.7, camisa: '#2f4468', pantalon: '#22283a', pelo: '#4a4038', tira: '#6a2228', farol: true }, en.yo[0], en.yo[1], M.yo.giro, M.yo.k < 1 ? 'anda' : 'quieto', t);
+      // debajo de la mesa de al lado
+      const me = s.bajo ? sitio(mesaCerca(s.yo)) : null;
+      bajoX += ((me ? (me[0] - en.yo[0]) * 0.86 : 0) - bajoX) * Math.min(1, dt * 6);
+      bajoZ += ((me ? (me[1] - en.yo[1]) * 0.86 : 0) - bajoZ) * Math.min(1, dt * 6);
+      if (vuela) {
+        const q = vuela,
+          k0 = q.k;
+        q.k += dt / 0.55;
+        copa.visible = q.k < 1;
+        copa.position.set(q.de[0] + (q.a[0] - q.de[0]) * q.k, 1.1 * (1 - q.k) + 3.4 * q.k * (1 - q.k) + 0.05, q.de[1] + (q.a[1] - q.de[1]) * q.k);
+        copa.rotation.set(q.k * 9, 0, q.k * 6);
+        if (q.k >= 1 && k0 < 1) c.d.metal(), c.d.crujido();
+        trozos.forEach((m, i) => {
+          const u = q.k - 1;
+          m.visible = u > 0 && u < 7;
+          const s1 = Math.min(1, u * 2.5),
+            g = i * 2.4;
+          m.position.set(q.a[0] + Math.cos(g) * s1 * (0.18 + 0.05 * i), 0.03 + 0.5 * s1 * (1 - s1), q.a[1] + Math.sin(g) * s1 * (0.14 + 0.04 * i));
+          m.rotation.set(g + s1 * 5, g, 0);
+        });
+        if (q.k > 8) vuela = null;
+      }
+      c.gente.pon('farolero', { dib: 4, alto: 1.7, camisa: '#2f4468', pantalon: '#22283a', pelo: '#4a4038', tira: '#6a2228', farol: true }, en.yo[0] + bajoX, en.yo[1] + bajoZ, M.yo.giro, M.yo.k < 1 ? 'anda' : s.bajo ? 'encoge' : 'quieto', t, -0.24 * hondo);
       if (saca)
         s.plomos.forEach((p, i) => {
           const o = fila.indexOf(i),
@@ -764,6 +952,7 @@ export function salon(c, saca) {
       cuadro.material.opacity = s.quedan ? 0.2 : 0.75 + 0.25 * Math.sin(t * 6);
       pasosL.forEach((m, i) => {
         m.visible = pasos4[i] >= 0 && M.yo.k >= 1;
+        m.material.color.set(apunta ? '#ff6ad0' : '#8fd8ff');
         if (!m.visible) return;
         const [x, z] = sitio(pasos4[i]),
           q = c.proy(x, 0, z);
@@ -904,7 +1093,13 @@ export function final(c) {
   addEventListener('keydown', baja);
   addEventListener('keyup', baja);
   c.capa.classList.add('busca', 'penumbra');
-  c.world.plano = [0, 0.1, 0.1, 0, -0.16];
+  filo(1.1, 0.56, 0.27);
+  const charco = luzucha('#ff9a4a', 5.2, true); // una claridad cálida en el suelo, donde se esconden y por donde salen
+  charco.position.set(0, 0.015, -2.5);
+  charco.scale.y *= 0.45;
+  charco.material.opacity = 0.4;
+  c.world.scene.add(charco);
+  c.world.plano = [0, 0.1, 0.18, 0, -0.23];
   c.caja('Dale cuerda a Pingo para que los niños salgan. Mientras giras la llave no puedes alumbrar.', b);
   const corre = () => {
     const i = dentro.shift();
@@ -1126,6 +1321,9 @@ export function final(c) {
       removeEventListener('keydown', baja);
       removeEventListener('keyup', baja);
       c.capa.classList.remove('busca', 'sinluz', 'penumbra');
+      filo();
+      charco.removeFromParent();
+      suelta(charco);
       c.gente.limpia();
       for (const q of ['tiko', 'bruno', 'tima', 'otto']) if (c.world.chars[q]) c.world.chars[q].singing = false;
     },

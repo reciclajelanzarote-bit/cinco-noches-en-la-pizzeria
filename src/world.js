@@ -671,15 +671,24 @@ void decay(inout vec3 c){
   float vi=smoothstep(.36,.6,dn(vR*4.3+31.)*.7+dn(vR*17.)*.3); c=mix(c,mix(mix(vec3(.24,.006,.004),vec3(.07,.002,.002),dn(vR*11.)),vec3(.055,.014,.008)*(.5+dn(vR*60.)),vi),bz*mix(.94,.8,vi)); wet=max(wet,bz*(1.-vi)*.8);
 }`;
 const LEGS = `
-uniform mat4 uRest;uniform mat4 uRestI;uniform vec4 uL;uniform vec3 uT;varying vec3 vR;
+uniform mat4 uRest;uniform mat4 uRestI;uniform vec4 uL;uniform vec3 uT;uniform vec3 uCol;uniform vec4 uPan;uniform vec3 uOre;varying vec3 vR;
+vec3 gira3(vec3 p,vec3 r){float a=length(r); if(a<1e-4) return p; vec3 k=r/a; return p*cos(a)+cross(k,p)*sin(a)+k*dot(k,p)*(1.-cos(a));}
+vec3 carne(vec3 p,inout vec3 n,vec3 q0){ // la espalda se dobla de verdad: las piernas se quedan en su sitio y la tripa y las orejas llegan tarde
+  float w=1.-smoothstep(.62,1.12,q0.y); vec3 h=vec3(0.,.74,0.); p=h+gira3(p-h,uCol*w); n=gira3(n,uCol*w); p.y+=.74*(1.-cos(length(uCol.xz)))*w;
+  vec3 d=(q0-vec3(0.,.98,.16))/vec3(.30,.24,.26); float g=exp(-dot(d,d)*1.3); p+=(uPan.xyz+n*uPan.w)*g;
+  float o=max(0.,q0.y-uOre.z); p.xz+=uOre.xy*o*o*9.; p.y-=dot(uOre.xy,uOre.xy)*o*6.; return p;
+}
 vec3 leg(vec3 p,inout vec3 n,vec3 q0){ // cadera y rodilla: solo la pieza del cuerpo, por debajo de la cadera
   float H=.74,K=.41,a=q0.x>0.?uL.x:uL.y,k=q0.x>0.?uL.z:uL.w;
   float wk=smoothstep(K+.05,K-.05,q0.y),wh=smoothstep(H+.05,H-.07,q0.y); float x=k*wk,c=cos(x),s=sin(x); p.yz=vec2(K,0.)+mat2(c,s,-s,c)*(p.yz-vec2(K,0.)); n.yz=mat2(c,s,-s,c)*n.yz;
   x=a*wh;c=cos(x);s=sin(x); p.yz=vec2(H,0.)+mat2(c,s,-s,c)*(p.yz-vec2(H,0.)); n.yz=mat2(c,s,-s,c)*n.yz;
   vec3 t=uT*smoothstep(H-.08,H+.16,q0.y),o=vec3(0.,H,0.),co=cos(t),si=sin(t); p-=o; // la cintura: el torso se dobla y se retuerce sobre las piernas
   mat2 rx=mat2(co.x,si.x,-si.x,co.x),ry=mat2(co.y,si.y,-si.y,co.y),rz=mat2(co.z,si.z,-si.z,co.z);
-  p.xy=rz*p.xy; p.zx=ry*p.zx; p.yz=rx*p.yz; n.xy=rz*n.xy; n.zx=ry*n.zx; n.yz=rx*n.yz; return p+o;
+  p.xy=rz*p.xy; p.zx=ry*p.zx; p.yz=rx*p.yz; n.xy=rz*n.xy; n.zx=ry*n.zx; n.yz=rx*n.yz; return carne(p+o,n,q0);
 }`;
+// lo blando de cada uno: cuánta tripa le bota y cuánto se le van las orejas
+const TRIPA = { bruno: 1, tiko: 0.85, tima: 0.3, otto: 0.35, risco: 0.25, trasto: 0.7 },
+  OREJAS = { otto: 1, risco: 0.55, trasto: 0.6, tima: 0.35 };
 // cada uno con su planta: Bruno ancho, Tima alta y flaca, Otto bajo y redondo, Tiko grande. En el ataque manda el encuadre y van a tamaño natural
 const PLANTA = { bruno: [1.08, 0.99, 1.08], tima: [0.96, 0.92, 0.96], otto: [1, 1, 1], tiko: [1.02, 0.96, 1.02], risco: [1, 1, 1], trasto: [1, 1, 1] };
 const ROTULO = {
@@ -1712,6 +1721,10 @@ export class World {
       c.uG = { value: c.nuevo ? 0 : 0.4 }; // los de Pizza Cometa están recién estrenados
       c.uL = { value: new THREE.Vector4() };
       c.uT = { value: new THREE.Vector3() }; // cintura al andar
+      c.uCol = { value: new THREE.Vector3() }; // giro del cuerpo que las piernas no siguen
+      c.uPan = { value: new THREE.Vector4() }; // tripa: cuánto se ha quedado atrás y cuánto respira
+      const yo = c.uE0 = scene.getObjectByName('eyeL').getWorldPosition(new THREE.Vector3()).y;
+      c.uOre = { value: new THREE.Vector3(0, 0, yo + 0.1) };
       c.uB = { value: 0 }; // sangre: solo en el recinto abierto
       c.uE = { value: ['L', 'R'].map((n) => scene.getObjectByName('eye' + n).getWorldPosition(new THREE.Vector3())) };
       c.uR = { value: scene.getObjectByName('eyeL').getWorldScale(new THREE.Vector3()).x };
@@ -1721,14 +1734,21 @@ export class World {
       resti = { value: o.matrixWorld.clone().invert() };
     let jaw = 0,
       fore = 0,
+      cabeza = false,
       body = true;
     for (let p = o; p; p = p.parent) {
       if (/^jaw/.test(p.name)) jaw = 1;
       if (/^fore/.test(p.name)) fore = 1;
+      if (/^head/.test(p.name)) cabeza = true;
       if (/^(jaw|head|arm|fore)/.test(p.name)) body = false;
     }
+    const blando = {
+      uCol: body ? c.uCol : { value: new THREE.Vector3() },
+      uPan: body ? c.uPan : { value: new THREE.Vector4() },
+      uOre: cabeza && !jaw && OREJAS[c.kind] ? c.uOre : { value: new THREE.Vector3(0, 0, 99) },
+    };
     const patch = (s) => {
-      Object.assign(s.uniforms, {
+      Object.assign(s.uniforms, blando, {
         uSu: (this.uSu ||= { value: new THREE.Vector3(0, 0, 1) }), // dentro del conducto, la luz no llega al suelo
         uCo: (this.uCo ||= { value: 0 }), // contraluz frío: que no se pierdan contra la pared
         uG: c.uG,
@@ -1780,6 +1800,7 @@ export class World {
     o.castShadow = o.receiveShadow = true;
     const dm = (o.customDepthMaterial = new THREE.MeshDepthMaterial());
     dm.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, blando);
       s.uniforms.uRest = rest;
       s.uniforms.uRestI = resti;
       s.uniforms.uL = body ? c.uL : { value: new THREE.Vector4() };
@@ -1982,6 +2003,7 @@ export class World {
     const c = this.chars[k];
     if (!c) return;
     c.root.visible = true;
+    c.puestoT = this.t;
     c.root.position.set(s[0], y, s[1]);
     c.root.rotation.set(0, s[2], 0);
     c.root.scale.fromArray(this.jump ? [1, 1, 1] : PLANTA[c.kind]);
@@ -2982,6 +3004,51 @@ if (who && this.lights[S] > 0.02) {
     h.parent.getWorldQuaternion(q).invert();
     h.quaternion.premultiply(q);
   }
+  // lo que no es chapa: la espalda se dobla desde la cadera, la tripa bota al pisar y las orejas llegan después
+  blando(c, dt, t, lado, frente, ataque) {
+    if (!c.uCol) return;
+    const B = c.bones.body,
+      b = (c.carne ||= { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0, ox: 0, oz: 0, ux: 0, uz: 0, yaw: 0, ya: c.root.position.y, vy: 0, q: new THREE.Quaternion(), q2: new THREE.Quaternion() }),
+      k = this.reduced ? 0.3 : 1,
+      P = (TRIPA[c.kind] || 0) * k,
+      R = (OREJAS[c.kind] || 0) * k;
+    if (B) {
+      // cuánto ha girado el cuerpo desde su reposo, como eje por ángulo y al revés: eso es lo que las piernas no siguen
+      b.q.copy(c.rest.body).invert();
+      b.q2.copy(B.quaternion).multiply(b.q).invert();
+      if (b.q2.w < 0) b.q2.set(-b.q2.x, -b.q2.y, -b.q2.z, -b.q2.w);
+      const s = Math.sqrt(Math.max(1e-9, 1 - b.q2.w * b.q2.w)),
+        a = 2 * Math.acos(clamp(b.q2.w, -1, 1)),
+        // en el salto, a cuatro patas o en cuclillas manda la postura entera
+        m = ataque || c.legs || c.spider || c.over?.body || c.pose === 'ducto' ? 0 : 1;
+      c.dobla = damp(c.dobla ?? m, m, 8, dt);
+      const u = (c.dobla * a) / s;
+      c.uCol.value.set(b.q2.x * u, b.q2.y * u * 0.7, b.q2.z * u);
+    }
+    const vy = (c.root.position.y - b.ya) / dt,
+      ay = clamp((vy - b.vy) / dt, -40, 40),
+      pisa = c.paso ? c.paso.cae * 26 : 0,
+      gy = ((c.root.rotation.y - b.yaw) / dt) * 1.2;
+    b.ya = c.root.position.y;
+    b.vy = vy;
+    b.yaw = c.root.rotation.y;
+    for (let n = 0, m = Math.ceil(dt / 0.012), e = dt / m; n < m; n++) {
+      b.dx += (-lado * 0.28 - clamp(gy, -8, 8) * 0.35 - 130 * b.x - 6 * b.dx) * e;
+      b.x += b.dx * e;
+      b.dy += (-ay * 0.16 - pisa * 0.5 - 150 * b.y - 6.5 * b.dy) * e;
+      b.y += b.dy * e;
+      b.dz += (-frente * 0.24 - 150 * b.z - 7 * b.dz) * e;
+      b.z += b.dz * e;
+      b.ux += (-lado * 0.9 - clamp(gy, -8, 8) * 1.6 - c.twitch * 40 - 210 * b.ox - 7 * b.ux) * e;
+      b.ox += b.ux * e;
+      b.uz += (-frente * 0.9 - pisa * 0.9 - 210 * b.oz - 7 * b.uz) * e;
+      b.oz += b.uz * e;
+    }
+    const q = (v, l) => clamp(v, -l, l);
+    c.uPan.value.set(q(b.x, 0.05) * P, q(b.y, 0.06) * P, q(b.z, 0.05) * P, (0.006 + 0.006 * Math.sin(t * 1.25)) * P);
+    c.uOre.value.x = q(b.ox, 0.3) * R;
+    c.uOre.value.y = q(b.oz, 0.3) * R;
+  }
   animate(c, dt) {
     const t = this.t + c.seed,
       libre = (c.pose === 'show' || c.pose === 'loom' || c.pose === 'tilt') && !c.singing && !c.over,
@@ -3083,6 +3150,8 @@ if (who && this.lights[S] > 0.02) {
       nx = (c.root.position.x - I.p.x) / hd,
       nz = (c.root.position.z - I.p.z) / hd,
       jumpy = Math.hypot(nx, nz) > 16;
+    let ax0 = 0,
+      az0 = 0;
     if (jumpy) {
       I.vx = I.vz = 0;
     } else {
@@ -3092,6 +3161,8 @@ if (who && this.lights[S] > 0.02) {
         az = clamp((nz - I.vz) / hd, -60, 60),
         fw = ax * sy + az * cy,
         sd = ax * cy - az * sy;
+      ax0 = sd;
+      az0 = fw;
       for (let n = 0, m = Math.ceil(hd / 0.012), e = hd / m; n < m; n++) {
         I.dx += (fw * 0.55 - 95 * I.x - 5.5 * I.dx) * e;
         I.x += I.dx * e;
@@ -3104,6 +3175,7 @@ if (who && this.lights[S] > 0.02) {
       I.vz = nz;
     }
     I.p.copy(c.root.position);
+    this.blando(c, hd, t, ax0, az0, j);
     const h = tr.head,
       w = [0, 0, 0];
     w[c.twitchAx || 0] = c.twitch;
@@ -3202,7 +3274,7 @@ if (who && this.lights[S] > 0.02) {
     }
     if (c.legs) L4.set(...c.legs);
     if (c.running) c.root.position.y = Math.abs(run) * 0.06;
-    if (c.agarre) for (const s of ['L', 'R']) this.agarra(c, s, ...c.agarre[s]);
+    if (c.agarre) for (const s of ['L', 'R']) if (c.agarre[s]) this.agarra(c, s, ...c.agarre[s]);
     if (j && c.grab > 0) {
       const p = this.cam.position,
         g = c.grab,
@@ -3524,7 +3596,7 @@ if (who && this.lights[S] > 0.02) {
     f.shake = damp(f.shake, 0, 7, dt);
     for (const c of Object.values(this.chars))
       if (c.root.visible) {
-        c.eyeMat.emissiveIntensity = this.eyesOnly ? (Math.sin(t * 3.1) > -0.55 ? 6 : 0.2) : J ? 1.5 : this.isMenu ? 1.5 : c.pose === 'ducto' ? (OJO_VIVO[c.id] ? 1.6 : 7) : OJO_VIVO[c.id] ? 1.1 : 2.6;
+        c.eyeMat.emissiveIntensity = c.ojos !== undefined ? c.ojos : this.eyesOnly ? (Math.sin(t * 3.1) > -0.55 ? 6 : 0.2) : J ? 1.5 : this.isMenu ? 1.5 : c.pose === 'ducto' ? (OJO_VIVO[c.id] ? 1.6 : 7) : OJO_VIVO[c.id] ? 1.1 : 2.6;
         c.model.visible = true;
         this.animate(c, dt);
         this.peina(c);

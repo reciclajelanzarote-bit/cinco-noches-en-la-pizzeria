@@ -1,4 +1,5 @@
 // La segunda mitad de cada recuerdo: se gana la primera parte y la cosa cambia. Si se pierde aquí, se repite solo esta mitad.
+import * as THREE from 'three';
 import { girable, manivela, tornillo, enSala, encima } from './manos.js';
 import { suelta } from './gente.js';
 import { ensayo, quieto, cables, salon, turno } from './juegos.js';
@@ -25,7 +26,7 @@ function callados(c) {
     ['tima', 'Jacinta', -1.45, -3.7, 0.25],
     ['bruno', 'Berta', 0, -3.75, 0],
     ['otto', 'Vico', 1.32, -3.45, -0.25],
-  ].map(([k, nombre, x, z, g], i) => ({ k, nombre, x, z, g, i, calla: false, a: 0 }));
+  ].map(([k, nombre, x, z, g], i) => ({ k, nombre, x, z, g, i, calla: false, a: 0, dolido: c.r.mudo === i }));
   let t = 0,
     prox = 1.6,
     n = 0,
@@ -54,7 +55,8 @@ function callados(c) {
     };
     return b;
   });
-  c.caja('Ahora cantan los tres a la vez. El que se calle es el que te ha visto: tócalo antes de que baje.');
+  const dol = Q.find((q) => q.dolido);
+  c.caja(`Ahora cantan los tres a la vez. El que se calle es el que te ha visto: tócalo antes de que baje.${dol ? ` ${dol.nombre} se acuerda de que le mandaste callar y baja más deprisa.` : ''}`);
   c.capa.querySelector('.r-puntos').replaceChildren(...bs);
   return {
     frame(dt) {
@@ -91,7 +93,7 @@ function callados(c) {
       for (const q of Q) {
         if (q.calla) {
           const antes = Math.floor(q.a * 4);
-          q.a += dt / CALLA.plazo(k);
+          q.a += ((q.dolido ? 1.35 : 1) * dt) / CALLA.plazo(k);
           if (Math.floor(q.a * 4) > antes) c.d.paso(q.x / 2);
           if (q.a >= 1) {
             q.calla = false;
@@ -235,7 +237,12 @@ function tornillos(c) {
     tic = 0,
     mx = 0.1,
     my = 0.95,
-    alza = 0;
+    alza = 0,
+    // el cable que dejaste puesto: con los ojos te vigila a ratos, con la mano te busca
+    dejo = c.r.dejo || 'ojos',
+    acecho = 3.2,
+    vivo2 = 0,
+    sube = 0;
   const P = TORNILLOS.map(() => {
     const q = tornillo();
     c.world.scene.add(q);
@@ -251,6 +258,9 @@ function tornillos(c) {
     espera = 0.9;
     I.baja = false;
     va = Math.max(0, va - 1);
+    vivo2 = 0;
+    acecho = entre(2.5, 4);
+    aparta.hidden = true;
     plazo = TUERCA.plazo[i];
     c.world.fx.stat = 1;
     c.d.crujido();
@@ -258,7 +268,17 @@ function tornillos(c) {
     if (fallos === TUERCA.fallos) return c.pierde('risco', 'Se ha reído. Y al reírse te ha cogido la mano.');
     c.texto(texto + ['', ' Le ha dado la risa.', ' Ha levantado la cabeza.', ' Te ha cogido la manga. Una más y no te suelta.'][fallos]);
   };
-  c.caja(di[0]);
+  const aparta = el('button', 'btn main', 'Apartarle la mano');
+  aparta.onclick = () => {
+    if (!vivo2) return;
+    vivo2 = 0;
+    acecho = entre(3, 5);
+    aparta.hidden = true;
+    c.d.metal();
+    c.texto('La has apartado. Sigue con el tornillo.');
+  };
+  aparta.hidden = true;
+  c.caja(di[0] + (dejo === 'ojos' ? ' Los ojos siguen conectados: si se encienden, para.' : ' La mano sigue conectada: si sube, apártala.'), ...(dejo === 'mano' ? [aparta] : []));
   c.capa.querySelector('.r-puntos').replaceChildren(b);
   nombra();
   b.focus({ preventScroll: true });
@@ -270,7 +290,21 @@ function tornillos(c) {
         puede = (espera -= dt) <= 0;
       if (puede && i === 4) return c.gana();
       if (puede && i < 4) {
-        plazo -= dt;
+        plazo -= dt * (vivo2 ? 0.35 : 1);
+        if (vivo2) {
+          vivo2 = Math.max(0, vivo2 - dt);
+          if (dejo === 'ojos') {
+            // te da un momento para soltar
+            if (I.baja && vivo2 < 0.95 && v > 0.05) return falla('Te ha visto mover la mano.');
+            if (!vivo2) c.texto('Se le han apagado. Ahora, sigue.');
+          } else if (!vivo2) return falla('La mano te ha encontrado.');
+          if (!vivo2) acecho = entre(2.4, 4.4);
+        } else if ((acecho -= dt) <= 0) {
+          vivo2 = dejo === 'ojos' ? 1.5 : 2;
+          c.d.crujido();
+          c.texto(dejo === 'ojos' ? 'Ha abierto los ojos. Suelta.' : 'La mano está subiendo. Apártala.');
+          if (dejo === 'mano') aparta.hidden = false;
+        }
         if (I.baja) {
           va += v * dt;
           if (Math.floor(va * 6) > tic) c.d.click();
@@ -280,6 +314,10 @@ function tornillos(c) {
           c.d.metal();
           va = tic = 0;
           P[i].listo = true;
+          // al acabar uno te deja un respiro: no se encadenan el aviso y el cambio de tornillo
+          vivo2 = 0;
+          aparta.hidden = true;
+          acecho = Math.max(acecho, entre(1.6, 3));
           i++;
           espera = i === 4 ? 1.4 : 0.35;
           meta = entre(1.5, 2.5);
@@ -295,17 +333,21 @@ function tornillos(c) {
         r = Math.sin(t * 1.9) * 0.012,
         f = fallos;
       W.hideAll();
-      W.place('risco', [0.1 + d, -2.9 + f * 0.1, d, f > 1 ? 'ante_risco' : f ? 'loom' : 'tilt', -0.36 + f * 0.05, 'agacha']);
+      W.place('risco', [0.1 + d, -2.9 + f * 0.1, d, f > 1 && !(vivo2 && dejo === 'mano') ? 'ante_risco' : f || vivo2 ? 'loom' : 'tilt', -0.36 + f * 0.05, 'agacha']);
       const q = W.chars.risco;
       if (q) {
-        q.near = sacude ? 0.9 : 0.1 + f * 0.15;
-        q.look = f ? 1 : 0;
+        q.near = sacude ? 0.9 : vivo2 && dejo === 'ojos' ? 0.75 : 0.1 + f * 0.15;
+        q.look = f || vivo2 ? 1 : 0;
+        // la mano sube sola, a tientas, hacia la tuya
+        sube += ((vivo2 && dejo === 'mano' ? 1 - vivo2 / 2.4 : 0) - sube) * Math.min(1, dt * 5);
+        q.agarre = sube > 0.02 ? { L: [0.62 - 0.42 * sube + 0.05 * Math.sin(t * 3.1), 0.55 + 0.52 * sube + 0.03 * Math.sin(t * 5.3), -2.45 + 0.42 * sube, Math.min(1, sube * 2.2)] } : null;
+        q.ojos = dejo === 'mano' ? 0.1 : vivo2 ? 5 : f ? 1 : 0.15; // encendidos solo cuando mira
       }
       const T = TORNILLOS[Math.min(i, 3)];
       mx += (T[0] - mx) * Math.min(1, dt * 3);
       my += (T[1] - my) * Math.min(1, dt * 3);
       // de cerca para trabajar; al acabar o cuando se ríe, la vista sube a su cara
-      const cara = i === 4 || sacude ? 1 : 0;
+      const cara = i === 4 || sacude ? 1 : vivo2 ? 0.55 : 0;
       alza += (cara - alza) * Math.min(1, dt * 4);
       W.plano = { de: [0.1 + (mx - 0.1) * 0.6, 1.16 + 0.1 * alza, -1.35 + 0.45 * alza + f * 0.1], a: [0.1 + (mx - 0.1) * 0.7, my - 0.03 + 0.29 * alza, -2.9 + f * 0.1], fov: 40, cae: 0 };
       P.forEach((o, k) => {
@@ -325,14 +367,54 @@ function tornillos(c) {
       for (const o of P) o.removeFromParent(), suelta(o);
       c.world.plano = null;
       const q = c.world.chars.risco;
-      if (q) q.look = 0;
+      if (q) Object.assign(q, { look: 0, ojos: undefined, agarre: null });
     },
   };
 }
 
 // 5. La linterna se acaba antes que la noche. Pasan de uno en uno, a oírte respirar.
 export const ALIENTO = { aire: 4.4, llena: 2.3, perdona: 0.45, pases: 6 };
+// antes de que se acabe la pila se elige dónde pasar la media hora. Cada sitio se paga de una manera
+export const ESCONDITES = [
+  { nombre: 'Seguir en la silla', dice: 'Te quedas en la silla. Se ven venir.', aire: 1, queda: 1, perdona: 1, pases: 6, baja: 0 },
+  { nombre: 'Bajo la mesa', dice: 'Debajo de la mesa oyen peor, pero se agachan a mirar y tardan más en irse.', aire: 1, queda: 1.4, perdona: 2.2, pases: 6, baja: 1 },
+  { nombre: 'Detrás de la cortina', dice: 'La cortina la miran menos veces, pero el polvo no te deja aguantar tanto.', aire: 0.68, queda: 1, perdona: 1, pases: 4, baja: 0, tela: true },
+];
 function aliento(c) {
+  let J = null,
+    t = 0;
+  const empieza = (H) => {
+    c.world.brown(0.9);
+    c.d.crujido();
+    J = media(c, H);
+  };
+  c.capa.classList.add('arriba');
+  c.caja(
+    'A la linterna le queda un minuto. Son las cinco y media. ¿Dónde esperas a que den las seis?',
+    ...ESCONDITES.map((H) => Object.assign(el('button', 'btn', H.nombre), { onclick: () => empieza(H) })),
+  );
+  return {
+    frame(dt) {
+      if (J) return J.frame(dt);
+      t += dt;
+      const W = c.world;
+      W.foco = 0.8 + 0.25 * Math.sin(t * 9) * Math.sin(t * 2.3);
+      W.hideAll();
+      // mientras piensas, al fondo se van juntando
+      W.plano = [0.1 * Math.sin(t * 0.5), -0.1, 0.1, 0, 0];
+      ['viejo_bruno', 'viejo_tima', 'viejo_otto'].forEach((k, n) => {
+        const a = Math.min(1, t / 14);
+        W.place(k, [[-1.5, 0.1, 1.6][n] * (1 - 0.25 * a), -4 + a * 0.8, -[-1.5, 0.1, 1.6][n] * 0.15, 'tilt']);
+      });
+    },
+    fin() {
+      J?.fin();
+      c.capa.classList.remove('arriba');
+      c.world.plano = null;
+    },
+  };
+}
+function media(c, H) {
   const ORDEN = ['viejo_bruno', 'viejo_tima', 'viejo_otto', 'viejo_bruno', 'viejo_otto', 'viejo_tima'];
   let aire = 1,
     hago = false,
@@ -350,7 +432,23 @@ function aliento(c) {
   const b = el('button', 'btn main r-hacer', 'Aguantar la respiración (mantén)');
   mantiene(b, (q) => (hago = q));
   c.capa.classList.add('arriba');
-  c.caja('Se ha acabado la pila. Son las cinco y media. Cuando lo tengas delante, no respires.', b);
+  c.caja(H.dice + ' Se ha acabado la pila. Cuando tengas uno delante, no respires.', b);
+  let tela = null;
+  if (H.tela) {
+    // la cortina, a un palmo de la cara: se mueve con lo que respiras
+    tela = new THREE.Group();
+    const m = new THREE.MeshStandardMaterial({ color: '#34090f', roughness: 1, side: THREE.DoubleSide });
+    for (const s of [-1, 1]) {
+      const g = new THREE.PlaneGeometry(0.9, 1.5, 120, 1),
+        p = g.attributes.position;
+      for (let j = 0; j < p.count; j++) p.setZ(j, 0.022 * Math.sin(p.getX(j) * 60 + Math.sin(p.getX(j) * 9) * 2) + 0.009 * Math.sin(p.getX(j) * 137));
+      g.computeVertexNormals();
+      const q = new THREE.Mesh(g, m);
+      q.userData.s = s;
+      tela.add(q);
+    }
+    c.world.scene.add(tela);
+  }
   return {
     frame(dt) {
       t += dt;
@@ -358,7 +456,7 @@ function aliento(c) {
         calla = hago && !boquea && aire > 0;
       boquea = Math.max(0, boquea - dt);
       if (calla) {
-        aire -= dt / ALIENTO.aire;
+        aire -= dt / (ALIENTO.aire * H.aire);
         if (aire <= 0) {
           aire = 0;
           boquea = 1.1;
@@ -386,7 +484,7 @@ function aliento(c) {
           a = 1;
           f = 1;
           // desde la mitad, alguno hace como que se va y se queda
-          queda = entre(1.3, 2.2) + (i > 2 ? 0.5 : 0);
+          queda = (entre(1.3, 2.2) + (i > 2 ? 0.5 : 0)) * H.queda;
           c.texto(['Lo tienes delante. Escucha.', 'La cabra te huele el pelo.', 'El búho no parpadea.', 'Otra vez el toro. Sabe que hay alguien.', 'No te ve, pero se queda.', 'El último. Aguanta.'][i]);
         }
       } else if (f === 1) {
@@ -397,7 +495,7 @@ function aliento(c) {
           a = 0;
           f = 0;
           lado = -lado;
-          if (++i === ALIENTO.pases) {
+          if (++i === H.pases) {
             acaba = 2.2;
             b.remove();
             c.texto('Se van al fondo. En la ventana, por un momento, clarea.');
@@ -409,7 +507,7 @@ function aliento(c) {
       }
       if (a > 0.8 && !calla) oye += dt;
       else oye = Math.max(0, oye - dt * 0.5);
-      if (oye > ALIENTO.perdona) {
+      if (oye > ALIENTO.perdona * H.perdona) {
         oye = 0;
         fallos++;
         if (fallos === 3) return c.pierde(k, 'Te ha oído respirar.');
@@ -422,7 +520,18 @@ function aliento(c) {
       W.hideAll();
       const e = a * a * (3 - 2 * a);
       // estás sentado: cuanto más cerca, más lo miras desde abajo
-      W.plano = [-lado * 0.05 * e, -0.55 * e - 0.1, 0.1, 0, 0.34 * e];
+      const bj = H.baja;
+      W.plano = [-lado * 0.05 * e, -0.55 * e - 0.1 - bj * (0.75 - 0.3 * e), 0.1, bj * 0.05, (tela ? 0.1 : 0.34) * e + bj * 0.1];
+      if (tela) {
+        const as = calla ? 0.15 : 1;
+        enSala(W.cam, 0.5, 0.5, 0.62, tela.position);
+        tela.quaternion.copy(W.cam.quaternion);
+        for (const q of tela.children) {
+          // la rendija se abre un poco cuando lo tienes delante
+          q.position.x = q.userData.s * (0.45 + 0.1 + 0.05 * e + 0.006 * as * Math.sin(t * 2.6));
+          q.rotation.y = q.userData.s * 0.12 * as * Math.sin(t * 2.6 + 1) * 0.3;
+        }
+      }
       W.place(k, [lado * (1.25 - 1.13 * e), -3.9 + e * 2.2, -lado * 0.35 * (1 - e * 0.6), k !== 'viejo_bruno' && a > 0.6 ? 'ante_' + k : 'loom', k === 'viejo_bruno' ? -0.08 * e : 0]);
       const q = W.chars[k];
       if (q) {
@@ -434,6 +543,7 @@ function aliento(c) {
     },
     fin() {
       c.capa.classList.remove('arriba');
+      if (tela) tela.removeFromParent(), suelta(tela);
       c.world.plano = null;
       c.world.foco = 1;
     },

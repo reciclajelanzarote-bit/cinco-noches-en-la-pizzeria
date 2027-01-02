@@ -177,3 +177,11 @@ Reglas de la oficina: `src/engine2.js`. Historia: `src/recuerdos.js`. Textos: `s
 - No usar el MacBook Air. Si hace falta un ordenador suyo, solo el MacBook Neo.
 - El juego nunca va en la cuenta de Cloudflare de su otro negocio.
 - Terror, y que vaya fluido en móviles (60 imágenes por segundo).
+
+## Hecho después de la ronda 16, segunda tanda (historia)
+
+- **Una decisión en cada juego de la historia** (`src/juegos.js`, `src/juegos2.js`): en el ensayo se puede callar a uno antes de la última canción (menos que recordar, pero ese se baja del escenario y luego se acuerda, `r.mudo`) y pedir que repitan a cambio de medio paso; con Pingo, girar deprisa hace ruido y hay dos monedas para distraerlo; a Risco se le deja puesto un cable, los ojos o la mano (`r.dejo`), y eso cambia la parte de los tornillos; en el comedor, esconderse bajo la mesa (`AGUANTA`) y tirar un vaso (`VASOS`); en el turno, elegir escondite (`ESCONDITES`).
+- **Último capítulo**: filo de luz cálida en las personas (`filo()` en `gente.js`) y claridad en el suelo.
+- **Cuerpos que se doblan** (`LEGS`/`carne` y `blando()` en `world.js`): la espalda se dobla desde la cadera sin mover los pies, la tripa bota al pisar y las orejas llegan tarde. Sin modelos nuevos.
+- **Personas**: miran al muñeco más cercano (`gente.mira`), cejas con vida, cabeza algo menor y postura de miedo.
+- Para probar: `__noche.hist.final()` abre el último capítulo jugable.
