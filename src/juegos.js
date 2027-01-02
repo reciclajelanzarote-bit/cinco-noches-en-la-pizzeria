@@ -3,6 +3,7 @@
 // Devuelven { frame(dt), fin() }. Con teclado: tabulador y Enter; la luz se mueve con las flechas.
 import * as THREE from 'three';
 import { luzucha, suelta, filo } from './gente.js';
+import { chapa } from './chapa.js';
 import { girable, llaveDe, enSala, encima } from './manos.js';
 const el = (tag, clase, texto) => {
   const e = document.createElement(tag);
@@ -383,19 +384,55 @@ export function cables(c) {
     nb = baraja([0, 1, 2, 3, 4]);
   const C0 = [0.1, 1.02, -2.5];
   // dos armarios de conexiones, de pie a los lados: ahí van enchufados los cables
-  const caja = new THREE.MeshStandardMaterial({ color: '#39423f', metalness: 0.55, roughness: 0.55 }),
-    goma = new THREE.MeshStandardMaterial({ color: '#15181a', roughness: 0.8 });
+  const oxido = chapa('#4d5f58'),
+    caja = new THREE.MeshStandardMaterial({ map: oxido, bumpMap: oxido, bumpScale: 1.2, metalness: 0.4, roughness: 0.55 }),
+    goma = new THREE.MeshStandardMaterial({ color: '#15181a', roughness: 0.6 }),
+    acero = new THREE.MeshStandardMaterial({ color: '#8d8f8c', metalness: 0.9, roughness: 0.35 }),
+    baquelita = new THREE.MeshStandardMaterial({ color: '#2a1510', roughness: 0.3 });
+  const mete = (geo, x, y, z, m, rx = 0) => {
+    const q = new THREE.Mesh(geo, m);
+    q.position.set(x, y, z);
+    q.rotation.x = rx;
+    grupo.add(q);
+    return q;
+  };
   for (const [x, y0, y1] of [[-1.3, 0.5, 1.88], [1.44, 0.7, 1.7]]) {
-    const pon = (w, h, l, y, z, m) => {
-      const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m);
-      q.position.set(x, y, z);
-      grupo.add(q);
-    };
-    pon(0.34, y1 - y0, 0.2, (y0 + y1) / 2, -2.56, caja);
-    pon(0.38, 0.05, 0.24, y1, -2.56, goma);
-    pon(0.07, y0, 0.07, y0 / 2, -2.58, goma);
-    pon(0.4, 0.04, 0.32, 0.02, -2.56, goma);
+    const pon = (w, h, l, y, z, m, dx = 0) => mete(new THREE.BoxGeometry(w, h, l), x + dx, y, z, m);
+    const al = y1 - y0,
+      cy = (y0 + y1) / 2;
+    pon(0.38, al, 0.2, cy, -2.58, caja);
+    pon(0.31, al - 0.08, 0.02, cy, -2.475, caja); // la tapa, con su canto y sus bisagras
+    for (const y of [y0 + 0.16, y1 - 0.16]) mete(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 12), x - 0.165, y, -2.47, acero);
+    for (const sx of [-1, 1]) for (const y of [y0 + 0.07, y1 - 0.07]) mete(new THREE.SphereGeometry(0.012, 12, 8), x + sx * 0.135, y, -2.463, acero);
+    for (let k = 0; k < 4; k++) pon(0.16, 0.008, 0.012, y0 + 0.09 + k * 0.024, -2.463, goma); // rejilla
+    pon(0.42, 0.05, 0.26, y1, -2.57, goma);
+    for (const dx of [-0.12, 0.12]) pon(0.05, y0, 0.05, y0 / 2, -2.6, acero, dx);
+    pon(0.42, 0.04, 0.32, 0.02, -2.57, goma);
+    for (const dx of [-0.1, 0, 0.1]) mete(new THREE.CylinderGeometry(0.016, 0.016, 2.6 - y1, 10), x + dx, (y1 + 2.6) / 2, -2.6, acero); // los tubos suben al techo
   }
+  // cada enchufe: pletina, aro de baquelita, boca negra y su piloto
+  const pilotos = PUNTAS.map(([x, y, z]) => {
+    mete(new THREE.BoxGeometry(0.19, 0.19, 0.015), x, y, -2.462, acero);
+    mete(new THREE.TorusGeometry(0.06, 0.016, 12, 28), x, y, -2.45, baquelita);
+    mete(new THREE.CylinderGeometry(0.056, 0.056, 0.02, 24), x, y, -2.455, goma, Math.PI / 2);
+    for (const a of [-1, 1]) mete(new THREE.SphereGeometry(0.008, 10, 6), x + a * 0.078, y - 0.078, -2.452, goma);
+    return mete(new THREE.SphereGeometry(0.014, 14, 10), x + 0.075, y + 0.075, -2.45, new THREE.MeshStandardMaterial({ color: '#3a0f0a', emissive: '#ff5a2a', emissiveIntensity: 1.6, roughness: 0.2 }));
+  });
+  // chispas al arrancar una clavija: saltan, rebotan en el suelo y se apagan
+  const chispas = Array.from({ length: 22 }, () => {
+    const s = luzucha('#ffd08a', 0.07);
+    s.visible = false;
+    s.userData = { v: new THREE.Vector3(), q: 0 };
+    grupo.add(s);
+    return s;
+  });
+  const salta = (p) => {
+    for (const s of chispas) {
+      s.position.copy(p);
+      s.userData.v.set((Math.random() - 0.5) * 2.4, Math.random() * 2.2, 0.4 + Math.random() * 1.8);
+      s.userData.q = 0.5 + Math.random() * 0.7;
+    }
+  };
   const hilos = pu.map((fin, i) => {
     // sale del pecho, cae por su peso, se cruza con los demás por el suelo y sube hasta su enchufe
     const a = (na[i] - 2) * 0.36,
@@ -416,6 +453,16 @@ export function cables(c) {
     const clavija = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.1, 14), new THREE.MeshStandardMaterial({ color: '#c8a04a', metalness: 0.8, roughness: 0.35 }));
     clavija.position.copy(P[7]);
     clavija.rotation.x = Math.PI / 2;
+    for (const [r, l, y, m] of [[0.049, 0.02, 0.05, goma], [0.03, 0.07, 0.085, goma], [0.022, 0.05, 0.13, goma]]) {
+      const o = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.85, r, l, 16), m);
+      o.position.y = y;
+      clavija.add(o);
+    }
+    for (const a of [-1, 1]) {
+      const o = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.06, 8), acero);
+      o.position.set(a * 0.017, -0.075, 0);
+      clavija.add(o);
+    }
     const luz = luzucha('#ffb45a', 0.34);
     luz.position.copy(P[7]);
     luz.material.opacity = 0.35;
@@ -506,6 +553,9 @@ export function cables(c) {
     if (h.ok) return;
     cogido = -1;
     h.cae = 0.001;
+    salta(h.casa);
+    const pil = pilotos[PUNTAS.indexOf(h.fin)];
+    if (pil) pil.material.emissiveIntensity = 0;
     c.d.metal();
     h.ok = true;
     h.b.disabled = true;
@@ -559,6 +609,16 @@ export function cables(c) {
         const p = c.proy(...(h.ok ? h.fin : h.clavija.position));
         h.b.style.left = p.x + 'px';
         h.b.style.top = p.y + 'px';
+      }
+      for (const s of chispas) {
+        const u = s.userData;
+        u.q -= dt;
+        s.visible = u.q > 0;
+        if (!s.visible) continue;
+        u.v.y -= 6 * dt;
+        s.position.addScaledVector(u.v, dt);
+        if (s.position.y < 0.03) (s.position.y = 0.03), (u.v.y *= -0.4);
+        s.material.opacity = Math.min(1, u.q * 2.5);
       }
       const f = k > 0.75 ? 3 : k > 0.5 ? 2 : k > 0.25 ? 1 : 0;
       if (f > fase) {

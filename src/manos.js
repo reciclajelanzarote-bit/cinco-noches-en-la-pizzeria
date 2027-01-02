@@ -148,12 +148,32 @@ export function manivela() {
 }
 export function tornillo() {
   const g = new THREE.Group(),
-    L = new THREE.MeshStandardMaterial({ color: '#b9bec4', metalness: 0.8, roughness: 0.3, emissive: '#1a1c20' }),
+    L = new THREE.MeshStandardMaterial({ color: '#a9a69c', metalness: 0.9, roughness: 0.34, emissive: '#15140f' }),
+    O = new THREE.MeshStandardMaterial({ color: '#6b4326', metalness: 0.5, roughness: 0.75 }),
+    N = new THREE.MeshStandardMaterial({ color: '#0c0a09', roughness: 0.9 }),
     cabeza = new THREE.Group();
-  cabeza.add(pieza(new THREE.CylinderGeometry(0.03, 0.034, 0.016, 28), L, 0, 0, 0, Math.PI / 2), pieza(new THREE.CylinderGeometry(0.012, 0.012, 0.07, 14), L, 0, 0, -0.04, Math.PI / 2));
-  cabeza.add(pieza(new THREE.BoxGeometry(0.05, 0.009, 0.004), new THREE.MeshStandardMaterial({ color: '#0c0d10', roughness: 0.9 }), 0, 0, 0.0075));
+  // cabeza abombada, torneada, con la ranura hundida; debajo la rosca, que se ve mientras no está metido
+  const perfil = [[0, 0.013], [0.012, 0.0125], [0.022, 0.0095], [0.029, 0.004], [0.032, -0.002], [0.031, -0.007], [0.0, -0.008]].map((p) => new THREE.Vector2(...p));
+  cabeza.add(pieza(new THREE.LatheGeometry(perfil, 40), L, 0, 0, 0, Math.PI / 2), pieza(new THREE.CylinderGeometry(0.011, 0.011, 0.075, 18), O, 0, 0, -0.042, Math.PI / 2));
+  for (let i = 0; i < 9; i++) cabeza.add(pieza(new THREE.TorusGeometry(0.0118, 0.0022, 6, 22), L, 0, 0, -0.014 - i * 0.0075));
+  cabeza.add(pieza(new THREE.BoxGeometry(0.05, 0.0085, 0.009), N, 0, 0, 0.0095), pieza(new THREE.BoxGeometry(0.0085, 0.03, 0.009), N, 0, 0, 0.0095));
   g.add(cabeza);
   g.userData.gira = cabeza;
+  return g;
+}
+// el destornillador: la punta está en el origen y el mango viene hacia quien juega
+export function destornillador() {
+  const g = new THREE.Group(),
+    eje = new THREE.Group(),
+    L = new THREE.MeshStandardMaterial({ color: '#b9bec4', metalness: 0.95, roughness: 0.25 }),
+    R = new THREE.MeshStandardMaterial({ color: '#a8281c', roughness: 0.28 }),
+    N = new THREE.MeshStandardMaterial({ color: '#17130f', roughness: 0.6 });
+  eje.add(pieza(new THREE.CylinderGeometry(0.0055, 0.0055, 0.2, 14), L, 0, 0, 0.1, Math.PI / 2), pieza(new THREE.BoxGeometry(0.017, 0.004, 0.022), L, 0, 0, 0.011), pieza(new THREE.CylinderGeometry(0.012, 0.009, 0.014, 18), L, 0, 0, 0.2, Math.PI / 2));
+  const mango = [[0, 0], [0.013, 0], [0.019, 0.012], [0.016, 0.03], [0.021, 0.055], [0.022, 0.085], [0.016, 0.105], [0, 0.11]].map((p) => new THREE.Vector2(...p));
+  eje.add(pieza(new THREE.LatheGeometry(mango, 28), R, 0, 0, 0.205, Math.PI / 2));
+  for (let i = 0; i < 6; i++) eje.add(pieza(new THREE.CapsuleGeometry(0.003, 0.04, 3, 8), N, Math.cos((i * Math.PI) / 3) * 0.0205, Math.sin((i * Math.PI) / 3) * 0.0205, 0.275, Math.PI / 2));
+  g.add(eje);
+  g.userData.gira = eje;
   return g;
 }
 // de un punto de la pantalla a un punto de la sala, a la distancia d de la cámara

@@ -1,7 +1,8 @@
 // La segunda mitad de cada recuerdo: se gana la primera parte y la cosa cambia. Si se pierde aquí, se repite solo esta mitad.
 import * as THREE from 'three';
-import { girable, manivela, tornillo, enSala, encima } from './manos.js';
+import { girable, manivela, tornillo, destornillador, enSala, encima } from './manos.js';
 import { suelta } from './gente.js';
+import { chapa } from './chapa.js';
 import { ensayo, quieto, cables, salon, turno } from './juegos.js';
 const el = (tag, clase, texto) => {
   const e = document.createElement(tag);
@@ -248,6 +249,10 @@ function tornillos(c) {
     c.world.scene.add(q);
     return q;
   });
+  const D = destornillador(),
+    punta = new THREE.Vector3();
+  c.world.scene.add(D);
+  let empuja = 0;
   const b = el('button', 'r-llave r-hacer r-rosca'),
     I = girable(b, 0.5);
   const di = ['Coge el tornillo y gíralo. Suéltalo cuando el aro llegue a lo verde.', 'El de al lado. Si lo dejas a medias, se afloja.', 'Le tiembla el pecho. Date prisa.', 'El último. No le mires a los ojos.'];
@@ -356,6 +361,16 @@ function tornillos(c) {
         o.position.set(TORNILLOS[k][0] + 0.03 + d, TORNILLOS[k][1] + r - 0.02, -2.475 + f * 0.1 + 0.045 * (1 - k1));
         if (k === i) o.userData.gira.rotation.z = -va * 2 * Math.PI;
       });
+      // el destornillador entra en la ranura, gira contigo y se aparta al cambiar de tornillo o si te asusta
+      D.visible = i < 4;
+      empuja += ((I.baja && !sacude ? 1 : 0) - empuja) * Math.min(1, dt * 9);
+      if (i < 4) {
+        const o = P[i].position;
+        punta.set(o.x + 0.03 * (1 - empuja), o.y - 0.03 * (1 - empuja), o.z + 0.012 + 0.06 * (1 - empuja));
+        D.position.lerp(punta, D.position.lengthSq() ? Math.min(1, dt * 14) : 1);
+        D.rotation.set(0.42 - 0.06 * empuja + (I.baja ? 0.02 * Math.sin(va * 12.6) : 0), 0.5 - 0.08 * empuja, 0);
+        D.userData.gira.rotation.z = -va * 2 * Math.PI;
+      }
       if (i < 4) encima(b, c.proy(...P[i].position.toArray()), Math.max(120, Math.min(190, c.capa.clientHeight * 0.25)));
       b.style.setProperty('--k', va / (meta + 0.5));
       b.style.setProperty('--de', (meta - TUERCA.margen) / (meta + 0.5));
@@ -365,7 +380,7 @@ function tornillos(c) {
       b.classList.toggle('cogida', I.baja);
     },
     fin() {
-      for (const o of P) o.removeFromParent(), suelta(o);
+      for (const o of [...P, D]) o.removeFromParent(), suelta(o);
       c.world.plano = null;
       const q = c.world.chars.risco;
       if (q) Object.assign(q, { look: 0, ojos: undefined, agarre: null });
@@ -379,7 +394,7 @@ export const ALIENTO = { aire: 4.4, llena: 2.3, perdona: 0.45, pases: 6 };
 export const ESCONDITES = [
   { nombre: 'La silla', en: [0.05, 0.75, -2.75], dice: 'Te quedas en la silla. Se ven venir.', aire: 1, queda: 1, perdona: 1, pases: 6, baja: 0 },
   { nombre: 'Bajo la mesa', en: [-1.75, 0.55, -4.1], dice: 'Debajo de la mesa oyen peor, pero se agachan a mirar y tardan más en irse.', aire: 1, queda: 1.4, perdona: 2.2, pases: 6, baja: 1 },
-  { nombre: 'La taquilla', en: [-2.35, 1.35, -2.8], dice: 'La taquilla la miran menos veces, pero dentro hay polvo y no aguantas tanto.', aire: 0.68, queda: 1, perdona: 1, pases: 4, baja: 0, tela: true },
+  { nombre: 'La taquilla', en: [-2.35, 1.35, -2.8], dice: 'Aquí miran menos, pero con el polvo aguantas poco.', aire: 0.68, queda: 1, perdona: 1, pases: 4, baja: 0, tela: true },
 ];
 function aliento(c) {
   let J = null,
@@ -433,22 +448,40 @@ function media(c, H) {
   const b = el('button', 'btn main r-hacer', 'Aguantar la respiración (mantén)');
   mantiene(b, (q) => (hago = q));
   c.capa.classList.add('arriba');
-  c.caja(H.dice + ' Se ha acabado la pila. Cuando tengas uno delante, no respires.', b);
+  c.caja(H.dice + ' Cuando tengas uno delante, no respires.', b);
   let tela = null;
   if (H.tela) {
     // la puerta de la taquilla, a un palmo de la cara: se ve por las rendijas y tiembla con lo que respiras
     tela = new THREE.Group();
-    const m = new THREE.MeshStandardMaterial({ color: '#1f5a54', roughness: 0.55, metalness: 0.45 }),
-      pon = (w, h, x, y, rx = 0) => {
-        const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.012), m);
-        q.position.set(x, y, 0);
+    const map = chapa('#2c6a60');
+    const m = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.4, roughness: 0.58, metalness: 0.35 }),
+      hierro = new THREE.MeshStandardMaterial({ color: '#4a4038', roughness: 0.5, metalness: 0.8 }),
+      pon = (geo, x, y, z = 0, rx = 0, mat = m) => {
+        const q = new THREE.Mesh(geo, mat);
+        q.position.set(x, y, z);
         q.rotation.x = rx;
+        q.castShadow = q.receiveShadow = true;
         tela.add(q);
+        return q;
       };
-    for (let j = 0; j < 7; j++) pon(1.5, 0.026, 0, 0.21 - j * 0.07, 0.5);
-    pon(2.6, 0.5, 0, 0.5);
-    pon(2.6, 0.5, 0, -0.5);
-    for (const l of [-1, 1]) pon(0.9, 1.5, l * 1.12, 0);
+    // siete lamas dobladas hacia abajo, cada una con su canto redondo, recogidas en un marco embutido
+    const lama = new THREE.CapsuleGeometry(0.0045, 0.86, 4, 10).rotateZ(Math.PI / 2);
+    for (let j = 0; j < 7; j++) {
+      const y = 0.2 - j * 0.067;
+      const t = pon(new THREE.BoxGeometry(0.88, 0.03, 0.003), 0, y, 0, 0.75);
+      const uv = t.geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 0.07 + j * 0.13);
+      pon(lama, 0, y - 0.011, 0.0105);
+      pon(lama, 0, y + 0.011, -0.0105);
+    }
+    pon(new THREE.BoxGeometry(2.6, 0.5, 0.02), 0, 0.5, -0.01);
+    pon(new THREE.BoxGeometry(2.6, 0.5, 0.02), 0, -0.5, -0.01);
+    for (const l of [-1, 1]) {
+      pon(new THREE.BoxGeometry(0.9, 1.5, 0.02), l * 0.885, 0, -0.01);
+      pon(new THREE.CapsuleGeometry(0.011, 0.5, 4, 10), l * 0.432, -0.005, 0.006); // el reborde
+      for (const y of [0.17, -0.19]) pon(new THREE.SphereGeometry(0.009, 12, 8), l * 0.47, y, 0.006, 0, hierro);
+    }
+    for (const y of [0.245, -0.245]) pon(new THREE.CapsuleGeometry(0.011, 0.86, 4, 10).rotateZ(Math.PI / 2), 0, y, 0.006);
     c.world.scene.add(tela);
   }
   return {

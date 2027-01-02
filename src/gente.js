@@ -35,7 +35,7 @@ vG = position;
  float p1 = w.r*q.g*q.b, p2 = q.r*w.g*q.b, p3 = q.r*q.g*w.b, p4 = w.r*w.g*q.b, p5 = q.r*w.g*w.b, p6 = w.r*q.g*w.b, p7 = q.r*q.g*q.b, p8 = w.r*w.g*w.b;
  diffuseColor.rgb *= (c_piel*p1 + c_camisa*p2 + c_pantalon*p3 + c_pelo*p4 + c_zapatos*p5 + c_tira*p6 + c_ojo*p7 + c_iris*p8) / max(.001, p1+p2+p3+p4+p5+p6+p7+p8);
  #ifdef USE_COLOR_ALPHA
- float som = smoothstep(.1, .95, vColor.a); diffuseColor.rgb *= mix(mix(vec3(.3,.28,.34), vec3(.5,.27,.25), p1), vec3(1.), som); // la sombra propia, calculada pieza a pieza
+ float som = smoothstep(.1, .95, vColor.a); { vec3 go = vec3(abs(vG.x), vG.y, vG.z)/.117; som = mix(som, 1., p1*step(0.,vG.y)*.8*exp(-dot(go-vec3(.36,.80,.84), go-vec3(.36,.80,.84))*14.)); } // sin ojeras de trapo diffuseColor.rgb *= mix(mix(vec3(.3,.28,.34), vec3(.5,.27,.25), p1), vec3(1.), som); // la sombra propia, calculada pieza a pieza
  #endif
  { // el estampado de la ropa: rayas, estrella de la pizzería, peto o uniforme con bolsillos y botones
   float fw = fwidth(vG.y)*1.2, del = step(.02, vG.z)*step(0., vG.y); vec3 blanco = vec3(.78,.74,.64);
@@ -50,9 +50,9 @@ vG = position;
  vec3 gc = vec3(abs(vG.x), vG.y, vG.z) / .117; float cara = p1*step(.0, vG.y)*step(vG.y, .2), nf = rui(vG*420.), ng = rui(vG*38.), nh = rui(vec3(vG.x*300., vG.y*22., vG.z*300.));
  float mof = exp(-dot(gc-vec3(.47,.62,.76), gc-vec3(.47,.62,.76))*11.) + .8*exp(-dot(gc-vec3(0.,.74,1.06), gc-vec3(0.,.74,1.06))*26.) + .5*smoothstep(.85,1.05,gc.x);
  float cue = exp(-dot(gc-vec3(.35,.97,.78), gc-vec3(.35,.97,.78))*13.), lab = exp(-pow((gc.y-.43)/.075,2.))*smoothstep(.24,.12,gc.x)*smoothstep(.7,.8,gc.z);
- diffuseColor.rgb *= mix(vec3(1.), vec3(1.12,.72,.66), cara*clamp(mof,0.,1.)*.75); diffuseColor.rgb *= mix(vec3(1.), vec3(.74,.6,.62), cara*cue*.6); diffuseColor.rgb *= mix(vec3(1.), vec3(.95,.55,.54), cara*lab*.75);
+ diffuseColor.rgb *= mix(vec3(1.), vec3(1.12,.72,.66), cara*clamp(mof,0.,1.)*.75); diffuseColor.rgb *= mix(vec3(1.), vec3(.74,.6,.62), cara*cue*.6*smoothstep(.84,1.,gc.y)); diffuseColor.rgb *= mix(vec3(1.), vec3(.95,.55,.54), cara*lab*.75);
  diffuseColor.rgb *= 1. - p1*(.10*(ng-.5) + .09*(nf-.5)) - cara*step(.80-.12*uCara.w,rui(vG*260.+7.))*(.22+.3*uCara.w)*clamp(mof*1.4,0.,1.);
- diffuseColor.rgb *= 1. - (p2+p3)*(.24*(ng-.45) + .10*(nf-.5)) - p6*.14*(nf-.5) - p4*(.75*(nh-.5)) ; diffuseColor.rgb += p4*c_pelo*.7*smoothstep(.66,.9,nh);`,
+ diffuseColor.rgb *= 1. - (p2+p3)*(.24*(ng-.45) + .10*(nf-.5)) - p6*.14*(nf-.5) - p4*(.75*(nh-.5)) ; diffuseColor.rgb += p4*c_pelo*(.7*smoothstep(.66,.9,nh) + .55*(ng-.5));`,
         )
         .replace('#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
@@ -70,6 +70,8 @@ vG = position;
  outgoingLight += c_piel * vec3(1., .42, .3) * p1 * .10 * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse); // la piel deja pasar algo de luz
  // un filo de luz fría solo por arriba y por detrás, como el del escenario
  outgoingLight += max(uFilo - vec3(.1, .15, .26), 0.) * .22 * diffuseColor.rgb; // con luz cálida, también un poco de frente
+ { vec3 vv = normalize(vViewPosition); float an = rui(vec3(vG.x*300., vG.y*22., vG.z*300.)); outgoingLight += p4*(c_pelo*1.6+.05)*pow(max(0., 1.-abs(dot(nn, normalize(vv+vec3(0.,.9,0.)))-.86-.1*(an-.5))*7.), 2.)*(reflectedLight.directDiffuse+.02)*1.2; // el aro de brillo del pelo peinado
+  outgoingLight += p1*pow(1.-max(0.,dot(nn,vv)), 2.5)*c_piel*vec3(1.,.5,.38)*(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*.9; } // la piel, más viva en los bordes
  outgoingLight += uFilo * pow(1. - abs(dot(nn, normalize(vViewPosition))), 3.) * smoothstep(-.2, .9, nn.y + .4*nn.x);
  #include <opaque_fragment>`,
         );
@@ -249,6 +251,7 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       // las cejas viven: suben con las sílabas, una más que la otra, y dan un respingo al cambiar de gesto
       gestos[n][0].position.y = (n === ge ? 1 : 0) * (voz * 0.008 + 0.014 * cambio + 0.0025 * Math.sin(t * 0.8 + f * 5));
       gestos[n][0].rotation.z = 0.05 * Math.sin(t * 0.43 + f * 9) + (ge === 'miedo' ? 0.015 * Math.sin(t * 19 + f) : 0);
+      gestos[n][1].position.z = n === 'alegre' ? 0.005 : 0; // la sonrisa, por delante de los labios
       gestos[n][1].position.x = 0.0035 * Math.sin(t * 0.61 + f * 4);
       gestos[n][1].scale.y = n !== bo ? 1 : H ? (ge === 'alegre' ? 0.75 + voz * 0.9 : bo === 'miedo' ? 0.3 + voz * 0.9 : 1) : 1;
     }
@@ -263,8 +266,8 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       az = (k) => ((Math.sin((n0 + k) * 78.233 + f * 12.9) * 43758.5453) % 1 + 1) % 1,
       mx = (az(0) - 0.5) * 0.5,
       my = (az(7) - 0.5) * 0.2;
-    for (const o of ojos) o.rotation.set(modo === 'mira' ? -0.2 : my, mx, 0);
-    for (const o of lids) o.rotation.x = -(ABRE[ge] - my * 0.6) * (1 - cierra);
+    for (const o of ojos) o.rotation.set(modo === 'mira' ? -0.2 : my, mx, 0), o.scale.setScalar(1 - 0.08 * Math.max(0, cierra * 2 - 1)); // que el brillo no asome con el ojo cerrado
+    for (const o of lids) o.rotation.x = -(0.72 + (ABRE[ge] - 0.72 - my * 0.6) * (1 - cierra)); // baja hasta tocar el párpado de abajo, no más
     // si hay algo que dé miedo a la vista, los ojos se le van primero y luego la cabeza; de vez en cuando miran a otro lado
     let gy = 0,
       gx = 0;

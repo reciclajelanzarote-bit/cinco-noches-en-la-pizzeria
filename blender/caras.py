@@ -14,12 +14,17 @@ def elipse(x, z, cx, cz, rx, rz, rot=0.):
     k0 = np.sqrt((u / rx) ** 2 + (w / rz) ** 2); k1 = np.sqrt((u / rx ** 2) ** 2 + (w / rz ** 2) ** 2); return k0 * (k0 - 1) / np.maximum(k1, 1e-5)
 def surco(d, e, w=.0024, h=.0036): return d + h * suave(np.abs(e), w, w * .25)
 def placa(d, region, alto=.0045): return smax(smax(d - alto, region, .004), -(d + .006), .003)
+M_ENC = [None]
 def dientes(r, hueso, n, a, b, cy, z, L, g, arriba, mat, abre=85, grande={}, romo=False):
     """Arcada limpia: todos iguales y los colmillos (índice: aumento) bien puestos."""
     for sx in (1, -1):
         for i in range(n):
             an = math.radians(abre * (i + .5) / n); p = Vector((sx * a * math.sin(an), cy - b * math.cos(an), z)); s = 1 if arriba else -1; k = grande.get(i, 1); l = L * k; w = g * (1.5 if k > 1.4 else 1)
-            if romo and k <= 1.4:
+            if romo == 'viejo' and k <= 1.4:  # raigones de hipopótamo: cada uno de su tamaño, torcidos, separados y gastados en la punta
+                R_ = random.Random(i * 7 + (sx > 0) * 31 + arriba * 101); q = R_.uniform(.75, 1.5) * (1.25 if i % 2 else .9); fu = R_.uniform(.8, 1.15); d = Vector((sx * .1 + R_.uniform(-.2, .2), -.12 + R_.uniform(-.1, .1), s)).normalized()
+                t = tube([p - d * l * .25, p + d * l * .25 * q, p + d * l * .62 * q, p + d * l * .86 * q, p + d * l * .94 * q], [w * .92 * fu, w * 1.0 * fu, w * .8 * fu, w * .5 * fu, w * .16 * fu], 6, mat=mat, sides=14); r.add(hueso, t)
+                r.add(hueso, apply(torus(tuple(p - d * l * .06), w * .98 * fu, w * .2, mat=M_ENC[0])))  # la encía lo abraza
+            elif romo and k <= 1.4:
                 t = box((0, 0, 0), (w * 1.9, w * 1.3, l), (0, 0, math.degrees(an) * sx), bevel=w * .5, mat=mat); t.location = p + Vector((0, 0, s * l * .35)); r.add(hueso, apply(t))
             else: r.add(hueso, colmillo(p, (sx * .04, -.03, s), l, w, mat, .22))
 def encia(a, b, cy, z, g, tope=.03):
@@ -155,7 +160,7 @@ def cabeza_trasto(r, M, H):
 # ---------------------------------------------------------------- BERTA
 def cabeza_berta(r, M, H, skin, mouth, apron, pink, choc):
     dien = surf('v_dien', '#efe6cc', '#dccfa8', 'plastic', .25, 0, .4, 0, .1); pel = surf('b_pelo', '#4a2632', '#31161f', 'plastic', .4, 0, .4, 0, .2)
-    M['dien'] = dien; E, R = (.118, -.142, .118), .044
+    M['dien'] = dien; M['gum'] = M_ENC[0] = surf('b_encia', '#7d4046', '#4a2028', 'plastic', .24, 0, .4, 0, .3); E, R = (.118, -.142, .118), .044
     def base_(S):
         d = dell(S, (0, .045, .03), (.225, .2, .165)); d = smin(d, dtubo(S, [(0, -.05, .04), (0, -.19, -.01)], [.15, .125]), .05)
         d = smin(d, dell(S, (0, -.235, -.045), (.24, .165, .088)), .05); d = smin(d, dell(S, (.14, -.285, -.04), (.125, .12, .092)), .03)
@@ -176,10 +181,10 @@ def cabeza_berta(r, M, H, skin, mouth, apron, pink, choc):
         r.add('head', ell((sx * .088, -.376, H + .032), (.03, .019, .02), (0, 0, 0), mat=M['dark']))
         for k in range(3): r.add('head', ell((sx * (.15 + .03 * k), -.395 + .016 * k, H - .03 - .018 * (k % 2)), .0062, mat=pel))
         r.add('jaw', setmat(malla('col', lambda P, sx=sx: dcurva(P, [(sx * .165, -.305, H - .19), (sx * .188, -.345, H - .11), (sx * .19, -.34, H - .03), (sx * .17, -.315, H + .015)], [.03, .029, .019, .002]), (sx * .18 - .06, -.39, H - .23), (sx * .18 + .06, -.25, H + .03), .0036, 1700), dien), ell((sx * .168, -.31, H - .17), (.042, .042, .022), mat=M['gum']))
-    r.add('head', setmat(encia(.19, .2, -.175, H - .098, .019), M['gum']), ell((0, -.16, H - .078), (.185, .19, .018), mat=M['gum'])); dientes(r, 'head', 6, .19, .202, -.175, H - .112, .052, .0215, False, dien, 88, {}, True)
+    r.add('head', setmat(encia(.19, .2, -.175, H - .098, .019), M['gum']), ell((0, -.16, H - .078), (.185, .19, .018), mat=M['gum'])); dientes(r, 'head', 6, .19, .202, -.175, H - .112, .052, .0215, False, dien, 88, {}, 'viejo')
     def man(P):
         S = sim(P, H); d = smin(dell(S, (0, -.19, -.2), (.23, .19, .056)), dell(S, (.17, -.02, -.165), (.065, .11, .07)), .05); d = smin(d, dell(S, (0, -.3, -.22), (.12, .07, .045)), .04); return surco(smax(d, -dell(S, (0, -.18, -.15), (.2, .185, .045)), .012), S[..., 0])
-    r.add('jaw', setmat(malla('man', man, (-.28, -.42, H - .29), (.28, .12, H - .08), .005, 7000), mouth), setmat(encia(.18, .182, -.17, H - .168, .017), M['gum'])); dientes(r, 'jaw', 6, .18, .184, -.17, H - .16, .04, .0195, True, dien, 86, {}, True)
+    r.add('jaw', setmat(malla('man', man, (-.28, -.42, H - .29), (.28, .12, H - .08), .005, 7000), mouth), setmat(encia(.18, .182, -.17, H - .168, .017), M['gum'])); dientes(r, 'jaw', 6, .18, .184, -.17, H - .16, .04, .0195, True, dien, 86, {}, 'viejo')
     r.add('jaw', setmat(malla('len', lambda P: smax(dell(P, (0, -.16, H - .17), (.11, .15, .022)), -dcap(P, (0, -.33, H - .145), (0, 0, H - .145), .006), .014), (-.13, -.33, H - .2), (.13, .02, H - .13), .005, 1400), M['gum']))
     tupe(r, H, [([(-.1, -.03, .17), (-.04, -.13, .2), (.03, -.18, .185), (.07, -.195, .15)], [.028, .028, .017, .001]), ([(-.15, -.02, .16), (-.11, -.13, .195), (-.06, -.175, .18), (-.025, -.19, .15)], [.024, .023, .014, .001])], pel, (-.2, -.24, .12), (.12, .05, .25))
     # gorro de pastelera, ladeado, con nata y guinda

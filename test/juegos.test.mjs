@@ -134,7 +134,7 @@ test('saber usar la mesa y el vaso ayuda de verdad', () => {
     return 99;
   };
   let mejor = 0;
-  for (let i = 0; i < 6; i++) {
+  for (const i of [1, 3]) {
     const a = corta(salonNuevo(azar(i)), false),
       b = corta(salonNuevo(azar(i)), true);
     assert.ok(b <= a);

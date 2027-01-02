@@ -376,6 +376,8 @@ const POSE = {
   ante_viejo_tiko: { lean: 0.34, head: [-0.34, 0, 0], jaw: 1.0, armL: [-0.5, 0, 0.45], armR: [-0.9, 0, -0.4], foreL: [-1.7, 0, 0], foreR: [-1.3, 0, 0] },
 };
 Object.assign(POSE, ESCENA);
+// canto del marco de la entrada: [lado, fondo]
+const MARCO = [1.16, -3.75];
 // dónde acabas tú mientras te ataca cada uno: [segundo, x, y, z, giro de lado, lente]. La cabeza sigue mirándole a la cara
 const PUESTA = {
   bruno: [[0, [0, 0, 0, 0, 1]], [0.5, [0, 0, 0, 0, 1]], [0.78, [0.05, -0.28, 0.3, 0.1, 1.55]], [1.2, [0.12, -0.3, 0.3, 0.2, 1.45]], [1.6, [0.05, -0.2, 0.1, 0.05, 1.15]], [2, [0, -0.12, 0, 0, 1]]], // vuelca la silla: la ves desde el suelo
@@ -457,11 +459,11 @@ void main(){
   c = aces(c*uExp);
   c = pow(c,vec3(1./2.2)); c = mix(c, pow(c,vec3(.74))*vec3(.94,.97,1.05), uLift*(1.-smoothstep(.0,.55,dot(c,vec3(.33))))); // abre solo las sombras, un punto frías
   if(uF>.5){ float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,.9); c=mix(c*vec3(.90,1.0,1.08),c*vec3(1.05,1.,.93),smoothstep(.04,.5,l)); } // sombras frías, luces cálidas
-  if(uNoc>.01){ // sin linterna la cámara tira de visión nocturna: gris frío, con grano y el centro más claro. Las luces de color (ojos, pilotos) se siguen viendo de color
-    float l=dot(c,vec3(.3,.59,.11)), s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+  if(uNoc>.01){ // sin linterna la cámara tira de visión nocturna: gris frío, con grano y el centro más claro. Los ojos, blancos
+    float l=dot(c,vec3(.3,.59,.11));
     float m=pow(l,.72)*1.3; m=mix(m,smoothstep(.02,.72,m),.45); m+=(h(floor(uv*uRes*.5)+fract(uT*1.7)*31.)-.5)*.075*(1.-m);
-    vec3 g=vec3(.86,1.,.97)*m*(1.08-.75*r2*1.6)+vec3(.008,.014,.016);
-    c=mix(c,mix(g,c*1.15,smoothstep(.5,.85,s)*smoothstep(.45,.8,l+s*.4)),uNoc); }
+    vec3 g=vec3(.86,1.,.97)*m*(1.02-2.3*r2)+vec3(.008,.014,.016);
+    c=mix(c,g,uNoc); }
   if(uCam>.01){
     float l=dot(c,vec3(.3,.59,.11)); c = mix(c, mix(vec3(l),c,.52)*uTint, uCam);
     c *= 1.-uCam*(.10+.06*sin(uv.y*uRes.y*1.6)); c += uCam*.028*smoothstep(.94,1.,sin(uv.y*3.2-uT*.9));
@@ -2360,22 +2362,42 @@ if (who && this.lights[S] > 0.02) {
     if (!v || !e || who === 'risco') return;
     const R = c.root,
       t = this.t,
-      ancho = { bruno: 1.3, viejo_bruno: 1.3, tiko: 1.2, viejo_otto: 1.15 }[who] || 1.05,
-      l = Math.floor(visita / 3) % 2 ? 1 : -1;
+      l = Math.floor(visita / 3) % 2 ? 1 : -1,
+      alto = c.headPos.y,
+      // [cuánto se esconde detrás del marco, cuánto dobla la cintura de lado]
+      [ancho, tuerce] = { bruno: [1.5, 0.36], viejo_bruno: [1.5, 0.36], tima: [1.72, 0.62], viejo_tima: [1.5, 0.5], tiko: [1.5, 0.42], viejo_otto: [1.45, 0.4] }[who] || [1.5, 0.46],
+      o = (c.over ||= { head: [0, 0, 0], jaw: 0.15, neck: 0.02 }),
+      mano = l > 0 ? 'R' : 'L', // la del lado de dentro
+      otra = l > 0 ? 'L' : 'R';
     if (v === 1) {
-      // se cuela de lado: un hombro dentro, la cabeza torcida hacia ti, y respira
-      R.position.x += l * ancho * e;
-      R.position.z += 0.18 * e;
-      R.rotation.y -= l * 0.42 * e;
-      R.rotation.z += l * (0.2 + 0.02 * Math.sin(t * 1.7)) * e;
+      // el cuerpo se queda detrás del marco: entran la cabeza, un hombro y una mano que se agarra a la pared
+      const resp = 0.03 * Math.sin(t * 1.7),
+        entra = e * (0.86 + 0.14 * Math.sin(t * 0.55));
+      R.position.x += (l * ancho - R.position.x) * e;
+      R.position.z += (MARCO[1] - 0.42 - R.position.z) * e;
+      R.rotation.y = -l * 0.3 * e;
+      R.rotation.z = 0;
+      o.body = [0.14 * e + resp, -l * 0.16 * e, l * tuerce * entra];
+      o.head = [o.head[0] * 0.4 - 0.05, o.head[1] * 0.5, -l * (tuerce * 0.55 + 0.1 * Math.sin(t * 0.8)) * e];
+      const y = Math.min(1.5, alto * 0.86);
+      c.agarre = { [otra]: [l * MARCO[0], y + 0.05 * Math.sin(t * 0.9), MARCO[1] + 0.05, e], [mano]: [l * 0.62, 0.95 + 0.1 * Math.sin(t * 1.1), MARCO[1] + 0.35, e * 0.75] };
     } else {
-      // agachado tras la mesa: primero los ojos, luego la barbilla encima
-      const sube = 0.16 * Math.sin(t * 0.9);
-      R.position.y -= (({ tima: 0.72, viejo_tima: 0.62, otto: 0.72, bruno: 0.45, viejo_bruno: 0.34 }[who] || 0.62) - sube) * e;
-      R.position.z += 0.3 * e;
-      R.position.x += l * 0.3 * e;
-      R.rotation.z -= l * 0.1 * e;
-      if (c.over?.head) c.over.head[0] = Math.min(c.over.head[0], 0.1) - 0.3 * e; // desde abajo, la cara hacia ti
+      // en cuclillas al otro lado de la mesa: las dos manos en el borde, la barbilla sobre la madera y los ojos a tu altura
+      const baja = Math.max(0, Math.sin(t * 0.7)) ** 3, // de vez en cuando se hunde y solo quedan los ojos
+        b = 0.5,
+        dy = 0.74 + (alto - 0.74) * Math.cos(b),
+        dz = (alto - 0.74) * Math.sin(b),
+        y = 1.12 - 0.2 * baja,
+        x = l * 0.34;
+      R.position.y += (y - dy) * e;
+      R.position.x += (x - R.position.x) * e;
+      R.position.z += (-2.2 - dz - R.position.z) * e;
+      R.rotation.y = -l * 0.12 * e;
+      R.rotation.z = 0;
+      o.body = [b * e, 0, l * 0.08 * Math.sin(t * 0.8) * e];
+      o.head = [-0.42 * e, o.head[1] * 0.4, l * 0.22 * e + o.head[2] * 0.4];
+      c.legs = [-1.55 * e, -1.3 * e, 2.35 * e, 2.15 * e];
+      c.agarre = { L: [x + 0.4, 0.83, -1.73, e], R: [x - 0.4, 0.83, -1.73, e] };
     }
   }
   // Delante de ti nadie se está quieto: huele, ladea la cabeza, amaga. c.over manda sobre la cabeza y la boca de la postura
@@ -2606,16 +2628,24 @@ if (who && this.lights[S] > 0.02) {
       if (t > fin) return;
       this.luzActo = A.tipo === 'telon' ? 0.45 * clamp((t - 0.8) / 0.4, 0, 1) : this.reduced ? 0.5 : 0.25 + 0.75 * golpe(3.3, 1.9);
       this.tinteActo = paso < 0 ? '#ffc4a8' : ['#ffb3a6', '#ffe6b0', '#bfe6ff'][paso % 3];
-      const avanza = Math.min(5, paso + 1) * 0.3;
-      [['tima', -1.22], ['bruno', 0], ['otto', 1.26]].forEach(([k, x], i) => {
+      // giran en corro, como en el escenario: a cada compás pasa uno delante, hace lo suyo, y el corro entero está un poco más cerca
+      const avanza = clamp(t / 18, 0, 1) * 1.5,
+        q = paso < 0 ? 0 : (t % 3.3) / 3.3,
+        u = clamp(q / 0.3, 0, 1),
+        vuelta = paso < 0 ? 0 : paso + u * u * (3 - 2 * u),
+        bot = this.reduced ? 0 : Math.abs(Math.sin((t * Math.PI) / 0.55)); // el compás
+      ['tima', 'bruno', 'otto'].forEach((k, i) => {
         if (!hay(k)) return;
-        const suyo = paso >= 0 && paso % 3 === i;
-        // cada uno hace su número, a destiempo; al que le toca el foco se adelanta andando
-        const num = [['recuento', 'saludo', 'tilt'], ['micro', 'saludo', 'loom'], ['escucha', 'tilt', 'loom']][i] /* sin brazos en cruz: no caben los tres */,
-          ant = suyo ? 0.7 * clamp(((t % 3.3) - 0.1) / 0.9, 0, 1) : 0;
-        this.place(k, [x, -6.9 + avanza + [0.3, -0.75, 0.2][i] + ant, -x * 0.2 + 0.14 * Math.sin(t * 1.7 + i * 2), suyo ? 'ante_' + k : paso < 0 ? num[1] : num[Math.floor(t / 1.9 + i * 0.7) % 3]], 0);
-        this.chars[k].root.rotation.z = suyo ? 0 : 0.05 * Math.sin(t * 2.3 + i * 1.9);
-        this.chars[k].near = suyo ? 0.6 : 0.1;
+        const a = Math.PI / 2 + ((i - vuelta) * Math.PI * 2) / 3,
+          x = Math.cos(a) * 1.22,
+          z = Math.sin(a) * 0.95,
+          suyo = paso >= 0 && ((paso + 1) % 3 === i ? u > 0.75 : false),
+          num = [['recuento', 'saludo', 'tilt'], ['micro', 'saludo', 'loom'], ['escucha', 'tilt', 'loom']][i];
+        this.place(k, [x, -7.0 + avanza + z + (suyo ? 0.25 : 0), -x * 0.3 + (u < 1 && paso >= 0 ? 0.9 * Math.sin(u * Math.PI) : 0), suyo ? 'ante_' + k : num[(Math.max(0, paso) + i) % 3]], 0);
+        const R = this.chars[k].root;
+        R.position.y = suyo ? 0 : 0.035 * bot;
+        R.rotation.z = suyo ? 0.05 * Math.sin(t * 5.7) : 0.13 * (Math.floor(t / 0.55) % 2 ? 1 : -1) * (1 - 0.6 * bot);
+        this.chars[k].near = suyo ? 0.8 : 0.1;
       });
     }
   }
@@ -3565,10 +3595,12 @@ if (who && this.lights[S] > 0.02) {
       // sin linterna queda la luz de emergencia: se intuye la sala y el bulto, no quién es
       const f = ({ stage: 0.11, dining: 0.11, reef: 0.15, kitchen: 0.13 }[this.view] ?? 0.2) * (1 - this.lights.C) + 1.33 * this.lights.C;
       u.uK.value.multiplyScalar(f);
-      this.key.intensity *= f;
-      this.rim.intensity *= 1.15 - 0.1 * this.lights.C;
-      this.amb.intensity *= f;
-      this.scene.environmentIntensity *= f;
+      // el muñeco, a contraluz: se ve dónde está y cómo es de grande, pero la cara hay que alumbrarla
+      const bulto = lerp(0.16, 1, this.lights.C);
+      this.key.intensity *= f * bulto;
+      this.rim.intensity *= 0.9 + 0.15 * this.lights.C;
+      this.amb.intensity *= f * bulto;
+      this.scene.environmentIntensity *= f * bulto;
     }
     this.uSu?.value.set(0, 0, 1);
     this.fill.shadow.intensity = 1;

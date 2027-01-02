@@ -36,7 +36,7 @@ const DESCONFIA = [0, 0, 1.3, 1, 1.2, 1.4, 1.6, 1.4];
 const SUSTO = [0, 0, 1, 1.4, 0, 0, 0, 0.5]; // el primero que se te pasa no castiga de más: castiga la costumbre (osadia)
 export const CEGAR = 0.45;
 const CORTESIA = [0, 0, 0, 4, 4.5, 5, 5, 3];
-const MAS = { 1: { bruno: 7, tima: 11, otto: 9 }, 2: { bruno: 5, tima: 8, otto: 6 } }; // las dos primeras, más movidas que en el motor de base
+const MAS = { 1: { bruno: 7, tima: 11, otto: 9 }, 2: { bruno: 5, tima: 6, otto: 6 } }; // las dos primeras, más movidas que en el motor de base
 const VIDAS = { otto: 1.6 }; // por los conductos se tarda más en mirar: Vico da un poco más de tiempo
 // lo que pasa seguro en las dos primeras noches, para que nadie las termine sin haberse asustado
 // una vez por noche, también las dos primeras, la pizzería cambia de regla un rato. [qué pasa, a qué segundo]
@@ -92,6 +92,7 @@ export class Night2 extends Night {
     super(opts);
     const n = this.night;
     if (!opts.levels && MAS[n]) this.levels = { ...this.levels, ...MAS[n] };
+    if (!opts.levels && n === 6) for (const k of ['bruno', 'tima', 'otto']) this.levels[k] = Math.min(20, this.levels[k] + 2); // la sexta tiene que apretar más que la quinta
     this.rules = { gnaw: this.rules.gnaw, fault: this.rules.fault, amago: this.rules.amago };
     this.nextFault = this.rules.fault ? this.between(22, 34) : Infinity;
     this.nextLie = Infinity;
@@ -604,7 +605,7 @@ export class Night2 extends Night {
     const base = k === 'viejo' ? this.viejoK : k === 'risco' ? this.riscoK : this.levels[k];
     if (!base) return;
     if (DENTRO.has(c.at)) return this.stepInside(k, dt);
-    if (!(c.visto > 1) && k !== 'risco' && c.at !== 'stage' && c.at !== 'taller' && this.watching(c.at) && (c.mira = (c.mira || 0) + dt) >= VISTO) {
+    if (!(c.visto > 1) && k !== 'risco' && c.at !== 'stage' && c.at !== 'taller' && this.watching(c.at) && (c.mira = (c.mira || 0) + dt * (this.light.C ? 1 : 0.7)) >= VISTO) {
       c.visto = 2; // le dura dos visitas
       c.next = Math.max(c.next, 2) + QUIETO; // se queda parado un rato, mirando a la cámara
       c.mira = 0;

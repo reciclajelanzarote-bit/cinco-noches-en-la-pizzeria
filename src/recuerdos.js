@@ -1038,7 +1038,7 @@ export function historia(d) {
           if (!s) continue;
           const p = proy(...s);
           b.style.left = Math.max(62, Math.min(capa.clientWidth - 62, p.x)) + 'px';
-          b.style.top = Math.max(74, Math.min(capa.clientHeight - 64, p.y)) + 'px';
+          b.style.top = Math.max(74, Math.min(capa.classList.contains('arriba') ? capa.clientHeight - 64 : q('.r-caja').offsetTop - 62, p.y)) + 'px';
         }
     });
   }
