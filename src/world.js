@@ -259,6 +259,33 @@ const REPOSO = {
     },
   ],
 };
+// Lo que estaba haciendo cada uno en cada sitio cuando le pillas: cantar, asomarse, rebuscar, escuchar en la pared, llamar a la puerta…
+const P3 = (lean, head, jaw, armL, foreL, armR, foreR) => ({ lean, head, jaw, armL, armR, foreL: [foreL, 0, 0], foreR: [foreR, 0, 0], esc: 1 });
+const ESCENA = {
+  micro: P3(0.02, [0.14, 0.1, 0.1], 0.3, [0.05, 0, 0.3], -0.35, [-0.95, 0, 0.12], -1.75), // con el puño en la boca, como si aún tuviera el micro
+  saludo: P3(0.05, [0.02, -0.2, 0.3], 0.2, [-2.5, 0, 0.5], -0.55, [0.1, 0, -0.1], -0.2), // una mano en alto
+  recuento: P3(0.16, [0.42, 0.1, 0], 0.08, [-0.75, 0, -0.1], -1.1, [-0.75, 0, 0.1], -1.1), // mirándose las manos
+  mesa: P3(0.34, [-0.2, 0, 0.12], 0.25, [-0.55, 0, 0.28], -0.12, [-0.5, 0, -0.28], -0.16), // volcado hacia delante, apoyado
+  rebusca: P3(0.42, [0.24, 0.35, 0], 0.15, [-0.9, 0, 0.1], -0.55, [-1.15, 0, -0.1], -0.3), // doblado, con los brazos dentro de algo
+  escucha: P3(0.08, [0, 0.55, 0.42], 0.05, [-1.9, 0, 0.42], -1.5, [0.14, 0, -0.06], -0.15), // la oreja contra la pared
+  llama: P3(0.1, [0.1, -0.15, -0.14], 0.12, [0.1, 0, 0.08], -0.2, [-1.75, 0, -0.12], -0.75), // el puño en alto, a punto de llamar
+  abrazo: P3(0.06, [0.3, 0.2, 0.2], 0.1, [-0.65, 0, -0.42], -1.5, [-0.6, 0, 0.42], -1.6), // abrazándose a sí mismo
+  alas: P3(-0.05, [-0.12, 0.15, 0], 0.4, [-1.0, 0, 1.15], -0.35, [-1.0, 0, -1.15], -0.35), // brazos abiertos
+  risa: P3(-0.16, [-0.42, 0, 0.14], 0.95, [-0.6, 0, 0], -1.35, [0.25, 0, -0.3], -0.5), // riéndose hacia el techo
+  arrastra: P3(0.24, [-0.16, 0.1, -0.3], 0.35, [0.45, 0, 0.3], 0, [-0.35, 0, -0.1], -0.4), // un brazo atrás, como si tirase de algo
+};
+const QUE_HACE = {
+  stage: { bruno: ['micro', 'saludo'], tima: ['saludo', 'recuento'], otto: ['alas', 'abrazo'] },
+  dining: { bruno: ['mesa', 'saludo', 'arrastra'], tima: ['mesa', 'recuento', 'abrazo'], otto: ['alas', 'rebusca', 'escucha'], risco: ['rebusca', 'risa', 'mesa'] },
+  kitchen: { bruno: ['rebusca', 'recuento', 'mesa'], tima: ['recuento', 'rebusca', 'escucha'], otto: ['escucha', 'rebusca', 'alas'], risco: ['rebusca', 'risa', 'arrastra'] },
+  hallL: { bruno: ['arrastra', 'llama', 'escucha'], tima: ['escucha', 'saludo', 'arrastra'], otto: ['alas', 'abrazo', 'llama'] },
+  cornerL: { bruno: ['llama', 'saludo', 'escucha'], tima: ['llama', 'escucha', 'saludo'], otto: ['escucha', 'alas', 'llama'] },
+  hallR: { bruno: ['llama', 'arrastra', 'saludo'], tima: ['arrastra', 'abrazo', 'llama'], otto: ['abrazo', 'alas', 'escucha'], risco: ['risa', 'arrastra', 'llama'] },
+  reef: { bruno: ['rebusca', 'saludo', 'mesa'], tima: ['escucha', 'recuento', 'mesa'], otto: ['alas', 'escucha', 'rebusca'] },
+  guarida: { risco: ['risa', 'rebusca', 'arrastra'] },
+  taller: { bruno: ['recuento'], tima: ['abrazo'], otto: ['arrastra'] },
+};
+const queHace = (sala, k, n) => { const q = QUE_HACE[sala]?.[k.replace('viejo_', '')]; return q ? q[n % q.length] : 'tilt'; };
 const reposo = (c, t) => (REPOSO[c.kind] || REPOSO.bruno)[Math.floor(t / 7.3) % 3];
 const POSE = {
   // giros de cabeza, mandíbula y brazos
@@ -329,6 +356,7 @@ const POSE = {
   ante_viejo_otto: { lean: 0.1, head: [0.1, 0.5, -0.25], jaw: 0.3, armL: [-1.1, -0.5, -0.25], armR: [-1.3, 0.5, 0.25], foreL: [-1.6, 0, 0], foreR: [-1.5, 0, 0] },
   ante_viejo_tiko: { lean: 0.34, head: [-0.34, 0, 0], jaw: 1.0, armL: [-0.5, 0, 0.45], armR: [-0.9, 0, -0.4], foreL: [-1.7, 0, 0], foreR: [-1.3, 0, 0] },
 };
+Object.assign(POSE, ESCENA);
 export const JUMP = 2; // lo que dura el ataque, después de la espera a oscuras
 const CAPAS = [0, 6, 12]; // capas de pelo, como mucho, según la calidad; de lejos bastan dos o tres
 const EYE = { bruno: ['#ff3a8a', 0.33], tima: ['#c8ff2a', 0.32], otto: ['#b9d8ff', 0.36], tiko: ['#ff8a1a', 0.34], risco: ['#ffcf1a', 0.34], trasto: ['#ffe04a', 0.34] };
@@ -2082,15 +2110,16 @@ export class World {
       A = { hallL: 0.62, hallR: 0.8, cornerL: 1.05, kitchen: 1.15, dining: 1.35 }[this.view] || 0.9,
       fondo = /^hall|dining/.test(this.view) ? 1.9 : 0.55,
       l = (visita + k.length) % 2 ? 1 : -1;
-    const z0 = -v.y;
+    const z0 = -v.y,
+      hace = queHace(this.view, k, visita);
     // [x, z, giro, postura, altura, agachado]
     return [
-      [s[0], s[1], s[2], s[3], s[4] || 0],
-      [s[0] - 0.28, s[1] + 0.25, s[2] + 0.75, 'tilt', s[4] || 0],
-      [l * A, z0 - 1.75, -l * 0.55, 'ante_' + k, 0], // asomado por un lado, cortado por el borde
+      [s[0], s[1], s[2], hace, s[4] || 0],
+      [s[0] - 0.28, s[1] + 0.25, s[2] + 0.5, queHace(this.view, k, visita + 1), s[4] || 0],
+      [l * A, z0 - (/^hall/.test(this.view) ? 2.35 : 1.75), -l * 0.55, 'ante_' + k, 0], // asomado por un lado, cortado por el borde
       [s[0] + 0.15, s[1] - 0.35, s[2] + 2.7, 'tilt', s[4] || 0], // de espaldas
       [-l * 0.35, s[1] - fondo, l * 0.25, 'loom', 0], // al fondo, casi solo los ojos
-      [s[0] + 0.25, s[1] + 0.45, s[2] - 0.2, 'reach', s[4] || 0],
+      [s[0] + 0.25, s[1] + 0.45, s[2] - 0.2, queHace(this.view, k, visita + 2), s[4] || 0],
       [l * A * 0.75, s[1] - 0.2, -l * 0.5, 'tilt', -0.36, 'agacha'], // en cuclillas
       [-l * A, s[1] - 0.1, l * 1.45, 'loom', 0], // de perfil, contra la pared
       [l * 0.2, z0 - 1.3, -l * 0.12, 'tilt', (v.h || 2.3) - 0.42 - (this.chars[k]?.headPos.y ?? 1.5), 'pegado'], // pegado a la lente
@@ -2151,7 +2180,7 @@ export class World {
     const v = game.c.viejo; // el muñeco viejo que anda suelto, y en Partes y Servicio los que quedan
     if (v && v.at === this.view && SPOT[this.view] && this.chars['viejo_' + v.who]) this.place('viejo_' + v.who, this.variar(SPOT[this.view][v.who], v.visita, v.who)), this.walkIn(this.chars['viejo_' + v.who]);
     if (v && this.view === 'taller') {
-      const P = { bruno: [-1.0, -3.0, 0.4, 'tilt'], tima: [0.1, -3.7, 0, 'tilt'], otto: [1.1, -3.1, -0.4, 'loom'] };
+      const P = { bruno: [-1.0, -3.0, 0.4, 'recuento'], tima: [0.1, -3.7, 0, 'abrazo'], otto: [1.1, -3.1, -0.4, 'arrastra'] };
       for (const k in P) if (v.at === 'taller' || v.who !== k) this.place('viejo_' + k, P[k]);
       this.rooms.taller.sentado.visible = false;
       return;
@@ -2269,7 +2298,9 @@ export class World {
   spot(k) {
     const s = SPOT[this.view][k],
       c = this.chars[k];
-    if (!s || this.view === 'stage') return s;
+    if (!s) return s;
+    // en el escenario, desde la segunda hora cada uno se queda congelado a mitad de un número
+    if (this.view === 'stage') return c && !c.singing ? [s[0], s[1], s[2], queHace('stage', k, Math.floor((c.where?.[2] || 0) * 9)), s[4]] : s;
     const r = c?.where || [0, 0, 0];
     return [
       s[0] + r[0] * 0.35,
@@ -2809,9 +2840,11 @@ export class World {
     };
     for (const n of ['head', 'armL', 'armR', 'foreL', 'foreR']) for (let i = 0; i < 3; i++) tr[n][i] = damp(tr[n][i], p[n][i], 6, dt);
     tr.jaw = damp(tr.jaw, p.jaw + sing + 0, 9, dt);
+    const tiembla = p.esc ? Math.sin(t * 0.9) * 0.025 + Math.max(0, Math.sin(t * 0.37) - 0.93) * 1.6 * Math.sin(t * 31) * 0.09 : 0; // tenso, con algún temblor
+    if (tiembla) (tr.head[1] += tiembla * 0.3), (tr.armL[0] += tiembla * 0.12), (tr.armR[0] -= tiembla * 0.12);
     tr.lean = damp(tr.lean, p.lean + (libre && c.pose === 'loom' ? 0.05 : 0), 6, dt);
     // Parado carga el peso en una pierna: cadera ladeada, torso girado y la otra rodilla floja. Cambia de pierna con la postura
-    c.peso = damp(c.peso || 0, libre && !c.walk && !c.paso && !c.running ? (Math.floor(t / 7.3) % 2 ? 1 : -1) : 0, 1.8, dt);
+    c.peso = damp(c.peso || 0, (libre || p.esc) && !c.walk && !c.paso && !c.running ? (Math.floor(t / 7.3) % 2 ? 1 : -1) : 0, 1.8, dt);
     const ps = c.peso;
     // la cabeza sigue al jugador
     let yaw = 0;

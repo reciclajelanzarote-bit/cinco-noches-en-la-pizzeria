@@ -9,7 +9,7 @@ Escrito el 1 de enero de 2027 para seguir en otra cuenta de Claude. Léelo enter
 - Rama: `claude/project-thread-kf65ku` (sigue a `claude/project-thread-wxtquw`) (la del primer juego es otra; ver `TRASPASO.md`, que no va en el comprimido).
 - **La segunda parte NO está publicada.** El primer juego sigue en su web y no se toca: https://noche-en-el-sistema.luna-de-queso.workers.dev
 - Pizzería nueva, «Pizza Cometa» (nombre puesto por Claude, sin confirmar).
-- Pruebas: 180 pasan (`npm test`). `web/` está construido.
+- Pruebas: 181 pasan (`npm test`). `web/` está construido.
 
 ## Qué pidió la persona
 
@@ -36,6 +36,8 @@ Escrito el 1 de enero de 2027 para seguir en otra cuenta de Claude. Léelo enter
 | 6 | 7,2 y 6,4 (uno la daba por publicable, el otro no hasta arreglar la hiena) |
 | 7 | 6,3 y 5,9 (el juego tal como llegó de la otra cuenta) |
 | 8 | 6,6 y 6,9 |
+| 9 | 6,9 y 6,6 |
+| 10 | 6,7 y 7,0 |
 
 Meta pedida: 8 (o 8,5). En una tarjeta eligió «Seguir hasta el 8» antes de publicar. Después de la ronda 6 se arregló la hiena en la entrada y otras quejas; **esos cambios no están puntuados**.
 
@@ -71,6 +73,16 @@ Método: encargo sin notas anteriores (`herramientas/ENCARGO-JUECES.md` es el de
 - Noche 1: cosas raras que no piden respuesta (`rarezas` en `src/main.js`). Noche 3 en adelante: el horno de Berta, que se corta alumbrándola en la cámara 7 (`HORNO`, `HAMBRE` en `src/engine2.js`).
 - Dificultad más suave en las noches 4 a 6 (`AHORRO`, `ROBO`): `node test/balance2.mjs`.
 - Mando probado solo con uno simulado. Ayuda con una ficha por personaje.
+
+## Hecho después de la ronda 10
+
+- Oficina oscura con charcos de luz, linterna que tiembla y zonas que tapan (`PANO_FRAG` en `src/world.js`, `tapas_of` en `blender/oficina.py`). Comedor con carteles nuevos.
+- Mirar las cámaras sirve: el muñeco al que has visto tarda más en atacar y se va antes; el que no has visto desconfía de la máscara y puede volver (`VISTO`, `CAUTO`, `DESCONFIA` en `src/engine2.js`).
+- Los textos de sonido ya no dicen el lado, salvo con su opción. Volumen de voces, efectos y ambiente por separado. La noche se guarda sola y se puede seguir desde el menú.
+- Los juegos de la historia cambian a mitad (`src/juegos.js`). Más luz en las escenas de la historia (`world.filo`).
+- Ataques más distintos, sangre con aspecto líquido, gente con mejor cara y pelo.
+- Posturas según la sala (`ESCENA` y `QUE_HACE` en `src/world.js`). Telón de Pingo recogido con cordón (`blender/salas2.py`, sala `reef`).
+- Una sala se dibuja con `K=1 M=80 python blender/salas2.py carpeta reef` (con las letras en `carpeta/fonts`), luego `blender/comprime.py` y meshopt para el glb.
 
 ## Falta
 

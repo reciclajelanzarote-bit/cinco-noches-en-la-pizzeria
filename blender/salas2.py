@@ -271,7 +271,16 @@ def reef(B):
     occ(box((0, 3.7, 2.74), (5.1, .3, .46), bevel=.06, mat=hielo))
     for i in range(34): x = -2.5 + i * .152; cyl((x, 3.56, 2.52), (x, 3.56, 2.52 - random.uniform(.05, .3)), .025, .002, 10, mat=hielo)
     text('EL RINCÓN DE PINGO', (0, 3.52, 2.77), .27, E_('neonm', '#35e6ff', 4), ext=.02)
-    occ(curtain(-2.22, -.55, 3.85, .3, 2.52, vel, .08, 9, 140, 1), curtain(.55, 2.22, 3.85, .3, 2.52, vel, .08, 9, 140, 7)); occ(box((0, 5.45, 1.4), (4.6, .05, 2.4), mat=M_('fondo', '#050a10', None, .95)))
+    tel = (curtain(-2.24, .12, 3.85, .31, 2.52, vel, .1, 7, 260, 1), curtain(-.12, 2.24, 3.85, .31, 2.52, vel, .1, 7, 260, 7))
+    for o, s in zip(tel, (-1, 1)):  # recogidas con un cordón: se juntan arriba, hacen cintura y vuelven a abrirse al caer
+        for v in o.data.vertices:
+            z = (v.co.z - .31) / 2.21; u = (2.24 - s * v.co.x) / 2.36  # u: 0 en la columna, 1 en el centro
+            k = .36; an = .3 + .7 * ((z - k) / (1 - k)) ** 1.7 if z > k else .3 + .17 * (1 - z / k) ** .7
+            v.co.x = s * (2.24 - u * 2.36 * an); v.co.y += -.1 * (1 - an) * math.sin(u * 3.14); v.co.z -= .16 * u * (1 - z) * (z > k) + (.03 * math.sin(u * 23) if z < .05 else 0)
+        a = torus((s * 1.89, 3.79, .31 + 2.21 * .36), .37, .035, (0, 8 * s, 0), B['gold'], seg=40)
+        for v in a.data.vertices: v.co.y = 3.79 + (v.co.y - 3.79) * .42
+    occ(*tel)
+    occ(box((0, 5.45, 1.4), (4.6, .05, 2.4), mat=M_('fondo', '#050a10', None, .95)))
     for i in range(22): estrella((random.uniform(-.9, .9), 5.38, random.uniform(.7, 2.4)), random.uniform(.015, .05), E_('estr', '#dff6ff', 2), random.random())
     # caja de música con la manivela, a la derecha
     rojo = M_('caja', '#8f1a22', '#571015', .35, 0, .6)
