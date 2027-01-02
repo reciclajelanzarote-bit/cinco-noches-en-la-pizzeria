@@ -100,7 +100,7 @@ function clean(s) {
     pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
     mejoras: arr(s.mejoras, (k) => typeof k === 'string' && Object.hasOwn(TAQUILLA, k)),
     sabe: arr(s.sabe, (k) => typeof k === 'string' && Object.hasOwn(MANIAS, k)).slice(0, 1),
-    lecc: arr(s.lecc, (k) => /^(entrada|conducto|tiburon|trasto|cuerda|pingo|risco|chispa|risa)$/.test(k)),
+    lecc: arr(s.lecc, (k) => /^(entrada|conducto|tiburon|trasto|cuerda|pingo|risco|chispa|risa|horno)$/.test(k)),
     cintas: arr(s.cintas, (k) => typeof k === 'string' && Object.hasOwn(CINTAS, k)),
     recuerdos: arr(s.recuerdos, (k) => /^r[1-6]$/.test(k)),
     sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko|risco|viejo_(bruno|tima|otto|tiko))[01]$/.test(v)),
@@ -560,24 +560,48 @@ $('r-yes').onclick = () => {
 };
 $('m-options').onclick = options;
 $('p-options').onclick = options;
-$('m-how').onclick = $('p-how').onclick = () => open('d-how');
+$('m-how').onclick = $('p-how').onclick = () => {
+  ficha = 0;
+  pintaFicha();
+  open('d-how');
+};
 $('m-play').onclick = () => elige(save.unlocked);
 // cada noche se puede jugar de dos maneras
 let elegida = 1;
 function elige(n) {
   startNight(n, !(TEST && window.__pie));
 }
-$('how-cast').replaceChildren(
-  ...[...KINDS.map((k) => [CAST[k].name, HOW[k]]), ...HOW_OTROS].map(([quien, que]) => {
-    const d = document.createElement('div'),
-      a = document.createElement('dt'),
-      b = document.createElement('dd');
-    a.textContent = quien;
-    b.textContent = que;
-    d.append(a, b);
-    return d;
-  }),
-);
+// Fichas de la ayuda: una cada vez, con su retrato. Las de noches que aún no has visto salen tapadas
+const FICHAS = [
+  ['bruno', CAST.bruno.name, HOW.bruno, 1],
+  ['tima', CAST.tima.name, HOW.tima, 1],
+  ['otto', CAST.otto.name, HOW.otto, 1],
+  ['tiko', CAST.tiko.name, HOW.tiko, 2],
+  ...HOW_OTROS.map(([quien, que], i) => [['trasto', 'viejo_tiko', 'risco', 'viejos', null, null][i], quien, que, [2, 2, 3, 3, 4, 5][i]]),
+];
+let ficha = 0;
+function pintaFicha(d = 0) {
+  const L = FICHAS.filter((f) => f[3] <= save.unlocked),
+    n = L.length;
+  ficha = (ficha + d + n) % n;
+  const [cara, quien, que] = L[ficha],
+    c = document.createElement('div'),
+    t = document.createElement('div');
+  c.className = 'ficha';
+  if (cara) {
+    const im = new Image();
+    im.src = `assets/cara_${cara}.webp`;
+    im.alt = '';
+    c.append(im);
+  }
+  t.append(nodo('b', quien), nodo('p', que), nodo('small', `${ficha + 1} de ${n}${n < FICHAS.length ? '. Los demás saldrán según avances.' : ''}`));
+  c.append(t);
+  $('how-cast').replaceChildren(
+    Object.assign(boton('‹', () => pintaFicha(-1)), { ariaLabel: 'Ficha anterior', type: 'button' }),
+    c,
+    Object.assign(boton('›', () => pintaFicha(1)), { ariaLabel: 'Ficha siguiente', type: 'button' }),
+  );
+}
 
 $('m-custom').onclick = () => {
   $('cu-list').replaceChildren(
@@ -1262,7 +1286,7 @@ $('m-historia').onclick = () => {
     elegir: (n) => {
       const id = 'r' + n;
       snd.voices(CALLS, id);
-      snd.voices(CALLS, 'r' + Math.min(5, n + 1));
+      snd.voices(CALLS, 'r' + Math.min(6, n + 1));
       setTimeout(() => phase === 'recuerdo' && snd.say(`voz_${id}_0`), 900);
     },
     acabado: (n) => {
@@ -1285,6 +1309,7 @@ function beginNight() {
   const md = modo(night, save.dif);
   game = new Night2({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain, margen: md.margen, ...(night === 7 ? { viejo: save.custom.viejo, risco: save.custom.risco, tib: save.custom.tib, trasto: save.custom.trasto } : {}) });
   phase = 'play';
+  raro = null;
   world.jump && world.endJump();
   world.isMenu = false;
   world.zoom = 1;
@@ -1664,6 +1689,7 @@ const LECCIONES = {
   pingo: ['Pingo está despierto y la máscara no le engaña. Alúmbrale sin parar.', (g) => g.atDoor('F') !== 'tiko'],
   risco: ['Risco ha salido. Búscala en la tele y alúmbrala hasta que vuelva a su cuarto.', (g) => g.c.risco.at === 'guarida' || g.c.risco.at[0] === 'D'],
   chispa: ['Saltan chispas en una sala. Pon ese canal y alúmbralo.', (g) => g.chispa?.cam == null],
+  horno: ['Huele a horno: Berta está en el obrador. Tele, cámara 7, y alúmbrala un segundo.', (g) => !(g.c.bruno.horno > 0)],
   risa: ['Se ríen en una sala. Pon ese canal y toca «Señuelo».', (g) => g.risa?.cam == null],
 };
 let leccion = null,
@@ -1904,6 +1930,20 @@ function events() {
           caption('[salta un plomo: la tele se apaga y se van pilas]');
         }
         break;
+      case 'horno':
+        if (e.estado === 'llega') {
+          aprende('horno');
+          snd.tone({ f: 2093, d: 0.9, g: 0.05, pan: 0.55, wet: 0.8 });
+          snd.tone({ f: 2093, t: 0.22, d: 1.2, g: 0.05, pan: 0.55, wet: 0.8 });
+          caption('[la campanilla del horno: Berta está en el obrador, cámara 7]');
+        } else if (e.estado === 'ok') {
+          snd.creak();
+          caption('[Berta cierra el horno: se le ha pasado el hambre]');
+        } else {
+          snd.voz('bruno', 0.5, { g: 0.3, lpf: 900 });
+          caption('[a Berta le rugen las tripas: si llega, tardará más en irse]');
+        }
+        break;
       case 'sintele':
         snd.denied();
         caption('[la tele no enciende todavía]');
@@ -2068,6 +2108,58 @@ function events() {
     }
 }
 const revealed = new Set();
+// Cosas que pasan sin más: no quitan nada ni hay que responder. La primera noche es casi lo único que hay; luego salen menos.
+const RARO = {
+  bombilla() {
+    world.brown(0.9);
+    snd.glitch();
+    caption('[la luz parpadea]');
+  },
+  sombra() {
+    world.cruza(any(['bruno', 'tima', 'otto']));
+    snd.steps(-0.5, 5, 0.3, 0.14);
+    caption('[algo cruza corriendo al fondo de la entrada]');
+  },
+  techo() {
+    snd.steps(Math.random() - 0.5, 5, 0.35, 0.5, { lejos: 700 });
+    caption('[pasos en el piso de arriba. Aquí no hay piso de arriba]');
+  },
+  telefono() {
+    snd.ring();
+    caption('[el teléfono suena una vez y cuelgan]');
+  },
+  golpe() {
+    snd.knock(Math.random() < 0.5 ? -0.8 : 0.8);
+    caption('[tres golpes en la pared, del otro lado]');
+  },
+  cajita() {
+    for (let i = 0; i < 5; i++) setTimeout(() => phase === 'play' && snd.cajita(i, 0.05), i * 420);
+    caption('[una cajita de música, muy lejos]');
+  },
+};
+let raro = null;
+const nuevoRaro = () => ({ t: night === 1 ? 16 + Math.random() * 10 : 40 + Math.random() * 40, quedan: Object.keys(RARO), cara: night === 1 ? 0.58 + Math.random() * 0.12 : 0 });
+function rarezas(dt) {
+  if (!game.toggleMask || game.remote || curso || (TEST && !window.__raro)) return;
+  raro ||= nuevoRaro();
+  const sola = !game.camOpen && !game.mask && !['L', 'R', 'F'].some((s) => game.atDoor(s)) && !game.tiburon && !game.trasto.side;
+  // noche 1, pasada la mitad: se va la luz y, al volver, Jacinta está delante. Solo mira. Otro apagón y ya no está
+  if (raro.cara && game.time / (game.hourSeconds * 6) > raro.cara && sola) {
+    raro.cara = 0;
+    raro.t = 25;
+    world.brown(1.5);
+    snd.creak();
+    caption('[se va la luz]');
+    world.visita('tima', 1.1, 2.6);
+    setTimeout(() => phase === 'play' && (snd.sting(), snd.voz('tima', 0, { g: 0.5 }), vib([30, 40, 90]), caption('[Jacinta te está mirando. No se mueve]')), 1150);
+    setTimeout(() => phase === 'play' && (world.brown(1.1), snd.glitch()), 3400);
+    return;
+  }
+  if ((raro.t -= dt) > 0 || !sola) return;
+  raro.quedan = raro.quedan.length ? raro.quedan : Object.keys(RARO);
+  RARO[raro.quedan.splice(Math.floor(Math.random() * raro.quedan.length), 1)[0]]();
+  raro.t = night === 1 ? 20 + Math.random() * 14 : 45 + Math.random() * 45;
+}
 function moved(e) {
   const at = (r) => game.room === r;
   if (at(e.from) || at(e.to)) {
@@ -2135,24 +2227,6 @@ function lose(k) {
   scare(k, () => finNoche(k, `${dark ? WHY.dark : WHY[k]} Eran las ${HOURS[hour].replace(' AM', '')}.`, dark ? TIP.dark : TIP[k]));
 }
 function finNoche(k, why, tip) {
-  // la primera vez que te coge cada uno, la recreativa se enciende sola
-  if (false) { // las cintas eran del primer juego
-    save.cintas.push(k);
-    persist();
-    phase = 'cinta';
-    show();
-    snd.hush(0.3);
-    snd.level('ambient', 0);
-    return void cartucho({
-      k,
-      snd,
-      reduced: save.reduced,
-      fin() {
-        if (save.cintas.length === 4) medal('trajes');
-        finNoche(k, why, tip);
-      },
-    });
-  }
   phase = 'lost';
   world.endJump();
   world.fx.fadeT = 1;
@@ -2222,12 +2296,7 @@ function win(T = null) {
   $('w-menu').hidden = night === 5;
   const L = T ? ofrece(save.mejoras, night) : [];
   taquilla(L);
-  const r = night <= 6 ? 'r' + night : null;
   $('w-rec').hidden = true; // los recuerdos eran del primer juego
-  if (false) {
-    $('w-rec').textContent = `Jugar el recuerdo: ${NOCHES_REC[r].titulo}`;
-    $('w-rec').onclick = () => recuerdo(r, 'won', () => (show('won'), focus('w-next')));
-  }
   show('won');
   world.fx.fadeT = 0.35;
   if (!L.length) focus('w-next');
@@ -3069,6 +3138,7 @@ function frame(now) {
     if (phase === 'play') {
       drawHud();
       atmosphere(raw);
+      rarezas(raw);
       world.sync(game);
     }
   }

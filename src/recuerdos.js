@@ -914,12 +914,14 @@ export function historia(d) {
     q('h2').textContent = 'Las nueve en punto';
     q('p').textContent = 'Son las nueve. Los cinco niños siguen escondidos en el recuerdo. Con la canción entera podrán salir.';
     q('.r-acc').replaceChildren(boton('Dar cuerda a Pingo', () => juego(-1, EPI), true), boton('Salir', lista));
+    d.elegir(6);
     world.plano = { de: [0.2, 1.7, -0.1], a: [0, 1.2, -3.8], fov: 46, cae: 0 };
   }
   function decide(salvados) {
     para();
     world.hideAll();
     const todos = salvados === 5;
+    d.voz(6, 1);
     q('.r-acc').replaceChildren(boton('Devolverle la llave', () => cierra(todos ? 0 : 2), true), boton('Quedarte la llave', () => cierra(todos ? 1 : 3), true));
     let t = 0;
     bucle((dt) => {
@@ -947,7 +949,8 @@ export function historia(d) {
       world.setView(F.sala, true);
       world.setDecay(F.oscuro ? 0.3 : 0);
       let t = 0,
-        son = 0;
+        son = 0,
+        dicho = false;
       const nombre = () => {
         q('p').textContent = `Final: ${F.t}. Llevas ${d.finales().length} de ${FINALES.length}.`;
         q('.r-acc').replaceChildren(boton('Terminar', lista, true), boton('Repetir el final', epilogo));
@@ -955,6 +958,7 @@ export function historia(d) {
       q('.r-acc').replaceChildren(boton('Saltar', () => (t = F.dura), false));
       bucle((dt) => {
         t += dt;
+        if (!dicho && t > 3.6 && t < F.dura - 3) (dicho = true), d.voz(6, n + 2);
         if (!F.oscuro && t < F.dura - 2 && (son -= dt) < 0) (son = 0.42), d.nota(Math.floor(t / 0.42) % 18, 0.5);
         world.hideAll();
         gente.limpia();

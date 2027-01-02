@@ -8,6 +8,7 @@ _surf = surf
 def surf(name, col, col2=None, kind='fur', rough=0.85, metal=0.0, grime=0.55, wear=0.0, bump=0.5, patch=None):
     """Lo mismo, con años de polvo: color apagado, más mugre y trozos gastados hasta el fondo."""
     gris = lambda h: '#%02x%02x%02x' % tuple(int(int(h[i:i + 2], 16) * .78 + 22) for i in (1, 3, 5))
+    if kind == 'fur': kind, rough = 'plastic', .5  # cáscara pintada, como los nuevos, pero vieja
     return _surf(name, gris(col), gris(col2 or col), kind, min(1, rough + .1), metal, min(1.0, grime + .4), wear + .55 if kind != 'metal' else wear, bump, patch)
 
 

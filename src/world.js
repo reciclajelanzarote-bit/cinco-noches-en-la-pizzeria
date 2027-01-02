@@ -1653,7 +1653,7 @@ export class World {
         uJ: { value: jaw },
         uB: c.uB,
         uW: { value: fore },
-        uS: { value: OJO_VIVO[c.id] ? 2 : { bruno: 0, tima: 0, otto: 1, tiko: 2, risco: 0 }[c.kind] },
+        uS: { value: 2 },
       });
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>' + LEGS)
@@ -2015,6 +2015,18 @@ export class World {
       const r = 1 - tramo(0.6, 0.85);
       anda(-6.2, CERCA, n, 0.62, 0, n > 0.66 ? ante : 'loom', -0.5 * r);
       c.root.rotation.z = -0.1 * r;
+    } else if (who === 'bruno') {
+      // no cabe por el hueco: se atasca con los hombros, empuja a un lado y a otro, y entra de golpe
+      const k = tramo(0, 0.4),
+        emp = tramo(0.4, 0.7);
+      if (k < 1) anda(-6.8, -5.0, k, 0.25, 0, 'loom');
+      else if (emp < 1) {
+        const s = this.reduced ? 0 : Math.sin(emp * Math.PI * 5);
+        this.place(who, [dx, -5.0 + emp * 0.25, s * 0.5, 'reach'], 0);
+        c.root.rotation.z = -s * 0.07;
+        c.root.position.x += s * 0.06;
+        if (!this.reduced && Math.abs(s) > 0.97) this.fx.shake = Math.max(this.fx.shake || 0, 0.006);
+      } else anda(-4.75, CERCA, tramo(0.7, 0.92), 0, 0, ante);
     } else anda(-6.4, CERCA, n, 0, 0, n > 0.62 ? ante : n > 0.3 ? 'loom' : 'show');
   }
   // Se marcha y se le ve: de pie se da la vuelta y se pierde en lo oscuro; por el conducto, recula
@@ -2166,8 +2178,7 @@ export class World {
         bulto = S === 'F' && !luz && !game.mask && n > 0.3; // a oscuras, en la entrada solo se ve el bulto y los ojos
       if (!(luz || game.mask || bulto)) continue;
       if (bulto) this.bulto = this.t;
-      const
-        s = S === 'L' ? -1 : 1;
+      const s = S === 'L' ? -1 : 1;
       const c2 = this.chars[who];
       if (S === 'F') {
         // con la máscara puesta ya lo tienes delante
@@ -2187,6 +2198,27 @@ export class World {
       c.near = n;
     }
     this.pintaHuida(game);
+    // lo que pasa porque sí (main.js, rarezas): alguien cruza al fondo, o está delante un momento y ya no
+    const X = this.extra;
+    if (X && !game.atDoor('F') && !game.tiburon && !game.mask && this.chars[X.who]) {
+      const q = this.t - X.t0;
+      if (q > X.fin) this.extra = null;
+      else if (X.cruza) {
+        this.bulto = this.t;
+        this.place(X.who, [X.l * (-2.1 + (q / X.fin) * 4.2), -6.9, (X.l * Math.PI) / 2, 'loom'], 0);
+        if (!this.reduced) this.pasos(this.chars[X.who], (q / X.fin) * 4.2, 4.2);
+      } else if (q > 0) {
+        this.entra(X.who, 0.9, 0);
+        this.chars[X.who].near = 0.6;
+        this.bulto = this.t;
+      }
+    }
+  }
+  cruza(who) {
+    this.extra = { who, t0: this.t, fin: 1.3, cruza: true, l: Math.random() < 0.5 ? 1 : -1 };
+  }
+  visita(who, espera, dura) {
+    this.extra = { who, t0: this.t + espera, fin: dura };
   }
   // En el conducto van agachados y a oscuras: primero los ojos y las garras en el marco; luego sacan la cabeza y los hombros hacia ti
   tumbado(who, s, n, talla) {

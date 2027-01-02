@@ -265,9 +265,11 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
 #guia2.urge { border: 3px solid #ff5a4a; }
 
 /* ventanas largas: dos columnas si hay sitio, y los botones siempre a la vista */
-#how-cast { display: grid; gap: 6px 22px; margin: 10px 0; }
-#how-cast dt, #how-cast dd { margin: 0; }
-#how-cast dd { line-height: 1.3; }
+#how-cast { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; margin: 10px 0; }
+#how-cast > button { width: 48px; min-width: 0; height: 48px; margin: 0; padding: 0; font-size: 1.8rem; line-height: 1; }
+.ficha { display: flex; gap: 14px; align-items: center; min-height: 128px; padding: 10px 14px; border-radius: 16px; background: #172038; color: #f6ead2; }
+.ficha img { width: 108px; height: 108px; flex: none; border-radius: 12px; object-fit: cover; }
+.ficha b { font-size: 1.15rem; color: #ffb35a; } .ficha p { margin: 2px 0 6px; line-height: 1.35; } .ficha small { opacity: .75; }
 #d-how, #d-custom { padding-bottom: 0; }
 #d-how > form > .acts, #d-custom > form > .acts { position: sticky; bottom: 0; background: var(--crema); z-index: 2; margin: 0; padding: 8px 0 12px; align-items: center; border-top: 2px solid #14082a22; }
 #d-custom .chips { margin: 0 auto 0 0; display: flex; gap: 6px; }
@@ -277,7 +279,7 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
 #cu-list .row output { flex: 0 0 1.6em; text-align: right; }
 @media (min-width: 560px) {
   #d-how, #d-custom { width: min(820px, 94vw); max-width: none; }
-  #how-cast, #cu-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 26px; }
+  #cu-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 26px; }
 }
 @media (max-height: 520px) and (min-width: 560px) {
   #d-how, #d-custom { width: min(820px, 96vw); max-height: 96dvh; border-top-width: 6px; padding-top: 8px; }

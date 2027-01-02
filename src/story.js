@@ -19,7 +19,7 @@ export const CALLS = {
     'Si oyes arañazos en un conducto, es Trasto. Alúmbralo o te quedas sin pilas.',
   ],
   3: [
-    'Tercera noche. Berta ya sale de la cocina. Se queda quieta mientras la miras.',
+    'Tercera noche. Si huele a horno, Berta está en la cocina. Alúmbrala allí por la cámara, o vendrá con hambre.',
     'En Partes y Servicio se ha encendido algo. Yo mismo apagué a esos cuatro.',
     'Si llega uno de los viejos, máscara. Todavía creen que eres de los suyos.',
   ],
@@ -38,14 +38,16 @@ export const CALLS = {
   7: ['Turno a medida. Tú lo has pedido.'],
   // modo historia: la entrada de cada recuerdo
   r1: ['El día que abrimos. Yo tenía más pelo y menos miedo.', 'A Berta la pagué a plazos. La primera noche horneó cuarenta pizzas de mentira y los niños pidieron probarlas.', 'Jacinta contaba a los niños al entrar y al salir. Nunca se equivocaba. Para eso la hicimos.', 'Vico no veía bien, así que le enseñamos a escuchar. Oía caer una moneda desde la cocina.', 'Aquel año no cerramos ni un día.'],
-  r2: ['Mira el rincón. Aquí dormía Pingo.', 'Pingo fue para mi hija Lucía. Ella eligió el color de la bufanda.', 'Cada noche, a las nueve, yo le daba cuerda. Si paraba la música, Lucía decía que Pingo se sentía solo.', 'Puse su rincón lejos del escenario. No le gustaba el ruido.', 'Lucía creció. Pingo siguió esperando las nueve.'],
+  r2: ['Mira el rincón. Aquí dormía Pingo.', 'Pingo fue para mi hija Lucía. Ella eligió el color de la pajarita.', 'Cada noche, a las nueve, yo le daba cuerda. Si paraba la música, Lucía decía que Pingo se sentía solo.', 'Puse su rincón lejos del escenario. No le gustaba el ruido.', 'Lucía creció. Pingo siguió esperando las nueve.'],
   r3: ['Este cuarto no lo enseñaba. Entra despacio.', 'Risco hacía reír. Un cumpleaños, unos niños quisieron ver por dónde le salía la risa.', 'Después lo dibujaron así, a trozos. Nadie les riñó. Yo tampoco.', 'Quise arreglarlo y nunca tuve un sábado libre. Lo dejé en el cuarto, sin cortina, para acordarme.', 'Algunas noches se levanta solo. Anda despacio porque le faltan cosas.'],
   r4: ['Agosto. El salón. Mira bien lo que hice mal.', 'Quedaban niños en el salón. Era una fiesta que se alargó.', 'Las nueve y cuarto. Yo estaba al teléfono. No había dado cuerda a Pingo.', 'Saltaron los plomos. Los animales siguieron andando a oscuras, buscando a quién cuidar.', 'Los niños salieron. Los animales no han dejado de buscarlos.'],
   r5: ['La sala de atrás. Aquí sigo.', 'Antes de estos hubo otros cuatro. Los guardé aquí. No quise tirarlos.', 'Cuando cerramos, me quedé a vigilarlos. Dije que solo hasta las seis.', 'Quien se queda la llave, se queda el turno. Ahora la tienes tú.', 'Ahora ya lo sabes. Dale cuerda a Pingo.'],
+  // el final jugado
+  r6: ['Son las nueve. Los niños siguen escondidos en el recuerdo.', 'Dame la llave. O quédatela. Ya no sé qué es peor.', 'Mi hija ha venido a buscarme. Son las seis.', 'A las nueve, las luces encendidas. Como el primer día.', 'Uno. Dos. Tres. Falta uno.', 'Solo hasta las seis. Eso dije yo.'],
   // segunda llamada, a las dos de la madrugada
   '1m': ['Se me olvidaba. La hiena del cuarto de atrás no anda. Los niños la desmontaron.', 'No sé quién la vuelve a juntar cada noche.'],
   '2m': ['Jacinta asomaba el cuello para contar a los niños antes de cerrar.', 'Sigue contando. Siempre le falta uno.'],
-  '3m': ['Vico no ve. Te encuentra por el ruido.', 'Yo aprendí a no respirar fuerte.'],
+  '3m': ['Vico no ve. Viene por los conductos, tocando las paredes.', 'Si te toca la máscara, cree que eres de los suyos.'],
   '4m': ['Pingo era el favorito de mi hija.', 'Por eso le daba cuerda yo.'],
   '5m': ['Hay cuatro muñecos viejos en Partes y Servicio.', 'Cuéntalos bien. Ahora hay cinco.'],
   '6m': ['Ya casi es de día. Nunca llego a verlo.'],
@@ -108,11 +110,11 @@ export const TIP_PIE = {
 export const BIO = {
   bruno: 'Berta repartía tartas a los niños. Su boca llena la entrada entera. Con la luz encima no se mueve.',
   tima: 'Jacinta contaba a los niños asomando el cuello por encima de las paredes. Todavía cuenta.',
-  otto: 'Vico volaba sobre el salón colgado de un cable. No ve: entra por los conductos siguiendo el ruido.',
+  otto: 'Vico volaba sobre el salón colgado de un cable. No ve: entra por los conductos, a tientas.',
   tiko: 'Pingo es de cuerda. Mientras suena su música, duerme.',
 };
 export const HOW = {
-  bruno: 'Entra por delante. Máscara. Si la alumbras por la cámara, no se mueve.',
+  bruno: 'Entra por delante: máscara. Desde la noche 3, si huele a horno, alúmbrala un segundo en la cámara 7 o llegará con hambre y tardará más en irse.',
   tima: 'Entra por delante. Máscara en cuanto la oigas.',
   otto: 'Entra por los conductos. Alumbra y, si está dentro, máscara.',
   tiko: 'Noches 2 en adelante. Dale cuerda en la cámara 3. Si llega a la entrada, deslúmbralo dos segundos.',
