@@ -88,7 +88,7 @@ def cabeza(p, C, v):
     o_ = [(.115 * math.cos(a), zb - .01 + .135 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 18, endpoint=False)]
     def cejas(a, b, c): return [linea([(s * (ex - .2), ez + .3 + a), (s * ex, ez + .36 + b), (s * (ex + .2), ez + .31 + c)], grueso, PELO, .012) for s in (1, -1)]
     def lab(pts): return linea(pts, .024, TIRA if False else PIEL, .012)
-    pieza(p + '_alegre', *cejas(.02, .05, .0), boca(sonrisa, ZAP, .02), boca(dien, OJO, .034)); pieza(p + '_miedo', *cejas(.13, .09, -.04), boca(o_, ZAP, .02), boca([(x * .8, zb + .07 + (z - zb) * .28) for x, z in o_], OJO, .03))
+    pieza(p + '_alegre', *cejas(.02, .05, .0), boca(sonrisa, ZAP, .02), boca(dien, OJO, .034)); pieza(p + '_miedo', *cejas(.13, .09, -.04), boca(o_, ZAP, .02), boca([(x * .62, zb + .062 + (z - zb) * .2) for x, z in o_], OJO, .03))
     pieza(p + '_serio', *cejas(-.06, -.02, .01), linea([(-.19, zb - .005), (-.08, zb + .01), (.08, zb + .01), (.19, zb - .005)], .02, ZAP, .004)); pieza(p + '_triste', *cejas(.09, .03, -.05), linea([(-.17, zb - .05), (-.07, zb + .0), (.07, zb + .0), (.17, zb - .05)], .02, ZAP, .004))
     # pelo: casco con mechones peinados
     def casco(S, bajo): d = dell(S, (0, .1, 1.16), (1.03, 1.06, 1.03)); fl = 1.5 - .25 * suave(np.abs(S[..., 0]), .3, .8); lin = np.where(S[..., 1] < -.05, fl - S[..., 2] - .9 * np.maximum(S[..., 1] + .55, 0), bajo - S[..., 2]); return smax(d, lin, .1)
@@ -135,12 +135,12 @@ def cuerpo(p, T, hm, k, v):
         if v: d = smin(d, dcap(P, (0, .006, -cz * .55), (0, -.016, -cz), r * 1.2, r * 1.0), .01)
         return smax(d + .0046 * np.sin(P[..., 2] * 95 + P[..., 0] * 40) * (suave(np.abs(P[..., 2] + cz * .55), .12, .0) if v else .7), -P[..., 2] - cz, .005)
     br = lambda P: smin(dcap(P, (0, .004, -A * .3), (0, .008, -A * .5), r * .9, r * .85), dcap(P, (0, .008, -A * .5), (0, -.018, -A * .88), r * .88, r * .6), .01)
-    def mano(P):
-        h = np.array((0, -.03, -A * .95), 'f4'); q = P - h; d = smin(dell(q, (0, 0, 0), (r * .52, r * .95, r * 1.1)), dcap(P, (0, -.016, -A * .84), (0, -.026, -A * .92), r * .58, r * .6), .012)
+    def mano(P, r=r * (.88 if v else .82)):
+        h = np.array((0, -.03, -A * .95), 'f4'); q = P - h; d = smin(dell(q, (0, 0, 0), (r * .52, r * .95, r * 1.1)), dcap(P, (0, -.016, -A * .84), (0, -.026, -A * .92), r * .66, r * .62), .012)
         for i in range(4):  # cuatro dedos sueltos, con nudillo y yema, y el pulgar aparte
-            y = (i - 1.5) * r * .5; l = 1.12 - .1 * abs(i - 1.35)
-            d = smin(d, dcv(q, [(0, y, -r * .7), (r * .1, y * 1.3, -r * 1.35 * l), (r * .2, y * 1.62, -r * 2.05 * l), (r * .52, y * 1.75, -r * 2.75 * l)], [r * .245, r * .215, r * .2, r * .15]), .0009)
-        d = smin(d, dcv(q, [(0, -r * .5, r * .35), (r * .28, -r * 1.25, -r * .15), (r * .42, -r * 1.75, -r * .85), (r * .5, -r * 1.85, -r * 1.35)], [r * .32, r * .27, r * .22, r * .16]), .004)
+            y = (i - 1.5) * r * .47; l = 1.16 - .11 * abs(i - 1.35) - .1 * (i == 3); cu = (.1, .0, .06, .2)[i] * r  # cada dedo dobla lo suyo
+            d = smin(d, dcv(q, [(0, y, -r * .7), (r * .06, y * 1.35, -r * 1.3 * l), (r * .2 + cu, y * 1.75, -r * 1.95 * l), (r * .56 + cu * 2.2, y * 1.95, -r * 2.5 * l)], [r * .205, r * .155, r * .148, r * .1]), .0009)
+        d = smin(d, dcv(q, [(0, -r * .5, r * .35), (r * .28, -r * 1.25, -r * .15), (r * .42, -r * 1.75, -r * .85), (r * .5, -r * 1.85, -r * 1.35)], [r * .3, r * .22, r * .2, r * .125]), .004)
         return smax(d, -dell(q, (r * .62, 0, -r * .1), (r * .2, r * .5, r * .7)), .006)  # hueco de la palma
     L = [M3(man, (-.07, -.08, -cz - .01), (.07, .08, .07), .007, 1500, CAMISA), M3(mano, (-.07, -.12, -A * 1.3), (.07, .07, -A * .78), .0028 if not v else .0036, 4200, PIEL)] + ([pinta(torus((0, -.016, -cz + .006), r * 1.02, .007, seg=20, ring=8), CAMISA)] if v else [M3(br, (-.06, -.07, -A * .95), (.06, .07, -A * .2), .007, 700, PIEL), pinta(torus((0, .004, -cz + .002), r * 1.38, .005, seg=22, ring=6), TIRA)]); pieza(p + '_brazo', *L)
 def pierna(p, H, k, v):
@@ -156,6 +156,23 @@ cabeza('n', .118, False); cuerpo('n', .40, .15, 1, False); pierna('n', .46, 1, F
 cabeza('a', .116, True); cuerpo('a', .56, .21, 1.18, True); pierna('a', .84, 1.18, True)
 # farol de mano, con el asa en 0
 fa = [pinta(cyl((0, 0, -.285), (0, 0, -.255), .06, .055, 24, .003), ZAP), pinta(cyl((0, 0, -.255), (0, 0, -.135), .042, .042, 24), IRIS), pinta(cyl((0, 0, -.135), (0, 0, -.09), .062, .02, 24, .003), ZAP), pinta(torus((0, 0, -.045), .055, .005, (0, 90, 0), seg=24, ring=8), ZAP)] + [pinta(cyl((.05 * math.cos(a), .05 * math.sin(a), -.26), (.05 * math.cos(a), .05 * math.sin(a), -.13), .004, seg=6), ZAP) for a in (.78, 2.35, 3.92, 5.5)]; pieza('farol', *fa)
+# sombra propia, guardada en la transparencia de cada vértice: cuencas, orejas, entre los dedos, pliegues y debajo de la barbilla
+from mathutils.bvhtree import BVHTree
+def sombra(o, tapan, lejos):
+    vs, fs = [], []
+    for q in tapan: b = len(vs); vs += [v.co.copy() for v in q.data.vertices]; fs += [tuple(b + i for i in p.vertices) for p in q.data.polygons]
+    T = BVHTree.FromPolygons(vs, fs); N = 72; D = [Vector((math.cos(i * 2.39996) * math.sqrt(1 - z * z), math.sin(i * 2.39996) * math.sqrt(1 - z * z), z)) for i in range(N) for z in [1 - 2 * (i + .5) / N]]; C = o.data.color_attributes['Color'].data
+    for v in o.data.vertices:
+        t = w = 0
+        for d in D:
+            c = d.dot(v.normal)
+            if c < .08: continue
+            h = T.ray_cast(v.co + v.normal * .0015, d, lejos); w += c; t += c * (1 - h[3] / lejos) if h[0] else 0
+        c = C[v.index].color; C[v.index].color = (c[0], c[1], c[2], max(0., 1 - t / max(w, .001)))
+for p_ in 'na':
+    O = bpy.data.objects; ca = O[p_ + '_cabeza']
+    for k_, l_ in (('cabeza', .09), ('tronco', .1), ('brazo', .035), ('pierna', .05), ('pelo', .04)): sombra(O[f'{p_}_{k_}'], [O[f'{p_}_{k_}']], l_)
+    sombra(O[p_ + '_ojos'], [ca, O[p_ + '_ojos']], .05)
 mt = bpy.data.materials.new('gente'); mt.use_nodes = True; n = mt.node_tree.nodes.new('ShaderNodeVertexColor'); n.layer_name = 'Color'; mt.node_tree.links.new(n.outputs['Color'], mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
 tot = 0
 for o in list(bpy.data.objects):

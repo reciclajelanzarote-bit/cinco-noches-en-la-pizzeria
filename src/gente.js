@@ -34,6 +34,9 @@ vG = position;
           `vec3 w = smoothstep(.25, .65, vColor.rgb), q = 1. - w;
  float p1 = w.r*q.g*q.b, p2 = q.r*w.g*q.b, p3 = q.r*q.g*w.b, p4 = w.r*w.g*q.b, p5 = q.r*w.g*w.b, p6 = w.r*q.g*w.b, p7 = q.r*q.g*q.b, p8 = w.r*w.g*w.b;
  diffuseColor.rgb *= (c_piel*p1 + c_camisa*p2 + c_pantalon*p3 + c_pelo*p4 + c_zapatos*p5 + c_tira*p6 + c_ojo*p7 + c_iris*p8) / max(.001, p1+p2+p3+p4+p5+p6+p7+p8);
+ #ifdef USE_COLOR_ALPHA
+ float som = smoothstep(.1, .95, vColor.a); diffuseColor.rgb *= mix(mix(vec3(.3,.28,.34), vec3(.5,.27,.25), p1), vec3(1.), som); // la sombra propia, calculada pieza a pieza
+ #endif
  { // el estampado de la ropa: rayas, estrella de la pizzería, peto o uniforme con bolsillos y botones
   float fw = fwidth(vG.y)*1.2, del = step(.02, vG.z)*step(0., vG.y); vec3 blanco = vec3(.78,.74,.64);
   if (dib > .5 && dib < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, c_ojo*.85, p2*smoothstep(-fw, fw, abs(fract(vG.y*19.)-.5)-.31)*.9);

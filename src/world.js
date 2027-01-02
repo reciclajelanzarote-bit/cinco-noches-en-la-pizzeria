@@ -70,9 +70,9 @@ const V = {
     y: 1,
     fov: 52,
     pitch: -15,
-    amb: ['#3c4a52', 0.5],
-    key: [[0, 2.6, -4.6], '#c9e6d8', 17],
-    rim: [[0, 2.3, -8], '#24ff70', 16],
+    amb: ['#4a4450', 0.6],
+    key: [[0, 2.6, -3.6], '#ffdcae', 15],
+    rim: [[0, 2.3, -8], '#5fd6e4', 18],
   },
   cornerL: {
     h: 2.2,
@@ -123,7 +123,7 @@ const SPOT = {
   stage: { bruno: [0, -3.75, 0, 'show', 0.45], tima: [-1.45, -3.7, 0.25, 'show', 0.45], otto: [1.32, -3.45, -0.25, 'show', 0.45] },
   dining: { bruno: [0.1, -2.7, 0, 'loom'], tima: [-0.8, -3.5, 0.3, 'tilt'], otto: [1.35, -4.3, -0.3, 'reach'] },
   kitchen: { bruno: [-1.5, -3.75, 0.3, 'loom'], otto: [1.45, -4.35, -0.35, 'tilt'], tima: [0.9, -3.9, -0.2, 'tilt'] },
-  hallL: { tima: [0.35, -3.7, -0.1, 'tilt'], bruno: [-0.45, -5.2, 0.1, 'loom'], otto: [0.6, -6.2, -0.1, 'reach'] },
+  hallL: { tima: [0.3, -4.7, -0.1, 'tilt'], bruno: [-0.45, -5.2, 0.1, 'loom'], otto: [0.6, -6.2, -0.1, 'reach'] },
   cornerL: { tima: [0.3, -1.95, -0.15, 'reach'], bruno: [-0.5, -2.6, 0.2, 'loom'], otto: [0.7, -2.9, -0.2, 'tilt'] },
   hallR: { bruno: [0.25, -3.1, -0.05, 'loom'], otto: [-0.5, -4.2, 0.15, 'reach'], tima: [0.4, -5.3, -0.1, 'tilt'] },
   reef: { tima: [-1.55, -2.7, 0.4, 'tilt'], otto: [1.3, -2.6, -0.4, 'reach'], bruno: [0.9, -2.4, -0.3, 'loom'] },
@@ -286,7 +286,7 @@ const QUE_HACE = {
   taller: { bruno: ['recuento'], tima: ['abrazo'], otto: ['arrastra'] },
 };
 // Desde la una, cada vez que abres la cámara de casa están en otro cuadro: [dx, dz, giro, postura, altura, agachado] sobre su sitio
-const TINTE_CAM = { stage: [1.06, 0.92, 1.04], dining: [1.1, 1.0, 0.84], reef: [0.82, 1.0, 1.16], hallL: [0.88, 1.05, 0.96], cornerL: [0.98, 1.05, 0.84], hallR: [1.06, 0.97, 0.9], kitchen: [0.9, 1.04, 1.06], taller: [1.12, 0.95, 0.82], guarida: [1.14, 0.9, 0.84], otra: [0.88, 1.04, 0.98] };
+const TINTE_CAM = { stage: [1.06, 0.92, 1.04], dining: [1.1, 1.0, 0.84], reef: [0.82, 1.0, 1.16], hallL: [1.04, 1.0, 0.92], cornerL: [0.98, 1.05, 0.84], hallR: [1.04, 0.97, 1.0], kitchen: [0.9, 1.04, 1.06], taller: [1.12, 0.95, 0.82], guarida: [1.14, 0.9, 0.84], otra: [0.88, 1.04, 0.98] };
 const CUADROS = {
   stage: [
     null,
@@ -696,7 +696,7 @@ const TRIPA = { bruno: 1, tiko: 0.85, tima: 0.3, otto: 0.35, risco: 0.25, trasto
 // cada uno con su planta: Bruno ancho, Tima alta y flaca, Otto bajo y redondo, Tiko grande. En el ataque manda el encuadre y van a tamaño natural
 const PLANTA = { bruno: [1.08, 0.99, 1.08], tima: [0.96, 0.92, 0.96], otto: [1, 1, 1], tiko: [1.02, 0.96, 1.02], risco: [1, 1, 1], trasto: [1, 1, 1] };
 const ROTULO = {
-  stage: ['PIZZA COMETA', -0.35, 2.78, -4.95, 1.65, 0.3, '#4af0ff', '#04121c'],
+  stage: ['PIZZA COMETA', -0.35, 2.96, -4.95, 1.65, 0.3, '#4af0ff', '#04121c'],
   office: ['PIZZA COMETA', 0, 2.6, -3.3, 1.5, 0.22, '#4af0ff', '#04121c'],
   reef: ['EL RINCÓN DE PINGO', 0, 2.77, -3.48, 2.2, 0.3, '#5fe9ff', '#03141c'],
 };
