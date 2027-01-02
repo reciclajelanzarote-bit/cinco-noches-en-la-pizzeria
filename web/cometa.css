@@ -19,7 +19,7 @@ kbd { border-radius: 10px; }
 .link:hover { border-bottom-color: var(--sea); }
 
 /* carga */
-#boot { background: radial-gradient(ellipse at 50% 50%, rgba(6,12,28,.72), rgba(6,12,28,.28) 65%, rgba(4,8,20,.9)), #081126 url(assets/arranque.webp) center/cover; }
+#boot { justify-content: safe center; overflow: auto; background: radial-gradient(ellipse at 50% 50%, rgba(6,12,28,.72), rgba(6,12,28,.28) 65%, rgba(4,8,20,.9)), #081126 url(assets/arranque.webp) center/cover; }
 .neon { color: #dffcff; text-shadow: 0 0 6px var(--sea), 0 0 30px #1a9ab8; }
 .bar { height: 12px; border: 2px solid var(--crema); border-radius: 999px; }
 .bar i { background: repeating-linear-gradient(90deg, var(--moon) 0 14px, var(--sauce) 14px 28px); }
@@ -404,3 +404,4 @@ body.calma .ctrl:focus-visible { opacity: 1 !important; }
 .r-cosa.main::before { border-color: #ff9a3d; box-shadow: 0 0 20px #ff8a2a99, inset 0 0 16px #ff8a2a66; }
 .r-cosa:is(:hover, :focus-visible)::before { background: #ffd23a33; border-color: #ffd23a; } .r-cosa:focus-visible { outline: 3px solid #ffd23a; outline-offset: 3px; border-radius: 12px; }
 @keyframes aro { 50% { transform: scale(.88); opacity: .65; } } @media (prefers-reduced-motion: reduce) { .r-cosa::before { animation: none; } }
+@media (max-height: 460px) { #boot { gap: 7px; padding-block: 10px; } #boot p { margin: 0; } #boot p:not(.neon) { font-size: 14px; } #boot .neon { font-size: 34px; } #boot .warn-note { position: static; font-size: 12px; } }
