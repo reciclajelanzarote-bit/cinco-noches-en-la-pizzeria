@@ -3111,14 +3111,14 @@ const lee = mando({
   },
   jugando: () => phase === 'play' && !paused && !anyDialog() && !document.querySelector('#mp.m-panel:not([hidden])'),
   pausa: () => pause(),
-  puerta: door,
+  puerta: (s) => (game.toggleMask ? (s === 'L' ? mascara() : linterna()) : door(s)), // aquí no hay puertas: máscara y luz de la entrada
   luz: lamp,
   monitor: (v) => {
     if (v === false) {
       if (game.camOpen) monitor(false);
     } else monitor(!game.camOpen);
   },
-  senuelo: lure,
+  senuelo: () => (game.toggleMask && game.camOpen && CAMS[game.cam].room === 'reef' ? null : lure()), // con Pingo, ese botón da cuerda
   cuerda: (v) => darCuerda('mando', v),
   arregla: fix,
   camaras: () => game.camOpen,

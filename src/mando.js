@@ -82,6 +82,31 @@ export function mando(A) {
       } else if (Math.abs(ax) > 0.18) A.mira(ax);
       return;
     }
+    // la historia: la palanca mueve la luz, mantener el botón da cuerda y Start pausa
+    const H = document.querySelector('#recuerdo:not([hidden])'),
+      tecla = (t, k, en) => en.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true }));
+    if (H && !document.querySelector('dialog[open]')) {
+      if (P[9]) return tecla('keydown', 'Escape', document.body);
+      const q = H.querySelector('.r-hacer');
+      if (q && !H.querySelector('.r-pausa')) {
+        if (b(0) !== !!antes.hace) {
+          antes.hace = b(0);
+          q.focus();
+          tecla(b(0) ? 'keydown' : 'keyup', 'Enter', q);
+        }
+        if (b(0)) return;
+      }
+      if (H.classList.contains('busca')) {
+        for (const [k, v] of [['ArrowLeft', ax < -0.3], ['ArrowRight', ax > 0.3], ['ArrowUp', ay < -0.3], ['ArrowDown', ay > 0.3]])
+          if (v !== !!antes[k]) {
+            antes[k] = v;
+            tecla(v ? 'keydown' : 'keyup', k, document.body);
+          }
+        if (dx || dy) mueve(dx, dy);
+        if (P[0]) document.activeElement?.click?.();
+        return;
+      }
+    }
     if (!dx && !dy && espera <= 0 && Math.max(Math.abs(ax), Math.abs(ay)) > 0.6) {
       if (Math.abs(ax) > Math.abs(ay)) dx = Math.sign(ax);
       else dy = Math.sign(ay);

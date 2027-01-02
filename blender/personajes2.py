@@ -143,6 +143,133 @@ def jacinta():
     return r
 
 
+_esc = os.path.join(os.path.dirname(_base), 'escultura.py')
+exec(compile(open(_esc, encoding='utf-8').read(), _esc, 'exec'))
+
+# cabeza nueva de Vico
+def cabeza_vico(r, M, H):
+    fur = surf('v_pelo2', '#3b2f38', '#1c1519', 'fur', .95, 0, .9, .0, .6)
+    skin = surf('v_cara', '#7a5a52', '#3d2628', 'plastic', .46, 0, 2.6, .0, 1.0)
+    mech = surf('v_mechon', '#40343c', '#171114', 'plastic', .8, 0, .9, 0, .2)
+    oreja = surf('v_oreja', '#6d4540', '#35191c', 'plastic', .55, 0, 2.4, 0, .9)
+    EX, EY, EZ, ER = .078, -.142, .03, .034
+    def campo(P):
+        P = P - np.array((0, 0, H), 'f4'); S = P.copy(); S[..., 0] = np.abs(S[..., 0]); x, y, z = S[..., 0], S[..., 1], S[..., 2]
+        d = dell(S, (0, .045, .03), (.165, .165, .145))
+        d = smin(d, dell(S, (.1, -.03, -.045), (.085, .1, .075)), .05)            # mejillas
+        d = smin(d, dell(S, (0, -.11, -.03), (.085, .115, .072)), .05)            # hocico
+        d = smin(d, dell(S, (.05, -.178, -.062), (.05, .05, .04)), .025)          # belfos
+        d = smin(d, dell(S, (.125, -.085, .0), (.04, .05, .026), 20), .03)        # pómulo
+        # cejas pesadas y caídas hacia el centro
+        d = smin(d, dtubo(S, [(.02, -.178, .046), (.06, -.178, .075), (.11, -.14, .104), (.15, -.075, .112)], [.017, .021, .018, .009]), .04)
+        d = smax(d, -dell(S, (EX + .002, EY - .03, EZ - .004), (.044, .045, .034), 18), .016)   # cuencas
+        # párpados: dos labios finos que abrazan el ojo, más cerrado el de arriba
+        cas = np.linalg.norm(S - np.array((EX, EY, EZ), 'f4'), axis=-1) - (ER + .0065)
+        q = (z - EZ) - (x - EX) * .42                                                # el corte del ojo sube hacia fuera
+        raja = np.maximum(q - .0135, -q - .0155 - .006 * np.sin((x - EX) * 45)); cas = smax(cas, -np.maximum(raja, y - EY + .0), .005)
+        d = smin(d, cas, .009)
+        d = smin(d, dtubo(S, [(EX - .036, EY - .018, EZ - .024), (EX, EY - .031, EZ - .0285), (EX + .036, EY - .018, EZ - .006)], [.004, .0065, .004]), .008)  # bolsa
+        # surcos del gruñido, de la nariz a la mejilla
+        s = np.sqrt((x - .0) ** 2 + ((z + .005) * 1.15) ** 2 + ((y + .24) * .7) ** 2); ma = suave(s, .03, .055) * suave(s, .15, .09) * suave(y, -.03, -.1) * suave(z, .05, .01) * suave(z, -.085, -.06)
+        d = d - .0042 * ma * np.sin(s * 430 + 7 * x / .1)
+        en = suave(x, .03, .0) * suave(z, .05, .07) * suave(z, .15, .1) * suave(y, -.05, -.1); d = d - .003 * en * np.sin(z * 420)    # entrecejo
+        # nariz de hoja: herradura, tabique y lanza
+        d = smin(d, dell(S, (0, -.222, -.022), (.034, .024, .026)), .012)
+        d = smin(d, dtubo(S, [(.0, -.243, -.05), (.026, -.236, -.046), (.042, -.214, -.022), (.03, -.212, .008), (.012, -.222, .022)], [.007, .008, .009, .007, .005], .006), .007)
+        d = smin(d, dell(S, (0, -.208, .04), (.018, .008, .046)), .012)
+        d = smin(d, dcap(S, (0, -.223, .0), (0, -.204, .078), .005, .0025), .007)
+        d = smax(d, -dell(S, (.0165, -.25, -.026), (.0095, .03, .0135), -25), .006)
+        # boca: hueco grande, labio levantado sobre los colmillos
+        lab = -.088 + .032 * np.exp(-((x - .05) / .022) ** 2) + .012 * suave(x, .06, .11)
+        d = smax(d, -np.maximum(np.maximum(z - lab + .002, x - .105), y - .0), .012)
+        d = smin(d, dtubo(S, [(0, -.222, -.079), (.022, -.222, -.077), (.047, -.212, -.05), (.072, -.18, -.072), (.1, -.11, -.078), (.108, -.03, -.085)], [.005, .006, .0075, .007, .007, .006]), .007)  # labio
+        d = smax(d, -dcap(S, (0, -.246, -.05), (0, -.23, -.09), .0035), .004)     # labio partido
+        bru = np.sin(P[..., 0] * 61 + 3 * np.sin(P[..., 2] * 47)) * np.sin(P[..., 2] * 73 + P[..., 1] * 51); return d - .0016 * bru
+    o = malla('cab', campo, (-.2, -.28, H - .15), (.2, .22, H + .2), .0031, 30000)
+    def piel(x, y, z):
+        z -= H; x_ = abs(x); w = .012 * math.sin(x * 90 + z * 60) + .01 * math.sin(z * 130 - y * 70)
+        return y < -.1 + w and (z < .03 - .1 * max(0, x_ - .1) + w or x_ < .03 + w or ((x_ - EX) ** 2 + (z - EZ) ** 2) ** .5 < .05 + w) and x_ < .125 + w
+    r.add('head', dosmat(o, fur, skin, piel))
+    for s, sx in (('L', 1), ('R', -1)): r.eyes[s] = (Vector((sx * EX, EY, H + EZ)), ER)
+    # encías y paladar
+    def enc(P):
+        P = P - np.array((0, 0, H), 'f4'); S = P.copy(); S[..., 0] = np.abs(S[..., 0]); a = np.arctan2(S[..., 0] / .082, -(S[..., 1] + .09) / .112); arco = np.sqrt((S[..., 0] / .082) ** 2 + ((S[..., 1] + .09) / .112) ** 2)
+        d = np.sqrt(((arco - 1) * .09) ** 2 + (S[..., 2] + .075) ** 2) - (.0145 + .0028 * np.cos(a * 15)); d = np.maximum(d, S[..., 1] + .03); return smin(d, dell(S, (0, -.08, -.062), (.085, .12, .016)), .01)
+    r.add('head', setmat(malla('enc', enc, (-.11, -.23, H - .11), (.11, .04, H - .035), .0032, 5000), M['gum']))
+    rn = random.Random(4); arco = lambda g, k=1: (.082 * k * math.sin(math.radians(g)), -.09 - .112 * k * math.cos(math.radians(g)))
+    for sx in (1, -1):
+        for g, L, w in ((5, .02, .0065), (15, .024, .0068), (29, .078, .0135), (43, .026, .008), (55, .034, .0095), (67, .03, .0095), (79, .024, .009), (91, .02, .0085)):
+            x, y = arco(g); r.add('head', colmillo((sx * x, y, H - .083), (sx * rn.uniform(-.05, .12), rn.uniform(-.1, .1), -1), L * rn.uniform(.9, 1.12), w, M['teeth']))
+    # orejas: lámina cóncava con nervios, borde mordido y trago
+    for sx in (1, -1):
+        base, eje, ab = Vector((sx * .105, .03, H + .1)), Vector((sx * .42, .1, 1)).normalized(), Vector((sx * .95, -.12, -.38)).normalized(); fr = Vector((0, -1, 0))
+        def f(u, v, atras=0, sx=sx):
+            an = .05 * (1 + 1.9 * v - 1.1 * v * v) * (1 - v ** 2.2) ** .8 + .002; L = .37 * v
+            mor = 0
+            for v0, p_ in (((.42, .2), (.72, .28)) if sx > 0 else ((.55, .26), (.8, .18))): mor += p_ * math.exp(-((v - v0) / .028) ** 2)
+            if u > 0: an *= 1 - mor * u ** 3
+            hondo = .062 * (1 - v * .75) * (1 - abs(u) ** 2.2); ner = .0036 * math.sin(v * 46) * (1 - abs(u)) ** .5 * (1 - v)
+            p = base + eje * L + Vector((sx * .05, 0, 0)) * v * v + ab * u * an + fr * (-hondo + ner + .075 * v * v - (.0075 * (1 - abs(u) ** 6) + .001 if atras else 0)); p += eje * (-.03 * abs(u) ** 2 * (1 - v)); return tuple(p)
+        r.add('head', hoja('orI', f, 25, 46, oreja), hoja('orE', lambda u, v: f(u, v, 1), 17, 26, fur))
+        r.add('head', tube([base + Vector((sx * -.005, -.05, -.01)), base + Vector((sx * .002, -.062, .05)), base + Vector((sx * .018, -.05, .1))], [.014, .012, .002], 6, mat=oreja))
+        r.add('head', torus(base + eje * .1 + ab * .058 + fr * .0, .012, .0026, (90, 0, 20), M['steel'], 18, 8))
+    # mechones: cogote, mejillas, frente y base de las orejas
+    L = []
+    def pon(c, d, largo, g, n, rad):
+        for _ in range(n):
+            q = Vector(c) + Vector([rn.gauss(0, rad) for _ in range(3)]); cc = Vector((0, .045, H + .03)); e_ = q - cc; kk = math.sqrt((e_.x / .165) ** 2 + (e_.y / .165) ** 2 + (e_.z / .145) ** 2); q = cc + e_ / max(kk, 1.0); dd = Vector(d) + Vector([rn.gauss(0, .28) for _ in range(3)]); L.append((q, dd, largo * rn.uniform(.6, 1.25), g * rn.uniform(.7, 1.2)))
+    for sx in (1, -1):
+        for t in range(12):
+            a = t / 11; pon((sx * (.15 + .02 * math.sin(a * 3)), -.04 + .05 * a, H + .05 - .16 * a), (sx * 1, -.15, -.9 - .5 * a), .07, .0075, 7, .012)
+        pon((sx * .07, -.02, H + .155), (sx * .25, .4, .9), .07, .005, 36, .022); pon((sx * .15, -.0, H + .11), (sx * .9, -.2, .35), .05, .006, 14, .014)
+    pon((0, .0, H + .165), (0, .5, .9), .075, .005, 60, .035); [pon((sx * .05, -.15, H + .09), (sx * .75, .2, .55), .05, .0042, 22, .02) for sx in (1, -1)]
+    for v in o.data.vertices:   # pelo corto que tapa el paso de la cara al pelo y cubre la frente
+        x, y, z = v.co; zz = z - H
+        if y > .06 or zz < -.13 or rn.random() > .36 or math.hypot(abs(x) - EX, zz - EZ) < .056 or (abs(x) < .05 and zz < .08): continue
+        pie = piel(x, y, z); cerca = pie != piel(x * 1.13, y + .012, z + .012) or pie != piel(x * 1.06, y, z - .012)
+        if pie and not cerca: continue
+        if not cerca and rn.random() > .3: continue
+        n_ = v.normal; d = Vector((n_.x * .55 + (.5 if x > 0 else -.5) * min(1, abs(x) * 9), n_.y * .35 + .55, n_.z * .3 + (.75 if zz > .09 else -.35))); L.append((v.co + n_ * .001, d, rn.uniform(.02, .036), rn.uniform(.0028, .0042)))
+    r.add('head', mechones(L, mech)); M['mechon'] = mech; M['cara'] = skin; M['garra'] = surf('v_garra', '#8c8470', '#2a241c', 'plastic', .3, 0, 1.6, 0, .3); M['pelo2'] = fur
+    # mandíbula
+    def man(P):
+        P = P - np.array((0, 0, H), 'f4'); S = P.copy(); S[..., 0] = np.abs(S[..., 0]); x, y, z = S[..., 0], S[..., 1], S[..., 2]
+        d = smin(dell(S, (0, -.105, -.165), (.082, .1, .034)), dell(S, (.085, -.0, -.13), (.032, .075, .045)), .04); d = smin(d, dell(S, (0, -.19, -.172), (.035, .022, .026)), .02)
+        d = smax(d, -dell(S, (0, -.1, -.138), (.07, .098, .03)), .008)
+        d = smin(d, dtubo(S, [(0, -.206, -.143), (.04, -.192, -.143), (.073, -.14, -.139), (.085, -.06, -.13)], [.0065, .0065, .006, .005]), .006)
+        return d - .0025 * np.sin(x * 190 + 2 * np.sin(z * 90)) * suave(z, -.16, -.18)
+    r.add('jaw', dosmat(malla('man', man, (-.13, -.23, H - .215), (.13, .09, H - .08), .0032, 9000), fur, skin, lambda x, y, z: y < -.12 + .012 * math.sin(x * 120)))
+    r.add('jaw', setmat(malla('enc2', lambda P: np.maximum(np.sqrt(((np.sqrt((P[..., 0] / .068) ** 2 + ((P[..., 1] + .095) / .092) ** 2) - 1) * .078) ** 2 + (P[..., 2] - H + .137) ** 2) - .0115, P[..., 1] + .02), (-.09, -.21, H - .155), (.09, .0, H - .12), .0032, 2600), M['gum']))
+    r.add('jaw', setmat(malla('len', lambda P: smax(dell(P, (0, -.085, H - .135), (.036, .085, .014)), -dcap(P, (0, -.2, H - .118), (0, .0, H - .118), .004), .01), (-.05, -.19, H - .155), (.05, .02, H - .115), .0032, 1500), M['gum']))
+    for sx in (1, -1):
+        for g, L_, w in ((6, .016, .0058), (17, .018, .006), (31, .05, .0105), (46, .02, .007), (59, .027, .0085), (72, .023, .0085), (85, .018, .008)):
+            x, y = .068 * math.sin(math.radians(g)), -.095 - .092 * math.cos(math.radians(g)); r.add('jaw', colmillo((sx * x, y, H - .132), (sx * rn.uniform(-.02, .12), rn.uniform(-.1, .08), 1), L_ * rn.uniform(.9, 1.1), w, M['teeth'], .15))
+        r.add('head', cyl((sx * .118, .0, H - .105), (sx * .136, -.002, H - .105), .021, mat=M['steel'], bevel=.003), cyl((sx * .13, .0, H - .105), (sx * .141, -.002, H - .105), .009, mat=M['dark'], bevel=.002))
+
+
+def mano_vico(r, M, side, wr, h):
+    """Mano huesuda: nudillos marcados, tendones y garras largas y curvas."""
+    sx = 1 if side == 'L' else -1; P_ = r.parts['fore' + side]; bpy.data.objects.remove(P_.pop(-2))  # fuera la manopla
+    V = lambda a, b, c: h + Vector((sx * a, b, c)); D = []
+    for i, off in enumerate((-.058, -.006, .046)):
+        D.append([V(.004, off * .7, .0), V(.03, off * 1.1 - .012, -.07), V(.022, off * 1.35 - .03, -.145), V(-.02, off * 1.45 - .045, -.205)])
+    D.append([V(-.012, -.03, .01), V(-.045, -.085, -.03), V(-.06, -.112, -.085)])
+    def f(P):
+        d = dell(P, tuple(h + Vector((0, -.006, .012))), (.032, .062, .06)); d = smin(d, dcap(P, tuple(wr + Vector((0, 0, .05))), tuple(h), .034, .034), .03)
+        for p in D:
+            n = len(p); d = smin(d, dtubo(P, [tuple(q) for q in p], [.02, .0155, .0135, .0095][:n] if n == 4 else [.02, .0155, .0105], .004), .012)
+            for q, g in zip(p[1:-1], (.0205, .0175)): d = smin(d, np.linalg.norm(P - np.array(q, 'f4'), axis=-1) - g, .007)
+        return d - .0013 * np.sin(P[..., 2] * 420) * np.sin(P[..., 1] * 90)
+    lo = [min(q[k] for p in D for q in p + [wr]) - .05 for k in range(3)]; hi = [max(q[k] for p in D for q in p + [wr]) + .07 for k in range(3)]
+    r.add('fore' + side, setmat(malla('mano', f, lo, hi, .0036, 5200), M['cara']))
+    for p in D:
+        a, b = p[-2], p[-1]; d = (b - a).normalized(); r.add('fore' + side, tube([b - d * .012, b + d * .03 + Vector((-sx * .004, 0, 0)), b + d * .055 + Vector((-sx * .02, -.004, 0)), b + d * .07 + Vector((-sx * .043, -.006, -.004))], [.0105, .0095, .006, .0005], 5, mat=M['garra'], sides=8))
+    rn = random.Random(sx + 5); L = []
+    for i in range(70):
+        a = rn.uniform(0, 6.283); L.append((wr + Vector((.036 * math.cos(a), .036 * math.sin(a), rn.uniform(.0, .07))), (math.cos(a) * .8, math.sin(a) * .8, -1), rn.uniform(.03, .06), rn.uniform(.003, .005)))
+    r.add('fore' + side, mechones(L, M['mechon']))
+
+
 # ------------------------------------------------------------------ VICO, el murciélago
 def vico():
     M = std(); r = Rig()
@@ -155,20 +282,22 @@ def vico():
     v = fuse([ell((0, .02, 1.02), (.235, .205, .19)), ell((0, .02, 1.25), (.26, .2, .18))], .012, 7, 6000); v = cut(v, tube([(0, -.28, 1.52), (0, -.28, 1.17), (0, -.28, .84)], [.16, .07, .1], mat=None)); v = cut(v, box((0, 0, .55), (2, 2, .68))); r.add('body', setmat(v, coat))
     r.add('body', *[fuse([ell((sx * .055, -.21, 1.43), (.05, .02, .032))], .007, 3, 500, skin) for sx in (1, -1)], ell((0, -.215, 1.43), .022, mat=M['dark']))
     H = 1.74
-    head = fuse([ell((0, .03, H), (.2, .18, .17)), ell((0, -.11, H - .055), (.125, .11, .085))], .0095, 6, 4200, None, cuts=[ell((0, -.19, H - .115), (.09, .12, .045)), *[ell((sx * .085, -.17, H + .035), .042) for sx in (1, -1)]])
-    r.add('head', setmat(folds(head, .004, .035, .5), fur), ell((0, -.09, H - .11), (.075, .1, .035), mat=M['gum']))
-    for sx in (1, -1):  # orejas enormes
-        o = fuse([tube([(sx * .11, .03, H + .1), (sx * .22, .04, H + .3), (sx * .3, .03, H + .5)], [.085, .095, .004], 10, sides=10)], .008, 3, 1400); o.scale = (1, .35, 1); o.location.y = .03 * .65; r.add('head', setmat(apply(o), fur))
-        i_ = fuse([tube([(sx * .14, -.005, H + .14), (sx * .22, -.005, H + .29), (sx * .285, .0, H + .43)], [.045, .055, .003], 10)], .007, 3, 700); i_.scale = (1, .25, 1); i_.location.y = -.012; r.add('head', setmat(apply(i_), skin))
-        r.add('head', torus((sx * .115, -.002, H + .16), .04, .006, (90, 0, 0), M['steel']))
-    r.add('head', fuse([ell((0, -.225, H - .03), (.045, .025, .038)), tube([(0, -.23, H - .02), (0, -.235, H + .06)], [.024, .004])], .006, 3, 700, skin), *[ell((sx * .018, -.25, H - .035), (.01, .008, .012), mat=M['dark']) for sx in (1, -1)])
-    eyes(r, .085, -.135, H + .035, .034, fur, M, tilt=20, open_=.35)
-    r.add('head', *teeth(0, -.13, H - .085, .08, .08, 9, False, M, (.007, .007, .026), 150, True), *[tube([(sx * .045, -.205, H - .08), (sx * .047, -.215, H - .15)], [.013, .001], mat=M['teeth']) for sx in (1, -1)])
-    jaw = fuse([ell((0, -.1, H - .165), (.09, .1, .035)), ell((0, .0, H - .14), (.12, .08, .045))], .008, 4, 1600, None, cuts=[ell((0, -.11, H - .13), (.068, .08, .03))])
-    r.add('jaw', setmat(jaw, fur), ell((0, -.08, H - .15), (.05, .07, .012), mat=M['gum']), *teeth(0, -.1, H - .147, .065, .085, 8, True, M, (.006, .006, .028), 160, True))
+    cabeza_vico(r, M, H)
+    rn = random.Random(9); L = []
+    for i in range(560):
+        a = rn.uniform(0, 2 * math.pi); t = rn.random(); R = .1 + .13 * t; L.append(((R * math.sin(a), .015 - R * .8 * math.cos(a), 1.56 - .17 * t), (math.sin(a) + rn.gauss(0, .5), -math.cos(a) + rn.gauss(0, .3), -1.3 + .7 * (1 - t) + rn.gauss(0, .35)), rn.uniform(.045, .11), rn.uniform(.004, .0075)))
+    r.add('body', mechones(L, M['mechon']))
     base(M, r, H)
     for side, sx in (('L', 1), ('R', -1)):
-        wr, h = limb(r, side, M, fur, (.32, 0, 1.35), up=.34, lo=.34, w=.06, claws=M['teeth'])
+        wr, h = limb(r, side, M, fur, (.32, 0, 1.35), up=.34, lo=.34, w=.06); mano_vico(r, M, side, wr, h)
+        rn = random.Random(sx + 20); a_, e_ = r.piv['arm' + side], r.piv['fore' + side]; La, Lf = [], []
+        r.add('arm' + side, ell(a_, .07, mat=fur))
+        for i in range(260):  # hombros, brazo y codo cubiertos de pelo: nada de bolas de metal a la vista
+            d = Vector([rn.gauss(0, 1) for _ in range(3)]).normalized(); La.append((a_ + d * .062, d + Vector((0, 0, -.9)), rn.uniform(.05, .1), rn.uniform(.004, .007)))
+        for i in range(190):
+            g = rn.uniform(0, 6.283); t = rn.uniform(.25, 1.05); d = Vector((math.cos(g), math.sin(g), 0)); La.append((a_.lerp(e_, t) + d * .048, d * .8 + Vector((0, 0, -1)), rn.uniform(.045, .085), rn.uniform(.004, .0065)))
+            t = rn.uniform(.0, .8); Lf.append((e_.lerp(wr, t) + d * .045, d * .7 + Vector((0, 0, -1)), rn.uniform(.04, .08), rn.uniform(.0035, .006)))
+        r.add('arm' + side, mechones(La, M['mechon'])); r.add('fore' + side, mechones(Lf, M['mechon']))
         a = r.piv['arm' + side]; e = r.piv['fore' + side]
         def pano(bone, ps):  # membrana: un abanico fino entre varillas
             me = bpy.data.meshes.new('m'); me.from_pydata([Vector(p) for p in ps], [], [(0, i, i + 1) for i in range(1, len(ps) - 1)]); o = link(bpy.data.objects.new('m', me)); active([o])

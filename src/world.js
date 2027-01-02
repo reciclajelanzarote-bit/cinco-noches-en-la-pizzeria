@@ -396,6 +396,66 @@ const BLUR_FRAG = `precision highp float; varying vec2 vUv; uniform sampler2D tS
 void main(){ vec3 c=vec3(0.); float w=0.; for(int i=-4;i<=4;i++){ float k=exp(-float(i*i)/9.); vec3 s=min(texture2D(tS,vUv+uD*float(i)).rgb,vec3(6.)); if(uTh>0.){ float l=max(s.r,max(s.g,s.b)); s*=smoothstep(uTh*.6,uTh*1.7,l);} c+=s*k; w+=k;} gl_FragColor=vec4(c/w,1.); }`;
 const FS_VERT = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 
+// Ojo de cristal con fondo: blanco amarillento con venas, iris de fibras con dos tonos, borde oscuro y pupila de raja
+function ojoVivo(claro, oscuro, size, raja) {
+  const L = 512,
+    M = L / 2,
+    R = M * size,
+    fibras = Array.from({ length: 260 }, () => [Math.random() * 6.283, 0.3 + Math.random() * 0.25, 0.7 + Math.random() * 0.3, Math.random()]),
+    venas = Array.from({ length: 46 }, () => [Math.random() * 6.283, Math.random() * 0.5 - 0.25, 0.5 + Math.random() * 0.3, 0.6 + Math.random() * 2.4]);
+  const mk = (em) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = L;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    const b = g.createRadialGradient(M, M, R * 0.9, M, M, M);
+    b.addColorStop(0, em ? '#000' : '#b8a684');
+    b.addColorStop(0.45, em ? '#000' : '#8a6a50');
+    b.addColorStop(1, em ? '#000' : '#3a100c');
+    g.fillStyle = b;
+    g.fillRect(0, 0, L, L);
+    if (!em)
+      for (const [a, t, q, w] of venas) {
+        g.strokeStyle = 'rgba(130,16,10,.62)';
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(M + M * Math.cos(a), M + M * Math.sin(a));
+        g.bezierCurveTo(M + M * 0.85 * Math.cos(a + t), M + M * 0.85 * Math.sin(a + t), M + M * 0.7 * Math.cos(a - t), M + M * 0.7 * Math.sin(a - t), M + M * q * Math.cos(a + t * 0.4), M + M * q * Math.sin(a + t * 0.4));
+        g.stroke();
+      }
+    const i = g.createRadialGradient(M, M, R * 0.15, M, M, R);
+    i.addColorStop(0, claro);
+    i.addColorStop(0.5, claro);
+    i.addColorStop(0.82, oscuro);
+    i.addColorStop(1, '#080302');
+    g.fillStyle = i;
+    g.beginPath();
+    g.arc(M, M, R, 0, 7);
+    g.fill();
+    for (const [a, q0, q1, k] of fibras) {
+      g.strokeStyle = k > 0.45 ? 'rgba(20,4,0,.5)' : em ? 'rgba(255,220,150,.28)' : 'rgba(255,225,160,.4)';
+      g.lineWidth = 1 + k * 2;
+      g.beginPath();
+      g.moveTo(M + R * q0 * Math.cos(a), M + R * q0 * Math.sin(a));
+      g.lineTo(M + R * q1 * Math.cos(a + 0.06), M + R * q1 * Math.sin(a + 0.06));
+      g.stroke();
+    }
+    g.fillStyle = '#000';
+    g.beginPath();
+    g.ellipse(M, M, R * (raja ? 0.17 : 0.34), R * (raja ? 0.78 : 0.34), 0, 0, 7);
+    g.fill();
+    if (em) {
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = '#8a8a8a';
+      g.fillRect(0, 0, L, L);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  };
+  return [mk(false), mk(true)];
+}
+const OJO_VIVO = { otto: ['#ff9a1e', '#a81c04', 0.56, true] };
 function eyeTexture(col, size, ciego) {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
@@ -617,6 +677,7 @@ export class World {
     this.rim = new THREE.PointLight('#fff', 10, 0, 2);
     this.fill = this.foco(0);
     r.shadowMap.enabled = true;
+    r.localClippingEnabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene.add(this.amb, this.key, this.key.target, this.rim, this.fill, this.fill.target);
     this.rt = null;
@@ -1479,7 +1540,7 @@ export class World {
       c.bones[n] = e;
       c.rest[n] = e.quaternion.clone();
     }
-    const [map, em] = eyeTexture(...EYE[tipo], tipo === 'otto');
+    const [map, em] = OJO_VIVO[k] ? ojoVivo(...OJO_VIVO[k]) : eyeTexture(...EYE[tipo], tipo === 'otto');
     c.eyeMat = new THREE.MeshStandardMaterial({ map, emissiveMap: em, emissive: '#fff', emissiveIntensity: 1.2, roughness: 0.08 });
     const geo = new THREE.SphereGeometry(1, 28, 20);
     const uv = geo.attributes.uv,
@@ -1617,6 +1678,8 @@ export class World {
       o.geometry.deleteAttribute('color');
       this.pelo(o, c, m, patch, fur);
     }
+    this.corte ||= new THREE.Plane(new THREE.Vector3(0, 1, 0), 100);
+    m.clippingPlanes = [this.corte]; // en el conducto, nada asoma por debajo del marco
     o.castShadow = o.receiveShadow = true;
     const dm = (o.customDepthMaterial = new THREE.MeshDepthMaterial());
     dm.onBeforeCompile = (s) => {
@@ -2967,24 +3030,28 @@ export class World {
           m.visible = D > 0.01;
         }
         // quien está dentro tapa la luz: el fondo del conducto se queda oscuro
-        u['k' + S].value = this.lights[S] * (this.t - (this.tapado?.[S] ?? -9) < 0.1 ? 0.045 : 1);
+        u['k' + S].value = this.lights[S] * (this.t - (this.tapado?.[S] ?? -9) < 0.1 ? 0.014 : 1);
         u.uShut.value[S === 'L' ? 'x' : 'y'] = D;
       }
       u.kF.value = this.lights.F;
       const S = this.lights.L > this.lights.R ? 'L' : 'R',
         sx = S === 'L' ? -1 : 1,
         li = this.lights[S];
+      if (this.corte) this.corte.constant = !this.jump && this.t - Math.max(this.tapado?.L ?? -9, this.tapado?.R ?? -9) < 0.1 ? -0.17 : 100;
       if (li > 0 && !this.jump) {
         const hay = this.t - (this.tapado?.[S] ?? -9) < 0.1;
-        // la linterna le da desde la mesa y desde abajo: brillan los ojos y los dientes y lo demás se queda en el conducto
-        this.fill.position.set(...(hay ? [sx * 1.0, 0.72, -0.75] : [sx * 2.62, 2.35, -1.15]));
+        // luz rasante desde abajo y delante: saca las arrugas y proyecta la sombra de las cejas, los dientes y el marco
+        this.fill.position.set(...(hay ? [sx * 1.25, 0.3, -1.15] : [sx * 2.62, 2.35, -1.15]));
         this.fill.color.set(hay ? '#fff0d4' : '#e2edff');
-        this.fill.intensity = (hay ? 3.3 : 13) * li;
-        this.rim.position.set(sx * 3.4, 2.4, -3.5);
-        this.rim.color.set('#a9c4ff');
-        this.rim.intensity = 9 * li;
-        this.key.intensity = 0.4;
-        this.amb.intensity = 0.25 * li;
+        this.fill.intensity = (hay ? 3.4 : 13) * li;
+        // por detrás, el frío del conducto le recorta las orejas y los hombros
+        if (hay) this.rim.position.set(sx * 2.75, 1.5, -2.75);
+        else this.rim.position.set(sx * 3.4, 2.4, -3.5);
+        this.rim.color.set(hay ? '#5f8cff' : '#a9c4ff');
+        this.rim.intensity = (hay ? 3.2 : 9) * li;
+        this.key.intensity = hay ? 0.15 : 0.4;
+        this.amb.intensity = (hay ? 0.05 : 0.25) * li;
+        if (hay) this.scene.environmentIntensity = 0.1;
       } else if (this.lights.F > 0 && !this.jump) {
         // la linterna hacia la entrada
         // alumbra lo mismo esté cerca o lejos: así no quema las caras
@@ -3101,7 +3168,7 @@ export class World {
     f.shake = damp(f.shake, 0, 7, dt);
     for (const c of Object.values(this.chars))
       if (c.root.visible) {
-        c.eyeMat.emissiveIntensity = this.eyesOnly ? (Math.sin(t * 3.1) > -0.55 ? 6 : 0.2) : J ? 1.5 : this.isMenu ? 1.5 : c.pose === 'ducto' ? 7 : 2.6;
+        c.eyeMat.emissiveIntensity = this.eyesOnly ? (Math.sin(t * 3.1) > -0.55 ? 6 : 0.2) : J ? 1.5 : this.isMenu ? 1.5 : c.pose === 'ducto' ? (OJO_VIVO[c.id] ? 1.6 : 7) : OJO_VIVO[c.id] ? 1.1 : 2.6;
         c.model.visible = true;
         this.animate(c, dt);
         this.peina(c);
