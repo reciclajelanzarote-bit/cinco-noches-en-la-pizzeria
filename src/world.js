@@ -676,6 +676,15 @@ export class World {
       q.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = q;
       g.fillRect(0, 0, 128, 128);
+      // y una mancha más negra debajo de cada pie: así pesan y no flotan
+      for (const x of [47, 81]) {
+        const f = g.createRadialGradient(x, 66, 3, x, 66, 21);
+        f.addColorStop(0, 'rgba(0,0,0,.95)');
+        f.addColorStop(0.5, 'rgba(0,0,0,.7)');
+        f.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = f;
+        g.fillRect(0, 0, 128, 128);
+      }
       return new THREE.CanvasTexture(c);
     })();
     canvas.addEventListener('webglcontextlost', (e) => {

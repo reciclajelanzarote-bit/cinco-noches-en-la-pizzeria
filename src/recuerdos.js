@@ -506,16 +506,16 @@ export function historia(d) {
     huellas: ({ r, vistas }) => {
       extra = new THREE.Group();
       world.scene.add(extra);
-      world.plano = [0, 0.2, 0.35, 0, -0.13];
+      world.plano = [0, 0.25, 0.35, 0, -0.27]; // la vista baja hasta el suelo, que es donde está la pista
       const mapa = huella(),
         L = [];
-      let de = [-2.6, -1.5];
+      let de = [-2.5, -2.55];
       r.c.forEach(([x, , z], k) => {
-        const hasta = k === 2 ? [0, -3.35] : [x * 0.86, z + 0.35],
-          n = Math.round(Math.hypot(hasta[0] - de[0], hasta[1] - de[1]) / 0.3),
+        const hasta = k === 2 ? [0, -3.35] : [x * 0.86, Math.min(-2.62, z + 0.3)],
+          n = Math.round(Math.hypot(hasta[0] - de[0], hasta[1] - de[1]) / 0.26),
           a = Math.atan2(hasta[0] - de[0], -(hasta[1] - de[1]));
         for (let j = 1; j < n; j++) {
-          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), new THREE.MeshBasicMaterial({ map: mapa, color: '#8fdcff', transparent: true, depthWrite: false, opacity: 0 }));
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.27), new THREE.MeshBasicMaterial({ map: mapa, color: '#a8e6ff', transparent: true, depthWrite: false, opacity: 0 }));
           const s = (j % 2 ? 1 : -1) * 0.11;
           m.position.set(de[0] + ((hasta[0] - de[0]) * j) / n + Math.cos(a) * s, 0.015, de[1] + ((hasta[1] - de[1]) * j) / n + Math.sin(a) * s);
           m.rotation.set(-Math.PI / 2, 0, -a);
@@ -529,7 +529,7 @@ export function historia(d) {
           for (const { m, k } of L) {
             const p = proy(...m.position),
               luz = Math.max(0, 1 - Math.hypot(p.x - lx, p.y - ly) / 190);
-            const op = k > vistas.size ? 0 : k < vistas.size ? 0.1 : 0.14 + luz * 0.86;
+            const op = k > vistas.size ? 0 : k < vistas.size ? 0.12 : 0.3 + luz * 0.7;
             m.material.opacity += (op - m.material.opacity) * Math.min(1, dt * 8);
           }
         },
