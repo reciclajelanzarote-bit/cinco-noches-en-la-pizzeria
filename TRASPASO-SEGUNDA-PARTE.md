@@ -187,6 +187,12 @@ Reglas de la oficina: `src/engine2.js`. Historia: `src/recuerdos.js`. Textos: `s
 - **Personas**: miran al muñeco más cercano (`gente.mira`), cejas con vida, cabeza algo menor y postura de miedo.
 - Para probar: `__noche.hist.final()` abre el último capítulo jugable.
 
+## PARADO el 2 de enero de 2027
+La persona decidió abandonar el proyecto. Nada publicado. Si algún día se retoma, esto es lo que hay:
+- **Terminado:** pilas, finales de ataque, pasillo de cada noche, voces de los niños, manos en la historia, salón y obrador nuevos, caja de música de Pingo.
+- **A medias:** la cueva de Pingo está en el juego en calidad de prueba. Escenario, túnel (`hallL`), parque de bolas (`hallR`), almacén (`cornerL`), cuarto de Risco y taller ya están modelados en `blender/local.py`, pero falta dibujarlos a tamaño real: en el juego siguen las salas viejas, aunque los nombres de las cámaras ya son los nuevos. Solo el salón y el obrador tienen miniatura nueva.
+- **Sin hacer:** ronda 18 de jueces (última nota, ronda 17: 7,3 y 7,3). La prueba entera (`npm test`) no se ha dado por buena después de estos cambios. La copia privada es anterior al restaurante nuevo y a la caja.
+
 ## El local nuevo (2 de enero)
 - La persona pidió un restaurante nuevo: el de antes repetía la planta del primer juego. **La oficina y el pasillo que se ve desde ella no se tocan.** Le gusta de referencia el ambiente de la segunda parte de Five Nights at Freddy's (fiesta, regalos, caja de música), sin copiar nada.
 - Idea: Pizza Cometa está en un antiguo planetario. Salas en `blender/local.py` (lo lee `salas2.py` y manda sobre las viejas): salón con ventanal y columna de seta, obrador con horno de cinta y cámara fría, túnel redondo, parque de bolas, almacén con el proyector de estrellas y trajes vacíos, cueva de hielo de Pingo, escenario de luna bajo la cúpula.

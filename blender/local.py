@@ -383,10 +383,24 @@ def traje(x, y, z, g, piel, chaleco, B, sem=0):
     for s in (1, -1): occ(t([(s * .16, 0, -.1), (s * .29, -.02, -.3), (s * .3, -.05 + rn.uniform(-.03, .03), -.62)], [.075, .07, .05], piel)); ell(P(s * .3, -.05, -.69), (.06, .05, .08), mat=piel); occ(t([(s * .09, 0, -.76), (s * .11, .01, -1.05), (s * .12, 0, -1.34)], [.1, .085, .07], piel)); ell(P(s * .12, -.05, -1.4), (.08, .14, .06), mat=piel)
     if chaleco: torus(P(0, -.02, -.1), .17, .03, (12, 0, g), chaleco, seg=28)
 
+def ladrillo(a='#6a3a28', b='#3f241c', pint='#54605a', corte=.44):
+    m, n, pos = _m('ladrillo'); X = n('SeparateXYZ', {0: pos}).outputs; u = _op(n, 'ADD', _op(n, 'ADD', X[0], _op(n, 'MULTIPLY', X[1], .8)), 50); br = n('TexBrick', {'Vector': n('CombineXYZ', {0: u, 1: X[2]}), 'Color1': srgb(a), 'Color2': srgb(b), 'Mortar': srgb('#2a2420'), 'Scale': 1, 'Mortar Size': .008, 'Mortar Smooth': .4, 'Brick Width': .24, 'Row Height': .08}, offset=.5)
+    enc = _op(n, 'MULTIPLY', n.ramp(n.noise(.9, 9, .7, pos, .6), corte, corte + .03), .9); c = n.mix(enc, br, srgb(pint)); return _sal(n, m, _manchas(n, pos, c, 1.6, .7), .85, _op(n, 'ADD', _op(n, 'MULTIPLY', br.outputs['Fac'], -1), _op(n, 'MULTIPLY', n.noise(40, 4, .6, pos), .3)), fz=.8, d=.012)
+
+def papel_ninos():
+    """Papel pintado de cuarto de niños, con estrellas y planetas, despegado a trozos."""
+    m, n, pos = _m('papel_n'); X = n('SeparateXYZ', {0: pos}).outputs; p = n('CombineXYZ', {0: _op(n, 'ADD', X[0], _op(n, 'MULTIPLY', X[1], .93)), 1: X[2]}); v = n('TexVoronoi', {'Vector': p, 'Scale': 4.2, 'Randomness': .25}); d = v.outputs['Distance']; q = n('SeparateXYZ', {0: v.outputs['Color']}).outputs; f = srgb('#7d6a3c')
+    c = n.mix(_op(n, 'GREATER_THAN', _op(n, 'SINE', _op(n, 'MULTIPLY', n('SeparateXYZ', {0: p}).outputs[0], 26)), .0), f, [x * .78 for x in f[:3]] + [1]); col = n.mix(_op(n, 'GREATER_THAN', q[0], .5), srgb('#9a3a24'), srgb('#2c5a68'))
+    c = n.mix(_op(n, 'MULTIPLY', _op(n, 'LESS_THAN', d, .2), _op(n, 'GREATER_THAN', q[1], .35)), c, col); c = n.mix(_op(n, 'MULTIPLY', _op(n, 'COMPARE', d, .3, .018), _op(n, 'GREATER_THAN', q[1], .6)), c, srgb('#cbb98a'))
+    h = n.noise(1.1, 9, .68, pos, .8); roto = n.ramp(h, .56, .565); bor = _op(n, 'COMPARE', h, .553, .007); c = n.mix(roto, c, srgb('#6e675a')); c = n.mix(bor, c, srgb('#c9bd9c')); mp = n('Mapping', {'Vector': pos, 'Scale': (8, 8, .4)}); c = n.mix(_op(n, 'MULTIPLY', n.ramp(n.noise(1.5, 7, .65, mp.outputs[0], .3), .45, .72), .75), c, (.03, .02, .01, 1))
+    return _sal(n, m, _manchas(n, pos, c, 1.5, .7), .85, _op(n, 'ADD', _op(n, 'MULTIPLY', bor, 1), _op(n, 'MULTIPLY', roto, -.6)), fz=.6, d=.01)
+
+if ROOM == 'taller': wallmat = lambda *a, **k: ladrillo('#3f4a50', '#232b30', '#5a3a30', .5)
+if ROOM == 'guarida': wallmat = lambda *a, **k: papel_ninos()
+
 def cornerL(B):
     """El almacén: aquí está la máquina de estrellas del antiguo planetario, entre trajes vacíos colgados."""
-    P = camino_(5.2, -.8, 4.7, (.3, 1.9, 1.9, .3)); H = 3.0; m, n, pos = _m('ladrillo'); X = n('SeparateXYZ', {0: pos}).outputs; u = _op(n, 'ADD', _op(n, 'ADD', X[0], _op(n, 'MULTIPLY', X[1], .8)), 50); br = n('TexBrick', {'Vector': n('CombineXYZ', {0: u, 1: X[2]}), 'Color1': srgb('#6a3a28'), 'Color2': srgb('#3f241c'), 'Mortar': srgb('#2a2420'), 'Scale': 1, 'Mortar Size': .008, 'Mortar Smooth': .4, 'Brick Width': .24, 'Row Height': .08}, offset=.5)
-    enc = _op(n, 'MULTIPLY', n.ramp(n.noise(.9, 9, .7, pos, .6), .44, .47), .9); c = n.mix(enc, br, srgb('#54605a')); _sal(n, m, _manchas(n, pos, c, 1.6, .7), .85, _op(n, 'ADD', _op(n, 'MULTIPLY', br.outputs['Fac'], -1), _op(n, 'MULTIPLY', n.noise(40, 4, .6, pos), .3)), fz=.8, d=.012)
+    P = camino_(5.2, -.8, 4.7, (.3, 1.9, 1.9, .3)); H = 3.0; m = ladrillo()
     sm, n, pos = _m('tablas'); q = n('VectorMath', {0: pos, 1: (20, 20, 0)}, operation='ADD'); br = n('TexBrick', {'Vector': q, 'Color1': srgb('#5a3c22'), 'Color2': srgb('#33200f'), 'Mortar': (.008, .005, .003, 1), 'Scale': 1, 'Mortar Size': .005, 'Brick Width': 1.6, 'Row Height': .15}); ve = n.noise(2, 9, .65, n('Mapping', {'Vector': pos, 'Scale': (1.2, 16, 1)}).outputs[0], 1); c = n.mix(1, br, n.ramp(ve, .2, .7, (.45, .42, .4, 1)), 'MULTIPLY'); _sal(n, sm, _manchas(n, pos, c, 1.3, .7), .5, _op(n, 'SUBTRACT', _op(n, 'MULTIPLY', ve, .4), br.outputs['Fac']), fz=.5, d=.008)
     occ(suelo_(P, 0, sm)); occ(suelo_(P, H, M_('techo_a', '#1a1512', '#0d0a08', .9), True)); occ(muro(P, 0, H, m)); [box((0, .2 + i * .85, H - .09), (5.2, .13, .2), bevel=.015, mat=B['dwood']) for i in range(6)]
     # el proyector de estrellas: dos bolas negras llenas de lentes en un armazón, como un insecto
