@@ -2867,7 +2867,7 @@ export class World {
             h[2] + w[2] - idle - ps * 0.1 - Z.lado * 0.8 + Math.cos(gp) * G.sway * 0.9 * gw + Math.sin(t * 0.5) * 0.02 + near * (/^ante/.test(c.pose) ? 0 : 0.55),
           ],
     );
-    set('jaw', [(O ? O.jaw : tr.jaw + near * 0.4) * (OJO_VIVO[c.id] && c.pose !== "ducto" ? 0.5 : 1), 0, 0]);
+    set('jaw', [(O ? O.jaw : tr.jaw + near * 0.4) * (OJO_VIVO[c.id] ? (c.pose !== 'ducto' ? 0.5 : 1) : 0.7), 0, 0]);
     c.bones.head.position.copy(c.headPos);
     c.bones.head.position.y += O ? O.neck : near * 0.07 + (c.crane || 0) * 0.1;
     if (c.mira) this.mirame(c.bones.head);
