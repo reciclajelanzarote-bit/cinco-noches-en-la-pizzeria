@@ -239,7 +239,7 @@ function tornillos(c) {
     my = 0.95,
     alza = 0,
     // el cable que dejaste puesto: con los ojos te vigila a ratos, con la mano te busca
-    dejo = c.r.dejo || 'ojos',
+    dejo = c.r.dejo || window.__dejo || 'ojos',
     acecho = 3.2,
     vivo2 = 0,
     sube = 0;
@@ -268,7 +268,7 @@ function tornillos(c) {
     if (fallos === TUERCA.fallos) return c.pierde('risco', 'Se ha reído. Y al reírse te ha cogido la mano.');
     c.texto(texto + ['', ' Le ha dado la risa.', ' Ha levantado la cabeza.', ' Te ha cogido la manga. Una más y no te suelta.'][fallos]);
   };
-  const aparta = el('button', 'btn main', 'Apartarle la mano');
+  const aparta = el('button', 'btn main', 'Apártala');
   aparta.onclick = () => {
     if (!vivo2) return;
     vivo2 = 0;
@@ -278,8 +278,9 @@ function tornillos(c) {
     c.texto('La has apartado. Sigue con el tornillo.');
   };
   aparta.hidden = true;
-  c.caja(di[0] + (dejo === 'ojos' ? ' Los ojos siguen conectados: si se encienden, para.' : ' La mano sigue conectada: si sube, apártala.'), ...(dejo === 'mano' ? [aparta] : []));
+  c.caja(di[0] + (dejo === 'ojos' ? ' Los ojos siguen conectados: si se encienden, para.' : ' La mano sigue conectada: si sube, apártala.'));
   c.capa.querySelector('.r-puntos').replaceChildren(b);
+  if (dejo === 'mano') c.situa(aparta, () => c.world.chars.risco?.agarre?.L ?? null);
   nombra();
   b.focus({ preventScroll: true });
   return {
@@ -376,9 +377,9 @@ function tornillos(c) {
 export const ALIENTO = { aire: 4.4, llena: 2.3, perdona: 0.45, pases: 6 };
 // antes de que se acabe la pila se elige dónde pasar la media hora. Cada sitio se paga de una manera
 export const ESCONDITES = [
-  { nombre: 'Seguir en la silla', dice: 'Te quedas en la silla. Se ven venir.', aire: 1, queda: 1, perdona: 1, pases: 6, baja: 0 },
-  { nombre: 'Bajo la mesa', dice: 'Debajo de la mesa oyen peor, pero se agachan a mirar y tardan más en irse.', aire: 1, queda: 1.4, perdona: 2.2, pases: 6, baja: 1 },
-  { nombre: 'Detrás de la cortina', dice: 'La cortina la miran menos veces, pero el polvo no te deja aguantar tanto.', aire: 0.68, queda: 1, perdona: 1, pases: 4, baja: 0, tela: true },
+  { nombre: 'La silla', en: [0.05, 0.75, -2.75], dice: 'Te quedas en la silla. Se ven venir.', aire: 1, queda: 1, perdona: 1, pases: 6, baja: 0 },
+  { nombre: 'Bajo la mesa', en: [-1.75, 0.55, -4.1], dice: 'Debajo de la mesa oyen peor, pero se agachan a mirar y tardan más en irse.', aire: 1, queda: 1.4, perdona: 2.2, pases: 6, baja: 1 },
+  { nombre: 'La taquilla', en: [-2.35, 1.35, -2.8], dice: 'La taquilla la miran menos veces, pero dentro hay polvo y no aguantas tanto.', aire: 0.68, queda: 1, perdona: 1, pases: 4, baja: 0, tela: true },
 ];
 function aliento(c) {
   let J = null,
@@ -390,9 +391,9 @@ function aliento(c) {
   };
   c.capa.classList.add('arriba');
   c.caja(
-    'A la linterna le queda un minuto. Son las cinco y media. ¿Dónde esperas a que den las seis?',
-    ...ESCONDITES.map((H) => Object.assign(el('button', 'btn', H.nombre), { onclick: () => empieza(H) })),
+    'A la linterna le queda un minuto. Son las cinco y media. Toca dónde esperas a que den las seis.',
   );
+  for (const H of ESCONDITES) c.situa(Object.assign(el('button', 'btn', H.nombre), { onclick: () => empieza(H) }), () => (J ? null : H.en));
   return {
     frame(dt) {
       if (J) return J.frame(dt);
@@ -435,18 +436,19 @@ function media(c, H) {
   c.caja(H.dice + ' Se ha acabado la pila. Cuando tengas uno delante, no respires.', b);
   let tela = null;
   if (H.tela) {
-    // la cortina, a un palmo de la cara: se mueve con lo que respiras
+    // la puerta de la taquilla, a un palmo de la cara: se ve por las rendijas y tiembla con lo que respiras
     tela = new THREE.Group();
-    const m = new THREE.MeshStandardMaterial({ color: '#34090f', roughness: 1, side: THREE.DoubleSide });
-    for (const s of [-1, 1]) {
-      const g = new THREE.PlaneGeometry(0.9, 1.5, 120, 1),
-        p = g.attributes.position;
-      for (let j = 0; j < p.count; j++) p.setZ(j, 0.022 * Math.sin(p.getX(j) * 60 + Math.sin(p.getX(j) * 9) * 2) + 0.009 * Math.sin(p.getX(j) * 137));
-      g.computeVertexNormals();
-      const q = new THREE.Mesh(g, m);
-      q.userData.s = s;
-      tela.add(q);
-    }
+    const m = new THREE.MeshStandardMaterial({ color: '#1f5a54', roughness: 0.55, metalness: 0.45 }),
+      pon = (w, h, x, y, rx = 0) => {
+        const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.012), m);
+        q.position.set(x, y, 0);
+        q.rotation.x = rx;
+        tela.add(q);
+      };
+    for (let j = 0; j < 7; j++) pon(1.5, 0.026, 0, 0.21 - j * 0.07, 0.5);
+    pon(2.6, 0.5, 0, 0.5);
+    pon(2.6, 0.5, 0, -0.5);
+    for (const l of [-1, 1]) pon(0.9, 1.5, l * 1.12, 0);
     c.world.scene.add(tela);
   }
   return {
@@ -526,11 +528,8 @@ function media(c, H) {
         const as = calla ? 0.15 : 1;
         enSala(W.cam, 0.5, 0.5, 0.62, tela.position);
         tela.quaternion.copy(W.cam.quaternion);
-        for (const q of tela.children) {
-          // la rendija se abre un poco cuando lo tienes delante
-          q.position.x = q.userData.s * (0.45 + 0.1 + 0.05 * e + 0.006 * as * Math.sin(t * 2.6));
-          q.rotation.y = q.userData.s * 0.12 * as * Math.sin(t * 2.6 + 1) * 0.3;
-        }
+        tela.position.y += 0.004 * as * Math.sin(t * 2.6) + (a > 0.9 ? 0.0025 * Math.sin(t * 47) : 0);
+        tela.rotateY(0.012 * as * Math.sin(t * 2.6 + 1));
       }
       W.place(k, [lado * (1.25 - 1.13 * e), -3.9 + e * 2.2, -lado * 0.35 * (1 - e * 0.6), k !== 'viejo_bruno' && a > 0.6 ? 'ante_' + k : 'loom', k === 'viejo_bruno' ? -0.08 * e : 0]);
       const q = W.chars[k];

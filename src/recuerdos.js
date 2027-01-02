@@ -965,9 +965,10 @@ export function historia(d) {
     capa.classList.remove('busca');
     q('.r-puntos').replaceChildren();
     enLuz();
-    mano.enciende(true);
+    mano.enciende(r.juego !== 'salon'); // allí se ve al guarda entero: la mano propia sobra
     let vivo = true,
       encargo = '';
+    const cosas3 = []; // lo que se toca en la propia sala: [botón, dónde está ahora]
     const acaba = () => {
       vivo = false;
       mano.enciende(false);
@@ -977,6 +978,14 @@ export function historia(d) {
       q('.r-puntos').replaceChildren();
     };
     const c = {
+      // un botón puesto encima de la cosa: se toca la mesa, el vaso o la cadena, no un letrero. sitio() devuelve null si ahora no toca
+      situa: (b, sitio) => {
+        b.className = 'r-cosa' + (b.classList.contains('main') ? ' main' : '');
+        b.style.opacity = 0;
+        q('.r-puntos').append(b);
+        cosas3.push([b, sitio]);
+        return b;
+      },
       world, d, r, capa, proy, gente, suelo, luz: d.luz, pausado: () => quieta,
       texto: (t) => ((encargo ||= t), (q('p').textContent = t)),
       caja: (t, ...cosas) => {
@@ -1020,6 +1029,17 @@ export function historia(d) {
     bucle((dt) => {
       mueveLuz(dt);
       if (vivo) J.frame(r.lento ? dt * 0.68 : dt);
+      if (vivo)
+        for (const [b, sitio] of cosas3) {
+          const s = sitio(),
+            no = !s || b.disabled || b.hidden;
+          b.style.opacity = no ? 0 : 1;
+          b.style.pointerEvents = no ? 'none' : 'auto';
+          if (!s) continue;
+          const p = proy(...s);
+          b.style.left = Math.max(62, Math.min(capa.clientWidth - 62, p.x)) + 'px';
+          b.style.top = Math.max(74, Math.min(capa.clientHeight - 64, p.y)) + 'px';
+        }
     });
   }
   function fin(i) {

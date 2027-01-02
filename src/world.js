@@ -123,7 +123,7 @@ const SPOT = {
   stage: { bruno: [0, -3.75, 0, 'show', 0.45], tima: [-1.45, -3.7, 0.25, 'show', 0.45], otto: [1.32, -3.45, -0.25, 'show', 0.45] },
   dining: { bruno: [0.1, -2.7, 0, 'loom'], tima: [-0.8, -3.5, 0.3, 'tilt'], otto: [1.35, -4.3, -0.3, 'reach'] },
   kitchen: { bruno: [-1.5, -3.75, 0.3, 'loom'], otto: [1.45, -4.35, -0.35, 'tilt'], tima: [0.9, -3.9, -0.2, 'tilt'] },
-  hallL: { tima: [0.3, -4.7, -0.1, 'tilt'], bruno: [-0.45, -5.2, 0.1, 'loom'], otto: [0.6, -6.2, -0.1, 'reach'] },
+  hallL: { tima: [0.3, -5.9, -0.1, 'tilt'], bruno: [-0.45, -5.2, 0.1, 'loom'], otto: [0.6, -6.2, -0.1, 'reach'] },
   cornerL: { tima: [0.3, -1.95, -0.15, 'reach'], bruno: [-0.5, -2.6, 0.2, 'loom'], otto: [0.7, -2.9, -0.2, 'tilt'] },
   hallR: { bruno: [0.25, -3.1, -0.05, 'loom'], otto: [-0.5, -4.2, 0.15, 'reach'], tima: [0.4, -5.3, -0.1, 'tilt'] },
   reef: { tima: [-1.55, -2.7, 0.4, 'tilt'], otto: [1.3, -2.6, -0.4, 'reach'], bruno: [0.9, -2.4, -0.3, 'loom'] },
@@ -384,7 +384,7 @@ const PUESTA = {
   risco: [[0, [0, 0, 0, 0, 1.2]], [0.5, [0, 0, 0, 0, 1.2]], [0.72, [0.12, -0.12, -0.3, 0.2, 1.3]], [1, [-0.16, -0.2, -0.34, -0.35, 1.3]], [1.35, [0.2, -0.16, -0.3, 0.4, 1.2]], [2, [0, -0.1, -0.1, 0, 1]]], // te arrastra por encima de la mesa a tirones
   tiko: [[0, [0, 0, 0, 0, 1]], [0.6, [0, 0.25, 0.1, 0, 1.25]], [1.1, [0, 0, 0, 0, 1]], [2, [0, 0, 0, 0, 1]]],
   viejo_bruno: [[0, [0, 0, 0, 0, 1.2]], [0.55, [0, 0, 0, 0, 1.2]], [0.72, [0.1, 0.05, 0.6, 0.12, 1.25]], [1.15, [0.15, 0, 0.55, 0.3, 1.1]], [1.5, [0.05, -0.1, 0.1, 0.05, 1.1]], [2, [0, 0, 0, 0, 1]]], // embiste y te manda contra la pared
-  viejo_tima: [[0, [0, 0, 0, 0, 1.2]], [0.5, [0, 0, 0, 0, 1.2]], [0.85, [-0.4, -0.38, 0.05, 1.05, 1.35]], [1.5, [-0.4, -0.4, 0, 1.15, 1.2]], [2, [-0.2, -0.3, 0, 0.9, 1]]], // te tumba la cabeza en la mesa
+  viejo_tima: [[0, [0, 0, 0, 0, 1.2]], [0.5, [0, 0, 0, 0, 1.2]], [0.85, [-0.22, -0.26, 0.05, 0.5, 1.28]], [1.5, [-0.2, -0.28, 0, 0.62, 1.2]], [2, [-0.12, -0.22, 0, 0.55, 1]]], // te tumba la cabeza en la mesa
   viejo_otto: [[0, [0, 0, 0.1, 0, 1.3]], [0.5, [0, 0, 0.1, 0, 1.3]], [1.3, [0, 0.1, 0.1, -1.3, 1.35]], [1.75, [0, 0.1, 0.35, -2.6, 1.3]], [2, [0, 0.1, 0.3, -3.1, 1.2]]], // te gira la cabeza como gira la suya
 };
 export const JUMP = 2.1; // se alarga en los que tienen remate
@@ -440,7 +440,7 @@ void main(){
   gl_FragColor = vec4(c,1.);
 }`;
 const POST_FRAG = `
-precision highp float; varying vec2 vUv; uniform sampler2D tS; uniform sampler2D tB; uniform float uT,uCam,uStat,uVig,uAb,uFlash,uFade,uExp,uGrain,uBloom; uniform vec2 uRes; uniform vec3 uTint; uniform sampler2D tBl; uniform float uBl,uBt,uLift; uniform vec4 uBf; uniform sampler2D tF; uniform float uF;
+precision highp float; varying vec2 vUv; uniform sampler2D tS; uniform sampler2D tB; uniform float uT,uCam,uStat,uVig,uAb,uFlash,uFade,uExp,uGrain,uBloom,uNoc; uniform vec2 uRes; uniform vec3 uTint; uniform sampler2D tBl; uniform float uBl,uBt,uLift; uniform vec4 uBf; uniform sampler2D tF; uniform float uF;
 float h(vec2 p){ p=fract(p*vec2(443.897,441.423)); p+=dot(p,p.yx+19.19); return fract((p.x+p.y)*p.x); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 void main(){
@@ -457,6 +457,11 @@ void main(){
   c = aces(c*uExp);
   c = pow(c,vec3(1./2.2)); c = mix(c, pow(c,vec3(.74))*vec3(.94,.97,1.05), uLift*(1.-smoothstep(.0,.55,dot(c,vec3(.33))))); // abre solo las sombras, un punto frías
   if(uF>.5){ float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,.9); c=mix(c*vec3(.90,1.0,1.08),c*vec3(1.05,1.,.93),smoothstep(.04,.5,l)); } // sombras frías, luces cálidas
+  if(uNoc>.01){ // sin linterna la cámara tira de visión nocturna: gris frío, con grano y el centro más claro. Las luces de color (ojos, pilotos) se siguen viendo de color
+    float l=dot(c,vec3(.3,.59,.11)), s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+    float m=pow(l,.72)*1.3; m=mix(m,smoothstep(.02,.72,m),.45); m+=(h(floor(uv*uRes*.5)+fract(uT*1.7)*31.)-.5)*.075*(1.-m);
+    vec3 g=vec3(.86,1.,.97)*m*(1.08-.75*r2*1.6)+vec3(.008,.014,.016);
+    c=mix(c,mix(g,c*1.15,smoothstep(.5,.85,s)*smoothstep(.45,.8,l+s*.4)),uNoc); }
   if(uCam>.01){
     float l=dot(c,vec3(.3,.59,.11)); c = mix(c, mix(vec3(l),c,.52)*uTint, uCam);
     c *= 1.-uCam*(.10+.06*sin(uv.y*uRes.y*1.6)); c += uCam*.028*smoothstep(.94,1.,sin(uv.y*3.2-uT*.9));
@@ -666,9 +671,9 @@ void decay(inout vec3 c){
   // sangre: chorrea de la boca al pecho, empapa los antebrazos y salpica las piernas
   float bz=0.;
   if(uB>.01){
-    float my=uE[0].y-uR*2.4-vR.y,fr=smoothstep(-.12,.1,vR.z),ho=dn(vec3(vR.x*24.,vR.y*1.5,vR.z*24.)),gr=dn(vR*7.+9.)*.6+dn(vR*21.)*.4;
+    float my=uE[0].y-uR*2.4-vR.y,fr=smoothstep(-.12,.1,vR.z),ho=dn(vec3(vR.x*24.,vR.y*1.5,vR.z*24.)),gr; vec3 vq=vR+.07*vec3(dn(vR*13.)-.5,0.,dn(vR*13.+5.)-.5); gr=dn(vq*vec3(9.,4.,9.)+9.)*.5+dn(vq*vec3(38.,3.2,38.)+2.)*.28+dn(vR*47.)*.22; // se abre, se deshilacha y cae en regueros: nada de lunares
     float ch=smoothstep(-.03,.05,my)*smoothstep(.2+1.05*ho*ho,.02,my-.05)*smoothstep(.34+.12*gr,.1,abs(vR.x))*fr*smoothstep(.22,.42,ho);
-    float an=uW*smoothstep(.43,.58,gr),pi=smoothstep(.95,.35,vR.y)*smoothstep(.56,.62,gr),sp=smoothstep(.69,.72,dn(vR*31.))*smoothstep(.4,.6,dn(vR*4.+3.));
+    float an=uW*smoothstep(.43,.58,gr),pi=smoothstep(.95,.35,vR.y)*smoothstep(.56,.62,gr),sp=smoothstep(.69,.74,dn(vq*vec3(44.,15.,44.))*.8+dn(vR*90.)*.2)*smoothstep(.4,.6,dn(vR*4.+3.));
     bz=clamp(max(max(ch,an),max(max(pi*.9,sp),uJ*smoothstep(.36,.54,gr))),0.,1.)*uB;
   }
   wet=clamp(max(max(tear,drip*.8),mouth*.75),0.,1.)*g; c=mix(c,mix(vec3(.012,.008,.006),vec3(.17,.004,.003),max(max(mouth,tear*.85),drip*.7*step(.5,g))),wet*.93);
@@ -796,6 +801,7 @@ export class World {
         tB: null,
         uT: 0,
         uCam: 0,
+        uNoc: 0,
         uStat: 0,
         uVig: 0.75,
         uAb: 1,
@@ -995,6 +1001,34 @@ export class World {
             );
       }
     });
+    // la sangre se agarra y se rompe: se retuerce el dibujo entero con dos ruidos, para que ninguna gota quede redonda
+    {
+      const ruido = (paso) => {
+          const w = Math.ceil(W / paso) + 2,
+            g = Float32Array.from({ length: w * (Math.ceil(H / paso) + 2) }, () => R() * 2 - 1);
+          return (x, y) => {
+            const i = Math.floor(x / paso),
+              j = Math.floor(y / paso);
+            let u = x / paso - i,
+              v = y / paso - j;
+            u *= u * (3 - 2 * u);
+            v *= v * (3 - 2 * v);
+            const q = j * w + i;
+            return (g[q] * (1 - u) + g[q + 1] * u) * (1 - v) + (g[q + w] * (1 - u) + g[q + w + 1] * u) * v;
+          };
+        },
+        N = [ruido(21), ruido(21), ruido(7), ruido(7), ruido(3)],
+        th0 = th.slice(),
+        at0 = at.slice();
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+          const i = clamp(Math.round(x + N[0](x, y) * 13 + N[2](x, y) * 6), 0, W - 1),
+            j = clamp(Math.round(y + N[1](x, y) * 13 + N[3](x, y) * 6), 0, H - 1),
+            n = y * W + x;
+          th[n] = Math.max(0, th0[j * W + i] * (0.86 + 0.22 * N[4](x, y)) - 0.05);
+          at[n] = at0[j * W + i];
+        }
+    }
     const box = (o, d) => {
         const c = o.slice();
         for (let n = d; n < c.length - d; n++) o[n] = (c[n - d] + 2 * c[n] + c[n + d]) / 4;
@@ -2177,7 +2211,7 @@ export class World {
       [s[0] + 0.25, s[1] + 0.45, s[2] - 0.2, queHace(this.view, k, visita + 2), s[4] || 0],
       [l * A * 0.75, s[1] - 0.2, -l * 0.5, 'tilt', -0.36, 'agacha'], // en cuclillas
       [-l * A, s[1] - 0.1, l * 1.45, 'loom', 0], // de perfil, contra la pared
-      [l * 0.2, z0 - 1.3, -l * 0.12, 'tilt', (v.h || 2.3) - 0.42 - (this.chars[k]?.headPos.y ?? 1.5), 'pegado'], // pegado a la lente
+      [l * 0.2, z0 - (k === 'tima' ? 1.75 : 1.3), -l * 0.12, 'tilt', (v.h || 2.3) - (k === 'tima' ? 0.16 : 0.42) - (this.chars[k]?.headPos.y ?? 1.5), 'pegado'], // pegado a la lente
     ][n];
   }
   // Al abrir una cámara, a veces no te miran todavía
@@ -2310,6 +2344,32 @@ if (who && this.lights[S] > 0.02) {
     c.root.visible = this.abre > 0.03 || q > 0.4;
     this.bulto = this.t;
   }
+  // Cada visita se planta delante de otra manera: de frente, metiendo medio cuerpo por un lado del marco o con la barbilla en la mesa
+  planta(who, c, n, visita) {
+    const v = visita % 3,
+      e0 = clamp((n - 0.66) / 0.24, 0, 1),
+      e = e0 * e0 * (3 - 2 * e0);
+    if (!v || !e || who === 'risco') return;
+    const R = c.root,
+      t = this.t,
+      ancho = { bruno: 1.3, viejo_bruno: 1.3, tiko: 1.2, viejo_otto: 1.15 }[who] || 1.05,
+      l = Math.floor(visita / 3) % 2 ? 1 : -1;
+    if (v === 1) {
+      // se cuela de lado: un hombro dentro, la cabeza torcida hacia ti, y respira
+      R.position.x += l * ancho * e;
+      R.position.z += 0.18 * e;
+      R.rotation.y -= l * 0.42 * e;
+      R.rotation.z += l * (0.2 + 0.02 * Math.sin(t * 1.7)) * e;
+    } else {
+      // agachado tras la mesa: primero los ojos, luego la barbilla encima
+      const sube = 0.16 * Math.sin(t * 0.9);
+      R.position.y -= (({ tima: 0.72, viejo_tima: 0.62, otto: 0.72, bruno: 0.45, viejo_bruno: 0.34 }[who] || 0.62) - sube) * e;
+      R.position.z += 0.3 * e;
+      R.position.x += l * 0.3 * e;
+      R.rotation.z -= l * 0.1 * e;
+      if (c.over?.head) c.over.head[0] = Math.min(c.over.head[0], 0.1) - 0.3 * e; // desde abajo, la cara hacia ti
+    }
+  }
   // Delante de ti nadie se está quieto: huele, ladea la cabeza, amaga. c.over manda sobre la cabeza y la boca de la postura
   gesto(who, c, n, mask) {
     if (this.reduced || n < 0.74) return;
@@ -2390,6 +2450,7 @@ if (who && this.lights[S] > 0.02) {
         if (n < 0.74 || this.t - (c2.visto2 ?? -9) > 0.4) c2.desdeAqui = this.t;
         c2.visto2 = this.t;
         this.gesto(who, c2, n, game.mask);
+        this.planta(who, c2, n, window.__planta ?? c.visita ?? 0);
       } else this.tumbado(who, s, n, 0.92);
       c2.near = n;
     }
@@ -2537,14 +2598,14 @@ if (who && this.lights[S] > 0.02) {
       if (t > fin) return;
       this.luzActo = A.tipo === 'telon' ? 0.45 * clamp((t - 0.8) / 0.4, 0, 1) : this.reduced ? 0.5 : 0.25 + 0.75 * golpe(3.3, 1.9);
       this.tinteActo = paso < 0 ? '#ffc4a8' : ['#ffb3a6', '#ffe6b0', '#bfe6ff'][paso % 3];
-      const avanza = Math.min(5, paso + 1) * 0.42;
-      [['tima', -1.12], ['bruno', 0], ['otto', 1.12]].forEach(([k, x], i) => {
+      const avanza = Math.min(5, paso + 1) * 0.3;
+      [['tima', -1.22], ['bruno', 0], ['otto', 1.26]].forEach(([k, x], i) => {
         if (!hay(k)) return;
         const suyo = paso >= 0 && paso % 3 === i;
         // cada uno hace su número, a destiempo; al que le toca el foco se adelanta andando
-        const num = [['recuento', 'saludo', 'abrazo'], ['micro', 'saludo', 'loom'], ['alas', 'abrazo', 'escucha']][i],
+        const num = [['recuento', 'saludo', 'tilt'], ['micro', 'saludo', 'loom'], ['escucha', 'tilt', 'loom']][i] /* sin brazos en cruz: no caben los tres */,
           ant = suyo ? 0.7 * clamp(((t % 3.3) - 0.1) / 0.9, 0, 1) : 0;
-        this.place(k, [x * (suyo ? 0.85 : 1.05), -6.9 + avanza + [-0.5, 0.3, -0.9][i] + ant, -x * 0.2 + 0.14 * Math.sin(t * 1.7 + i * 2), suyo ? 'ante_' + k : paso < 0 ? num[1] : num[Math.floor(t / 1.9 + i * 0.7) % 3]], 0);
+        this.place(k, [x, -6.9 + avanza + [0.3, -0.75, 0.2][i] + ant, -x * 0.2 + 0.14 * Math.sin(t * 1.7 + i * 2), suyo ? 'ante_' + k : paso < 0 ? num[1] : num[Math.floor(t / 1.9 + i * 0.7) % 3]], 0);
         this.chars[k].root.rotation.z = suyo ? 0 : 0.05 * Math.sin(t * 2.3 + i * 1.9);
         this.chars[k].near = suyo ? 0.6 : 0.1;
       });
@@ -3494,10 +3555,10 @@ if (who && this.lights[S] > 0.02) {
     // en Pizza Cometa las salas están a oscuras: la linterna (gasta pilas) las deja ver
     if (this.oscuro && !office && !this.isMenu && !this.jump) {
       // sin linterna queda la luz de emergencia: se intuye la sala y el bulto, no quién es
-      const f = ({ stage: 0.05, dining: 0.05, reef: 0.07, kitchen: 0.06 }[this.view] ?? 0.105) * (1 - this.lights.C) + 1.33 * this.lights.C;
+      const f = ({ stage: 0.11, dining: 0.11, reef: 0.15, kitchen: 0.13 }[this.view] ?? 0.2) * (1 - this.lights.C) + 1.33 * this.lights.C;
       u.uK.value.multiplyScalar(f);
       this.key.intensity *= f;
-      this.rim.intensity *= 0.75 + 0.3 * this.lights.C;
+      this.rim.intensity *= 1.15 - 0.1 * this.lights.C;
       this.amb.intensity *= f;
       this.scene.environmentIntensity *= f;
     }
@@ -3721,6 +3782,7 @@ if (who && this.lights[S] > 0.02) {
       cam = !office && !this.isMenu ? 1 : 0;
     pu.uT.value = t % 1000;
     pu.uTint.value.fromArray(TINTE_CAM[this.view] || TINTE_CAM.otra); // cada cámara es de su año: unas tiran a verde, otras a sepia o a azul
+    pu.uNoc.value = this.oscuro && cam && !this.plano && !this.recuerdo && !this.jump && !this.isMenu ? 1 - clamp(this.lights.C, 0, 1) : 0;
     pu.uCam.value = (this.plano || this.recuerdo) && cam ? 0.22 : cam; // los recuerdos no son una cámara de vigilancia: se ven casi limpios
     pu.uStat.value = this.reduced ? Math.min(0.22, f.stat) : f.stat;
     pu.uFlash.value = f.flash;
@@ -3755,7 +3817,7 @@ if (who && this.lights[S] > 0.02) {
   ) {
     const pu = this.post.uniforms;
     pu.uT.value = (performance.now() / 1000) % 1000;
-    pu.uCam.value = pu.uBl.value = pu.uBt.value = pu.uLift.value = 0;
+    pu.uCam.value = pu.uBl.value = pu.uBt.value = pu.uLift.value = pu.uNoc.value = 0;
     pu.uCam.value = vigila;
     if (sangre > 0 && this.gore) {
       pu.uBl.value = Math.min(0.6, sangre);

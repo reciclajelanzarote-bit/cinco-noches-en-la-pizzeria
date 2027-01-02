@@ -1281,25 +1281,26 @@ export class Sound {
       });
       this.play('grito_' + kind, { g: 0.32, t: s });
       this.play('golpe_susto', { g: 0.55, rate: 0.8, t: s });
-      const R =
-        {
-          bruno: [[1.08, 0.78, 0.8]],
-          tima: [
-            [0.5, 1.3, 0.3],
-            [0.72, 1.4, 0.35],
-            [1.28, 1.12, 0.9],
-          ],
-          otto: [
-            [1.3, 1.35, 0.6],
-            [1.52, 1.45, 0.65],
-            [1.74, 1.6, 0.75],
-          ],
-          tiko: [
-            [0.94, 0.7, 0.85],
-            [1.76, 0.55, 0.9],
-          ],
-        }[kind] || [];
-      for (const [t, rate, g] of R) this.play('grito_' + kind, { t: s + t, rate, g, at: [0, 0, -0.6] });
+      // y por encima, lo suyo: nadie repite su propio grito a otra velocidad
+      if (kind === 'bruno') {
+        // tres pisotones que hunden el suelo y el aire que le queda dentro
+        for (const t of [0, 0.34, 0.95]) this.tone({ t: s + t, f: 62, to: 27, d: 0.5, a: 0.004, g: 0.9 });
+        this.hiss({ t: s + 0.9, a: 0.08, d: 1, g: 0.5, f: 480, to: 150, q: 1.1, wet: 0.2 });
+        this.tone({ t: s + 0.9, f: 96, to: 48, type: 'sawtooth', a: 0.05, d: 0.9, g: 0.34, vib: 30, vibF: 23, dist: true });
+      } else if (kind === 'tima') {
+        // el cuello se estira crujiendo, hueso a hueso, y al final un balido roto
+        for (let i = 0; i < 9; i++) this.hiss({ t: s + 0.3 + i * i * 0.011, d: 0.035, a: 0.001, g: 0.55, f: 1500 + i * 190, q: 7 });
+        for (let i = 0; i < 10; i++) this.tone({ t: s + 1.1 + i * 0.075, f: 470 - i * 14, to: 360 - i * 12, type: 'sawtooth', d: 0.06, a: 0.004, g: 0.26, dist: true, wet: 0.2 });
+      } else if (kind === 'otto') {
+        // alas: golpes de aire cada vez más seguidos, de un oído a otro, y un chirrido que se cae
+        for (let i = 0, t = 0.2; i < 12; i++, t += 0.15 - i * 0.007) this.hiss({ t: s + t, a: 0.012, d: 0.1, g: 0.6, f: 300, to: 950, q: 0.8, pan: i % 2 ? 0.7 : -0.7 });
+        this.tone({ t: s + 1.15, f: 3300, to: 1250, type: 'sawtooth', a: 0.01, d: 0.7, g: 0.12, vib: 420, vibF: 27, wet: 0.3 });
+      } else if (kind === 'tiko') {
+        // salta la cuerda de la caja: la carraca se dispara, el muelle y las notas cayéndose
+        for (let i = 0; i < 16; i++) this.hiss({ t: s + 0.25 + i * 0.034, d: 0.016, a: 0.001, g: 0.5, f: 2900, q: 9 });
+        this.tone({ t: s + 0.82, f: 190, to: 70, type: 'triangle', d: 0.8, a: 0.003, g: 0.5, vib: 70, vibF: 15 });
+        [1175, 988, 831, 622, 415].forEach((f, i) => this.tone({ t: s + 0.95 + i * 0.12, f, to: f * 0.8, d: 0.5, g: 0.12, wet: 0.6 }));
+      }
       this.flesh(s + 0.42);
       /* cada uno grita con sus golpes */ return;
     }

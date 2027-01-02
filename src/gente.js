@@ -294,6 +294,7 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
     for (const p of Q) p.rotation.set(0, 0, 0);
     if (modo === 'tapa' || modo === 'encoge' || modo === 'llora' || modo === 'telefono') for (const b of B) codo(b, 0);
     if (modo === 'senala' || (farol && modo !== 'alumbra')) codo(B[1], 0);
+    if (g.userData.auricular) g.userData.auricular.visible = modo === 'telefono';
     if (modo === 'salta') {
       cuerpo.position.y = Math.max(0, s) * 0.14;
       for (const [i, b] of B.entries()) b.rotation.set(0, 0, (i ? -1 : 1) * (2.45 + s * 0.25));
@@ -322,8 +323,24 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       for (const b of B) codo(b, 0.25 + s * 0.2);
       codo(Q[0], 0.4);
     } else if (modo === 'telefono') {
-      B[0].rotation.set(-2.2, 0, -0.35);
-      cabeza.rotation.set(0.25, -0.2, 0.15);
+      if (!g.userData.auricular) {
+        // el auricular del teléfono, en la mano
+        const a = (g.userData.auricular = new THREE.Group()),
+          m = new THREE.MeshStandardMaterial({ color: '#8e1f1c', roughness: 0.35 });
+        for (const [r, l, y, z, gx] of [[0.014, 0.15, 0, 0, 0], [0.028, 0.012, 0.085, 0.016, Math.PI / 2], [0.028, 0.012, -0.085, 0.016, Math.PI / 2]]) {
+          const q = new THREE.Mesh(new THREE.CapsuleGeometry(r, l, 6, 14), m);
+          q.position.set(0, y, z);
+          q.rotation.x = gx;
+          q.castShadow = true;
+          a.add(q);
+        }
+        cabeza.add(a);
+        a.position.set(0.13, 0.05, 0.03);
+        a.rotation.set(-0.25, Math.PI / -2, 0);
+      }
+      B[0].rotation.set(-1.45, 0, -0.3);
+      codo(B[0], 2.1);
+      cabeza.rotation.set(0.2, -0.12, 0.16);
     } else if (modo === 'mira') cabeza.rotation.x = -0.35;
     else if (modo === 'tapa' || modo === 'encoge' || modo === 'llora') {
       // los codos hacia fuera y las manos a las mejillas, con los dedos abiertos: los ojos asoman
@@ -331,8 +348,14 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       cabeza.rotation.set(modo === 'encoge' ? 0.1 : 0.4, 0, Math.sin(t * 23) * 0.015);
       cuerpo.rotation.x = 0.16;
       if (modo === 'encoge') {
+        // sentado, abrazado a las rodillas, los hombros arriba y la cara asomando por encima
         cuerpo.position.y = -pierna * 0.42;
-        for (const p of Q) p.rotation.x = -1.75, codo(p, 1.85);
+        cuerpo.position.x += Math.sin(t * 29 + f) * 0.0025;
+        cuerpo.rotation.x = 0.24;
+        cuerpo.scale.y = 0.97;
+        for (const p of Q) p.rotation.x = -2.05, codo(p, 2.05);
+        for (const [i, b] of B.entries()) b.rotation.set(-1.02, 0, (i ? 1 : -1) * 0.3), codo(b, 0.75 + (i ? 0.16 : 0));
+        cabeza.rotation.set(-0.12, 0, Math.sin(t * 23) * 0.012);
       }
     } else if (modo === 'senala') {
       // la mano tendida, con la palma hacia arriba

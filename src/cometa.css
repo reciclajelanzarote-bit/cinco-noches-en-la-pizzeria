@@ -19,7 +19,7 @@ kbd { border-radius: 10px; }
 .link:hover { border-bottom-color: var(--sea); }
 
 /* carga */
-#boot { background: repeating-conic-gradient(from 0deg at 50% 42%, #0c1838 0 10deg, #081126 10deg 20deg); }
+#boot { background: radial-gradient(ellipse at 50% 50%, rgba(6,12,28,.72), rgba(6,12,28,.28) 65%, rgba(4,8,20,.9)), #081126 url(assets/arranque.webp) center/cover; }
 .neon { color: #dffcff; text-shadow: 0 0 6px var(--sea), 0 0 30px #1a9ab8; }
 .bar { height: 12px; border: 2px solid var(--crema); border-radius: 999px; }
 .bar i { background: repeating-linear-gradient(90deg, var(--moon) 0 14px, var(--sauce) 14px 28px); }
@@ -397,3 +397,9 @@ body.calma .ctrl:focus-visible { opacity: 1 !important; }
 #recuerdo .r-acc .btn.r-otra { min-width: 40px; padding: 7px 0; }
 /* con ratón, el botón de la tele es discreto y deja ver la mesa */
 @media (pointer: fine) { .ctl #b-cam { flex: 0 1 200px; width: 200px; min-height: 44px; margin-inline: auto; opacity: .88; } .ctl #b-cam:is(:hover, :focus-visible) { opacity: 1; } }
+/* lo que se toca en la propia sala: un aro sobre la cosa y su nombre debajo */
+.r-cosa { position: absolute; transform: translate(-50%, -28px); z-index: 2; display: grid; justify-items: center; gap: 3px; min-width: 56px; padding: 0; border: 0; background: none; color: #fff6e2; font: 600 .82rem Rubik, sans-serif; text-shadow: 0 1px 3px #000, 0 0 8px #000; cursor: pointer; transition: opacity .25s; }
+.r-cosa::before { content: ''; width: 52px; height: 52px; border-radius: 50%; border: 2px solid #ffe2a0cc; box-shadow: 0 0 14px #ffb84a66, inset 0 0 14px #ffb84a44; animation: aro 1.8s ease-in-out infinite; }
+.r-cosa.main::before { border-color: #ff9a3d; box-shadow: 0 0 20px #ff8a2a99, inset 0 0 16px #ff8a2a66; }
+.r-cosa:is(:hover, :focus-visible)::before { background: #ffd23a33; border-color: #ffd23a; } .r-cosa:focus-visible { outline: 3px solid #ffd23a; outline-offset: 3px; border-radius: 12px; }
+@keyframes aro { 50% { transform: scale(.88); opacity: .65; } } @media (prefers-reduced-motion: reduce) { .r-cosa::before { animation: none; } }

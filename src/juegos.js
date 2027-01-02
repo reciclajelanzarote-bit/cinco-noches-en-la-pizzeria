@@ -236,7 +236,7 @@ export function quieto(c) {
   const I = girable(b);
   let cerca = 0,
     corta = false;
-  const moneda = el('button', 'btn', 'Tirar una moneda al fondo (2)');
+  const moneda = el('button', 'btn', 'Tirar moneda (2)');
   moneda.onclick = () => {
     if (!monedas || est === 'lejos') return;
     // se va a mirar la moneda y te deja la espalda libre, pero al volver se queda más cerca
@@ -246,13 +246,26 @@ export function quieto(c) {
     caida = 0.35;
     ruido = 0;
     zT = Math.min(zT + 0.35, -3);
-    moneda.textContent = `Tirar una moneda al fondo (${monedas})`;
+    monton.children[monedas].visible = false;
+    moneda.textContent = `Tirar moneda (${monedas})`;
     moneda.disabled = !monedas;
     c.d.click();
     c.texto('Mira hacia la moneda. Gira deprisa ahora, que no te oye.');
   };
-  c.caja('Coge la llave de su espalda y dale vueltas. Deprisa acabas antes, pero te oye. Cuando la música se tuerza, suéltala.', moneda);
+  c.caja('Coge la llave de su espalda y dale vueltas. Deprisa acabas antes, pero te oye. Cuando la música se tuerza, suéltala.');
+  // las monedas están en el suelo, junto a los regalos
+  const oro = new THREE.MeshStandardMaterial({ color: '#ffc94a', metalness: 0.75, roughness: 0.3, emissive: '#4a3208' }),
+    monton = new THREE.Group();
+  for (let i = 0; i < 2; i++) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.018, 24), oro);
+    m.position.set(i * 0.15, 0.02 + i * 0.014, i * 0.05);
+    m.rotation.set(0.12 * i, 0, 0.1 * i);
+    monton.add(m);
+  }
+  monton.position.set(-1.15, 0.31, -3.95);
+  c.world.scene.add(monton);
   c.capa.querySelector('.r-puntos').replaceChildren(b);
+  c.situa(moneda, () => (est === 'lejos' ? null : [-1.08, 0.36, -3.95]));
   return {
     frame(dt) {
       // el aro va donde se pintó la llave en el último fotograma, así no se despega de ella
@@ -339,6 +352,8 @@ export function quieto(c) {
     },
     fin() {
       c.world.plano = null;
+      monton.removeFromParent();
+      suelta(monton);
     },
   };
 }
@@ -715,7 +730,7 @@ export function salon(c, saca) {
   // los botones van encima del suelo, donde se ve cada paso
   const bs = Array.from({ length: 4 }, () => el('button', 'r-paso'));
   c.capa.querySelector('.r-puntos').replaceChildren(...bs);
-  const quedate = el('button', 'btn', 'Quedarse quieto');
+  const quedate = el('button', 'btn', 'Quieto');
   quedate.onclick = () => (apunta ? apuntar(false) : ir(s.yo));
   let apunta = false; // eligiendo dónde tirar el vaso
   const bajo = el('button', 'btn', 'Meterse bajo la mesa'),
@@ -728,7 +743,7 @@ export function salon(c, saca) {
   };
   vaso.onclick = () => s.vasos && apuntar(!apunta);
   const cuerpo = (p) => ({ de: sitio(p), a: sitio(p), k: 1, giro: 0 });
-  const M = { yo: cuerpo(s.yo), berta: cuerpo(s.berta), vico: cuerpo(s.vico) };
+  const M = { yo: { ...cuerpo(s.yo), ve: sitio(s.yo) }, berta: cuerpo(s.berta), vico: cuerpo(s.vico) };
   M.yo.giro = Math.PI;
   const lado = (p) => {
     const dx = (p % SALON.W) - (s.yo % SALON.W),
@@ -737,11 +752,11 @@ export function salon(c, saca) {
   };
   let pasos4 = [];
   const pinta = () => {
-    quedate.textContent = apunta ? 'Mejor no' : 'Quedarse quieto';
+    quedate.textContent = apunta ? 'Mejor no' : 'Quieto';
     bajo.disabled = apunta || !puedeBajo(s);
-    bajo.textContent = s.bajo ? `Seguir debajo (${AGUANTA - s.bajo})` : 'Meterse bajo la mesa';
+    bajo.textContent = s.bajo ? `Seguir (${AGUANTA - s.bajo})` : 'Esconderse';
     vaso.disabled = !s.vasos || apunta;
-    vaso.textContent = `Tirar un vaso (${s.vasos})`;
+    vaso.textContent = `Vaso (${s.vasos})`;
     if (apunta) {
       pasos4 = VASOS;
       bs.forEach((b, i) => {
@@ -782,7 +797,7 @@ export function salon(c, saca) {
         : s.ruido >= 0
           ? 'El plomo ha tintineado. Vico no ve, pero viene al ruido: vete de ahí.'
           : s.turno === 0
-            ? 'Eres el del farol. Toca un círculo del suelo para dar un paso. Ellos andan cuando tú andas.'
+            ? 'Eres el del farol. Toca el suelo para andar. Ellos andan cuando tú.'
             : s.turno === 1
               ? 'Berta da vueltas a la mesa del centro. Que no te pille a menos de tres pasos.'
               : s.turno === 3
@@ -859,7 +874,19 @@ export function salon(c, saca) {
   addEventListener('keydown', teclas);
   c.world.plano = [0, 0.35, 0.3, 0, -0.1];
   c.capa.classList.add('arriba');
-  c.caja('', quedate, bajo, vaso);
+  c.caja('');
+  // se toca a quien se mueve, la mesa de al lado y los vasos que lleva en la mano
+  const enMano = [0, 1].map((i) => {
+    const m = new THREE.Mesh(copa.geometry, copa.material);
+    grupo.add(m);
+    return m;
+  });
+  c.situa(quedate, () => [M.yo.ve[0], 1.3, M.yo.ve[1]]);
+  c.situa(bajo, () => {
+    const q = mesaCerca(s.yo);
+    return q < 0 || M.yo.k < 1 ? null : [sitio(q)[0], 0.75, sitio(q)[1]];
+  });
+  c.situa(vaso, () => (s.bajo || apunta ? null : [M.yo.ve[0] - 0.62, 0.95, M.yo.ve[1] + 0.1]));
   c.capa.querySelector('.r-puntos').append(el('span', 'sr r-oye'));
   pinta();
   return {
@@ -885,6 +912,11 @@ export function salon(c, saca) {
       };
       if (!acaba) aparta(en.yo, en.berta, s.bajo ? 0.9 : 1.15, 0, 1), aparta(en.yo, en.vico, s.bajo ? 0.9 : 1.15, 0, 1);
       aparta(en.berta, en.vico, 1.35, 0.5, 0.5);
+      M.yo.ve = [en.yo[0], en.yo[1]];
+      enMano.forEach((m, i) => {
+        m.visible = !s.bajo && i < s.vasos;
+        m.position.set(en.yo[0] - 0.36 - i * 0.13, 0.9 + i * 0.02, en.yo[1] + 0.12);
+      });
       const W = c.world;
       // la vista va contigo
       vista += (en.yo[0] - vista) * Math.min(1, dt * 2);
@@ -992,7 +1024,7 @@ export function turno(c) {
   c.capa.classList.add('busca', 'arriba', 'turno');
   // la bombilla del techo: un tirón por hora los frena a todos un momento
   let tiron = 0;
-  const cadena = el('button', 'btn main', 'Tirar de la bombilla');
+  const cadena = el('button', 'btn main', 'Tirar');
   cadena.onclick = () => {
     if (cadena.disabled) return;
     cadena.disabled = true;
@@ -1001,7 +1033,22 @@ export function turno(c) {
     c.d.nota(9);
     for (const q of Q) q.a = Math.max(0, q.a - 0.16);
   };
-  c.caja('Son las 3. Alúmbralos para que se echen atrás. Si se te juntan, tira de la bombilla: una vez cada hora.', cadena);
+  c.caja('Son las 3. Alúmbralos para que retrocedan. Si se juntan, tira de la cadena: una vez cada hora.');
+  // la cadena cuelga de la bombilla del taller y se tira de ella donde está
+  const hierro = new THREE.MeshStandardMaterial({ color: '#c9a75a', metalness: 0.7, roughness: 0.35, emissive: '#3a2a10' }),
+    cuelga = new THREE.Group();
+  for (let i = 0; i < 16; i++) {
+    const e = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.005, 6, 12), hierro);
+    e.position.y = -i * 0.027;
+    e.rotation.y = i % 2 ? Math.PI / 2 : 0;
+    cuelga.add(e);
+  }
+  const bolita = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), hierro);
+  bolita.position.y = -0.46;
+  cuelga.add(bolita);
+  cuelga.position.set(0.3, 2.3, -2.25);
+  c.world.scene.add(cuelga);
+  c.situa(cadena, () => [0.3, cuelga.position.y - 0.46, -2.25]);
   return {
     frame(dt) {
       t += dt;
@@ -1023,6 +1070,8 @@ export function turno(c) {
         R = Math.max(95, Math.min(150, c.capa.clientWidth * 0.1));
       c.world.hideAll();
       tiron = Math.max(0, tiron - dt);
+      cuelga.position.y = 2.3 - 0.16 * Math.max(0, tiron - 1.3) / 0.4;
+      cuelga.rotation.z = 0.05 * Math.sin(t * 1.9) + 0.25 * tiron * Math.sin(t * 9) * 0.3;
       c.capa.classList.toggle('penumbra', tiron > 0);
       if (tiron > 0) c.world.foco = 1.5 + 0.3 * Math.sin(t * 30);
       for (const q of Q) {
@@ -1045,6 +1094,8 @@ export function turno(c) {
     },
     fin() {
       c.capa.classList.remove('busca', 'penumbra', 'arriba', 'turno');
+      cuelga.removeFromParent();
+      suelta(cuelga);
     },
   };
 }

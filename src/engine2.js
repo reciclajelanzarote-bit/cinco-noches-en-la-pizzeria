@@ -39,8 +39,8 @@ const CORTESIA = [0, 0, 0, 4, 4.5, 5, 5, 3];
 const MAS = { 1: { bruno: 7, tima: 11, otto: 9 }, 2: { bruno: 5, tima: 8, otto: 6 } }; // las dos primeras, más movidas que en el motor de base
 const VIDAS = { otto: 1.6 }; // por los conductos se tarda más en mirar: Vico da un poco más de tiempo
 // lo que pasa seguro en las dos primeras noches, para que nadie las termine sin haberse asustado
-// una vez por noche, desde la tercera, la pizzería cambia de regla un rato. [qué pasa, a qué segundo]
-export const SUCESO = { 3: ['averia', 128], 4: ['recuento', 138], 5: ['cancion', 118], 6: ['funcion', 104] };
+// una vez por noche, también las dos primeras, la pizzería cambia de regla un rato. [qué pasa, a qué segundo]
+export const SUCESO = { 1: ['averia', 150], 2: ['recuento', 150], 3: ['cancion', 124], 4: ['recuento', 138], 5: ['tapa', 118], 6: ['funcion', 104] };
 export const DURA_SUCESO = { averia: 15, recuento: 8, cancion: 14, funcion: 20, tapa: 30 };
 const AVISO_SUCESO = { averia: 0.01, recuento: 3.5, cancion: 2, funcion: 4, tapa: 2.6 };
 // Cada uno que llega sin que lo hayan mirado envalentona a los demás: cuesta más luz deslumbrarlos y esperan menos
@@ -49,7 +49,7 @@ export const OSADIA = { max: 4, luz: 0.55, prisa: 2.8 };
 // la máscara puesta; cuando los cierra, quitársela y respirar. A la tercera que te pilla, ataca. A oscuras las horas corren más
 export const APAGON = { fallos: 3, prisa: 0.35, vaho: 1.6 };
 // además del suyo, desde la noche 4 cada noche repite uno ya conocido, y nunca a la misma hora
-const OTRO_SUCESO = { 4: ['tapa'], 5: ['tapa', 'averia'], 6: ['tapa', 'recuento', 'cancion'] };
+const OTRO_SUCESO = { 4: ['tapa'], 5: ['averia'], 6: ['tapa', 'recuento', 'cancion'] };
 // Alguien empuja la tapa de un conducto: hay que sujetarla con las dos manos justo cuando empuja. Sujetar cansa, y entre empujón y empujón se descansa
 export const TAPA = { golpes: 5, arma: [1.5, 2.7], empuja: 1.15, cansa: 0.4, repone: 0.5, aguanta: 2 };
 const GUION = { 1: [24, 96, 172], 2: [40, 128, 205] };
