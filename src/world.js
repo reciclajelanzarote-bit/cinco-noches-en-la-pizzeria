@@ -2608,7 +2608,7 @@ if (who && this.lights[S] > 0.02) {
       ld = Math.min(0.62, dd * 0.75);
     this.fill.position.set(hp.x + (dx / dd) * ld + 0.2 * m, hp.y + (dy / dd) * ld - 0.1, hp.z + (dz / dd) * ld);
     this.fill.color.set((LUZ_ATAQUE[J.kind] || LUZ_ATAQUE.risco)[3]);
-    this.fill.intensity = ({ tima: 0.85, viejo_tiko: 1.25, tiko: 1.4 }[J.kind] || 1.7) * strobe * hot;
+    this.fill.intensity = ({ tima: 0.85, bruno: 1.0, viejo_tima: 2.1, viejo_tiko: 1.25, tiko: 1.4 }[J.kind] || 1.7) * strobe * hot;
     this.rim.position.set(-1.1 * m, 2.3, -1.9);
     // cada uno trae su luz: el horno de Berta, el hielo de Pingo, la noche de Vico...
     const LZ = LUZ_ATAQUE[J.kind] || LUZ_ATAQUE.risco;
@@ -3133,7 +3133,7 @@ if (who && this.lights[S] > 0.02) {
         this.fill.color.set('#fff1d6');
         // de lejos se queda corta: primero es un bulto, y solo de cerca se le ve la cara
         const claro = clamp((4.9 - d) / 2.1, 0, 1);
-        this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * (0.34 + 0.66 * claro * claro) * this.lights.F * (Object.values(this.chars).some((c) => c.root.visible && /^viejo_(otto|tima)/.test(c.kind)) ? 1.9 : 1); // los dos viejos de pelo apagado, con más luz
+        this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * (0.34 + 0.66 * claro * claro) * this.lights.F * (Object.values(this.chars).some((c) => c.root.visible && /^viejo_(otto|tima)/.test(c.kind)) ? 2.5 : 1); // los dos viejos de pelo apagado, con más luz
         this.key.intensity = 0.25;
         this.amb.intensity = 0.05 * this.lights.F;
         this.scene.environmentIntensity = 0.17;

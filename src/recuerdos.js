@@ -2,7 +2,9 @@
 // y en cada uno se busca de otra manera (modo): a la luz, siguiendo huellas, ordenando dibujos, sin que te vean o vigilando a los demás.
 // Cada cosa cuenta un trozo. La voz dice la entrada (CALLS.r1 a r5).
 import * as THREE from 'three';
-import { JUEGOS } from './juegos.js';
+import { final } from './juegos.js';
+import { DOBLES } from './juegos2.js';
+const JUEGOS = { ...DOBLES, final };
 import { elenco, luzucha, suelta } from './gente.js';
 
 // c: cosas que se pueden tocar [x, y, z, nombre, lo que cuenta]; pon: muñecos [nombre, [x, z, giro, postura, altura]]
@@ -10,7 +12,7 @@ export const RECUERDOS = [
   {
     t: 'El día que abrimos',
     modo: 'luz',
-    rotulos: [[0, '1987. El primer ensayo. Cantaban los tres.'], [3.6, 'Berta siempre empezaba.'], [6, 'Los niños se sabían todas las canciones.'], [8.4, 'Yo también.'], [10.6, 'A las diez se fue la luz. Solo un momento.'], [13, 'Al volver, ya no cantaban. Miraban.'], [15.4, 'Aquel niño lo vio antes que yo.'], [18.2, 'Les dije que era parte del número.']],
+    rotulos: [[0, '1987. El primer ensayo. Cantaban los tres.'], [3.6, 'Berta siempre empezaba.'], [6, 'Los niños se sabían todas las canciones.'], [8.4, 'Yo también.'], [10.6, 'A las diez se fue la luz. Solo un momento.'], [13, 'Al volver, ya no cantaban. Miraban.'], [15.4, '«¿Por qué nos miran?» Aquel niño lo vio antes que yo.', 'nin_3'], [18.2, 'Les dije que era parte del número.']],
     sala: 'stage',
     nuevos: true,
     pon: [['bruno', [0, -3.75, 0, 'show', 0.45]], ['tima', [-1.45, -3.7, 0.25, 'show', 0.45]], ['otto', [1.32, -3.45, -0.25, 'show', 0.45]]],
@@ -25,7 +27,7 @@ export const RECUERDOS = [
     t: 'La caja de Pingo',
     modo: 'huellas',
     busca: 'Hay pisadas mojadas en el suelo. Síguelas con la luz.',
-    rotulos: [[0, 'Las nueve de la noche. Pingo sale a saludar.'], [3.8, 'Lucía venía todas las noches.'], [6.2, 'Él solo cantaba si estaba ella.'], [8.4, 'Lucía creció.'], [10.4, '«Papá, es un muñeco.»'], [12.2, 'Pingo la siguió con la cabeza hasta la puerta.'], [14.2, 'Siguió saliendo a las nueve. Para nadie.'], [17.6, 'Y yo seguí dándole cuerda. Hasta agosto.']],
+    rotulos: [[0, 'Las nueve de la noche. Pingo sale a saludar.'], [3.8, '«¡Canta, Pingo, canta!» Lucía venía todas las noches.', 'luc_2'], [6.6, 'Él solo cantaba si estaba ella.'], [8.4, 'Lucía creció.'], [10.4, '«Papá, es un muñeco.»', 'luc_0'], [12.2, 'Pingo la siguió con la cabeza hasta la puerta.'], [14.2, 'Siguió saliendo a las nueve. Para nadie.'], [17.6, 'Y yo seguí dándole cuerda. Hasta agosto.']],
     sala: 'reef',
     nuevos: true,
     pon: [['tiko', [0, -4.4, 0, 'show', 0.3]]],
@@ -40,7 +42,7 @@ export const RECUERDOS = [
     t: 'Lo que le hicieron a Risco',
     modo: 'dibujos',
     busca: 'Los niños lo dibujaron. Toca los dibujos en el orden en que pasó.',
-    rotulos: [[0, 'El último cumpleaños de Risco.'], [3.4, 'Le tiraron de una oreja. Se rio.'], [5.8, 'Querían oírlo otra vez.'], [7.6, 'Otra vez. Otra vez.'], [9.9, 'Echaron a correr. Nadie recogió las piezas.'], [12.8, 'Yo había oído las risas. Creí que se lo pasaba bien.'], [15.6, 'Le dije que el sábado lo arreglaba.'], [18.4, 'Me oyó.']],
+    rotulos: [[0, 'El último cumpleaños de Risco.'], [3.4, 'Le tiraron de una oreja. Se rio.'], [5.4, '«¡Otra! ¡Otra vez!»', 'nin_0'], [7.4, '«¡Tira más fuerte!»', 'nin_1'], [10.2, '«¡Corre, que viene!» Nadie recogió las piezas.', 'nin_2'], [12.8, 'Yo había oído las risas. Creí que se lo pasaba bien.'], [15.6, 'Le dije que el sábado lo arreglaba.'], [18.4, 'Me oyó.']],
     sala: 'guarida',
     nuevos: false,
     pon: [['risco', [0.1, -2.9, 0, 'tilt', 0]]],
@@ -56,7 +58,7 @@ export const RECUERDOS = [
     t: 'La noche de agosto',
     modo: 'sigilo',
     busca: 'Berta está buscando niños. Encuentra las tres cosas, pero no la alumbres a ella.',
-    rotulos: [[0, 'Agosto. Una fiesta que se alargó.'], [3, 'Cinco niños. Me acuerdo de los cinco.'], [5, 'Las nueve y cuarto. Yo seguía al teléfono.'], [7, 'Saltaron los plomos.'], [9, 'Se escondieron debajo de una mesa.'], [12, 'Berta salió a contarlos. Como le enseñamos.'], [15.4, 'Uno.'], [17.2, 'Dos.'], [20, 'Los saqué a todos. Ellos siguen contando.']],
+    rotulos: [[0, 'Agosto. Una fiesta que se alargó.'], [3, 'Cinco niños. Me acuerdo de los cinco.'], [5, 'Las nueve y cuarto. Yo seguía al teléfono.'], [7, 'Saltaron los plomos.'], [9, '«Calla, que nos oye.» Se escondieron debajo de una mesa.', 'nin_4'], [12, 'Berta salió a contarlos. Como le enseñamos.'], [15.4, '«Uno.»', 'bta_0'], [17.2, '«Dos.»', 'bta_1'], [20, 'Los saqué a todos. Ellos siguen contando.']],
     sala: 'dining',
     nuevos: true,
     oscuro: 0.5,
@@ -268,7 +270,7 @@ const ESCENAS = [
 export const FINALES = [
   {
     t: 'Las seis', sala: 'reef', dura: 19,
-    rotulos: [[0, 'Le devuelves la llave. Tomás la mira un rato.'], [3.6, '«Papá, que son las seis.»'], [7, 'Ya no hay a quién buscar.'], [10.4, 'Pingo termina la canción solo.'], [14.6, 'Esta vez sí dieron las seis.']],
+    rotulos: [[0, 'Le devuelves la llave. Tomás la mira un rato.'], [3.6, '«Papá, que son las seis.»', 'luc_1'], [7, 'Ya no hay a quién buscar.'], [10.4, 'Pingo termina la canción solo.'], [14.6, 'Esta vez sí dieron las seis.']],
     ve(w, t, g) {
       const va = suave((t - 7) / 3) * 2.6;
       tomas(w, t, [
@@ -310,7 +312,7 @@ export const FINALES = [
   },
   {
     t: 'Falta uno', sala: 'dining', dura: 18, oscuro: true,
-    rotulos: [[0, 'Dejas la llave sobre la mesa y te vas.'], [3.6, 'Detrás de ti, Berta vuelve a contar.'], [7, 'Uno. Dos. Tres.'], [10, 'Siempre le falta uno.'], [13.4, 'Esa noche, en tu casa, suena una cajita de música.']],
+    rotulos: [[0, 'Dejas la llave sobre la mesa y te vas.'], [3.6, 'Detrás de ti, Berta vuelve a contar.'], [5.6, '«Uno.»', 'bta_0'], [7.2, '«Dos.»', 'bta_1'], [8.6, '«Tres.»', 'bta_2'], [10, '«Falta uno.» Siempre le falta uno.', 'bta_3'], [13.4, 'Esa noche, en tu casa, suena una cajita de música.']],
     ve(w, t, g) {
       const va = Math.min(1, t / 6);
       tomas(w, t, [
@@ -440,7 +442,7 @@ export function historia(d) {
     ant = 0,
     quieta = false;
   const gente = elenco(world.scene, world.loader, world.base + 'gente.glb');
-  if (window.__noche) window.__noche.hist = { gente, ESCENAS, FINALES, i: 0 }; // para las fotos de prueba
+  if (window.__noche) window.__noche.hist = { gente, ESCENAS, FINALES, i: 0, anda: (dt) => cada?.(dt), juega: (i, parte) => (abrir(i), para(), (RECUERDOS[i].parte = parte), juego(i, RECUERDOS[i])) }; // para las fotos de prueba
   // todo el tiempo de la historia pasa por aquí: así la pausa lo para entero
   const pasa = (ahora) => {
     raf = requestAnimationFrame(pasa);
@@ -565,9 +567,17 @@ export function historia(d) {
       boton('Volver', salir),
     );
   }
+  // el rótulo que toca y, si es de otro, su voz
+  const rotula = (L, t) => {
+    const [, dice, voz] = L.filter((x) => t >= x[0]).at(-1);
+    if (q('p').textContent === dice) return;
+    q('p').textContent = dice;
+    if (voz) d.dice(voz);
+  };
   function abrir(i) {
     const r = RECUERDOS[i],
       vistas = new Set();
+    r.parte = 1;
     capa.classList.remove('lista');
     world.setDecay(r.nuevos ? 0 : 0.3);
     if (window.__noche?.hist) window.__noche.hist.i = i;
@@ -588,8 +598,7 @@ export function historia(d) {
     let t = 0;
     bucle((dt) => {
       t += dt;
-      const dice = r.rotulos.filter((x) => t >= x[0]).at(-1)[1];
-      if (q('p').textContent !== dice) q('p').textContent = dice;
+      rotula(r.rotulos, t);
       world.hideAll();
       gente.limpia();
       ESCENAS[i](world, t, gente);
@@ -981,14 +990,13 @@ export function historia(d) {
       q('.r-acc').replaceChildren(boton('Saltar', () => (t = F.dura), false));
       bucle((dt) => {
         t += dt;
-        if (!dicho && t > 3.6 && t < F.dura - 3) (dicho = true), d.voz(6, n + 2);
+        if (!dicho && n !== 2 && t > (n ? 3.6 : 6.6) && t < F.dura - 3) (dicho = true), d.voz(6, n + 2);
         if (!F.oscuro && t < F.dura - 2 && (son -= dt) < 0) (son = 0.42), d.nota(Math.floor(t / 0.42) % 18, 0.5);
         world.hideAll();
         gente.limpia();
         F.ve(world, Math.min(t, F.dura), gente);
         if (t >= F.dura) return q('.r-acc .main') || nombre();
-        const dice = F.rotulos.filter((x) => t >= x[0]).at(-1)[1];
-        if (q('p').textContent !== dice) q('p').textContent = dice;
+        rotula(F.rotulos, t);
       });
     }, 900);
   }

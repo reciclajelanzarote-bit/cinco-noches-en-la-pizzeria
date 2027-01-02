@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SALON, salonNuevo, salonTurno, lejos, ritmoViejo, TURNO, RECULA } from '../src/juegos.js';
+import { SALON, salonNuevo, salonSaca, salonTurno, lejos, ritmoViejo, TURNO, RECULA } from '../src/juegos.js';
 import { seededRng } from '../src/engine.js';
 import { CLIPS, PASO } from '../src/clips.js';
 
@@ -85,5 +85,12 @@ test('todos los que atacan tienen ataque y andar propios', () => {
     }
     assert.ok(c.hit.some((q) => q[1] >= 1) && c.agarra > 0, k);
     assert.ok(PASO[k], k);
+  }
+});
+test('sacar a los niños también se puede ganar siempre', () => {
+  for (let i = 0; i < 40; i++) {
+    const s = salonSaca(azar(i)),
+      n = gana(s);
+    assert.ok(n >= 8 && n <= 60, `partida ${i}: ${n} (${s.plomos})`);
   }
 });

@@ -30,6 +30,13 @@ export const FILES = [
   'hora',
   'interferencia',
   'latido',
+  'motivo_viejo_bruno',
+  'motivo_viejo_tima',
+  'motivo_viejo_otto',
+  'motivo_viejo_tiko',
+  'motivo_risco',
+  'motivo_trasto',
+  'motivo_tuerca',
   'nana',
   'paso0',
   'paso1',
@@ -924,17 +931,9 @@ export class Sound {
     this.level('cap_chapa', k * clamp((hora - 1) / 4, 0, 1) * 0.5, 2.2);
     this.level('cap_aguda', k * (clamp((hora - 3) / 3, 0, 1) * 0.16 + peligro * 0.42), 1.2);
   }
-  // Los que no tienen música propia grabada, un motivo corto que los delata
+  // Los que no tienen música propia grabada se delatan por lo que les suena dentro: hierro, cencerro, fuelle, trinquete, latas
   delata(quien, pan = 0, g = 1, t = 0) {
-    const M = {
-      viejo_bruno: () => [98, 92.5, 87.3, 69.3].forEach((f, i) => (this.tone({ f, to: f * 0.985, type: 'sawtooth', t: t + i * 0.34, a: 0.05, d: 0.42, g: 0.075 * g, lp: 420, pan, wet: 0.7 }), this.tone({ f: f * 1.013, type: 'square', t: t + i * 0.34, a: 0.06, d: 0.38, g: 0.025 * g, lp: 380, pan, wet: 0.7 }))),
-      viejo_tima: () => [[659, 0], [622, 0.2], [659, 0.52], [466, 0.8]].forEach(([f, k]) => (this.tone({ f, type: 'triangle', t: t + k, d: 1.1, g: 0.06 * g, pan, wet: 0.9 }), this.tone({ f: f * 2.76, type: 'sine', t: t + k, d: 0.5, g: 0.028 * g, pan, wet: 0.9 }))),
-      viejo_otto: () => [[392, 349, 0, 0.5], [370, 330, 0.62, 0.3], [311, 262, 0.98, 0.9]].forEach(([f, to, k, d]) => (this.tone({ f, to, type: 'sine', t: t + k, a: 0.09, d, g: 0.1 * g, pan, wet: 0.9 }), this.hiss({ t: t + k, a: 0.06, d, g: 0.03 * g, f, to, q: 6, pan }))),
-      viejo_tiko: () => [0, 0.95, 1.6].forEach((k, i) => (this.tone({ f: 740 - i * 46, type: 'sine', t: t + k, d: 1.5, g: 0.055 * g, pan, wet: 1 }), this.tone({ f: 49 - i * 3, type: 'sine', t: t + k, a: 0.04, d: 0.8, g: 0.3 * g, pan, wet: 0.3 }))),
-      risco: () => [523, 494, 554, 466, 523, 415].forEach((f, i) => this.tone({ f, to: f * 0.82, type: 'sawtooth', t: t + i * (0.13 + i * 0.012), d: 0.1, g: 0.06 * g, lp: 1900, pan: clamp(pan + (i % 2 ? 0.12 : -0.12), -1, 1), wet: 0.6 })),
-      trasto: () => [784, 932, 784, 1175, 1109].forEach((f, i) => this.tone({ f, type: 'triangle', t: t + [0, 0.11, 0.22, 0.39, 0.5][i], a: 0.002, d: 0.08, g: 0.07 * g, pan, wet: 0.5 })),
-    };
-    M[quien]?.();
+    this.play('motivo_' + quien, { pan, g: 0.62 * g, t, rate: 0.97 + Math.random() * 0.06, lpf: g < 0.6 ? 900 + 2600 * g : 0 });
   }
   hush(time = 0.1) {
     for (const k in this.loops) this.level(k, 0, time);

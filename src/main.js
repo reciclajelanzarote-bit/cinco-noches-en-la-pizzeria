@@ -950,6 +950,7 @@ $('m-historia').onclick = () => {
   snd.click();
   snd.start();
   snd.voices(CALLS, 'r1');
+  snd.trae(['luc_0', 'luc_1', 'luc_2', 'nin_0', 'nin_1', 'nin_2', 'nin_3', 'nin_4', 'bta_0', 'bta_1', 'bta_2', 'bta_3']);
   phase = 'recuerdo';
   world.isMenu = false;
   world.zoom = 1;
@@ -965,6 +966,9 @@ $('m-historia').onclick = () => {
     paso: (x) => snd.steps(Math.max(-0.8, Math.min(0.8, x * 0.6)), 1, 0.7, 0.3),
     grito: (k) => snd.scream(k),
     voz: (n, k) => snd.say(`voz_r${n}_${k}`),
+    dice: (n) => snd.play('voz_' + n, { g: 0.85 }),
+    metal: () => snd.play('motivo_tuerca', { g: 0.5 }),
+    late: (g) => snd.play('latido', { g: 0.25 + 0.5 * g, dur: 0.5 }),
     susto: () => snd.sting(),
     salir: saleHistoria,
     calla: (si) => snd.hold(si),

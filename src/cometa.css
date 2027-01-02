@@ -327,3 +327,5 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
 #vistos b { padding: 3px 10px 3px 22px; border-radius: 999px; background: #0d1836d9; border: 1px solid #ffd23f88; color: #ffe9a8; font: 600 .8rem Rubik, sans-serif; position: relative; }
 #vistos b::before { content: ''; position: absolute; left: 8px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #ffd23f; }
 @media (max-height: 480px) { #vistos { top: 84px; gap: 3px; } #vistos small { display: none; } #vistos b { font-size: .7rem; padding-block: 1px; } }
+.r-tuerca i { position: absolute; inset: 4px; border-radius: 50%; border: 4px solid #ffd23a; transform: scale(var(--s, 0)); pointer-events: none; }
+.r-tuerca { border: 3px solid #f6ead2cc; } .r-tuerca:disabled { border-color: #f6ead233; } .r-tuerca.ya { background: #8fd8a055; } .r-tuerca.ya i { border-color: #8fd8a0; } .r-tuerca.hecho { border-color: #7cf0a0; }
