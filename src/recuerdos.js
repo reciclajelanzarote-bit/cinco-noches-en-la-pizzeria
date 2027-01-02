@@ -498,7 +498,7 @@ export function historia(d) {
     };
   }
   function mueveLuz(dt) {
-    world.filo = 4; // buscando o jugando: un filo de luz fría recorta a cada uno, aunque la sala esté a oscuras
+    world.filo = 1.6; // buscando o jugando: un filo de luz fría recorta a cada uno, aunque la sala esté a oscuras
     const g = [...(navigator.getGamepads?.() || [])].find((p) => p?.connected);
     let x = Math.abs(g?.axes[2] || 0) > 0.15 ? g.axes[2] : 0,
       y = Math.abs(g?.axes[3] || 0) > 0.15 ? g.axes[3] : 0;
@@ -511,6 +511,7 @@ export function historia(d) {
     ly = Math.max(0, Math.min(capa.clientHeight, ly + y * V));
     capa.style.setProperty('--lx', lx + 'px');
     capa.style.setProperty('--ly', ly + 'px');
+    if (capa.classList.contains('busca')) world.haz = [(lx / capa.clientWidth) * 2 - 1, 1 - (ly / capa.clientHeight) * 2];
   }
   let asustando = false,
     ofrece = null;
@@ -573,7 +574,6 @@ export function historia(d) {
     world.hideAll();
     world.setView(r.sala, true);
     for (const [k, s] of r.pon) world.chars[k] && world.place(k, s);
-    if (r.sala === 'taller') world.rooms.taller.sentado.visible = false;
     world.on = { C: true };
     world.fx.stat = 0.6;
     d.elegir(i + 1, true);
@@ -593,7 +593,6 @@ export function historia(d) {
       world.hideAll();
       gente.limpia();
       ESCENAS[i](world, t, gente);
-      if (r.sala === 'taller') world.rooms.taller.sentado.visible = false;
       if (t > DURA[i]) busca(i, r, vistas);
     });
   }
@@ -604,7 +603,6 @@ export function historia(d) {
     world.hideAll();
     for (const [k, s] of r.pon) world.chars[k] && world.place(k, s);
     for (const c of Object.values(world.chars)) c.singing = false;
-    if (r.sala === 'taller') world.rooms.taller.sentado.visible = false;
     world.fx.stat = 1;
     capa.classList.add('busca');
     enLuz();
@@ -840,7 +838,6 @@ export function historia(d) {
         luego(() => {
           world.hideAll();
           for (const [m, q2] of r.pon) world.chars[m] && world.place(m, q2);
-          if (r.sala === 'taller') world.rooms.taller.sentado.visible = false;
           capa.classList.add('busca');
           asustando = false;
           ofrece?.();
@@ -989,7 +986,6 @@ export function historia(d) {
         world.hideAll();
         gente.limpia();
         F.ve(world, Math.min(t, F.dura), gente);
-        if (F.sala === 'taller') world.rooms.taller.sentado.visible = false;
         if (t >= F.dura) return q('.r-acc .main') || nombre();
         const dice = F.rotulos.filter((x) => t >= x[0]).at(-1)[1];
         if (q('p').textContent !== dice) q('p').textContent = dice;

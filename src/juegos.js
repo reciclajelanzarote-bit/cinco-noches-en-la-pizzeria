@@ -636,15 +636,17 @@ export function salon(c) {
 export const TURNO = 42;
 export const RECULA = 0.1; // lo que retroceden con la luz encima
 export const ritmoViejo = (t) => 0.042 + 0.04 * Math.min(1, t / TURNO); // parte del camino por segundo, a oscuras
+// en medio está la silla del guarda: el que viene por el centro la rodea
+const rodea = (x, z) => x + (Math.abs(x) < 0.6 ? 0.6 * Math.exp(-(((z + 2.9) / 0.42) ** 2)) : 0);
 export function turno(c) {
   const Q = [
-    ['viejo_bruno', -1.25, 0],
+    ['viejo_bruno', -1.3, 0],
     ['viejo_tima', 0.05, 0],
-    ['viejo_otto', 1.3, 0],
+    ['viejo_otto', 1.5, 0],
   ].map(([k, x, a]) => ({ k, x, a, prisa: entre(0.85, 1.15) }));
   let t = 0,
     hora = 3;
-  c.capa.classList.add('busca');
+  c.capa.classList.add('busca', 'arriba', 'turno');
   // la bombilla del techo: un tirón por hora los frena a todos un momento
   let tiron = 0;
   const cadena = el('button', 'btn main', 'Tirar de la bombilla');
@@ -668,7 +670,7 @@ export function turno(c) {
         // cada hora se va la luz y cambian de sitio; a las 5, el búho aprende a taparse los ojos
         c.world.brown(1.1);
         c.d.crujido();
-        const X = baraja([-1.25, 0.05, 1.3]);
+        const X = baraja([-1.3, 0.05, 1.5]);
         Q.forEach((q, n) => (q.meta = X[n]));
         if (h === 5) Q[2].duro = true;
         c.texto(h === 4 ? 'Son las 4. Han cambiado de sitio y andan más deprisa.' : 'Son las 5. El búho ya no teme a la linterna tanto como antes. Ya casi.');
@@ -684,7 +686,8 @@ export function turno(c) {
         if (q.meta !== undefined) q.x += (q.meta - q.x) * Math.min(1, dt * 3);
         const D = 1.9,
           z = -3.55 + q.a * D,
-          p = c.proy(q.x * (1 - 0.45 * q.a), 1.25, z),
+          x = rodea(q.x * (1 - 0.45 * q.a), z),
+          p = c.proy(x, 1.25, z),
           da = Math.hypot((p.x - l.x) * 1.0, (p.y - l.y) * 0.6) < R * (1 + q.a * 0.5);
         if (!da && !tiron) {
           const antes = Math.floor(q.a * 5);
@@ -692,14 +695,13 @@ export function turno(c) {
           if (Math.floor(q.a * 5) > antes) c.d.paso(q.x);
         } else q.a = Math.max(0, q.a - dt * RECULA * (q.duro ? 0.55 : 1));
         if (q.a >= 1) return c.pierde(q.k, 'Has dejado uno a oscuras demasiado tiempo.');
-        c.world.place(q.k, [q.x * (1 - 0.45 * q.a), -3.55, -q.x * 0.15, q.a > 0.55 ? 'ante_' + q.k : 'tilt']);
+        c.world.place(q.k, [x, -3.55, -q.x * 0.15, q.a > 0.55 ? 'ante_' + q.k : 'tilt']);
         const ch = c.world.chars[q.k];
         if (ch) ch.root.position.z += c.world.pasos(ch, q.a * D, D);
       }
-      c.world.rooms.taller.sentado.visible = false;
     },
     fin() {
-      c.capa.classList.remove('busca', 'penumbra');
+      c.capa.classList.remove('busca', 'penumbra', 'arriba', 'turno');
     },
   };
 }

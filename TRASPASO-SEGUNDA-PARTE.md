@@ -85,6 +85,15 @@ Método: encargo sin notas anteriores (`herramientas/ENCARGO-JUECES.md` es el de
 - Posturas según la sala (`ESCENA` y `QUE_HACE` en `src/world.js`). Telón de Pingo recogido con cordón (`blender/salas2.py`, sala `reef`).
 - Una sala se dibuja con `K=1 M=80 python blender/salas2.py carpeta reef` (con las letras en `carpeta/fonts`), luego `blender/comprime.py` y meshopt para el glb.
 
+## Hecho después de la ronda 11
+
+- Al que no se ha visto por la tele no le engaña la máscara hasta que se le deslumbra (`c.sabe` en `src/engine2.js`). Las noches 1 y 2 tienen llegadas y sustos fijos (`GUION`, `SUSTO`). Equilibrio repasado para que no mate siempre Vico.
+- Final de la historia en tres partes: la canción, pasar lista y acompañar a Lucía (`final` en `src/juegos.js`).
+- Taller (`taller` en `blender/salas2.py`): ya es una sala dibujada como las demás, no piezas del primer juego.
+- Comedor y taller llevan una segunda imagen sin muebles (`VACIA` en `src/world.js`, `MUEBLES` en `salas2.py`) para no ver las mesas dos veces al mover la cámara. Solo esa: `SOLO_VACIA=1`.
+- Manos y pelo de la gente (`blender/gente.py`). Fondo sonoro por capas con silencios (`capas`) y un motivo por personaje (`delata`) en `src/audio.js`.
+- Fuera del juego el código del primero (turno a pie, compañía, cuentos, quinto traje). Sus carpetas `src/turno`, `src/red` y `src/abierto` siguen en el repositorio, pero no se empaquetan.
+
 ## Falta
 
 Lo que digan los jueces de la última ronda (`/mnt/project-files/jueces/` en el proyecto de Claude).

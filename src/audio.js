@@ -761,6 +761,70 @@ export class Sound {
       n.connect(g);
       noiseLoop(c, n, 620, 2.2, 'bandpass', 0.7);
     });
+    // el fondo cambia con la noche: un grave que late despacio, chapa que gime más allá de las paredes y un agudo que apenas se oye
+    this.loop('cap_grave', (c, g, o_) => {
+      o_.connect(this.mAmb);
+      o_.connect(this.mAmbWet);
+      for (const [f, v, lento] of [[41, 0.5, 0.07], [43.4, 0.42, 0.11], [61.7, 0.16, 0.05]]) {
+        const o = c.createOscillator(),
+          q = c.createGain(),
+          l = c.createOscillator(),
+          lg = c.createGain();
+        o.frequency.value = f;
+        q.gain.value = v;
+        l.frequency.value = lento;
+        lg.gain.value = v * 0.55;
+        l.connect(lg).connect(q.gain);
+        o.connect(q).connect(g);
+        o.start();
+        l.start();
+      }
+    });
+    this.loop('cap_chapa', (c, g, o_) => {
+      o_.connect(this.mAmb);
+      o_.connect(this.mAmbWet);
+      // parciales que no casan, cada uno con su vaivén: suena a chapa frotada
+      [[173, 0.05], [241, 0.043], [377, 0.029], [559, 0.019], [811, 0.013]].forEach(([f, v], i) => {
+        const o = c.createOscillator(),
+          q = c.createGain(),
+          l = c.createOscillator(),
+          lg = c.createGain(),
+          d = c.createOscillator(),
+          dg = c.createGain(),
+          p = c.createStereoPanner?.();
+        o.frequency.value = f;
+        q.gain.value = 0;
+        l.frequency.value = 0.031 + i * 0.017;
+        lg.gain.value = v;
+        d.frequency.value = 0.09 + i * 0.05;
+        dg.gain.value = f * 0.012;
+        l.connect(lg).connect(q.gain);
+        d.connect(dg).connect(o.frequency);
+        if (p) {
+          p.pan.value = ((i % 3) - 1) * 0.8;
+          o.connect(q).connect(p).connect(g);
+        } else o.connect(q).connect(g);
+        for (const x of [o, l, d]) x.start();
+      });
+    });
+    this.loop('cap_aguda', (c, g, o_) => {
+      o_.connect(this.mAmb);
+      o_.connect(this.mAmbWet);
+      for (const [f, l0] of [[1244, 4.1], [1319, 5.3], [1397, 3.3], [2093, 6.1]]) {
+        const o = c.createOscillator(),
+          q = c.createGain(),
+          l = c.createOscillator(),
+          lg = c.createGain();
+        o.frequency.value = f;
+        q.gain.value = 0.02;
+        l.frequency.value = l0;
+        lg.gain.value = 0.014;
+        l.connect(lg).connect(q.gain);
+        o.connect(q).connect(g);
+        o.start();
+        l.start();
+      }
+    });
     this.loop('dread', (c, g, o_) => {
       o_.connect(this.mAmbWet);
       o_.connect(this.mAmb);
@@ -849,6 +913,28 @@ export class Sound {
   }
   sala(r) {
     for (const k of this.salas || []) this.level('sala_' + k, k === r ? 0.16 : 0, 0.25);
+  }
+  // Las capas del fondo según la hora (0 a 6) y el peligro (0 a 1). De vez en cuando todo calla unos segundos: eso también da miedo
+  capas(hora, peligro, cam, fuera, dt) {
+    this.calma = (this.calma ?? 50) - dt;
+    if (this.calma < -5.5 || (this.calma < 0 && peligro > 0.3)) this.calma = 45 + Math.random() * 50;
+    const k = fuera ? 0 : this.calma < 0 ? 0.04 : cam ? 0.45 : 1;
+    this.level('ambient', fuera ? 0.12 : (0.42 + hora * 0.05) * (this.calma < 0 ? 0.12 : 1), this.calma < 0 ? 0.5 : 1.4);
+    this.level('cap_grave', k * (0.04 + 0.018 * hora), 1.6);
+    this.level('cap_chapa', k * clamp((hora - 1) / 4, 0, 1) * 0.5, 2.2);
+    this.level('cap_aguda', k * (clamp((hora - 3) / 3, 0, 1) * 0.16 + peligro * 0.42), 1.2);
+  }
+  // Los que no tienen música propia grabada, un motivo corto que los delata
+  delata(quien, pan = 0, g = 1, t = 0) {
+    const M = {
+      viejo_bruno: () => [98, 92.5, 87.3, 69.3].forEach((f, i) => (this.tone({ f, to: f * 0.985, type: 'sawtooth', t: t + i * 0.34, a: 0.05, d: 0.42, g: 0.075 * g, lp: 420, pan, wet: 0.7 }), this.tone({ f: f * 1.013, type: 'square', t: t + i * 0.34, a: 0.06, d: 0.38, g: 0.025 * g, lp: 380, pan, wet: 0.7 }))),
+      viejo_tima: () => [[659, 0], [622, 0.2], [659, 0.52], [466, 0.8]].forEach(([f, k]) => (this.tone({ f, type: 'triangle', t: t + k, d: 1.1, g: 0.06 * g, pan, wet: 0.9 }), this.tone({ f: f * 2.76, type: 'sine', t: t + k, d: 0.5, g: 0.028 * g, pan, wet: 0.9 }))),
+      viejo_otto: () => [[392, 349, 0, 0.5], [370, 330, 0.62, 0.3], [311, 262, 0.98, 0.9]].forEach(([f, to, k, d]) => (this.tone({ f, to, type: 'sine', t: t + k, a: 0.09, d, g: 0.1 * g, pan, wet: 0.9 }), this.hiss({ t: t + k, a: 0.06, d, g: 0.03 * g, f, to, q: 6, pan }))),
+      viejo_tiko: () => [0, 0.95, 1.6].forEach((k, i) => (this.tone({ f: 740 - i * 46, type: 'sine', t: t + k, d: 1.5, g: 0.055 * g, pan, wet: 1 }), this.tone({ f: 49 - i * 3, type: 'sine', t: t + k, a: 0.04, d: 0.8, g: 0.3 * g, pan, wet: 0.3 }))),
+      risco: () => [523, 494, 554, 466, 523, 415].forEach((f, i) => this.tone({ f, to: f * 0.82, type: 'sawtooth', t: t + i * (0.13 + i * 0.012), d: 0.1, g: 0.06 * g, lp: 1900, pan: clamp(pan + (i % 2 ? 0.12 : -0.12), -1, 1), wet: 0.6 })),
+      trasto: () => [784, 932, 784, 1175, 1109].forEach((f, i) => this.tone({ f, type: 'triangle', t: t + [0, 0.11, 0.22, 0.39, 0.5][i], a: 0.002, d: 0.08, g: 0.07 * g, pan, wet: 0.5 })),
+    };
+    M[quien]?.();
   }
   hush(time = 0.1) {
     for (const k in this.loops) this.level(k, 0, time);

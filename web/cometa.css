@@ -210,6 +210,7 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
 #recuerdo .btn.main { background: #ff8a2a; color: #172038; }
 #recuerdo.busca { pointer-events: auto; touch-action: none; }
 #recuerdo.busca::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--lx, 50%) var(--ly, 33%), transparent 0 100px, #01040f8c 210px, #01040fa6 100%); }
+#recuerdo.busca.turno::before { background: radial-gradient(circle at var(--lx, 50%) var(--ly, 33%), transparent 0 120px, #01040f59 230px, #01040f73 100%); }
 #recuerdo.busca.penumbra::before { background: radial-gradient(circle at var(--lx, 50%) var(--ly, 33%), transparent 0 110px, #01040f30 220px, #01040f4d 100%); }
 #recuerdo.busca.sinluz::before { background: #01040f40; }
 /* donde se juega en el suelo, el texto va arriba para no tapar los pasos */

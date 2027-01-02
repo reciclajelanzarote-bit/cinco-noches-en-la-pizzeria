@@ -79,12 +79,14 @@ def cabeza(p, C, v):
     pieza(p + '_serio', *cejas(-.06, -.02, .01), linea([(-.19, zb - .005), (-.08, zb + .01), (.08, zb + .01), (.19, zb - .005)], .02, ZAP, .004)); pieza(p + '_triste', *cejas(.09, .03, -.05), linea([(-.17, zb - .05), (-.07, zb + .0), (.07, zb + .0), (.17, zb - .05)], .02, ZAP, .004))
     # pelo: casco con mechones peinados
     def casco(S, bajo): d = dell(S, (0, .1, 1.16), (1.03, 1.06, 1.03)); fl = 1.5 - .25 * suave(np.abs(S[..., 0]), .3, .8); lin = np.where(S[..., 1] < -.05, fl - S[..., 2] - .9 * np.maximum(S[..., 1] + .55, 0), bajo - S[..., 2]); return smax(d, lin, .1)
-    def pelo(nom, bajo, L, tris=3400, extra=()):
+    def pelo(nom, bajo, L, tris=3400, extra=(), riz=0):
         def g(P):
             S = P / C; d = casco(S, bajo)
-            for pts, rs in L: d = smin(d, dcv(S, pts, rs), .07)
+            for pts, rs in L: d = smin(d, dcv(S, pts, rs), .2 if riz else .07)
+            if riz:  # rizo cerrado: ondas en las tres direcciones, no bolas
+                X, Y, Z = (S[..., i] * riz for i in range(3)); return (d + .05 * (np.sin(X) * np.cos(Y) + np.sin(Y) * np.cos(Z) + np.sin(Z) * np.cos(X)) + .018 * np.sin(X * 2.1 + Y) * np.sin(Z * 2.3)) * C
             an = np.arctan2(S[..., 0], S[..., 1] - .1); return (d + .018 * np.sin(an * 26 + 3 * np.sin(S[..., 2] * 3))) * C
-        pieza(p + nom, M3(g, (-1.9 * C, -1.35 * C, -.7 * C), (1.9 * C, 1.6 * C, 2.6 * C), C * .058, tris, PELO), *extra)
+        pieza(p + nom, M3(g, (-1.9 * C, -1.35 * C, -.7 * C), (1.9 * C, 1.6 * C, 2.6 * C), C * (.045 if riz else .058), tris, PELO), *extra)
     flq = [([(.45, -.35, 2.0), (.1, -.85, 1.85), (-.3, -1.0, 1.55), (-.5, -.95, 1.35)], [.2, .2, .14, .02]), ([(.5, -.4, 1.95), (.35, -.88, 1.78), (.1, -1.03, 1.55), (-.05, -1.02, 1.38)], [.2, .18, .13, .02]), ([(.55, -.3, 1.9), (.65, -.72, 1.7), (.6, -.86, 1.45), (.5, -.9, 1.3)], [.2, .17, .12, .02]), ([(-.2, -.4, 2.0), (-.5, -.72, 1.75), (-.72, -.72, 1.42), (-.78, -.62, 1.15)], [.2, .17, .12, .02]), ([(.1, .5, 2.05), (.15, .75, 2.2), (.1, 1.0, 2.25)], [.16, .09, .01]), ([(-.15, .6, 1.95), (-.25, .95, 1.98), (-.35, 1.2, 1.9)], [.16, .09, .01])]
     if v:
         pelo('_pelo', .55, [([(s * .9, -.25, 1.3), (s * .93, -.3, .9), (s * .9, -.3, .62)], [.09, .07, .02]) for s in (1, -1)], 2200)
@@ -92,7 +94,7 @@ def cabeza(p, C, v):
         go = lambda P: smin(smax(dell(P / C, (0, .06, 1.62), (1.1, 1.14, .62)), 1.36 - P[..., 2] / C, .05), smax(dell(P / C, (0, -.95, 1.42), (.78, .72, .07)), P[..., 1] / C + .7, .04), .05) * C
         pieza(p + '_gorra', M3(go, (-1.3 * C, -1.8 * C, 1.2 * C), (1.3 * C, 1.4 * C, 2.4 * C), C * .06, 2000, TIRA), pinta(torus((0, .06 * C, 1.43 * C), 1.085 * C, .035 * C, seg=40, ring=8), ZAP), pinta(ell((0, -1.05 * C, 1.72 * C), (.17 * C, .05 * C, .2 * C)), OJO))
     else:
-        pelo('_pelo', .45, flq); pelo('_rizos', .3, [([(math.sin(a) * 1.0, .1 - math.cos(a) * 1.0 * (1 if abs(a) > .9 else .97), h), (math.sin(a + .12) * 1.12, .1 - math.cos(a + .12) * 1.1, h + .06)], [.19, .17]) for h, n_ in ((1.55, 11), (1.2, 9), (.85, 7)) for a in [(-math.pi + .75 * (1 if h < 1.5 else 0)) + 0 + (2 * math.pi - 1.5 * (1 if h < 1.5 else 0)) * k / n_ + (math.pi if False else 0) for k in range(n_)] if not (h < 1.5 and abs(a) < .95)] + [([(math.sin(a) * .5, .1 - math.cos(a) * .5, 2.0), (math.sin(a) * .6, .1 - math.cos(a) * .6, 2.12)], [.24, .2]) for a in np.linspace(0, 6.28, 6, endpoint=False)], 4200)
+        pelo('_pelo', .45, flq); pelo('_rizos', .3, [([(math.sin(a) * 1.0, .1 - math.cos(a) * 1.0 * (1 if abs(a) > .9 else .97), h), (math.sin(a + .12) * 1.12, .1 - math.cos(a + .12) * 1.1, h + .06)], [.19, .17]) for h, n_ in ((1.55, 11), (1.2, 9), (.85, 7)) for a in [(-math.pi + .75 * (1 if h < 1.5 else 0)) + 0 + (2 * math.pi - 1.5 * (1 if h < 1.5 else 0)) * k / n_ + (math.pi if False else 0) for k in range(n_)] if not (h < 1.5 and abs(a) < .95)] + [([(math.sin(a) * .5, .1 - math.cos(a) * .5, 2.0), (math.sin(a) * .6, .1 - math.cos(a) * .6, 2.12)], [.24, .2]) for a in np.linspace(0, 6.28, 6, endpoint=False)], 6500, riz=17)
         pelo('_melena', -.15, flq[:4] + [([(s * .95, -.1, 1.3), (s * 1.05, -.12, .7), (s * .95, -.2, .05), (s * .8, -.3, -.2)], [.18, .2, .17, .03]) for s in (1, -1)], 3800)
         pelo('_coletas', .5, flq[:4] + [([(s * .85, .15, 1.35), (s * 1.25, .2, 1.35), (s * 1.55, .18, .95), (s * 1.5, .1, .35), (s * 1.62, .05, .05)], [.12, .22, .27, .2, .02]) for s in (1, -1)], 3800, [pinta(torus((s * 1.02 * C, .17 * C, 1.37 * C), .15 * C, .07 * C, (0, 80, 0), seg=18, ring=10), TIRA) for s in (1, -1)])
         g1 = pinta(cyl((.05 * C, .05 * C, 1.95 * C), (.2 * C, .16 * C, 3.45 * C), .6 * C, .015 * C, 32), TIRA); ra = [pinta(torus(Vector((.05, .05, 1.95)).lerp(Vector((.2, .16, 3.45)), t) * C, .6 * C * (1 - t) + .01 * C, .03 * C, (math.degrees(-.08), math.degrees(.1), 0), seg=28, ring=6), OJO) for t in (.02, .3, .55, .75)]; pieza(p + '_gorro', g1, *ra, pinta(fuse([ell((.2 * C + random.uniform(-.1, .1) * C, .16 * C + random.uniform(-.1, .1) * C, 3.5 * C + random.uniform(-.08, .08) * C), .11 * C, seg=8) for _ in range(9)], C * .04, 1, 500), CAMISA))
@@ -122,9 +124,12 @@ def cuerpo(p, T, hm, k, v):
     br = lambda P: smin(dcap(P, (0, .004, -A * .3), (0, .008, -A * .5), r * .9, r * .85), dcap(P, (0, .008, -A * .5), (0, -.018, -A * .88), r * .88, r * .6), .01)
     def mano(P):
         h = np.array((0, -.03, -A * .95), 'f4'); q = P - h; d = smin(dell(q, (0, 0, 0), (r * .52, r * .95, r * 1.1)), dcap(P, (0, -.016, -A * .84), (0, -.026, -A * .92), r * .58, r * .6), .012)
-        for i in range(4): y = (i - 1.5) * r * .5; d = smin(d, dcv(q, [(0, y, -r * .8), (r * .05, y * 1.45, -r * 1.65), (r * .3, y * 1.85, -r * (2.5 - .22 * abs(i - 1.4)))], [r * .25, r * .235, r * .17]), .0012)
-        return smin(d, dcv(q, [(0, -r * .6, r * .2), (r * .3, -r * 1.4, -r * .35), (r * .4, -r * 1.75, -r * 1.05)], [r * .3, r * .26, r * .19]), .004)
-    L = [M3(man, (-.07, -.08, -cz - .01), (.07, .08, .07), .007, 1500, CAMISA), M3(mano, (-.07, -.12, -A * 1.3), (.07, .07, -A * .78), .0036 if not v else .0044, 3000, PIEL)] + ([pinta(torus((0, -.016, -cz + .006), r * 1.02, .007, seg=20, ring=8), CAMISA)] if v else [M3(br, (-.06, -.07, -A * .95), (.06, .07, -A * .2), .007, 700, PIEL), pinta(torus((0, .004, -cz + .002), r * 1.38, .005, seg=22, ring=6), TIRA)]); pieza(p + '_brazo', *L)
+        for i in range(4):  # cuatro dedos sueltos, con nudillo y yema, y el pulgar aparte
+            y = (i - 1.5) * r * .5; l = 1.12 - .1 * abs(i - 1.35)
+            d = smin(d, dcv(q, [(0, y, -r * .7), (r * .1, y * 1.3, -r * 1.35 * l), (r * .2, y * 1.62, -r * 2.05 * l), (r * .52, y * 1.75, -r * 2.75 * l)], [r * .245, r * .215, r * .2, r * .15]), .0009)
+        d = smin(d, dcv(q, [(0, -r * .5, r * .35), (r * .28, -r * 1.25, -r * .15), (r * .42, -r * 1.75, -r * .85), (r * .5, -r * 1.85, -r * 1.35)], [r * .32, r * .27, r * .22, r * .16]), .004)
+        return smax(d, -dell(q, (r * .62, 0, -r * .1), (r * .2, r * .5, r * .7)), .006)  # hueco de la palma
+    L = [M3(man, (-.07, -.08, -cz - .01), (.07, .08, .07), .007, 1500, CAMISA), M3(mano, (-.07, -.12, -A * 1.3), (.07, .07, -A * .78), .0028 if not v else .0036, 4200, PIEL)] + ([pinta(torus((0, -.016, -cz + .006), r * 1.02, .007, seg=20, ring=8), CAMISA)] if v else [M3(br, (-.06, -.07, -A * .95), (.06, .07, -A * .2), .007, 700, PIEL), pinta(torus((0, .004, -cz + .002), r * 1.38, .005, seg=22, ring=6), TIRA)]); pieza(p + '_brazo', *L)
 def pierna(p, H, k, v):
     cz = H * (.95 if v else .52); L = []
     def pa(P): d = dcap(P, (0, 0, 0), (0, -.006, -H * .5), .068 * k, .056 * k); d = smin(d, dcap(P, (0, -.006, -H * .5), (0, .006, -cz), .056 * k, .05 * k), .02) if v else d; return smax(d + .003 * np.sin(P[..., 2] * 70 + P[..., 0] * 36 + 3 * np.sin(P[..., 1] * 40)) * (suave(np.abs(P[..., 2] + H * .5), .2, 0) + suave(P[..., 2], -H * .8, -H * .92)), -P[..., 2] - cz, .006)

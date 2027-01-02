@@ -8,9 +8,6 @@ import { LuzFina } from './luzfina.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CLIPS, GAIT, PASO, key } from './clips.js';
-import { Quinto } from './turno/quinto.js';
-import { salaTaller, SILLA, BOMBILLA } from './taller.js';
-import { materialEscena } from './abierto/escena.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const rad = THREE.MathUtils.degToRad;
@@ -116,7 +113,7 @@ const V = {
     fov: 54,
     pitch: -15,
     amb: ['#39424a', 0.6],
-    key: [BOMBILLA, '#ffc178', 22],
+    key: [[0.3, 2.46, -2.25], '#ffc178', 20],
     rim: [[-1.9, 2.1, -4.1], '#4f8f7a', 7],
   },
 };
@@ -147,7 +144,7 @@ const FOTO = {
 }; // bien separados, para el juego de memoria
 const DOOR = { L: [-3.02, -2.42, 0.9, 'door'], R: [3.02, -2.42, -0.9, 'door'] };
 // el quinto traje: [x, z, giro] en cada cámara
-const SPOT5 = { stage: [-2.0, -3.35, 0.4], dining: [-1.75, -3.9, 0.35], hallL: [-0.55, -3.9, 0.2], hallR: [0.8, -4.3, -0.25] };
+
 // De pie y quietos, cada muñeco tiene tres posturas suyas y pasa de una a otra a tirones, como un motor viejo
 const REPOSO = {
   bruno: [
@@ -362,9 +359,14 @@ const CAPAS = [0, 6, 12]; // capas de pelo, como mucho, según la calidad; de le
 const EYE = { bruno: ['#ff3a8a', 0.33], tima: ['#c8ff2a', 0.32], otto: ['#b9d8ff', 0.36], tiko: ['#ff8a1a', 0.34], risco: ['#ffcf1a', 0.34], trasto: ['#ffe04a', 0.34] };
 
 const PANO_VERT = `varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position,1.); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`;
+// salas con muebles quitados en una segunda imagen: suelo y paredes se pintan con ella para no ver la mesa dos veces al mover la cámara. [medio ancho, fondo]
+const VACIA = { dining: [4.3, 8], taller: [2.9, 4.7] };
 const PANO_FRAG = `
 precision highp float; varying vec3 vP;
 uniform sampler2D tA; uniform vec3 uC; uniform vec4 uR; uniform vec3 uK; uniform float uShift; uniform float uGlow; uniform vec3 uLamp;
+#ifdef VACIA
+uniform sampler2D tV; uniform vec2 uCaja;
+#endif
 #ifdef OFFICE
 uniform sampler2D tL; uniform sampler2D tR; uniform sampler2D tD; uniform float kL; uniform float kR; uniform float kF; uniform float uDoor; uniform vec2 uShut; uniform vec3 uHaz; uniform float uMiedo;
 #endif
@@ -394,7 +396,11 @@ void main(){
       }
     }
   #else
-    vec3 c = luz(tA,uv)*uK;
+    vec3 c;
+    #ifdef VACIA
+      if(vP.y<.012||abs(vP.x)>uCaja.x-.02||-vP.z>uCaja.y-.02) c = luz(tV,uv)*uK; else
+    #endif
+    c = luz(tA,uv)*uK;
   #endif
   c += c*c*uGlow; // las luces fuertes vuelven a brillar por encima de 1
   gl_FragColor = vec4(c,1.);
@@ -845,13 +851,10 @@ export class World {
       l.shadow.autoUpdate = n > 0 && l.intensity > 0.02 && this.quality > 0;
       if (l.shadow.autoUpdate) l.shadow.needsUpdate = true;
     }
-    if (this.view === 'taller' && this.quality > 0) {
-      // aquí la sombra la hacen la silla y las piezas
-      this.key.shadow.autoUpdate = this.key.shadow.needsUpdate = true;
-      this.key.target.position.set(SILLA[0], 0.8, SILLA[1]);
-    } else if (n) this.key.target.position.set(x / n, y / n - (this.jump ? 0 : 0.5), z / n);
+    if (n) this.key.target.position.set(x / n, y / n - (this.jump ? 0 : 0.5), z / n);
     else this.key.target.position.set(0, 1, -3.5);
-    if (best) this.fill.target.position.copy(best);
+    if (this.apuntaA) this.fill.target.position.copy(this.apuntaA);
+    else if (best) this.fill.target.position.copy(best);
     this.key.target.updateMatrixWorld();
     this.fill.target.updateMatrixWorld();
   }
@@ -1221,30 +1224,9 @@ export class World {
     t.minFilter = THREE.LinearFilter;
     return t;
   }
-  // el taller no tiene panorama: se arma por piezas y refleja un ambiente casi negro
-  tallerRoom() {
-    const v = { ...DEF, ...V.taller },
-      T = salaTaller(),
-      c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 128;
-    const g = c.getContext('2d'),
-      d = g.createLinearGradient(0, 0, 0, 128);
-    d.addColorStop(0, '#4a3a28');
-    d.addColorStop(0.5, '#1c1a1c');
-    d.addColorStop(1, '#080706');
-    g.fillStyle = d;
-    g.fillRect(0, 0, 256, 128);
-    T.group.visible = false;
-    const room = { ...T, v, uni: { uK: { value: new THREE.Vector3(1, 1, 1) }, tA: { value: null } }, env: this.envOf(c, v) };
-    this.scene.add(T.group);
-    this.rooms.taller = room;
-    return room;
-  }
   async loadRoom(k) {
-    if (k === 'taller') return this.tallerRoom();
     const off = k === 'office',
-      names = off ? ['office_base', 'office_L', 'office_R', 'office_cerrada'] : [k];
+      names = off ? ['office_base', 'office_L', 'office_R', 'office_cerrada'] : VACIA[k] ? [k, k + '_vacia'] : [k];
     const [g, ...tx] = await Promise.all([
       this.loader.loadAsync(this.base + k + '.glb'),
       ...names.map((n) => this.tex('sala_' + n + '.webp')),
@@ -1260,6 +1242,7 @@ export class World {
       uGlow: { value: 1.2 },
       uLamp: { value: new THREE.Vector3() },
     };
+    if (VACIA[k]) Object.assign(uni, { tV: { value: tx[1] }, uCaja: { value: new THREE.Vector2(...VACIA[k]) } });
     if (off)
       Object.assign(uni, {
         tL: { value: tx[1] },
@@ -1277,7 +1260,7 @@ export class World {
         vertexShader: PANO_VERT,
         fragmentShader: PANO_FRAG,
         side: THREE.DoubleSide,
-        defines: off ? { OFFICE: 1 } : {},
+        defines: off ? { OFFICE: 1 } : VACIA[k] ? { VACIA: 1 } : {},
         uniforms: { ...uni, uShift: { value: 0 }, ...(off ? { uDoor: { value: 0 } } : {}), ...extra },
       });
     const shell = mk(),
@@ -1822,13 +1805,6 @@ export class World {
   }
   async warm() {
     // compila shaders y sube texturas antes de jugar para que no haya tirones
-    // el quinto se arma por piezas: se hace ya, y así no se atasca un móvil la primera vez que aparece
-    if (!this.q5) {
-      this.pon5(0, -60, 0);
-      this.q5.c.root.visible = false;
-    }
-    const v5 = this.q5.c.root.visible;
-    this.q5.c.root.visible = true;
     const C = Object.values(this.chars),
       R = Object.values(this.rooms),
       vc = C.map((c) => c.root.visible),
@@ -1845,7 +1821,6 @@ export class World {
     // y devolver después lo de antes los escondía (en móviles lentos, el escenario salía vacío)
     C.forEach((c, i) => (c.root.visible = vc[i]));
     R.forEach((r, i) => (r.group.visible = vr[i]));
-    this.q5.c.root.visible = v5;
     await listo?.catch(() => {});
   }
 
@@ -1949,21 +1924,8 @@ export class World {
   }
   hideAll() {
     for (const c of Object.values(this.chars)) c.root.visible = false;
-    if (this.q5) this.q5.c.root.visible = false;
   }
   // El quinto traje no es un muñeco cargado: se arma por piezas, igual que a pie
-  pon5(x, z, r, e = 0) {
-    if (!this.q5) {
-      this.q5 = new Quinto(materialEscena({ uT: { value: 0 }, uV: { value: 0 }, uNieve: { value: 0 }, uMojado: { value: 0.12 } }), this.scene);
-      this.q5.c.root.scale.setScalar(1.17);
-    }
-    const q = this.q5;
-    q.d = [0, x, z, r, e];
-    q.nuevo = true;
-    q.morder = null;
-    q.c.root.visible = true;
-    q.frame(0, q.d, this.t || 0);
-  }
   place(k, s, y = s[4] || 0) {
     const c = this.chars[k];
     if (!c) return;
@@ -2128,7 +2090,7 @@ export class World {
     return [
       [s[0], s[1], s[2], hace, s[4] || 0],
       [s[0] - 0.28, s[1] + 0.25, s[2] + 0.5, queHace(this.view, k, visita + 1), s[4] || 0],
-      [l * A, z0 - (/^hall/.test(this.view) ? 2.35 : 1.75), -l * 0.55, 'ante_' + k, 0], // asomado por un lado, cortado por el borde
+      [l * A, z0 - (/^hall/.test(this.view) ? 2.75 : 1.75), -l * 0.55, 'ante_' + k, 0], // asomado por un lado, cortado por el borde
       [s[0] + 0.15, s[1] - 0.35, s[2] + 2.7, 'tilt', s[4] || 0], // de espaldas
       [-l * 0.35, s[1] - fondo, l * 0.25, 'loom', 0], // al fondo, casi solo los ojos
       [s[0] + 0.25, s[1] + 0.45, s[2] - 0.2, queHace(this.view, k, visita + 2), s[4] || 0],
@@ -2161,11 +2123,7 @@ export class World {
       for (const c of Object.values(this.chars)) c.crane = 0;
       for (const S of ['L', 'R']) {
         const who = game.atDoor(S);
-        if (who === 'quinto' && this.lights[S] > 0.02) {
-          const s = S === 'L' ? 1 : -1,
-            n = game.door[S] ? 0.25 : clamp(1 - game.c.quinto.wait / 8, 0, 1);
-          this.pon5(DOOR[S][0] + s * (0.42 * n - 0.16), DOOR[S][1] + 0.3 * n - 0.16, DOOR[S][2]);
-        } else if (who && this.lights[S] > 0.02) {
+if (who && this.lights[S] > 0.02) {
           const s = S === 'L' ? 1 : -1,
             c = this.chars[who],
             n = game.door[S] ? 0.25 : clamp(1 - game.c[who].wait / 7, 0, 1);
@@ -2188,21 +2146,12 @@ export class World {
         this.place(k, this.view === 'stage' ? this.spot(k) : this.variar(this.spot(k), game.c[k].visita, k));
         this.walkIn(this.chars[k]);
       }
-    if (game.c.quinto?.at === this.view && SPOT5[this.view]) this.pon5(...SPOT5[this.view]);
     const v = game.c.viejo; // el muñeco viejo que anda suelto, y en Partes y Servicio los que quedan
     if (v && v.at === this.view && SPOT[this.view] && this.chars['viejo_' + v.who]) this.place('viejo_' + v.who, this.variar(SPOT[this.view][v.who], v.visita, v.who)), this.walkIn(this.chars['viejo_' + v.who]);
     if (v && this.view === 'taller') {
       const P = { bruno: [-1.0, -3.0, 0.4, 'recuento'], tima: [0.1, -3.7, 0, 'abrazo'], otto: [1.1, -3.1, -0.4, 'arrastra'] };
       for (const k in P) if (v.at === 'taller' || v.who !== k) this.place('viejo_' + k, P[k]);
-      this.rooms.taller.sentado.visible = false;
       return;
-    }
-    if (this.view === 'taller') {
-      // si ya se ha levantado, la silla está vacía
-      const R = this.rooms.taller,
-        q = game.c.quinto;
-      R.sentado.visible = !q || q.at === 'taller';
-      R.despierta(q, this.t);
     }
     const hiena = game.c.risco;
     if (hiena && hiena.at === this.view && SPOT[this.view]?.risco && this.chars.risco) {
@@ -2519,44 +2468,6 @@ export class World {
   }
 
   // Cuatro sustos distintos. Primero se corta la luz un instante; después, cada uno ataca a su manera.
-  salto5(J, dt) {
-    if (J.stop > 0) J.stop -= dt;
-    else J.t += dt;
-    const T = J.t - J.pre,
-      v = this.rooms.office.v,
-      u = this.rooms.office.uni;
-    if (u) u.uK.value.multiplyScalar(J.t < 0.05 ? 0.4 : 0.05);
-    this.key.intensity = this.rim.intensity = this.amb.intensity = 0;
-    // el hierro solo se ve si refleja algo: se deja un poco de entorno cuando ya lo tienes encima
-    this.scene.environmentIntensity = J.t < J.pre ? 0 : 0.9;
-    const lejos = T < 0,
-      k = clamp(T / 0.16, 0, 1),
-      z = -v.y - (lejos ? 3.4 : lerp(2.3, 1.68, k) - (T > 0.55 ? 0.18 : 0) - (T > 1.05 ? 0.14 : 0)),
-      y = v.h - 2.12; // la calavera, a la altura de los ojos
-    if (!this.q5 || !this.q5.c.root.visible) this.pon5(-0.08, z, 0, 3);
-    const q = this.q5;
-    q.d = [0, -0.08, z, 0, lejos ? 0 : 3];
-    q.x = -0.08;
-    q.z = z;
-    q.morder = lejos ? null : { t: T + 0.95, pre: 0.95 };
-    q.frame(dt, q.d, this.t);
-    q.c.root.position.y = y;
-    if (lejos) q.brilla(J.t > 0.3 ? 4 : 0);
-    // una luz roja desde abajo y otra fría de canto: cara de acero y cuencas
-    this.fill.position.set(0.55, v.h - 0.2, -v.y - 0.15);
-    // menos de tres destellos por segundo, y ninguno si se ha pedido calma
-    this.fill.color.set(lejos ? '#3a0a06' : this.reduced || Math.sin(T * 15) > -0.4 ? '#ffd8c0' : '#ff2a10');
-    this.fill.intensity = lejos ? 0.25 : 8.5;
-    this.rim.position.set(-1.2, v.h + 0.5, -v.y - 1.6);
-    this.rim.color.set('#ff3a24');
-    this.rim.intensity = lejos ? 0 : 5;
-    if (!lejos && !J.hit) {
-      J.hit = true;
-      J.stop = 0.07;
-      if (!this.reduced) this.fx.flash = 0.35;
-      this.punch = 0.08;
-    }
-  }
   // durante el golpe la sala se pinta al fondo: ni la tele ni el teléfono tapan al que se te echa encima
   detras(v) {
     for (const m of this.rooms.office?.group.children || [])
@@ -2570,7 +2481,6 @@ export class World {
     }
   }
   stepJump(J, dt) {
-    if (J.kind === 'quinto') return this.salto5(J, dt);
     const c = this.chars[J.kind],
       u = this.rooms.office?.uni;
     if (J.stop > 0) {
@@ -3102,7 +3012,7 @@ export class World {
       this.cam.rotation.set(pit + L.pitch + Math.sin(t * 0.9) * 0.0025, -L.yaw, Math.sin(t * 0.45) * 0.002);
       this.cam.position.y += Math.sin(t * 1.15) * 0.004;
     } else
-      this.cam.rotation.set(pit + L.pitch * 0.5, (this.isMenu ? (asp > 1.3 ? 0.25 : asp > 1.1 ? 0.2 : 0) : sway - (asp > 1.1 ? 0.15 : 0)) - L.yaw * 0.25, 0);
+      this.cam.rotation.set(pit + L.pitch * 0.5 - (this.isMenu ? 0 : 0.055), (this.isMenu ? (asp > 1.3 ? 0.25 : asp > 1.1 ? 0.2 : 0) : sway - (asp > 1.1 ? 0.15 : 0)) - L.yaw * 0.25, 0);
     // la historia mueve la cámara: [x, y, z, giro, cabeceo] sumados a los de la sala
     if (this.plano && !office) {
       const q = this.plano;
@@ -3136,14 +3046,7 @@ export class World {
       k *= [0.06, 0.6, 0.1, 0.35][Math.floor(this.t / 0.18) % 4];
     }
     if (this.watchT > 0) this.watchT -= dt;
-    if (this.view === 'taller') {
-      // la bombilla se mece, y a veces falla
-      const vaiven = this.reduced ? 0 : Math.sin(t * 1.3) * 0.09;
-      if (!this.reduced && Math.sin(t * 2.3) + Math.sin(t * 7.1) > 1.7) k *= 0.3;
-      room.lampara.rotation.z = vaiven;
-      room.vidrio.material.color.setRGB(5 * k, 3.6 * k, 1.7 * k);
-      this.key.position.set(BOMBILLA[0] + vaiven * 0.6, BOMBILLA[1], BOMBILLA[2]);
-    }
+    if (this.view === 'taller' && !this.reduced && Math.sin(t * 2.3) + Math.sin(t * 7.1) > 1.7) k *= 0.3; // la bombilla a veces falla
     const P = office ? this.power : 1,
       low = night && night.power < 20 && !night.blackout && office ? 0.8 + 0.2 * Math.sin(t * 5.5) : 1;
     const b = k * low * (0.012 + 0.988 * P);
@@ -3154,9 +3057,15 @@ export class World {
     this.key.intensity = this.key.userData.i * k * P * F;
     this.rim.intensity = this.rim.userData.i * k * P * (office || this.isMenu ? 1 : this.filo || (this.contra ? 2.6 : 1.5));
     const filo = this.filo;
+    if (this.uCo) this.uCo.value = filo && !office ? 0.16 : 0;
+    this.recuerdo = !!filo && !office;
+    const haz = filo && !office && this.haz;
+    this.haz = this.apuntaA = null;
     this.contra = this.filo = 0;
-    this.amb.intensity = v.amb[1] * (0.02 + 0.98 * P) * k * (office || this.isMenu ? 1 : filo ? 2.4 : 1.5);
-    this.scene.environmentIntensity = (office ? 0.5 : filo ? 1.6 : 1.1) * k * P;
+    this.fill.angle = haz ? 0.27 : 1.15;
+    this.fill.penumbra = haz ? 0.85 : 0.6;
+    this.amb.intensity = v.amb[1] * (0.02 + 0.98 * P) * k * (office || this.isMenu ? 1 : filo ? 1.1 : 1.5);
+    this.scene.environmentIntensity = (office ? 0.5 : filo ? 0.9 : 1.1) * k * P;
     // en Pizza Cometa las salas están a oscuras: la linterna (gasta pilas) las deja ver
     if (this.oscuro && !office && !this.isMenu && !this.jump) {
       // sin linterna queda la luz de emergencia: se intuye la sala y el bulto, no quién es
@@ -3265,6 +3174,15 @@ export class World {
       this.fill.position.set(-0.85, (v.h || 2.3) - 0.2, -(v.y || 0) - 0.1);
       this.fill.color.set('#d3e2da');
       this.fill.intensity = 7 * k * F * (this.oscuro ? 0.03 + 0.97 * this.lights.C : 1); // sin linterna, casi solo los ojos
+      if (haz) {
+        // en los juegos de la historia la linterna es de verdad: cálida, sale de la mano y va a donde señalas
+        const d = new THREE.Vector3(haz[0], haz[1], 0.5).unproject(this.cam).sub(this.cam.position).normalize();
+        this.fill.position.copy(this.cam.position).add(new THREE.Vector3(0.28, -0.22, 0));
+        this.fill.color.set('#ffdcaa');
+        this.fill.intensity = 62 * k * F;
+        this.key.intensity *= 0.35;
+        this.apuntaA = this.cam.position.clone().addScaledVector(d, 4);
+      }
     } // el foco de la propia cámara: se ve la cara y no solo la silueta
     if (this.eyesOnly) {
       this.amb.intensity = 0;
@@ -3282,7 +3200,6 @@ export class World {
     }
     this.stepBlood(dt);
     this.stepSpark(dt);
-    if (this.q5?.c.root.visible && !J) this.q5.frame(dt, this.q5.d, this.t);
     if (J) {
       this.stepJump(J, dt);
       shake = J.t < J.pre ? 0 : this.reduced ? 0.004 : 0.03 * Math.max(0.25, 1.2 - J.t + J.pre);
@@ -3359,7 +3276,7 @@ export class World {
     const pu = this.post.uniforms,
       cam = !office && !this.isMenu ? 1 : 0;
     pu.uT.value = t % 1000;
-    pu.uCam.value = this.plano && cam ? 0.22 : cam; // los recuerdos no son una cámara de vigilancia: se ven casi limpios
+    pu.uCam.value = (this.plano || this.recuerdo) && cam ? 0.22 : cam; // los recuerdos no son una cámara de vigilancia: se ven casi limpios
     pu.uStat.value = this.reduced ? Math.min(0.22, f.stat) : f.stat;
     pu.uFlash.value = f.flash;
     pu.uFade.value = f.fade;

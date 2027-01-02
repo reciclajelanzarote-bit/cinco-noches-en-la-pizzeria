@@ -167,7 +167,8 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
         for (const p of Q) p.rotation.x = -1.35;
       }
     } else if (modo === 'senala') {
-      B[1].rotation.set(-1.5, 0, 0.05);
+      // la mano tendida, con la palma hacia arriba
+      B[1].rotation.set(-1.18, 1.45, 0.05);
       cabeza.rotation.y = 0;
     } else if (modo === 'aplaude') {
       for (const [i, b] of B.entries()) b.rotation.set(-1.25, 0, (i ? 1 : -1) * (0.3 + 0.16 * Math.sin(t * 13 + f)));

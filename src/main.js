@@ -3,23 +3,15 @@ import { nieva, tocaMenu } from './nieve.js';
 import './roto.js';
 import { gente } from './visitas.js';
 import { Night2, modo } from './engine2.js';
-import { ADJACENT, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN, POCA_CUERDA } from './engine.js';
+import { ADJACENT, CAMS, CAST, KINDS, HOURS, HEAT_MAX, FIX_TIME, LURE_COOLDOWN } from './engine.js';
 import { World, JUMP } from './world.js';
 import { Sound } from './audio.js';
 import { historia, FINALES } from './recuerdos.js';
 import { instala } from './instala.js';
 import { guia } from './guia.js';
 import { mando } from './mando.js';
-import { Local } from './turno/local.js';
-import { oreja } from './turno/oreja.js';
-import { colores } from './red/sala.js';
-import { PIE_T, PIE_N, pieOk, traduce, MUN_T, MUN_N, munOk } from './turno/teclas.js';
-import { CAPITULOS, RECUERDOS } from './turno/relato.js';
-import { TAQUILLA, ofrece } from './turno/taquilla.js';
-import { MANIAS } from './turno/memoria.js';
 import { CINTAS, cartucho, RECUERDOS as NOCHES_REC } from './cartucho.js';
-import { Cuento, voces } from './turno/historia.js';
-import { CALLS as LLAMADAS, CALLS_PIE, PIE, WHY_PIE, TIP_PIE, BIO, HOW, HOW_OTROS, WHY, TIP, MEDALS, END, NOTES } from './story.js';
+import { CALLS as LLAMADAS, CALLS_PIE, PIE, BIO, HOW, HOW_OTROS, WHY, TIP, MEDALS, END, NOTES } from './story.js';
 const CALLS = { ...LLAMADAS, ...CALLS_PIE };
 
 const $ = (id) => document.getElementById(id);
@@ -61,8 +53,6 @@ const fresh = () => ({
   grande: false,
   dif: 'normal',
   teclas: { ...TECLAS },
-  pieT: { ...PIE_T },
-  munT: { ...MUN_T },
   unlocked: 1,
   beaten: [],
   custom: { bruno: 4, tima: 4, otto: 4, tiko: 4, quinto: 4 },
@@ -70,7 +60,6 @@ const fresh = () => ({
   endings: [],
   pie: [], // noches superadas en modo libre
   sabe: [], // lo que los muñecos recuerdan de la última noche a pie
-  mejoras: [], // lo que has cogido de la taquilla
   cintas: [], // juegos antiguos ya vistos, uno por muñeco
   recuerdos: [], // juegos de la historia ya completados
   sustos: [], // sustos vistos en Extras
@@ -102,33 +91,18 @@ function clean(s) {
     medals: arr(s.medals, (m) => m in MEDALS),
     endings: arr(s.endings, (e) => e === 'off' || e === 'stay'),
     pie: arr(s.pie, (n) => Number.isInteger(n) && n >= 1 && n <= 6),
-    mejoras: arr(s.mejoras, (k) => typeof k === 'string' && Object.hasOwn(TAQUILLA, k)),
-    sabe: arr(s.sabe, (k) => typeof k === 'string' && Object.hasOwn(MANIAS, k)).slice(0, 1),
     lecc: arr(s.lecc, (k) => /^(entrada|conducto|tiburon|trasto|cuerda|pingo|risco|chispa|risa|horno|desconfia|nofia)$/.test(k)),
     cintas: arr(s.cintas, (k) => typeof k === 'string' && Object.hasOwn(CINTAS, k)),
     recuerdos: arr(s.recuerdos, (k) => /^r[1-6]$/.test(k)),
     sustos: arr(s.sustos, (v) => /^(bruno|tima|otto|tiko|risco|viejo_(bruno|tima|otto|tiko))[01]$/.test(v)),
     historia: {
-      hechos: arr(s.historia?.hechos, (n) => n >= 1 && n <= CAPITULOS.length && Number.isInteger(n)),
-      paso: Object.fromEntries(
-        CAPITULOS.map((c, i) => [i + 1, Math.round(num(s.historia?.paso?.[i + 1], 0, c.pasos.length - 1, 0))]).filter((q) => q[1]),
-      ),
-      hitos: Object.fromEntries(
-        CAPITULOS.map((c, i) => [i + 1, arr(s.historia?.hitos?.[i + 1], (h) => ['quemar', 'conectar', 'contesto'].includes(h))]),
-      ),
-      notas: arr(s.historia?.notas, (n) => /^[1-5]_[0-2]$/.test(n)),
-      finales: arr(s.historia?.finales, (f) => f === 'quemar' || f === 'conectar'),
+      hechos: arr(s.historia?.hechos, (n) => n >= 1 && n <= 5 && Number.isInteger(n)),
       cierres: arr(s.historia?.cierres, (n) => [1, 2, 3, 4].includes(n)), // los cuatro finales de los recuerdos de Tomás
     },
     nombre: typeof s.nombre === 'string' ? s.nombre.slice(0, 12) : '',
     voz: num(s.voz, 0, 1, 1),
     micro: typeof s.micro === 'string' ? s.micro.slice(0, 200) : '',
   };
-  // a quien guardó sus teclas antes de poder asomarse no se le pierden: a lo nuevo le toca una letra libre
-  const pt = { ...(s.pieT || {}) };
-  for (const k in PIE_T) pt[k] ??= [...(PIE_T[k] + 'zxqrtyvbn')].find((l) => !Object.values(pt).includes(l));
-  o.pieT = pieOk(pt) ? Object.fromEntries(Object.keys(PIE_T).map((k) => [k, pt[k]])) : { ...PIE_T };
-  o.munT = munOk(s.munT) ? Object.fromEntries(Object.keys(MUN_T).map((k) => [k, s.munT[k]])) : { ...MUN_T };
   o.teclas = teclasOk(s.teclas) ? Object.fromEntries(Object.keys(TECLAS).map((k) => [k, s.teclas[k]])) : { ...TECLAS };
   for (const k of ['vVoz', 'vFx', 'vAmb']) o[k] = num(s[k], 0, 1, 1);
   for (const k of ['muted', 'captions', 'lado', 'gore', 'oye', 'oyeMovil', 'reduced', 'fps', 'guia', 'grande', 'inv', 'dal'])
@@ -188,7 +162,7 @@ const later = (fn, ms) => {
   timer = setTimeout(fn, ms);
 };
 
-const SCREENS = ['boot', 'menu', 'intro', 'hud', 'turno', 'cams', 'lost', 'won', 'ending', 'extras', 'mp', 'cuentos', 'cuento', 'recuerdo'];
+const SCREENS = ['boot', 'menu', 'intro', 'hud', 'cams', 'lost', 'won', 'ending', 'extras', 'recuerdo'];
 function show(...ids) {
   if (!ids.includes('hud')) {
     $('aviso-x').hidden = $('guia2').hidden = $('plano').hidden = $('pingo-mini').hidden = true;
@@ -198,7 +172,6 @@ function show(...ids) {
   $('cap').classList.remove('on');
   if (!ids.includes('hud')) {
     $('aviso-c').hidden = true;
-    explica.hidden = true;
   }
 }
 let kb = false;
@@ -285,11 +258,9 @@ function applySettings() {
     const e = $(id)?.querySelector('kbd');
     if (e) e.textContent = save.teclas[k].toUpperCase();
   }
-  for (const e of document.querySelectorAll('kbd[data-p]')) e.textContent = save.pieT[e.dataset.p].toUpperCase();
   snd.set(save.volume, save.muted);
   world.reduced = save.reduced;
   world.bright = save.bright;
-  colores(save.dal);
   world.gore = save.gore;
   if (game) world.stains(night);
   if (!save.gore) world.clearBlood();
@@ -323,11 +294,6 @@ function esFlojo() {
 
 // ---------- menú ----------
 function toMenu() {
-  quitaTurno();
-  if (cap) world.setDecay(0.8);
-  cap = 0;
-  oido?.quita();
-  oido = null;
   curso?.quita();
   curso = null;
   clearTimeout(timer);
@@ -363,7 +329,7 @@ function toMenu() {
   $('hud').classList.remove('out');
   const n = save.unlocked,
     done = save.beaten.includes(5);
-  $('m-his-s').textContent = save.historia.hechos.length === CAPITULOS.length ? 'completado' : 'cinco recuerdos de Tomás';
+  $('m-his-s').textContent = save.historia.hechos.length === 5 ? 'completado' : 'cinco recuerdos de Tomás';
   const q = nocheAMedias();
   $('m-sigue').hidden = !q;
   $('m-play').classList.toggle('main', !q);
@@ -403,15 +369,12 @@ function options() {
   for (const [k, v] of MANDOS) $(k).value = Math.round(save[v] * 100);
   $('o-red').checked = save.reduced;
   $('o-gore').checked = save.gore;
-  $('o-oye').checked = coarse ? save.oyeMovil : save.oye;
   $('o-fps').checked = save.fps;
   $('o-big').checked = save.grande;
   $('o-dif').value = save.dif;
   for (const k in TECLAS) $('k-' + k).value = save.teclas[k].toUpperCase();
-  for (const k in PIE_T) $('p-' + k).value = save.pieT[k].toUpperCase();
-  for (const k in MUN_T) $('mt-' + k).value = save.munT[k].toUpperCase();
-  $('o-merr').hidden = $('o-kerr').hidden = $('o-perr').hidden = true;
-  $('o-reset').hidden = phase !== 'menu' || M.on;
+  $('o-kerr').hidden = true;
+  $('o-reset').hidden = phase !== 'menu';
   open('d-options', () => {
     save.volume = Number($('o-vol').value) / 100;
     save.muted = $('o-mute').checked;
@@ -420,7 +383,6 @@ function options() {
     save.inv = $('o-inv').checked;
     save.fov = Number($('o-fov').value);
     save.dal = $('o-dal').checked;
-    colores(save.dal);
     save.quality = $('o-q').value;
     save.captions = $('o-cap').checked;
     save.lado = $('o-lado').checked;
@@ -428,18 +390,12 @@ function options() {
     mezcla();
     save.reduced = $('o-red').checked;
     save.gore = $('o-gore').checked;
-    save[coarse ? 'oyeMovil' : 'oye'] = $('o-oye').checked;
-    if (!$('o-oye').checked) {
-      oido?.quita();
-      oido = null;
-      if (L3) L3.oreja = null;
-    }
     save.fps = $('o-fps').checked;
     // cambia el decorado entero: se vuelve a cargar
     if ($('o-nav').value !== modoNavidad()) {
       try {
         localStorage.setItem(NAV_CLAVE, $('o-nav').value);
-        if (phase === 'menu' && !M.on) setTimeout(() => location.reload(), 60);
+        if (phase === 'menu') setTimeout(() => location.reload(), 60);
       } catch {
         /* sin memoria, se queda como estaba */
       }
@@ -448,10 +404,6 @@ function options() {
     save.dif = $('o-dif').value;
     const t = leeTeclas();
     if (teclasOk(t)) save.teclas = t;
-    const tp = leePie();
-    if (pieOk(tp)) save.pieT = tp;
-    const tm = leeMun();
-    if (munOk(tm)) save.munT = tm;
     persist();
     applySettings();
   });
@@ -465,60 +417,6 @@ const leeTeclas = () =>
         .toLowerCase(),
     ]),
   );
-$('pie-tks').innerHTML = Object.keys(PIE_T)
-  .map(
-    (k) =>
-      `<label>${PIE_N[k]}<input id="p-${k}" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`,
-  )
-  .join('');
-const leePie = () =>
-  Object.fromEntries(
-    Object.keys(PIE_T).map((k) => [
-      k,
-      $('p-' + k)
-        .value.trim()
-        .toLowerCase(),
-    ]),
-  );
-for (const k in PIE_T) {
-  const e = $('p-' + k);
-  e.onfocus = () => e.select();
-  e.oninput = () => {
-    e.value = e.value.slice(-1).toUpperCase();
-    $('o-perr').hidden = pieOk(leePie());
-  };
-}
-$('p-reset').onclick = () => {
-  for (const k in PIE_T) $('p-' + k).value = PIE_T[k].toUpperCase();
-  $('o-perr').hidden = true;
-};
-$('mun-tks').innerHTML = Object.keys(MUN_T)
-  .map(
-    (k) =>
-      `<label>${MUN_N[k]}<input id="mt-${k}" type="text" maxlength="2" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`,
-  )
-  .join('');
-const leeMun = () =>
-  Object.fromEntries(
-    Object.keys(MUN_T).map((k) => [
-      k,
-      $('mt-' + k)
-        .value.trim()
-        .toLowerCase(),
-    ]),
-  );
-for (const k in MUN_T) {
-  const e = $('mt-' + k);
-  e.onfocus = () => e.select();
-  e.oninput = () => {
-    e.value = e.value.slice(-1).toUpperCase();
-    $('o-merr').hidden = munOk(leeMun());
-  };
-}
-$('mt-reset').onclick = () => {
-  for (const k in MUN_T) $('mt-' + k).value = MUN_T[k].toUpperCase();
-  $('o-merr').hidden = true;
-};
 for (const k in TECLAS) {
   const e = $('k-' + k);
   e.onfocus = () => e.select();
@@ -594,7 +492,7 @@ $('m-sigue').onclick = () => {
   if (retoma) startNight(retoma.n, true);
 };
 // cada noche se puede jugar de dos maneras
-let elegida = 1;
+
 function elige(n) {
   startNight(n, !(TEST && window.__pie));
 }
@@ -732,7 +630,8 @@ const cerrada = (t, d) => {
   return e;
 };
 function extras(k = xk, sec = xs) {
-  if (k !== 'quinto' && !world.chars[k]) {
+  const quien = { viejos: 'viejo_bruno', tiburon: 'viejo_tiko' }[k] || k;
+  if (!world.chars[quien]) {
     toast('Aún se está cargando');
     return;
   }
@@ -743,10 +642,12 @@ function extras(k = xk, sec = xs) {
   world.isMenu = true;
   world.zoom = 1.35;
   world.setView('stage');
-  // el quinto no está en el escenario: fuera de su ficha, el fondo lo pone Bruno
-  world.showOne(k === 'quinto' && sec !== 'munecos' ? 'bruno' : k);
+  world.showOne(quien);
+  if (k === 'viejos') {
+    world.place('viejo_tima', [-1.9, -4.1, 0.35, 'tilt']);
+    world.place('viejo_otto', [0.55, -4.0, -0.2, 'loom']);
+  }
   $('extras').dataset.sec = sec;
-  $('extras').classList.toggle('quinto', k === 'quinto' && sec === 'munecos');
   for (const e of document.querySelectorAll('.ex-p')) e.hidden = e.dataset.s !== sec;
   $('ex-secs').replaceChildren(
     ...Object.entries(SECS).map(([id, t]) => {
@@ -779,9 +680,7 @@ const NOMBRE = { risco: 'Risco', viejo_bruno: 'El toro viejo', viejo_tima: 'La c
 const RELLENA = {
   munecos() {
     const k = xk,
-      q = k === 'quinto' || k in OTROS,
-      // el quinto no está en el escenario ni en la oficina: sale su retrato y lo que se sabe de él
-      // no se destripa: su ficha aparece al llegar a la noche 5
+      q = k in OTROS,
       todos = [...KINDS, ...Object.keys(OTROS)],
       nombre = (n) => CAST[n]?.name ?? OTROS[n].n;
     $('x-name').textContent = nombre(k);
@@ -840,12 +739,10 @@ const RELLENA = {
         li.className = ok ? 'ok' : '';
         li.innerHTML = COPA;
         const v = {
-          apie: [save.pie.filter((q) => q < 6).length, 5],
           nervios: [save.sustos.length, SUSTOS.length * 2],
           finales: [save.endings.length, 2],
-          historia: [save.historia.hechos.length, CAPITULOS.length],
+          historia: [save.historia.hechos.length, 5],
           cierres: [save.historia.cierres.length, 4],
-          recuerdos: [save.historia.notas.length, RECUERDOS],
         }[id];
         if (v && !ok) x.textContent += ` (${v[0]} de ${v[1]})`;
         li.append(nodo('b', t), x);
@@ -979,17 +876,7 @@ function stepScare() {
 }
 
 // ---------- noche ----------
-let clasica = false, // sentado en la oficina, como al principio, o a pie por todo el local
-  L3 = null,
-  oido = null; // el micrófono, si la persona deja
-function quitaTurno() {
-  if (!L3) return;
-  $('hud').insertBefore($('phone'), $('guia'));
-  L3.quita();
-  L3 = null;
-}
-async function startNight(n, sentado) {
-  clasica = sentado;
+async function startNight(n) {
   if (n === 6 && !save.endings.length && save.beaten.includes(5)) {
     show();
     return ending();
@@ -1016,17 +903,6 @@ async function startNight(n, sentado) {
     $('intro-hour').textContent = 'Preparando las salas…';
     await loading;
     $('intro-hour').textContent = '12:00 AM';
-  }
-  // a pie, los muñecos oyen la voz de verdad; sin permiso se juega igual
-  if (!clasica && (coarse ? save.oyeMovil : save.oye) && !oido && navigator.mediaDevices?.getUserMedia && (!TEST || window.__oye)) {
-    $('intro-mic').hidden = false;
-    try {
-      oido = await oreja(snd, save.micro);
-    } catch {
-      toast('Sin micrófono: solo oirán tus pasos');
-    }
-    $('intro-mic').hidden = true;
-    if (phase !== 'intro') return;
   }
   if (n === 1 && (!TEST || window.__prologo) && !(await prologo())) return;
   later(beginNight, TEST ? 150 : 2300);
@@ -1061,225 +937,6 @@ async function prologo() {
   $('intro-hour').textContent = '12:00 AM';
   h.textContent = 'Noche 1';
   return phase === 'intro';
-}
-function beginTurno() {
-  quitaTurno();
-  game = null;
-  phase = 'turno';
-  world.jump && world.endJump();
-  world.isMenu = false;
-  world.power = world.powerT = 1;
-  world.clearBlood();
-  world.setDecay(Math.min(1, 0.55 + night * 0.09));
-  for (const c of Object.values(world.chars)) c.singing = false;
-  show('turno');
-  snd.level('ambient', 0.42);
-  L3 = new Local({
-    world,
-    snd,
-    save,
-    night,
-    levels: night === 7 ? save.custom : null,
-    tactil: coarse,
-    el: $('turno'),
-    lienzo: $('view'),
-    caption,
-    toast,
-    vib: (p) => vib(p),
-    seed: window.__semilla,
-    sabe: save.sabe,
-    pausa: () => pause(),
-    hora(h) {
-      caption(`Son las ${HOURS[h].replace(' AM', '')}`);
-      if (h === 2 && !call) startCall(true);
-    },
-    pierde(k, hora, esc) {
-      quitaTurno();
-      stopCall();
-      save.deaths++;
-      persist();
-      finNoche(
-        k,
-        `${esc ? 'Te sacaron del escondite.' : WHY_PIE[k]} Eran las ${HOURS[hora].replace(' AM', '')}.`,
-        esc ? TIP_PIE.esc : TIP_PIE[k],
-      );
-    },
-    gana(T) {
-      quitaTurno();
-      win(T);
-    },
-  });
-  L3.oreja = oido;
-  $('turno').append($('phone'));
-  L3.captura();
-  startCall();
-  checkRotate();
-  if (document.hidden && !paused) pause();
-}
-// ---------- modo historia ----------
-let cap = 0; // capítulo en marcha
-const abierto = (n) => n === 1 || save.historia.hechos.includes(n - 1) || save.historia.hechos.includes(n);
-function cuentos() {
-  phase = 'cuentos';
-  cap = 0;
-  const H = save.historia;
-  $('cu-s').textContent = `Cinco capítulos, treinta años y una pizzería. Papeles encontrados: ${H.notas.length} de ${RECUERDOS}.`;
-  $('cu-l').replaceChildren(
-    ...CAPITULOS.map((c, i) => {
-      const n = i + 1,
-        li = document.createElement('li'),
-        b = document.createElement('button'),
-        si = abierto(n),
-        hecho = H.hechos.includes(n),
-        no = H.notas.filter((q) => q.startsWith(n + '_')).length;
-      b.disabled = !si;
-      b.className = hecho ? 'ok' : '';
-      b.append(nodo('b', c.ano), nodo('strong', si ? c.t : 'Cerrado'));
-      b.append(
-        nodo(
-          'span',
-          !si
-            ? `Termina ${CAPITULOS[i - 1].ano} para abrirlo.`
-            : `${H.paso[n] ? 'A medias. ' : hecho ? 'Terminado. ' : ''}Papeles: ${no} de ${c.notas.length}.`,
-        ),
-      );
-      b.onclick = () => {
-        snd.click();
-        entradilla(n);
-      };
-      li.append(b);
-      return li;
-    }),
-  );
-  show('cuentos');
-  if (kb) $('cu-l').querySelector('button:not([disabled])').focus();
-}
-function carta(ano, t, eres, L, acts) {
-  $('cc-ano').textContent = ano;
-  $('cc-t').textContent = t;
-  $('cc-eres').textContent = eres;
-  story(L, 'cc-x');
-  $('cc-a').replaceChildren(...acts);
-  show('cuento');
-  $('cc-a').firstChild.focus({ preventScroll: true });
-}
-function entradilla(n) {
-  phase = 'cuento';
-  const c = CAPITULOS[n - 1],
-    p = save.historia.paso[n];
-  snd.hush(0.4);
-  snd.level('ambient', 0.25);
-  snd.trae(voces(n));
-  carta(c.ano, c.t, c.eres, c.intro, [
-    act(p ? 'Seguir donde lo dejaste' : 'Empezar', () => empieza(n, p || 0), true),
-    ...(p ? [act('Desde el principio', () => empieza(n, 0))] : []),
-    act('Volver', cuentos),
-  ]);
-}
-async function empieza(n, desde) {
-  phase = 'cuento';
-  if (coarse && document.documentElement.requestFullscreen && !document.fullscreenElement)
-    document.documentElement
-      .requestFullscreen({ navigationUI: 'hide' })
-      .then(() => screen.orientation?.lock?.('landscape'))
-      .catch(() => {});
-  if (!ready) {
-    $('cc-a').replaceChildren(nodo('p', 'Preparando las salas…'));
-    await loading;
-    if (phase !== 'cuento') return;
-  }
-  const C = CAPITULOS[n - 1],
-    H = save.historia;
-  quitaTurno();
-  game = null;
-  cap = n;
-  night = 1;
-  phase = 'turno';
-  world.jump && world.endJump();
-  world.isMenu = false;
-  world.power = world.powerT = 1;
-  world.clearBlood();
-  world.setDecay(C.decay);
-  for (const c of Object.values(world.chars)) c.singing = false;
-  show('turno');
-  snd.level('ambient', C.peligro ? 0.42 : n === 1 ? 0.06 : 0.3);
-  L3 = new Cuento({
-    world,
-    snd,
-    save,
-    night: 1,
-    cap: n,
-    desde,
-    notas: H.notas,
-    hitos: desde ? H.hitos?.[n] : [],
-    tactil: coarse,
-    el: $('turno'),
-    lienzo: $('view'),
-    caption,
-    toast,
-    vib: (p) => vib(p),
-    seed: window.__semilla,
-    pausa: () => pause(),
-    hora() {},
-    alPaso(i, hitos) {
-      (H.hitos ||= {})[n] = hitos;
-      if (i) H.paso[n] = i;
-      else delete H.paso[n];
-      persist();
-    },
-    alLeer(id) {
-      if (H.notas.includes(id)) return;
-      H.notas.push(id);
-      persist();
-      if (H.notas.length === RECUERDOS) medal('recuerdos');
-    },
-    pierde(k, hora, esc) {
-      const i = L3.T.i;
-      quitaTurno();
-      snd.hangUp();
-      save.deaths++;
-      persist();
-      phase = 'cuento';
-      snd.glitch();
-      carta(
-        C.ano,
-        'Te ha encontrado',
-        '',
-        [
-          esc ? 'Te sacó del escondite.' : (WHY_PIE[k] ?? 'Anselmo te vio antes que tú a él.'),
-          esc
-            ? TIP_PIE.esc
-            : (TIP_PIE[k] ?? 'Ve y oye bien, pero arrastra una pierna: escucha sus pasos, agáchate y apaga la linterna si pasa cerca.'),
-        ],
-        [act('Seguir desde aquí', () => empieza(n, i), true), act('Volver a los capítulos', cuentos)],
-      );
-    },
-    gana(T) {
-      quitaTurno();
-      snd.hangUp();
-      snd.hush(1);
-      phase = 'cuento';
-      delete H.paso[n];
-      if (!H.hechos.includes(n)) H.hechos.push(n);
-      if (T.elige && !H.finales.includes(T.elige)) H.finales.push(T.elige);
-      persist();
-      const ultimo = n === CAPITULOS.length;
-      carta(
-        C.ano,
-        C.t,
-        '',
-        ultimo ? C.fin[T.elige || 'quemar'] : [...(C.sino?.contesto.slice(...(T.hitos.has('contesto') ? [0, 1] : [1])) || []), ...C.fin],
-        [
-          ultimo ? act('Empezar la noche 1', () => elige(1), true) : act(`Seguir: ${CAPITULOS[n].ano}`, () => entradilla(n + 1), true),
-          act('Volver a los capítulos', cuentos),
-        ],
-      );
-      if (ultimo) medal('historia');
-    },
-  });
-  L3.captura();
-  checkRotate();
-  if (document.hidden && !paused) pause();
 }
 // ---------- modo historia: los recuerdos de Tomás ----------
 let recuerdos = null;
@@ -1330,20 +987,15 @@ $('m-historia').onclick = () => {
     },
   });
 };
-$('cu-back').onclick = () => {
-  snd.click();
-  toMenu();
-};
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || anyDialog()) return;
-  if (phase === 'cuentos') $('cu-back').click();
-  else if (phase === 'recuerdo') recuerdos?.pausa();
+  if (phase === 'recuerdo') recuerdos?.pausa();
 });
 // la noche se va guardando: si el móvil cierra la página o pierde los gráficos, se sigue por donde iba
 const SIGUE = KEY + '_sigue',
   NO = ['rng', 'events', 'result', 'acc', 'winding'];
 function guardaNoche() {
-  if (!game || game.result || phase !== 'play' || M.on) return;
+  if (!game || game.result || phase !== 'play') return;
   const g = {};
   for (const k of Object.keys(game)) if (!NO.includes(k)) g[k] = game[k];
   try {
@@ -1363,7 +1015,6 @@ function nocheAMedias() {
 }
 let retoma = null;
 function beginNight() {
-  clasica = true; // Pizza Cometa aún no tiene noche a pie: se juega desde la oficina
   const md = modo(night, save.dif);
   game = new Night2({ night, levels: night === 7 ? save.custom : md.levels, drain: md.drain, margen: md.margen, ...(night === 7 ? { viejo: save.custom.viejo, risco: save.custom.risco, tib: save.custom.tib, trasto: save.custom.trasto } : {}) });
   if (retoma) {
@@ -1440,7 +1091,7 @@ let curso = null,
 function startCall(mitad) {
   stopCall();
   const id =
-      !mitad && L3 && !game?.toggleMask && CALLS['t' + night] ? 't' + night : mitad ? night + 'm' : night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night,
+      mitad ? night + 'm' : night === 6 && save.endings.at(-1) === 'stay' ? '6b' : night,
     lines = CALLS[id];
   if (!lines) return;
   call = { id, lines, i: 0, c: 0, hold: 0, wait: 2.2 };
@@ -1534,7 +1185,6 @@ function pick(i) {
 function lure() {
   if (phase !== 'play' || paused || !game.camOpen) return;
   if (!may('lure')) return;
-  if (game.c?.quinto && CAMS[game.cam].room === 'taller') return; // en el taller, ahí está la manivela
   if (!game.lure()) {
     if (CAMS[game.cam].room === 'taller') caption('[en el taller no hay altavoz]');
     snd.denied();
@@ -1565,7 +1215,7 @@ $('b-torch').onclick = linterna;
 $('b-close').onclick = () => monitor(false);
 $('b-lure').onclick = lure;
 $('b-fix').onclick = fix;
-// la cajita del taller: se le da cuerda mientras se mantiene pulsado (dedo, ratón, tecla o mando)
+// la caja de música de Pingo: se le da cuerda mientras se mantiene pulsado (dedo, ratón, tecla o mando)
 const manivela = { puntero: false, tecla: false, mando: false };
 // una tecla que no esté ya cogida por otra cosa
 const teclaCuerda = () => ['w', 'g', 'h', 'j', 'k'].find((k) => !Object.values(save.teclas).includes(k));
@@ -1590,65 +1240,12 @@ function sueltaCuerda() {
   // con Intro, desde el teclado, el botón enfocado también vale
   b.onkeydown = (e) => e.key === 'Enter' && darCuerda('tecla', true);
 }
-// al empezar las noches 5 y 6 se explica la cajita: un cartel que no para el juego
-const explica = Object.assign(document.createElement('div'), { id: 'explica-c', hidden: true });
-explica.setAttribute('role', 'status');
-explica.innerHTML = '<b>La cajita del taller</b><p></p><button type="button" class="ctrl">Entendido</button>';
-document.body.append(explica);
-explica.querySelector('button').onclick = () => {
-  game.cajitaVista = true;
-  explica.hidden = true;
-};
 // lo que se ve y se oye de la cajita en cada fotograma
 let notaT = 0,
   nota = 0,
   carraca = 0;
-function cajita() {
-  if (game.toggleMask) return cuerdaPingo();
-  const q = game.c?.quinto,
-    silla = q?.at === 'taller',
-    en8 = game.camOpen && CAMS[game.cam]?.room === 'taller',
-    hay = !!q && !game.remote;
-  put('ex', hay && (night === 5 || night === 6) && !game.cajitaVista && !game.camOpen && !game.blackout && game.time < 18, (v) => {
-    explica.hidden = !v;
-    if (v)
-      explica.querySelector('p').textContent =
-        `Remiendo no se levanta mientras su cajita de música tenga cuerda. A las ${q.desde / game.hourSeconds} AM empieza a gastarse: abre las cámaras, ve a la 8 y mantén pulsado «Dar cuerda».`;
-  });
-  put('cb', hay && en8, (v) => {
-    $('b-cuerda').hidden = !v;
-    $('b-lure').hidden = v;
-    if (!v) sueltaCuerda();
-  });
-  const poca = hay && silla && !game.blackout && !game.result && q.cuerda < POCA_CUERDA;
-  put('ca', poca ? (q.cuerda > 0 ? 1 : 2) : 0, (v) => {
-    $('aviso-c').hidden = !v;
-    if (v) $('aviso-c').textContent = v === 1 ? 'Poca cuerda en el taller (cámara 8)' : '¡La cajita se ha parado! Cámara 8';
-  });
-  if (!hay) return;
-  put('cq', silla ? Math.round(q.cuerda * 100) : -1, (v) => {
-    const b = $('b-cuerda');
-    $('cuerda-bar').style.width = Math.max(0, v) + '%';
-    b.disabled = v < 0;
-    b.classList.toggle('poca', v >= 0 && v < POCA_CUERDA * 100);
-    b.querySelector('span').textContent = v < 0 ? 'Silla vacía' : 'Dar cuerda';
-    b.setAttribute('aria-label', v < 0 ? 'La silla está vacía' : `Dar cuerda, mantén pulsado. Queda ${v} %`);
-  });
-  put('ck', teclaCuerda(), (v) => ($('cuerda-k').textContent = v.toUpperCase()));
-  if (!silla || game.blackout || game.result || game.time < q.desde) return;
-  const now = performance.now();
-  if (game.winding && q.cuerda < 1 && now > carraca) {
-    carraca = now + 190;
-    snd.tone({ f: 2400, to: 1500, type: 'square', d: 0.025, g: 0.05, wet: 0 });
-  }
-  // la melodía: fuerte mirando el taller, lejana desde fuera, y cada vez más despacio
-  if (q.cuerda > 0 && now > notaT) {
-    notaT = now + 280 + 900 * (1 - q.cuerda) ** 2;
-    snd.cajita(nota++, en8 ? 0.11 : q.cuerda < POCA_CUERDA ? 0.05 : 0.022);
-  }
-}
 // Pingo duerme mientras su caja tenga cuerda: se le da en la cámara 3
-function cuerdaPingo() {
+function cajita() {
   const q = game.c.tiko,
     hay = !!game.levels.tiko,
     dentro = q.at === 'reef',
@@ -1898,16 +1495,15 @@ function showCam() {
   world.setView(c.room);
   $('c-name').textContent = c.name;
   $('c-id').textContent = `CANAL ${game.cam + 1}`;
+  if (c.room === 'taller') {
+    // el taller se oye: la bombilla zumba, gotea y uno de los viejos respira chapa
+    const esta = game.c.viejo?.at === 'taller';
+    snd.tone({ f: 100, to: 96, type: 'sawtooth', d: 1.6, g: 0.018, wet: 0.5 });
+    snd.tone({ f: 1500, to: 620, t: 0.7, d: 0.09, g: 0.03, pan: -0.5, wet: 0.9 });
+    if (esta) snd.tone({ f: 70, to: 48, type: 'triangle', t: 0.3, d: 1.3, g: 0.14, wet: 0.8 });
+    caption(esta ? '[zumba una bombilla; algo de chapa respira]' : '[zumba una bombilla; falta uno de los viejos]');
+  }
   [...$('map').querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-pressed', i === game.cam));
-  if (c.room === 'taller') tallerSuena();
-}
-// el taller se oye: la bombilla zumba, gotea, y si sigue en la silla, respira chapa
-function tallerSuena() {
-  const esta = !game.c.quinto || game.c.quinto.at === 'taller';
-  snd.tone({ f: 100, to: 96, type: 'sawtooth', d: 1.6, g: 0.018, wet: 0.5 });
-  snd.tone({ f: 1500, to: 620, t: 0.7, d: 0.09, g: 0.03, pan: -0.5, wet: 0.9 });
-  if (esta) snd.tone({ f: 70, to: 48, type: 'triangle', t: 0.3, d: 1.3, g: 0.14, wet: 0.8 });
-  caption(esta ? '[zumba una bombilla; algo respira en la silla]' : '[la silla está vacía]');
 }
 function events() {
   if (!game) return;
@@ -1943,13 +1539,15 @@ function events() {
       case 'tiburon':
         aprende('tiburon');
         snd.creak();
-        snd.voz('tiko', 0, { g: 0.35, t: 1.4, lpf: 900 });
+        snd.delata('viejo_tiko', 0, 1, 0.3);
+        snd.voz('tiko', 0, { g: 0.35, t: 1.9, lpf: 900 });
         caption('[algo grande se arrastra por el pasillo de delante]');
         vib([60, 80, 60]);
         break;
       case 'trasto':
         if (e.estado === 'llega') {
           aprende('trasto');
+          snd.delata('trasto', e.side === 'L' ? -0.9 : 0.9, 1, 0.9);
           snd.steps(e.side === 'L' ? -0.9 : 0.9, 5, 0.5, 0.16);
           caption(`[arañazos rápidos en el conducto ${e.side === 'L' ? 'izquierdo' : 'derecho'}]`);
         } else if (e.estado === 'huye') {
@@ -2202,7 +1800,6 @@ function events() {
         win();
         return;
       default:
-        if (game.remote) M.event(e);
     }
 }
 const revealed = new Set();
@@ -2240,7 +1837,7 @@ const nuevoRaro = () => ({ t: night === 1 ? 16 + Math.random() * 10 : 40 + Math.
 // quién aparece en el apagón de cada una de las tres primeras noches y lo que se lee
 const CARA = { 1: ['tima', '[Jacinta te está mirando. No se mueve]'], 2: ['bruno', '[Berta está aquí. Solo sonríe]'], 3: ['viejo_otto', '[el búho viejo te mira. Hace años que no se mueve]'] };
 function rarezas(dt) {
-  if (!game.toggleMask || game.remote || curso || (TEST && !window.__raro)) return;
+  if (!game.toggleMask || curso || (TEST && !window.__raro)) return;
   raro ||= nuevoRaro();
   const sola = !game.camOpen && !game.mask && !['L', 'R', 'F'].some((s) => game.atDoor(s)) && !game.tiburon && !game.trasto.side;
   // noches 1 a 3, pasada la mitad: se va la luz y, al volver, hay alguien delante. Solo mira. Otro apagón y ya no está
@@ -2269,17 +1866,14 @@ function moved(e) {
     snd.glitch();
   }
   world.arrive(e.who);
-  if (e.who === 'quinto') {
-    // no tiene música: se le reconoce por la pierna que arrastra, hierro contra baldosa
-    if (e.from === 'taller') caption('[una silla se arrastra en el taller]');
-    if (e.to === 'taller') caption('[vuelve a su silla; la cajita suena otra vez]');
-    const lado = e.to === 'hallL' || e.to === 'DL' ? -0.7 : e.to === 'hallR' || e.to === 'DR' ? 0.7 : 0;
-    for (const t of [0, 0.55, 1.1]) snd.tone({ f: 760, to: 190, type: 'sawtooth', t, d: 0.3, g: e.to[0] === 'D' ? 0.07 : 0.035, pan: lado, wet: 0.7 });
-  }
   if (e.who === 'risco' && e.from === 'guarida') {
     snd.creak();
     caption('[algo se arrastra: Risco ha salido de su cuarto]');
     aprende('risco');
+  }
+  if (e.who === 'risco' || e.who.startsWith('viejo_')) {
+    const dentro = e.to[0] === 'D';
+    snd.delata(e.who, { DL: -0.85, DR: 0.85, hallL: -0.6, hallR: 0.6, kitchen: 0.7 }[e.to] || 0, dentro ? 1 : 0.18 + (NEAR[e.to] || 0) * 0.5, dentro ? 1.1 : 0.4);
   }
   if (at(e.to)) snd.steps(0.12, 3, 0.7, 0.5, { who: e.who });
   if (game.toggleMask && (e.to === 'DL' || e.to === 'DR' || e.to === 'DF')) {
@@ -2347,11 +1941,10 @@ function finNoche(k, why, tip) {
   derrotas[night] = (derrotas[night] || 0) + 1;
   $('lost-tip').textContent =
     derrotas[night] >= 3 && save.dif === 'normal' ? `${tip} Si se te atraganta, en Opciones puedes poner las noches «Con ayuda».` : tip;
-  $('lost').classList.toggle('quinto', k === 'quinto'); // no tiene muñeco en el escenario del menú: sale su retrato
   show('lost');
   focus('l-again');
 }
-function win(T = null) {
+function win() {
   olvidaNoche();
   phase = 'won';
   stopCall();
@@ -2367,46 +1960,20 @@ function win(T = null) {
   if (night === 1) medal('primera');
   if (night === 5) medal('contrato');
   if (night === 6) medal('pesadilla');
-  if (T) {
-    if (night <= 6 && !save.pie.includes(night)) {
-      save.pie.push(night);
-      persist();
-    }
-    if ([1, 2, 3, 4, 5].every((n) => save.pie.includes(n))) medal('apie');
-    if (T.apagon) medal('apagon');
-    if (T.stats.fallos === 0) medal('manitas');
-    if (T.stats.sustos === 0) medal('sombra');
-    if (night === 7 && [...KINDS, 'viejo', 'risco', 'tib', 'trasto'].every((k) => save.custom[k] === 20)) medal('maximo');
-    world.isMenu = true;
-    world.zoom = 1.12;
-    world.setView('stage');
-    world.showStage();
-    $('won-t').textContent = 'Son las 6. Has sobrevivido.';
-    $('won-s').textContent =
-      `Encargos hechos: ${T.stats.encargos}. Sin hacer: ${T.stats.fallos}. Veces que te vieron: ${T.stats.sustos}. ${T.stats.cerca < 30 ? `Lo más cerca que estuvieron: ${T.stats.cerca.toFixed(1).replace('.', ',')} m.` : 'Ninguno llegó a acercarse.'}`;
-    const ma = T.me.mania();
-    save.sabe = ma ? [ma] : [];
-    if (ma) $('won-s').textContent += ` Han aprendido ${MANIAS[ma].f}. Mañana ya lo sabrán.`;
-    persist();
-  } else {
-    if (g.blackout) medal('apagon');
-    if (night <= 6 && g.power >= 45) medal('ahorro');
-    if (night <= 6 && g.stats.camTime === 0) medal('ciego');
-    if ([...KINDS, 'viejo', 'risco', 'tib', 'trasto'].every((k) => save.custom[k] === 20)) medal('maximo');
-  }
+  if (g.blackout) medal('apagon');
+  if (night <= 6 && g.power >= 45) medal('ahorro');
+  if (night <= 6 && g.stats.camTime === 0) medal('ciego');
+  if ([...KINDS, 'viejo', 'risco', 'tib', 'trasto'].every((k) => save.custom[k] === 20)) medal('maximo');
   if (g) $('won-t').textContent = g.blackout ? 'Son las 6. A oscuras, pero vivo.' : 'Son las 6. Has sobrevivido.';
   if (g)
     $('won-s').textContent =
       `Pilas: ${Math.ceil(g.power)} %. Rechazados: ${g.stats.repelled}. Desviados con el señuelo: ${g.stats.lured}.`;
   $('w-next').textContent = night === 5 ? 'Continuar' : night < 5 ? `Ir a la noche ${night + 1}` : 'Repetir la noche';
   $('w-menu').hidden = night === 5;
-  const L = T ? ofrece(save.mejoras, night) : [];
-  taquilla(L);
   $('w-rec').hidden = true; // los recuerdos eran del primer juego
   show('won');
   world.fx.fadeT = 0.35;
-  if (!L.length) focus('w-next');
-  else $('w-l').firstChild.focus();
+  focus('w-next');
 }
 // un recuerdo: el juego de historia que abre cada noche superada
 function recuerdo(r, antes, volver) {
@@ -2430,40 +1997,12 @@ function recuerdo(r, antes, volver) {
     },
   });
 }
-// la taquilla: al acabar una noche a pie se elige una cosa de tres
-function taquilla(L) {
-  $('w-taq').hidden = !L.length;
-  $('w-tt').textContent = 'Han dejado algo en tu taquilla. Coge solo una cosa.';
-  $('w-l').replaceChildren(
-    ...L.map((k) => {
-      const q = TAQUILLA[k],
-        b = document.createElement('button');
-      b.type = 'button';
-      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${q.v}"/></svg><b>${q.n}</b><span>${q.d}</span><i>${q.c}</i>`;
-      b.onclick = () => {
-        if (save.mejoras.includes(k) || $('w-l').dataset.ya) return;
-        $('w-l').dataset.ya = '1';
-        save.mejoras.push(k);
-        persist();
-        snd.click();
-        for (const o of $('w-l').children) {
-          o.disabled = true;
-          o.classList.toggle('si', o === b);
-        }
-        $('w-tt').textContent = `Te llevas: ${q.n}. Ya la tendrás puesta en las próximas noches a pie.`;
-        focus('w-next');
-      };
-      return b;
-    }),
-  );
-  delete $('w-l').dataset.ya;
-}
-$('l-again').onclick = () => startNight(night, clasica);
+$('l-again').onclick = () => startNight(night);
 $('l-menu').onclick = $('w-menu').onclick = () => {
   snd.click();
   toMenu();
 };
-$('w-next').onclick = () => (night === 5 ? ending() : startNight(night < 5 ? night + 1 : night, clasica));
+$('w-next').onclick = () => (night === 5 ? ending() : startNight(night < 5 ? night + 1 : night));
 
 // ---------- final ----------
 const story = (lines, id = 'e-text') =>
@@ -2539,17 +2078,15 @@ function finish(k) {
 function setPause(on) {
   if (paused === on) return;
   paused = on;
-  L3?.pon(on);
   snd.hold(on);
 }
 function pause() {
   sueltaCuerda();
-  if (M.on) return M.menu();
-  if ((phase !== 'play' && phase !== 'turno') || paused || anyDialog()) return;
+  if (phase !== 'play' || paused || anyDialog()) return;
   setPause(true);
   $('d-pause').showModal();
   $('d-pause').onclose = () => {
-    if (phase === 'play' || phase === 'turno') {
+    if (phase === 'play') {
       setPause(false);
       last = performance.now();
       checkRotate();
@@ -2565,16 +2102,15 @@ $('p-exit').onclick = () => {
 };
 let portraitOk = false;
 function checkRotate() {
-  if (M.on) return;
   const d = $('d-rotate'),
     p = coarse && innerHeight > innerWidth;
-  if (p && (phase === 'play' || phase === 'turno') && !portraitOk && !anyDialog()) {
+  if (p && phase === 'play' && !portraitOk && !anyDialog()) {
     setPause(true);
     d.returnValue = '';
     d.showModal();
     d.onclose = () => {
       if (innerHeight > innerWidth) portraitOk = true;
-      if ((phase === 'play' || phase === 'turno') && !$('d-pause').open) setPause(false);
+      if (phase === 'play' && !$('d-pause').open) setPause(false);
     };
   } else if (!p && d.open) d.close();
 }
@@ -2584,8 +2120,7 @@ addEventListener('resize', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    if (M.on) return M.blur();
-    if (phase === 'play' || phase === 'turno') pause();
+    if (phase === 'play') pause();
     else {
       if (phase === 'recuerdo' && recuerdos && !recuerdos.quieta() && !$('recuerdo').classList.contains('lista')) recuerdos.pausa();
       snd.hold(true);
@@ -2602,8 +2137,6 @@ const keys = new Set();
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (!anyDialog() && M.key(e, k)) return;
-  if (phase === 'turno' && !paused && !anyDialog()) return L3.tecla(e, traduce(save.pieT, k));
   if (phase !== 'play' || paused || anyDialog()) return;
   if (k === ' ') e.preventDefault();
   if (k === 'arrowleft' || k === 'arrowright') {
@@ -2614,7 +2147,7 @@ addEventListener('keydown', (e) => {
   if (k === 'escape' || k === 'p') {
     e.preventDefault();
     pause();
-  } else if (k === teclaCuerda() && game.camOpen && CAMS[game.cam].room === (game.toggleMask ? 'reef' : 'taller')) darCuerda('tecla', true);
+  } else if (k === teclaCuerda() && game.camOpen && CAMS[game.cam].room === 'reef') darCuerda('tecla', true);
   else if (k === save.teclas.dL) mascara();
   else if (k === save.teclas.dR) linterna();
   else if (k === save.teclas.lL) lamp('L');
@@ -2627,12 +2160,8 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('blur', () => {
   sueltaCuerda();
-  M.blur();
-  L3?.teclas.clear();
 });
 addEventListener('keyup', (e) => {
-  M.keyup(e.key.toLowerCase());
-  L3?.sube(traduce(save.pieT, e.key.toLowerCase()));
   keys.delete(e.key.toLowerCase());
   if (e.key === 'Enter' || e.key.toLowerCase() === teclaCuerda()) darCuerda('tecla', false);
   if (e.key === ' ' && phase === 'play' && !paused) e.preventDefault();
@@ -3118,7 +2647,6 @@ let roce = 1;
 function atmosphere(dt) {
   const g = game,
     out = !!g.blackout;
-  snd.level('ambient', out ? 0.12 : 0.5 + g.hour * 0.06, 1);
   snd.level('fan', out || g.camOpen ? 0 : 0.09);
   snd.level('cam', g.camOpen ? 0.025 : 0, 0.05);
   snd.sala(out ? null : g.room);
@@ -3127,6 +2655,8 @@ function atmosphere(dt) {
   const near = g.atDoor('L') || g.atDoor('R') || g.atDoor('F') || g.tiburon;
   snd.level('breath', near && !g.camOpen ? 0.16 : 0, 0.8);
   const danger = (near ? 0.3 : 0) + (g.levels.tiko && g.c.tiko.cuerda < 0.25 ? 0.5 : 0) + (g.power < 15 ? 0.3 : 0);
+  if (g.toggleMask) snd.capas(g.hour + (g.time % g.hourSeconds) / g.hourSeconds, near || g.trasto.side ? 1 : 0, g.camOpen, out, dt);
+  else snd.level('ambient', out ? 0.12 : 0.5 + g.hour * 0.06, 1);
   snd.level('dread', out ? 0 : Math.min(0.7, danger) * 0.35, 1.2);
   if (danger > 0.45 || out) {
     beat -= dt;
@@ -3248,15 +2778,8 @@ function frame(now) {
       world.sync(game);
     }
   }
-  if (phase === 'turno') {
-    if (!paused) {
-      stepCall(raw);
-      L3.frame(dt);
-    } else lee(dt);
-  } else lee(dt);
-  if (phase === 'turno') {
-    // lo pinta la noche a pie
-  } else if (M.frame(dt) !== 'mundo') aSalvo(() => world.render(paused || recuerdos?.quieta() ? 0 : dt, phase === 'play' ? game : null));
+  lee(dt);
+  aSalvo(() => world.render(paused || recuerdos?.quieta() ? 0 : dt, phase === 'play' ? game : null));
   if (phase === 'scare' || phase === 'demo') aSalvo(stepScare);
   cpuT += performance.now() - t0;
   cpuN++;
@@ -3282,15 +2805,12 @@ function frame(now) {
   }
 }
 
-// esta segunda parte no tiene juego en compañía
-const M = { on: false, code: () => null, open() {}, event() {}, menu() {}, blur() {}, key: () => false, keyup() {}, frame: () => null };
-
 const lee = mando({
   despierta() {
     kb = true;
     snd.start();
   },
-  jugando: () => phase === 'play' && !paused && !anyDialog() && !document.querySelector('#mp.m-panel:not([hidden])'),
+  jugando: () => phase === 'play' && !paused && !anyDialog(),
   pausa: () => pause(),
   puerta: (s) => (game.toggleMask ? (s === 'L' ? mascara() : linterna()) : door(s)), // aquí no hay puertas: máscara y luz de la entrada
   luz: lamp,
@@ -3319,7 +2839,7 @@ async function boot() {
   }
   world.onLost = () => {
     guardaNoche();
-    if (phase === 'play' || phase === 'turno') pause();
+    if (phase === 'play') pause();
     toast('El aparato ha cortado los gráficos. Tu noche está guardada.');
   };
   world.onRestored = () => location.reload();
@@ -3347,8 +2867,7 @@ async function boot() {
       return new Promise(() => {});
     });
   if (phase !== 'boot') return;
-  $('boot-msg').textContent = M.code() ? `Te esperan en la sala ${M.code()}` : 'Todo listo';
-  if (M.code()) $('boot-go').textContent = 'Entrar en la sala';
+  $('boot-msg').textContent = 'Todo listo';
   $('boot-go').hidden = false;
   focus('boot-go');
   $('boot-go').onclick = () => {
@@ -3358,7 +2877,6 @@ async function boot() {
     snd.ensureLoops();
     toMenu();
     snd.sting();
-    if (M.code()) M.open();
   };
   last = performance.now();
   requestAnimationFrame(frame);
@@ -3376,7 +2894,6 @@ function bootFail(msg, retry) {
 if (TEST)
   window.__noche = {
     cinta: (k) => (window.__noche.C0 = cartucho({ k, snd, reduced: true, fin() {} })),
-    M,
     frozen: null,
     freeze(k, t, v = 1) {
       this.frozen = null;
@@ -3395,9 +2912,6 @@ if (TEST)
     },
     get world() {
       return world;
-    },
-    get pie() {
-      return L3;
     },
     get phase() {
       return phase;
@@ -3434,4 +2948,4 @@ if (TEST)
 boot();
 instala({ toast });
 
-if (esNavidad()) setInterval(() => tocaMenu(snd, phase === 'menu' && !M.on && !document.hidden), 1000);
+if (esNavidad()) setInterval(() => tocaMenu(snd, phase === 'menu' && !document.hidden), 1000);

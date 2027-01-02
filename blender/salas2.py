@@ -237,11 +237,12 @@ def pc_pasillo(w, L, wall, floor, B):
 def dining(B):
     shell(8.6, -1, 8, 3.1, pc_suelo(), pc_pared(), B['ceil']); skirting(8.6, -1, 8, B['skirt'])
     mantel = M_('mantel', '#1b2748', '#0f1730', .85, 0, .8, bump=.2); st = M_('silla', '#b9762a', '#7c4a14', .4, .3, .5)
+    antes = set(bpy.data.objects)
     for tx, ty in ((-2.45, 3.3), (.15, 5.3), (2.6, 3.0), (-2.5, 6.3), (2.7, 6.2)):
         occ(cyl((tx, ty, .73), (tx, ty, .77), .72, seg=48, mat=mantel, bevel=.01)); torus((tx, ty, .75), .72, .014, mat=B['gold'], seg=48)
-        cyl((tx, ty, 0), (tx, ty, .73), .06, mat=B['steel']); cyl((tx, ty, 0), (tx, ty, .04), .32, mat=B['dark'])
+        occ(cyl((tx, ty, 0), (tx, ty, .73), .06, mat=B['steel'])); cyl((tx, ty, 0), (tx, ty, .04), .32, mat=B['dark'])
         pizza((tx + .1, ty - .25, .772), .21, (B['crust'], B['cheese'], B['pep']))
-        cyl((tx - .25, ty + .2, .77), (tx - .25, ty + .2, .88), .03, .036, 16, mat=B['red'])
+        occ(cyl((tx - .25, ty + .2, .77), (tx - .25, ty + .2, .88), .03, .036, 16, mat=B['red']))
         for k in range(8): estrella((tx + random.uniform(-.4, .4), ty + random.uniform(-.4, .4), .8), .03, B['gold'], random.random())
         for k in range(3):
             a = random.uniform(0, 6.28) if k else 1.2; q = (tx + math.cos(a + k * 2.1) * .95, ty + math.sin(a + k * 2.1) * .95)
@@ -249,7 +250,8 @@ def dining(B):
             if random.random() < .25: c.rotation_euler = (math.radians(88), 0, random.uniform(0, 6)); c.location = (q[0], q[1], .2)
             else: c.rotation_euler = (0, 0, math.atan2(q[1] - ty, q[0] - tx) - math.pi / 2); c.location = (q[0], q[1], 0)
             occ(c)
-        cone_hat((tx + .35, ty + .3, .77), B['teal'], B['gold'])
+        occ(cone_hat((tx + .35, ty + .3, .77), B['teal'], B['gold']))
+    MUEBLES.extend(o for o in bpy.data.objects if o not in antes)  # en una segunda pasada se quitan de la vista: al mover la cámara, detrás de una mesa no puede haber otra pintada
     for y, z, s in ((2.2, 2.95, .35), (4.4, 2.98, .45), (6.6, 2.95, .4)): guirnalda(-4.25, 4.25, y, z, s, 28, B)
     for x, y, z, r, col in ((-3.3, 4.6, 2.35, .2, '#b9552a'), (3.4, 5.4, 2.45, .26, '#2a8a7a'), (1.6, 3.6, 2.6, .12, '#8a4ab9')):
         cyl((x, y, z + r), (x, y, 3.1), .005, mat=B['dark']); rosco(x, y, z, r, col, B)
@@ -392,6 +394,79 @@ def kitchen(B):
     poster('c_berta', (.05, 5.96, 1.65), .55, tilt=-5)
     tubelight(.6, 3.2, 2.9, 1, 26, '#bfe0d8', B); area((0, .6, 2.9), (0, 3, .5), 7, 1.2, '#5a88c8'); text('NO TOQUES LA MASA', (-.3, 5.97, 2.55), .17, B['red'], ext=.004); cam(2.35)
 
+def taller(B):
+    """Partes y Servicio: donde guardaron a los primeros, con la silla del guarda en medio."""
+    shell(5.8, -.9, 4.7, 3.1, M_('cemento', '#4a4844', '#2b2a28', .5, 0, .9, 1.5), wallmat('#5e4a4c', '#1c3236', 1.1, tile=True, stripe='#c9772a'), B['ceil']); skirting(5.8, -.9, 4.7, B['skirt']); st = B['steel']; random.seed(8)
+    piel = [M_('piel%d' % i, a, b, .45, 0, .75, coat=.3) for i, (a, b) in enumerate((('#7a3424', '#4a1c14'), ('#c9b48a', '#8f7a52'), ('#6a5a86', '#3a3050'), ('#4f7688', '#2a4452')))]
+    hueso = M_('hueso', '#d8c8a0', '#9a8658', .5, 0, .8); hueco = M_('hueco', '#050404', None, .9); oxido = M_('oxido', '#7a4428', '#3c2418', .6, .7, .9)
+    def cabeza(x, y, z, giro, i, brasa=0):
+        """Una cabeza de repuesto: careta, cuencas vacías, dientes y el hierro del cuello."""
+        o = [ell((0, 0, .2), (.19, .17, .18), mat=piel[i % 4]), ell((0, -.14, .13), (.12, .1, .075), mat=hueso), ell((0, -.235, .165), (.035, .02, .025), mat=B['dark']),
+             box((0, -.15, .07), (.18, .13, .02), bevel=.008, mat=hueco), ell((0, -.12, .035), (.1, .09, .03), mat=piel[i % 4]), cyl((0, .02, -.02), (0, .02, .08), .045, mat=oxido), torus((0, .02, 0), .06, .012, mat=st)]
+        for a in (1, -1):
+            o += [ell((a * .075, -.135, .245), (.052, .035, .05), mat=hueco), torus((a * .075, -.15, .245), .052, .009, (80, 0, 0), B['dark'], seg=24)]
+            o += [cyl((a * (.02 + k * .03), -.215 + k * .012, .088), (a * (.02 + k * .03), -.215 + k * .012, .055), .012, .005, 8, mat=hueso) for k in range(3)]
+            if i % 4 == 0: o += [cyl((a * (.15 + .05 * k), 0, .28 + .05 * k * k), (a * (.2 + .05 * k), 0, .28 + .05 * (k + 1) ** 2), .035 - k * .012, .026 - k * .012, 14, mat=hueso) for k in range(2)]
+            elif i % 4 == 1: o += [cyl((a * .09, .02, .34), (a * .15, .12, .5), .03, .006, 12, mat=hueso), ell((a * .22, .02, .22), (.09, .025, .045), (0, a * 25, 0), mat=piel[1])]
+            elif i % 4 == 2: o += [cyl((a * .11, .02, .33), (a * .17, .04, .5), .05, .004, 12, mat=piel[2])]
+            else: o += [cyl((a * .17, .03, .2), (a * .3, .09, .24), .05, .008, 12, mat=piel[3])]
+            if brasa: o.append(ell((a * .075, -.155, .245), .012, mat=E_('brasa', '#ff3a12', 14), seg=10))
+        if i % 4 == 2: o.append(cyl((0, -.22, .17), (0, -.3, .11), .035, .004, 12, mat=B['gold']))
+        j = join(o); j.rotation_euler = (0, 0, math.radians(giro)); j.location = (x, y, z); return apply(j)
+    def colgado(x, y, z, pierna, i):
+        """Un brazo o una pierna al final de una cadena."""
+        o = [torus((x, y, h), .02, .006, (90, 90 * (k % 2), 0), st, seg=10) for k, h in enumerate([z + q * .033 for q in range(int((3.1 - z) / .033))])]; g = .095 if pierna else .07
+        o += [torus((x, y, z - .02), g * .8, .014, mat=st), cyl((x, y, z - .03), (x, y, z - .38), g, g * .8, 24, mat=piel[i % 4], bevel=.02), ell((x, y, z - .42), g * .62, mat=B['dark']), cyl((x, y, z - .45), (x + .03, y - .03, z - .78), g * .8, g * .62, 24, mat=piel[i % 4], bevel=.02), ell((x + .03, y - .03, z - .81), g * .5, mat=st)]
+        if pierna: o.append(box((x + .03, y - .1, z - .88), (.17, .3, .1), bevel=.045, mat=piel[i % 4]))
+        else: o += [cyl((x + .03 + d * .032, y - .03, z - .84), (x + .03 + d * .05, y - .07, z - .98), .016, .012, 10, mat=hueso) for d in (-1, 0, 1)]
+        return o
+    # baldas con las cabezas que sobraron
+    for z in (1.62, 2.28): occ(box((1.55, 4.5, z), (2.4, .38, .045), bevel=.008, mat=B['wood']))
+    [cyl((x, 4.64, 1.3), (x, 4.64, 2.75), .016, mat=st) for x in (.4, 1.55, 2.7)]; [tube([(x, 4.66, z - .22), (x, 4.5, z - .18), (x, 4.34, z - .03)], .01, 6, st, 6) for x in (.4, 1.55, 2.7) for z in (1.62, 2.28)]
+    for x, z, g, i, b in ((.72, 1.65, 14, 0, 0), (1.25, 1.65, -6, 3, 0), (1.85, 1.65, -16, 1, 1), (2.42, 1.65, -30, 2, 0), (1.0, 2.31, 16, 2, 0), (1.66, 2.31, -12, 0, 0), (2.28, 2.31, -24, 3, 0)): cabeza(x, 4.46, z, g, i, b)
+    # el panel de herramientas, con la silueta pintada de las que faltan
+    box((-1.5, 4.66, 1.75), (1.7, .05, .95), bevel=.012, mat=M_('panel', '#1c5b57', '#123c3a', .6, 0, .7)); torus((-2.05, 4.62, 1.95), .1, .006, (90, 0, 0), B['paper'])
+    for k, (x, l) in enumerate(((-2.15, .34), (-1.95, .28), (-1.7, .4), (-1.45, .3), (-1.25, .36), (-1.05, .24), (-.85, .32))):
+        cyl((x, 4.615, 2.1), (x, 4.615, 2.1 - l * .55), .016, mat=B[('red', 'gold', 'dark')[k % 3]]); cyl((x, 4.615, 2.1 - l * .55), (x, 4.615, 2.1 - l), .009, mat=st); ell((x, 4.615, 2.1 - l), (.028, .012, .035), mat=st)
+    for k in range(4): torus((-2.1 + k * .36, 4.6, 1.5), .07 + .015 * (k % 2), .014, (90, 0, 0), B['red' if k % 2 else 'dark'])
+    text('PARTES Y SERVICIO', (-.55, 4.66, 2.72), .25, E_('rotulo', '#ffcf7a', 1.6), ext=.015); text('NO LOS DESPIERTES', (-1.35, 4.67, 2.42), .15, B['red'], (90, -4, 0), .003)
+    pipes((2.95, 2.84), -.9, 4.7, -2.72, oxido); pipes((2.9,), -.9, 4.7, 2.72, oxido)
+    for x, y, z, p, i in ((-2.45, 3.0, 2.45, 1, 2), (-2.5, 3.9, 2.2, 0, 1), (2.5, 2.6, 2.4, 0, 0), (2.5, 3.5, 2.3, 1, 3)): colgado(x, y, z, p, i)
+    poster('c_berta', (-2.87, 2.35, 1.55), .55, '+X', 5); poster('c_normas', (2.87, 2.0, 1.55), .45, '-X', -6)
+    antes = set(bpy.data.objects)
+    # banco de reparar, con un torso abierto
+    occ(box((-1.55, 4.2, .9), (2.3, .75, .07), bevel=.012, mat=B['wood'])); occ([box((-1.55 + x, 4.2 + y, .43), (.09, .09, .87), bevel=.01, mat=B['dwood']) for x in (-1.05, 1.05) for y in (-.28, .28)]); occ(box((-1.55, 4.2, .28), (2.1, .6, .04), mat=B['dwood']))
+    occ(ell((-2.05, 4.22, 1.1), (.24, .22, .18), mat=piel[0]), ell((-1.78, 4.22, 1.09), (.17, .2, .16), mat=piel[0])); torus((-1.9, 4.22, 1.1), .19, .014, (0, 90, 0), B['dark'], seg=32); torus((-2.28, 4.22, 1.1), .07, .016, (0, 90, 0), st, seg=24); ell((-2.02, 4.04, 1.05), (.12, .05, .08), mat=piel[1]); [torus((-1.5 + k * .075, 4.22, 1.08), .15, .011, (0, 90, 0), st, seg=28) for k in range(5)]; cyl((-1.65, 4.22, 1.08), (-1.05, 4.22, 1.06), .024, mat=oxido)
+    [tube([(-1.3, 4.1, 1.08), (-1.2 + .06 * k, 3.95, .98), (-1.1 + .1 * k, 3.84, .95), (-1.05 + .1 * k, 3.8, .7 - .1 * k)], .008, 8, B[('red', 'gold', 'teal')[k]], 6) for k in range(3)]
+    occ(cabeza(-.75, 4.1, .96, 18, 1)); [cyl((x, 3.92, .945), (x + .16, 3.98, .945), .011, mat=st, seg=10) for x in (-2.5, -2.2, -1.75)]
+    for x in (-2.3, -1.7, -1.1): occ(box((x, 4.15, .42), (.4, .36, .24), (0, 0, x * 9), .01, B['card']))
+    # taquilla entreabierta con alguien mirando
+    verde = M_('taquilla', '#2f5f5a', '#1a3a38', .45, .5, .8)
+    occ(box((-2.55, 3.05, 1.0), (.5, .04, 2.0), mat=verde), box((-2.55, 2.45, 1.0), (.5, .04, 2.0), mat=verde), box((-2.78, 2.75, 1.0), (.04, .6, 2.0), mat=hueco), box((-2.55, 2.75, 1.99), (.5, .64, .04), mat=verde), box((-2.55, 2.75, .04), (.5, .6, .08), mat=verde), box((-2.17, 2.53, 1.0), (.3, .03, 1.94), (0, 0, 32), .008, verde))
+    [ell((-2.5, 2.72 + d, 1.52), .016, mat=E_('brasa2', '#ff3a12', 9), seg=10) for d in (-.05, .05)]
+    # mesa de chapa con piezas, a la derecha
+    occ(box((2.05, 4.05, .84), (1.4, .7, .05), bevel=.01, mat=st)); occ([cyl((2.05 + x, 4.05 + y, 0), (2.05 + x, 4.05 + y, .83), .024, mat=st) for x in (-.62, .62) for y in (-.28, .28)])
+    for k in range(6): a = random.uniform(0, 6.28); torus((1.6 + k * .18, 4.0 + .1 * math.sin(k * 2), .875), .035 + .02 * (k % 3), .012, (0, 0, k * 20), B['gold' if k % 2 else 'steel'])
+    occ(cyl((1.55, 4.15, .87), (1.55, 4.15, 1.1), .09, seg=24, mat=B['red'], bevel=.01)); occ([ell((2.3, 4.05, .99), (.13, .11, .12), mat=piel[3]), ell((2.3, 3.95, .99), (.05, .03, .05), mat=hueco)])
+    # cajas y bidón
+    occ(box((2.35, 2.95, .25), (.62, .55, .5), (0, 0, 18), .012, B['card']), box((2.4, 2.98, .64), (.42, .4, .28), (0, 0, -9), .012, B['card'])); occ(cabeza(2.38, 2.95, .8, -48, 0)); occ(cyl((2.45, 2.15, 0), (2.45, 2.15, .8), .26, seg=36, mat=M_('bidon', '#a8481c', '#5a2410', .4, .5, .9), bevel=.015)); [torus((2.45, 2.15, z), .265, .014, mat=oxido) for z in (.27, .54)]
+    # la silla, de madera con brazos, correas rotas y cojín rojo
+    o = [box((0, 0, .46), (.62, .58, .07), bevel=.015, mat=B['wood']), box((0, 0, .505), (.5, .46, .05), bevel=.022, mat=B['velvet']), box((0, .27, 1.36), (.72, .07, .13), bevel=.025, mat=B['wood'])]
+    for x in (-1, 1):
+        o += [box((x * .28, -.25, .22), (.07, .07, .44), bevel=.01, mat=B['wood']), box((x * .28, .27, .66), (.07, .07, 1.32), bevel=.01, mat=B['wood']), box((x * .33, -.02, .74), (.1, .6, .05), bevel=.018, mat=B['wood']), box((x * .31, -.26, .6), (.05, .05, .26), bevel=.008, mat=B['wood']), box((x * .33, -.14, .772), (.125, .07, .014), bevel=.004, mat=B['dark']), box((x * .405, -.14, .6), (.012, .07, .34), (0, x * 9, 0), .003, B['dark'])]
+        o.append(torus((x * .402, -.14, .745), .026, .006, (0, 90, 0), B['gold']))
+    o += [box((x, .265, .92), (.085, .03, .8), bevel=.008, mat=B['wood']) for x in (-.16, 0, .16)]
+    j = join(o); j.rotation_euler = (0, 0, math.radians(-24)); j.location = (-.05, 2.95, 0); occ(apply(j))
+    MUEBLES.extend(q for q in bpy.data.objects if q not in antes)
+    # suelo: aceite, tuercas, cables y una gorra de guarda que nadie recogió
+    aceite = M_('aceite', '#0c0705', None, .05, 0, .1)
+    for x, y, r in ((.2, 2.45, .42), (1.2, 3.4, .28), (-1.2, 3.3, .3)): [ell((x + r * .75 * math.cos(q * 1.1), y + r * .5 * math.sin(q * 1.1), .002), (r * (.5 + .12 * (q * 7 % 4)), r * (.28 + .08 * (q * 5 % 3)), .0035), (0, 0, q * 50), 32, aceite) for q in range(6)]
+    for _ in range(46): x, y = random.uniform(-2.3, 2.3), random.uniform(1.2, 4.2); torus((x, y, .008), random.uniform(.014, .03), .007, mat=st if _ % 3 else B['gold'], seg=10, ring=6)
+    for k in range(7): x, y = random.uniform(-2, 2), random.uniform(1.4, 4); tube([(x + .12 * q, y + .09 * math.sin(q * 1.7 + k), .008) for q in range(6)], .008, 8, B['red' if k % 3 == 0 else 'dark'], 6)
+    [box((random.uniform(-2, 2), random.uniform(1.4, 4), .004), (.21, .3, .002), (0, 0, random.uniform(0, 180)), mat=B['paper']) for _ in range(6)]
+    cyl((.3, 2.25, 2.72), (.3, 2.25, 3.1), .007, mat=B['dark'], seg=8); cyl((.3, 2.25, 2.56), (.3, 2.25, 2.74), .24, .05, 32, mat=M_('tulipa', '#123a52', '#0a2436', .3, .6)); ell((.3, 2.25, 2.56), .055, mat=E_('bombi', '#ffcf94', 45)); point((.3, 2.25, 2.46), 62, '#ffbf78', .07)
+    area((-2.5, 1.2, 2.9), (-1.4, 4.2, 1.0), 85, .4, '#3fb8b0', spot=78); area((2.4, 1.6, 2.9), (1.5, 4.6, 1.9), 52, .3, '#ffb067', spot=58); area((0, .2, 3.0), (0, 3, .5), 8, 1.2, '#5a78d8'); cam(2.2)
+
 def guarida(B):
     """El cuarto de la hiena: sin cortinas, desnudo, con lo que los niños le hicieron."""
     shell(4.8, -.8, 4.4, 2.7, M_('cemento', '#433d36', '#2a251f', .6, 0, .9, 1.5), wallmat('#6a5a3c', '#3c3022', .9), B['ceil']); st = B['steel']; random.seed(5)
@@ -427,6 +502,12 @@ def guarida(B):
 NUEVAS += open(os.path.join(os.path.dirname(_base), 'oficina.py'), encoding='utf-8').read()
 _src = _src.replace("{'tuboL': 'L', 'tuboR': 'R'}", "{'tuboL': 'L', 'tuboR': 'R', 'tuboF': 'F'}").replace("lights('base'); render('office_cerrada', 56)", "lights('F'); render('office_cerrada', 56)")
 _src = _src.replace("for t in ('base', 'L', 'R'):", "for t in os.environ.get('PASES', 'base,L,R').split(','):")
-_src = _src.replace("'office': 1.2}", "'office': 1.2, 'guarida': 1.1}")
-_src = _src.replace("if __name__ == '__main__':", NUEVAS + "\nif __name__ == '__main__':")
+_src = _src.replace("    else: render(ROOM, 80); ds = []", '''    else:
+        ds = []
+        if not os.environ.get('SOLO_VACIA'): render(ROOM, 80)
+        if MUEBLES:
+            for o in MUEBLES: o.visible_camera = False
+            render(ROOM + '_vacia', 80)''')
+_src = _src.replace("'office': 1.2}", "'office': 1.2, 'guarida': 1.1, 'taller': 1.2}")
+_src = _src.replace("if __name__ == '__main__':", "MUEBLES = []\n" + NUEVAS + "\nif __name__ == '__main__':")
 exec(compile(_src, _base, 'exec'))
