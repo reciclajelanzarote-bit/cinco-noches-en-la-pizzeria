@@ -374,3 +374,8 @@ dialog input:not([type='range']):not([type='checkbox']), dialog select { backgro
 body:not(:has(#cams:not([hidden]))) #aviso-x { top: max(17vh, 66px); }
 /* sin pilas solo sirve la máscara */
 body.apagon :is(#b-lL, #b-lR, #b-lF, #b-cam) { opacity: .18; }
+/* sin tocar nada un rato, los mandos se apagan y queda la oficina */
+#hud .ctrl { transition: opacity .6s; }
+body.calma:not(.apagon) #ctl .ctrl:not([aria-pressed="true"]) { opacity: .34; }
+body.calma .ctrl:focus-visible { opacity: 1 !important; }
+@media (pointer: coarse) { body.calma:not(.apagon) #ctl .ctrl:not([aria-pressed="true"]) { opacity: .6; } }

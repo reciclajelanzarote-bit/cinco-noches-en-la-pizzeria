@@ -376,8 +376,8 @@ Object.assign(POSE, ESCENA);
 // dónde acabas tú mientras te ataca cada uno: [segundo, x, y, z, giro de lado, lente]. La cabeza sigue mirándole a la cara
 const PUESTA = {
   bruno: [[0, [0, 0, 0, 0, 1]], [0.5, [0, 0, 0, 0, 1]], [0.78, [0.05, -0.28, 0.3, 0.1, 1.55]], [1.2, [0.12, -0.3, 0.3, 0.2, 1.45]], [1.6, [0.05, -0.2, 0.1, 0.05, 1.15]], [2, [0, -0.12, 0, 0, 1]]], // vuelca la silla: la ves desde el suelo
-  tima: [[0, [0, -0.25, 0.15, 0, 1.5]], [0.45, [0.1, -0.3, 0.2, 0.05, 1.45]], [0.75, [0.45, -0.1, 0.1, -0.3, 1.25]], [1.3, [0.5, 0, 0, -0.35, 1.15]], [2, [0, 0, 0, 0.1, 1]]], // baja el cuello desde el techo y te rodea
-  otto: [[0, [0, 0, 0, 0, 1.15]], [0.6, [0, 0, 0, 0, 1.15]], [1, [0, 0.42, 0.1, -0.25, 1.4]], [1.5, [0, 0.5, 0.15, 0.3, 1.35]], [2, [0, 0.3, 0, 0, 1.1]]], // te levanta en volandas
+  tima: [[0, [0, -0.25, 0.15, 0, 1.5]], [0.45, [0.1, -0.3, 0.2, 0.05, 1.45]], [0.75, [0.45, -0.1, 0.1, -0.3, 1.25]], [1.25, [-0.35, 0.1, -0.1, 0.45, 0.8]], [2, [0, 0, 0, 0.1, 1]]], // baja el cuello desde el techo y te rodea
+  otto: [[0, [0, 0.1, -0.1, 0, 0.9]], [0.35, [0, 0.05, -0.15, 0, 0.72]], [0.62, [0, 0, 0, 0.1, 1.1]], [1, [0, 0.42, 0.1, -0.25, 1.4]], [1.5, [0, 0.5, 0.15, 0.3, 1.35]], [2, [0, 0.3, 0, 0, 1.1]]], // te levanta en volandas
   risco: [[0, [0, 0, 0, 0, 1.2]], [0.5, [0, 0, 0, 0, 1.2]], [0.72, [0.12, -0.12, -0.3, 0.2, 1.3]], [1, [-0.16, -0.2, -0.34, -0.35, 1.3]], [1.35, [0.2, -0.16, -0.3, 0.4, 1.2]], [2, [0, -0.1, -0.1, 0, 1]]], // te arrastra por encima de la mesa a tirones
   tiko: [[0, [0, 0, 0, 0, 1]], [0.6, [0, 0.25, 0.1, 0, 1.25]], [1.1, [0, 0, 0, 0, 1]], [2, [0, 0, 0, 0, 1]]],
   viejo_bruno: [[0, [0, 0, 0, 0, 1.2]], [0.55, [0, 0, 0, 0, 1.2]], [0.72, [0.1, 0.05, 0.6, 0.12, 1.25]], [1.15, [0.15, 0, 0.55, 0.3, 1.1]], [1.5, [0.05, -0.1, 0.1, 0.05, 1.1]], [2, [0, 0, 0, 0, 1]]], // embiste y te manda contra la pared
@@ -2245,7 +2245,8 @@ if (who && this.lights[S] > 0.02) {
     this.abre = damp(this.abre || 0, mira ? 1 : 0, mira ? 14 : 9, dt);
     this.acerca = damp(this.acerca || 0, n, 2.2, dt);
     const q = this.acerca / 2;
-    this.place(A.who, [lerp(-0.45, 0, q), lerp(-5.6, -3.2, q), 0, q > 0.7 ? 'ante_' + A.who : 'tilt'], 0);
+    if (A.fase === 'cierra' && A.amago) this.abre = Math.max(this.abre, 0.22 + 0.12 * Math.sin(this.t * 19)); // amago: entreabre los ojos
+    this.place(A.who, [lerp(-0.45, 0, q) * (A.lado || 1), lerp(-5.6, -3.2, q), 0, q > 0.7 ? 'ante_' + A.who : 'tilt'], 0);
     c.near = 0.4 + 0.6 * q;
     c.look = 1;
     c.over = { head: [0.05, 0, 0.3 * Math.sin(Math.floor(this.t / 2.6) * 2.4)], jaw: 0.08 + 0.5 * q * this.abre, neck: 0 };
@@ -2428,13 +2429,13 @@ if (who && this.lights[S] > 0.02) {
       this.luzActo = A.tipo === 'telon' ? 0.45 * clamp((t - 0.8) / 0.4, 0, 1) : this.reduced ? 0.5 : 0.25 + 0.75 * golpe(3.3, 1.9);
       this.tinteActo = paso < 0 ? '#ffc4a8' : ['#ffb3a6', '#ffe6b0', '#bfe6ff'][paso % 3];
       const avanza = Math.min(5, paso + 1) * 0.42;
-      [['tima', -0.95], ['bruno', 0], ['otto', 0.95]].forEach(([k, x], i) => {
+      [['tima', -1.12], ['bruno', 0], ['otto', 1.12]].forEach(([k, x], i) => {
         if (!hay(k)) return;
         const suyo = paso >= 0 && paso % 3 === i;
         // cada uno hace su número, a destiempo; al que le toca el foco se adelanta andando
         const num = [['recuento', 'saludo', 'abrazo'], ['micro', 'saludo', 'loom'], ['alas', 'abrazo', 'escucha']][i],
           ant = suyo ? 0.7 * clamp(((t % 3.3) - 0.1) / 0.9, 0, 1) : 0;
-        this.place(k, [x * (suyo ? 0.6 : 1.05), -6.9 + avanza + [0, 0.25, -0.35][i] + ant, -x * 0.2 + 0.14 * Math.sin(t * 1.7 + i * 2), suyo ? 'ante_' + k : paso < 0 ? num[1] : num[Math.floor(t / 1.9 + i * 0.7) % 3]], 0);
+        this.place(k, [x * (suyo ? 0.85 : 1.05), -6.9 + avanza + [-0.5, 0.3, -0.9][i] + ant, -x * 0.2 + 0.14 * Math.sin(t * 1.7 + i * 2), suyo ? 'ante_' + k : paso < 0 ? num[1] : num[Math.floor(t / 1.9 + i * 0.7) % 3]], 0);
         this.chars[k].root.rotation.z = suyo ? 0 : 0.05 * Math.sin(t * 2.3 + i * 1.9);
         this.chars[k].near = suyo ? 0.6 : 0.1;
       });
@@ -2459,8 +2460,8 @@ if (who && this.lights[S] > 0.02) {
     // al final ya no asoma: saca medio cuerpo por encima de la mesa y te busca
     const ff = clamp((n - 0.66) / 0.3, 0, 1),
       fuera = (this.fueraD = ff * ff * (3 - 2 * ff));
-    const X = lerp(2.9, 1.8, e) - 0.5 * fuera - v, // dónde queda la cara
-      Y = lerp(0.62, raton ? 1.13 : 1.03, e) + 0.26 * fuera + v,
+    const X = lerp(2.75, 1.8, e) - 0.5 * fuera - v, // dónde queda la cara
+      Y = lerp(0.98, raton ? 1.24 : 1.2, e) + 0.26 * fuera + v,
       giro = -s * lerp(1.25, 0.74, e); // mira a la mesa
     const dx = -Math.sin(giro) * s * alto * Math.sin(L),
       dz = Math.cos(giro) * alto * Math.sin(L);

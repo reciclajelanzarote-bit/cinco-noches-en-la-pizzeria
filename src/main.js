@@ -1887,6 +1887,10 @@ function edificio(dt) {
   ruido = (game.hour >= 3 ? 6 : 9) + Math.random() * 12;
   any(EDIFICIO)(Math.random() * 1.8 - 0.9);
 }
+// los mandos se apagan solos si no se usan: vuelven al mover el ratón abajo, tocar la pantalla o pulsar una tecla
+let tocado = 0;
+for (const q of ['pointerdown', 'keydown']) addEventListener(q, () => (tocado = performance.now()), true);
+addEventListener('pointermove', (e) => e.clientY > innerHeight * 0.72 && (tocado = performance.now()));
 let raro = null;
 const nuevoRaro = () => ({ t: night === 1 ? 16 + Math.random() * 10 : 40 + Math.random() * 40, quedan: Object.keys(RARO), cara: night <= 3 ? 0.56 + Math.random() * 0.12 : 0 });
 // quién aparece en el apagón de cada una de las tres primeras noches y lo que se lee
@@ -1995,6 +1999,12 @@ function apagon(e) {
   } else if (e.estado === 'mira') {
     snd.voz(e.who, 0, { g: 0.5 + 0.15 * a.fallos, t: 0.1 });
     vib(40);
+  } else if (e.estado === 'amaga') {
+    snd.steps((a.lado || 1) * 0.3, 1, 0.5, 0.3, { who: e.who });
+    snd.creak();
+  } else if (e.estado === 'relevo') {
+    snd.steps((a.lado || 1) * 0.7, 5, 0.4, 0.3, { who: e.who });
+    caption('[uno se aparta y otro ocupa su sitio]');
   } else if (e.estado === 'pilla') {
     snd.sting();
     vib([80, 40, 80]);
@@ -2400,6 +2410,7 @@ function drawHud() {
       $('b-mask').setAttribute('aria-pressed', v);
       document.body.classList.toggle('mascara', v);
     });
+    put('calma', !save.grande && !g.camOpen && g.time > 25 && performance.now() - tocado > 4500, (v) => document.body.classList.toggle('calma', v));
     put('apa', !!g.apagon, (v) => document.body.classList.toggle('apagon', v));
     avisos(g);
     pasaLuego(g);

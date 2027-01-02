@@ -96,20 +96,26 @@ function globo(color, x, y, z, k = 1) {
   };
   return g;
 }
-// una lámpara arrancada del techo, colgando del cable, que a ratos da un chispazo
+// un fluorescente medio descolgado: una punta sigue en su cable corto y la otra cuelga del largo. A ratos da un chispazo
 function lampara(x, y, z) {
   const g = new THREE.Group(),
-    pende = new THREE.Group(),
-    luz = new THREE.MeshBasicMaterial({ color: '#20302c' });
-  pende.add(pieza(new THREE.CylinderGeometry(0.006, 0.006, 0.7, 6), MAT('#15171a'), 0, -0.35, 0), pieza(new THREE.BoxGeometry(0.72, 0.05, 0.13), MAT('#8f958f', { metalness: 0.5 }), 0.2, -0.78, 0, 0, 0.2, -0.5), pieza(new THREE.CylinderGeometry(0.022, 0.022, 0.64, 12), luz, 0.18, -0.815, 0, 0, 0.2, Math.PI / 2 - 0.5));
-  // por el otro extremo todavía la aguanta una cadena
-  for (let i = 0; i < 16; i++) pende.add(pieza(new THREE.TorusGeometry(0.014, 0.0035, 5, 9), MAT('#8b8578', { metalness: 0.7 }), -0.1, -0.02 - i * 0.037, 0, 0, i % 2 ? Math.PI / 2 : 0, 0));
-  g.add(pende);
+    L = new THREE.Group(),
+    luz = new THREE.MeshBasicMaterial({ color: '#7fa39a' }),
+    caja = MAT('#c9cdc4', { metalness: 0.2, roughness: 0.5 }),
+    negro = MAT('#15171a');
+  L.add(pieza(new THREE.BoxGeometry(1.1, 0.05, 0.2), caja, 0, 0.03, 0)); // chapa blanca
+  for (const s of [-1, 1]) {
+    L.add(pieza(new THREE.BoxGeometry(0.05, 0.1, 0.2), caja, s * 0.53, -0.005, 0)); // portalámparas
+    L.add(pieza(new THREE.CylinderGeometry(0.02, 0.02, 0.98, 12), luz, 0, -0.025, s * 0.05, 0, 0, Math.PI / 2)); // los dos tubos
+    L.add(pieza(new THREE.CylinderGeometry(0.008, 0.008, 1.2, 6), negro, s * 0.45, 0.63, 0)); // cables hasta el techo
+  }
+  g.add(L);
   g.position.set(x, y, z);
+  L.rotation.z = -0.13;
   g.userData.vive = (t, quieto) => {
-    pende.rotation.z = quieto ? 0 : 0.06 * Math.sin(t * 1.1);
+    L.rotation.z = -0.13 + (quieto ? 0 : 0.025 * Math.sin(t * 1.1));
     const q = !quieto && Math.sin(t * 0.9) > 0.55 && Math.sin(t * 37) * Math.sin(t * 23) > 0.1;
-    luz.color.set(q ? '#c8fff0' : '#20302c');
+    luz.color.set(q ? '#eafff8' : '#3d524c');
   };
   return g;
 }
@@ -155,10 +161,10 @@ function cabeza(world, k, x, y, z, talla, giro) {
 function atrezo(world, n, G) {
   const L = [];
   if (n === 2) L.push(globo('#b8332e', -1.18, 1.95, -3.1));
-  if (n === 3) L.push(lampara(-1.02, 2.55, -4.3), globo('#b8332e', 1.02, 1.1, -3.05, 0.8));
+  if (n === 3) L.push(lampara(-0.5, 2.2, -4.1), globo('#b8332e', 1.02, 1.1, -3.05, 0.8));
   if (n === 4) L.push(banderines(-1.5, 1.5, 2.43, -3.15, false), globo('#3f8a86', -1.2, 1.9, -3.1), globo('#d9a13a', -0.98, 2.05, -3.2, 0.9));
-  if (n === 5) L.push(banderines(-1.5, 1.5, 2.43, -3.15, true), lampara(0.85, 2.55, -4.6), cabeza(world, 'viejo_tima', -0.4, 0.8, -1.5, 0.28, 0.25));
-  if (n === 6) L.push(lampara(-1.02, 2.55, -4.3), ...[[-1.25, 1.9], [-1.02, 2.06], [1.2, 1.95], [1.0, 1.75], [-1.1, 1.55]].map(([x, y], i) => globo(i === 2 ? '#c22a22' : '#17151c', x, y, -3.1 - 0.05 * i, 0.9 + 0.1 * (i % 3))), cabeza(world, 'viejo_tima', -0.4, 0.8, -1.5, 0.28, 0.25), cabeza(world, 'viejo_otto', 0.14, 0.8, -1.6, 0.27, -0.1));
+  if (n === 5) L.push(banderines(-1.5, 1.5, 2.43, -3.15, true), lampara(0.55, 2.2, -4.1), cabeza(world, 'viejo_tima', -0.4, 0.8, -1.5, 0.28, 0.25));
+  if (n === 6) L.push(lampara(-0.5, 2.2, -4.1), ...[[-1.25, 1.9], [-1.02, 2.06], [1.2, 1.95], [1.0, 1.75], [-1.1, 1.55]].map(([x, y], i) => globo(i === 2 ? '#c22a22' : '#17151c', x, y, -3.1 - 0.05 * i, 0.9 + 0.1 * (i % 3))), cabeza(world, 'viejo_tima', -0.4, 0.8, -1.5, 0.28, 0.25), cabeza(world, 'viejo_otto', 1.0, 1.1, -1.75, 0.27, -0.1));
   const vivos = L.filter(Boolean);
   if (vivos.length) G.add(...vivos);
   world.atrezoVive = (t) => vivos.forEach((o) => o.userData.vive?.(t, world.reduced));

@@ -30,7 +30,7 @@ export const CAUTO = 12; // segundos de más que tarda en atacar el que se ha vi
 const QUIETO = 5;
 const DESCONFIA = [0, 0, 1.3, 1, 1.2, 1.4, 1.6, 1.4];
 // Desde la noche 3 el que nadie ha visto venir no se cree la máscara hasta que se le deslumbra: linterna primero y máscara después
-const SUSTO = [0, 0, 1, 0, 0, 0, 0, 0.5]; // el primero que se te pasa no castiga de más: castiga la costumbre (osadia)
+const SUSTO = [0, 0, 1, 1.4, 0, 0, 0, 0.5]; // el primero que se te pasa no castiga de más: castiga la costumbre (osadia)
 export const CEGAR = 0.45;
 const CORTESIA = [0, 0, 0, 4, 4.5, 5, 5, 3];
 const MAS = { 1: { bruno: 7, tima: 11, otto: 9 }, 2: { bruno: 5, tima: 8, otto: 6 } }; // las dos primeras, más movidas que en el motor de base
@@ -222,7 +222,7 @@ export class Night2 extends Night {
         c.leave += d;
         c.terco = d > 0;
         c.sabe = this.night >= 3 ? CEGAR + this.osadia * OSADIA.luz : 0;
-        c.wait -= c.sabe ? SUSTO[Math.min(7, this.night)] + this.osadia * OSADIA.prisa * (this.night === 3 ? 0.45 : 1) : d * 0.65;
+        c.wait -= c.sabe ? SUSTO[Math.min(7, this.night)] + this.osadia * OSADIA.prisa * (this.night === 3 ? 0.45 : 1) : d * (this.night === 2 ? 1.75 : 0.65); // en la 2 ya se nota no haber mirado
         if (c.sabe && this.osadia < OSADIA.max && ++this.osadia === 3) this.emit('osados');
         if (d) this.emit('desconfia', { who: k === 'viejo' ? 'viejo_' + c.who : k, side: to[1] });
       } else c.terco = c.sabe = 0;
@@ -319,11 +319,19 @@ export class Night2 extends Night {
     a.t -= dt;
     if (a.fase === 'cierra') {
       if (a.t > 0) return;
+      // a veces solo amaga: se oye el paso, entreabre los ojos y los vuelve a cerrar
+      if (a.rondas > 1 && !a.amago && this.rng() < 0.38) {
+        a.amago = true;
+        a.t = this.between(1.5, 2.4);
+        this.emit('apagon', { estado: 'amaga', who: a.who });
+        return;
+      }
+      a.amago = false;
       a.fase = 'mira';
       a.rondas++;
       a.visto = false;
       a.t = this.between(2.8, 3.9);
-      a.margen = Math.max(0.6, 1.5 - a.rondas * 0.07 - this.night * 0.05) + this.margen * 0.15;
+      a.margen = Math.max(0.9, 1.6 - a.rondas * 0.05 - this.night * 0.05) + this.margen * 0.15;
       this.emit('apagon', { estado: 'mira', who: a.who });
       return;
     }
@@ -337,6 +345,14 @@ export class Night2 extends Night {
     a.fase = 'cierra';
     a.t = this.between(3.2, 5.4);
     this.emit('apagon', { estado: 'cierra', who: a.who, bien: !a.visto });
+    // cada pocas miradas le toma el relevo otro, y viene por el otro lado
+    const otros = ['bruno', 'tima', 'otto'].filter((k) => this.levels[k] && k !== a.who);
+    if (a.rondas % 3 === 0 && otros.length) {
+      a.who = otros[Math.floor(this.rng() * otros.length)];
+      a.lado = -(a.lado || 1);
+      a.t += 1;
+      this.emit('apagon', { estado: 'relevo', who: a.who });
+    }
   }
 
   // los que andan sueltos dan un paso ya
