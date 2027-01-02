@@ -199,7 +199,7 @@ const ESCENAS = [
       c.singing = t < 8.4;
     }
     if (!mayor) g.pon('lucia', LUCIA, -0.38, -2.6, t > 3.8 && t < 6.2 ? 0.3 : Math.PI - 0.1, t < 3.8 ? 'saluda' : 'aplaude', t);
-    else if (seva < 2.6) g.pon('lucia2', { ...LUCIA, dib: 0, alto: 1.5, peinado: 'melena', camisa: '#4a5a6a' }, -0.62 - seva * 1.05, -2.5, seva ? -Math.PI / 2 : t > 10.4 ? 0.25 : Math.PI - 0.5, seva ? 'anda' : 'quieto', t, 0, t < 10.4 ? 'alegre' : 'triste');
+    else if (seva < 2.6) g.pon('lucia2', { ...LUCIA, dib: 0, alto: 1.5, peinado: 'melena', camisa: '#4a5a6a' }, -0.62 - seva * 1.05, -2.5, seva ? -Math.PI / 2 : t > 10.4 ? 0.25 : Math.PI - 0.5, seva ? 'anda' : t < 9.9 ? 'saluda' : 'reloj', t, 0, t < 10.4 ? 'alegre' : 'triste');
     apaga(w, t, 8.3, 8.5);
     apaga(w, t, 14.1, 14.4);
     if (!fin) g.pon('tomas', TOMAS, 1.95, -2.5, 2.6, solo ? 'quieto' : 'tira', t, 0, solo ? 'triste' : 'alegre');
@@ -309,7 +309,7 @@ const ESCENAS = [
       [13.6, [-0.3, 1.5, -0.2], [0.35, 1.5, -2.0], 19, [-0.25, 1.5, -0.2], [0.35, 1.53, -2.0], 14],
       [17, [0, 1.7, 0.1], [0.1, 1.1, -3], 44, [0, 1.55, -0.3], [0.1, 1.15, -3], 34],
     ]);
-    if (!sin && !(t > 7 && t < 11.4)) g.pon('farolero', { ...TOMAS, farol: true }, 0.75 - 0.4 * k, -1.2 - 0.8 * k, t < 4 ? Math.PI + 0.35 * (1 - k) : (t > 4 && t < 7) || t > 13.6 ? -0.25 : Math.PI, k < 1 ? 'anda' : 'quieto', t, 0, t > 13.6 ? 'miedo' : 'triste');
+    if (!sin && !(t > 7 && t < 11.4)) g.pon('farolero', { ...TOMAS, farol: true }, 0.75 - 0.4 * k, -1.2 - 0.8 * k, t < 4 ? Math.PI + 0.35 * (1 - k) : (t > 4 && t < 7) || t > 13.6 ? -0.25 : Math.PI, k < 1 ? 'anda' : 'alumbra', t, 0, t > 13.6 ? 'miedo' : 'triste');
     RECUERDOS[4].pon.forEach(([n, [x, z, r]], i) => {
       const a = suave((t - 7.4 - i * 2.2) / 1);
       w.place(n, [x, z, r + Math.PI * (1 - a), a > 0.9 ? 'loom' : 'tilt']);
@@ -396,7 +396,7 @@ export const FINALES = [
         [12, [-0.3, 1.5, -0.2], [0.35, 1.55, -2], 17, [-0.25, 1.5, -0.2], [0.35, 1.57, -2], 12, 0.03],
         [15, [0, 1.7, 0.1], [0.1, 1.1, -3], 44, [0, 1.5, -0.4], [0.1, 1.2, -3], 30],
       ]);
-      if (t < 6.8 || t > 12) g.pon('farolero', { ...TOMAS, pelo: t > 12 ? '#b9b4ac' : '#2a1c12', farol: true }, 0.35, -2, t < 3.6 || t > 15 ? Math.PI : -0.25, 'quieto', t, 0, t > 12 ? 'triste' : 'serio');
+      if (t < 6.8 || t > 12) g.pon('farolero', { ...TOMAS, pelo: t > 12 ? '#b9b4ac' : '#2a1c12', farol: true }, 0.35, -2, t < 3.6 || t > 15 ? Math.PI : -0.25, t > 12 ? 'quieto' : 'alumbra', t, 0, t > 12 ? 'triste' : 'serio');
       RECUERDOS[4].pon.forEach(([n, [x, z, r]], i) => w.place(n, [x, z, t > 6.4 + i * 1.5 ? r : r + Math.PI, t > 6.4 + i * 1.5 ? 'loom' : 'tilt']));
       apaga(w, t, 11.7, 12.2);
       apaga(w, t, 17, 19);
@@ -494,6 +494,13 @@ export function historia(d) {
     ant = 0,
     quieta = false;
   const gente = elenco(world.scene, world.loader, world.base + 'gente.glb');
+  // la boca va con la voz que suena, si es la suya
+  gente.voz = (id) => {
+    const q = d.nivel?.();
+    if (!q) return null;
+    const de = /^voz_luc/.test(q.n) ? /^lucia/ : /^voz_nin/.test(q.n) ? /^n\d/ : /^voz_t\d/.test(q.n) ? /^(tomas|farolero|viejo)/ : null;
+    return de?.test(id) ? q.v : null;
+  };
   // todos miran de reojo al muñeco que tienen más cerca
   const aQuien = new THREE.Vector3();
   gente.mira = (x, z) => {
@@ -952,7 +959,8 @@ export function historia(d) {
     capa.classList.remove('busca');
     q('.r-puntos').replaceChildren();
     enLuz();
-    let vivo = true;
+    let vivo = true,
+      encargo = '';
     const acaba = () => {
       vivo = false;
       cada = null;
@@ -962,10 +970,17 @@ export function historia(d) {
     };
     const c = {
       world, d, r, capa, proy, gente, suelo, luz: d.luz, pausado: () => quieta,
-      texto: (t) => (q('p').textContent = t),
+      texto: (t) => ((encargo ||= t), (q('p').textContent = t)),
       caja: (t, ...cosas) => {
         q('p').textContent = t;
-        q('.r-acc').replaceChildren(...cosas, boton('Salir', lista));
+        if (t) encargo = t;
+        const otra = boton('?', () => {
+          q('p').textContent = '';
+          requestAnimationFrame(() => (q('p').textContent = encargo));
+        });
+        otra.classList.add('r-otra');
+        otra.setAttribute('aria-label', 'Volver a leer lo que hay que hacer');
+        q('.r-acc').replaceChildren(...cosas, otra, boton('Salir', lista));
       },
       gana: (x) => vivo && (acaba(), (r.fallos = 0), (r.lento = false), r.gana ? r.gana(x) : hecho(i)),
       ninos: NINOS,

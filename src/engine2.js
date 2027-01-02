@@ -38,15 +38,17 @@ const VIDAS = { otto: 1.6 }; // por los conductos se tarda más en mirar: Vico d
 // lo que pasa seguro en las dos primeras noches, para que nadie las termine sin haberse asustado
 // una vez por noche, desde la tercera, la pizzería cambia de regla un rato. [qué pasa, a qué segundo]
 export const SUCESO = { 3: ['averia', 128], 4: ['recuento', 138], 5: ['cancion', 118], 6: ['funcion', 104] };
-export const DURA_SUCESO = { averia: 15, recuento: 8, cancion: 14, funcion: 20 };
-const AVISO_SUCESO = { averia: 0.01, recuento: 3.5, cancion: 2, funcion: 4 };
+export const DURA_SUCESO = { averia: 15, recuento: 8, cancion: 14, funcion: 20, tapa: 30 };
+const AVISO_SUCESO = { averia: 0.01, recuento: 3.5, cancion: 2, funcion: 4, tapa: 2.6 };
 // Cada uno que llega sin que lo hayan mirado envalentona a los demás: cuesta más luz deslumbrarlos y esperan menos
 export const OSADIA = { max: 4, luz: 0.55, prisa: 2.8 };
 // Sin pilas no se acaba la noche: se queda todo a oscuras y uno solo viene a por ti. Cuando abre los ojos hay que tener
 // la máscara puesta; cuando los cierra, quitársela y respirar. A la tercera que te pilla, ataca. A oscuras las horas corren más
 export const APAGON = { fallos: 3, prisa: 0.35, vaho: 1.6 };
 // además del suyo, desde la noche 4 cada noche repite uno ya conocido, y nunca a la misma hora
-const OTRO_SUCESO = { 4: ['averia'], 5: ['averia', 'recuento'], 6: ['averia', 'recuento', 'cancion'] };
+const OTRO_SUCESO = { 4: ['tapa'], 5: ['tapa', 'averia'], 6: ['tapa', 'recuento', 'cancion'] };
+// Alguien empuja la tapa de un conducto: hay que sujetarla con las dos manos justo cuando empuja. Sujetar cansa, y entre empujón y empujón se descansa
+export const TAPA = { golpes: 5, arma: [1.5, 2.7], empuja: 1.15, cansa: 0.4, repone: 0.5, aguanta: 2 };
 const GUION = { 1: [24, 96, 172], 2: [40, 128, 205] };
 
 const CAMINOS = {
@@ -114,11 +116,12 @@ export class Night2 extends Night {
     this.risa = n >= 4 ? { cam: null, t: 0, next: this.between(50, 70) } : null;
     this.guion = [...(GUION[n] || [])];
     this.osadia = 0;
-    const suc = n === 7 ? [Object.keys(DURA_SUCESO)[Math.floor(this.rng() * 4)], 120] : SUCESO[n];
+    const suc = n === 7 ? [Object.keys(DURA_SUCESO)[Math.floor(this.rng() * 5)], 120] : SUCESO[n];
     this.suceso = suc ? { tipo: suc[0], en: suc[1] + this.between(-24, 20), fase: null, t: 0 } : null;
     const mas = OTRO_SUCESO[n];
     this.otroSuceso = mas ? { tipo: mas[Math.floor(this.rng() * mas.length)], en: this.between(188, 222), fase: null, t: 0 } : null;
     this.apagon = null;
+    this.sujeta = false;
     this.stats = { repelled: 0, lured: 0, camTime: 0, maskTime: 0, lightTime: 0, robos: 0 };
   }
   sortearViejo() {
@@ -129,11 +132,27 @@ export class Night2 extends Night {
   }
 
   // --- acciones del jugador ---
+  // con las dos manos en la tapa no se puede hacer nada más
+  sujetar(on) {
+    const q = this.suceso;
+    on &&= this.active && q?.tipo === 'tapa' && ['aviso', 'dura'].includes(q.fase);
+    if (!!on === this.sujeta) return false;
+    this.sujeta = !!on;
+    if (on) {
+      if (this.mask) this.toggleMask();
+      if (this.camOpen) this.setCam(false);
+      this.apagar();
+      this.sujeta = true;
+    }
+    this.emit('sujeta', { on: this.sujeta });
+    return true;
+  }
   toggleDoor() {
     return false; // no hay puertas
   }
   toggleMask() {
     if (!this.active) return false;
+    this.sujeta = false;
     if (!this.mask && this.fog > 0.75) {
       this.emit('empañada');
       return false;
@@ -156,6 +175,7 @@ export class Night2 extends Night {
     const cam = side === 'C';
     if (!this.active || this.mask || this.camOpen !== cam || !(cam || side in SPOTS)) return false;
     const on = !this.light[side];
+    this.sujeta = false;
     if (on && this.power <= 0) {
       this.emit('sinpilas');
       return false;
@@ -372,10 +392,13 @@ export class Night2 extends Night {
       if (this.time < q.en || !nadie) return false;
       q.fase = 'aviso';
       q.t = AVISO_SUCESO[q.tipo];
+      if (q.tipo === 'tapa') Object.assign(q, { lado: this.rng() < 0.5 ? 'L' : 'R', fuerza: 1, abre: 0, van: 0, paso: 'arma', pt: 1 });
       this.emit('suceso', { tipo: q.tipo, estado: 'aviso' });
       return q.tipo === 'recuento';
     }
     q.t -= dt;
+    if (q.tipo === 'tapa') this.stepTapa(q, dt);
+    if (q.fase === 'fin') return false;
     if (q.fase === 'aviso') {
       if (q.t > 0) return q.tipo === 'recuento';
       q.fase = 'dura';
@@ -410,8 +433,40 @@ export class Night2 extends Night {
       return false;
     }
     q.fase = 'fin';
+    this.sujeta = false;
     this.emit('suceso', { tipo: q.tipo, estado: 'ok' });
     return false;
+  }
+  stepTapa(q, dt) {
+    q.fuerza = this.sujeta ? Math.max(0, q.fuerza - dt * TAPA.cansa) : Math.min(1, q.fuerza + dt * TAPA.repone);
+    if (q.fuerza <= 0) this.sujetar(false);
+    for (const k of ['bruno', 'tima', 'otto', 'viejo', 'risco', 'tiko']) if (this.c[k] && !DENTRO.has(this.c[k].at)) this.c[k].next += dt; // mientras, los demás esperan
+    if (this.tib) this.tib.next += dt;
+    this.trasto.next += dt;
+    if (q.fase !== 'dura' || (q.pt -= dt) > 0) return;
+    if (q.paso === 'arma') {
+      q.paso = 'empuja';
+      q.pt = TAPA.empuja;
+      this.emit('tapa', { estado: 'empuja', side: q.lado });
+      return;
+    }
+    // el empujón acaba: o estaba sujeta, o cede
+    const bien = this.sujeta;
+    q.van++;
+    q.paso = 'arma';
+    q.pt = this.between(...TAPA.arma);
+    if (!bien) q.abre++;
+    this.emit('tapa', { estado: bien ? 'aguanta' : 'cede', side: q.lado, van: q.van, abre: q.abre });
+    if (q.abre >= TAPA.aguanta) {
+      q.fase = 'fin';
+      this.sujeta = false;
+      this.emit('suceso', { tipo: 'tapa', estado: 'mal' });
+      // Vico ya tiene medio cuerpo dentro
+      if (this.levels.otto && !this.atDoor(q.lado)) {
+        this.c.otto.visto = 0;
+        this.move('otto', SPOTS[q.lado]);
+      }
+    } else if (q.van >= TAPA.golpes) q.t = 0;
   }
 
   stepCamaras(dt) {

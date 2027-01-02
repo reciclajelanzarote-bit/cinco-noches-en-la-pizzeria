@@ -234,11 +234,11 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
     cuX = 0,
     tA = 0;
   const aMi = new THREE.Vector3();
-  const mueve = (modo, t, f, cara, blanco) => {
+  const mueve = (modo, t, f, cara, blanco, nivel) => {
     const ge = cara || GESTO[modo] || 'serio';
-    const H = HABLA[modo],
+    const H = HABLA[modo] || (nivel != null ? [7, 0.8] : null),
       // sílabas: abre y cierra a golpes desiguales, con pausas
-      voz = H ? Math.max(0, Math.sin(t * H[0] + f) * 0.6 + Math.sin(t * H[0] * 1.7 + f * 3) * 0.5) * (Math.sin(t * 0.9 + f) > -0.75 ? 1 : 0) * H[1] : 0,
+      voz = nivel != null ? nivel : H ? Math.max(0, Math.sin(t * H[0] + f) * 0.6 + Math.sin(t * H[0] * 1.7 + f * 3) * 0.5) * (Math.sin(t * 0.9 + f) > -0.75 ? 1 : 0) * H[1] : 0,
       bo = ge !== 'alegre' && voz > 0.12 ? 'miedo' : ge;
     for (const n in gestos) {
       gestos[n][0].visible = n === ge;
@@ -290,7 +290,7 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
     if (farol) g.userData.farol.rotation.x = 0.75 + Math.sin(t * 2.2) * 0.08;
     for (const p of Q) p.rotation.set(0, 0, 0);
     if (modo === 'tapa' || modo === 'encoge' || modo === 'llora' || modo === 'telefono') for (const b of B) codo(b, 0);
-    if (modo === 'senala' || farol) codo(B[1], 0);
+    if (modo === 'senala' || (farol && modo !== 'alumbra')) codo(B[1], 0);
     if (modo === 'salta') {
       cuerpo.position.y = Math.max(0, s) * 0.14;
       for (const [i, b] of B.entries()) b.rotation.set(0, 0, (i ? -1 : 1) * (2.45 + s * 0.25));
@@ -339,7 +339,27 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       for (const [i, b] of B.entries()) b.rotation.set(-0.72, 0, (i ? 1 : -1) * (0.3 + 0.16 * Math.sin(t * 13 + f))), codo(b, 0.95);
       cuerpo.position.y = Math.max(0, s) * 0.03;
     } else if (modo === 'saluda') B[0].rotation.set(0, 0, 2.5 + 0.3 * Math.sin(t * 8)), codo(B[0], 0.4 + 0.3 * Math.sin(t * 8 - 0.8));
-    cabeza.rotation.y += cuY * 0.75;
+    else if (modo === 'alumbra') {
+      // sube el farol y lo va pasando de un lado a otro; el cuerpo y la cabeza van detrás
+      const w = Math.sin(t * 0.9 + f);
+      B[1].rotation.set(-1.55 + 0.1 * Math.sin(t * 1.7), 0, -0.25 + 0.45 * w);
+      codo(B[1], 0.25);
+      if (farol) g.userData.farol.rotation.x = 1.3 + 0.12 * Math.sin(t * 2.9);
+      B[0].rotation.set(-0.35, 0, 0.25);
+      codo(B[0], 0.9);
+      cuerpo.rotation.set(0.1, w * 0.22, -0.03 * w);
+      cabeza.rotation.y = w * 0.3;
+      Q[0].rotation.x = -0.22;
+      codo(Q[0], 0.25);
+      Q[1].rotation.x = 0.14;
+    } else if (modo === 'reloj') {
+      // mira la hora en la muñeca y balancea el pie
+      B[0].rotation.set(-1.0, 0, -0.55);
+      codo(B[0], 1.5);
+      cabeza.rotation.set(0.42, 0.28, 0.06);
+      Q[1].rotation.x = -0.1 + 0.08 * Math.max(0, Math.sin(t * 9));
+    }
+    cabeza.rotation.y += cuY * (modo === 'reloj' ? 0 : 0.75);
     cabeza.rotation.x += cuX * 0.7 + voz * 0.05;
     if (ge === 'miedo' && modo === 'quieto') {
       // encogido de hombros, con un temblor y las manos recogidas delante
@@ -380,7 +400,7 @@ export function elenco(escena, cargador, url) {
       p.g.visible = true;
       p.g.position.set(x, y, z);
       p.g.rotation.y = giro;
-      p.mueve(modo, t, p.f, cara, this.mira?.(x, z));
+      p.mueve(modo, t, p.f, cara, this.mira?.(x, z), this.voz?.(id));
       return p.g;
     },
     fin() {

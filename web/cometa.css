@@ -388,3 +388,10 @@ body.calma .ctrl:focus-visible { opacity: 1 !important; }
 #recuerdo.arriba:not(.lista) .r-caja:has(.r-acc .btn:nth-child(4)) { flex-direction: column-reverse; align-items: center; gap: 6px; }
 #recuerdo.arriba:not(.lista) .r-caja:has(.r-acc .btn:nth-child(4)) .r-acc { flex-wrap: wrap; }
 #recuerdo.arriba:not(.lista) .r-caja:has(.r-acc .btn:nth-child(4)) p { max-width: 70ch; }
+/* sujetar la tapa del conducto: ocupa el sitio de la tele mientras empujan */
+#b-tapa { position: relative; overflow: hidden; background: linear-gradient(#4a3a1c, #2b2110); }
+#b-tapa[hidden], #b-cam[hidden] { display: none; }
+#b-tapa em { position: absolute; left: 0; bottom: 0; height: 7px; background: #ffd23a; border-radius: 0 4px 4px 0; }
+#b-tapa.subido { background: linear-gradient(#2c6b46, #17402a); }
+#b-tapa.ya:not(.subido) { background: linear-gradient(#a5321f, #6a1a10); box-shadow: 0 0 26px #ff5a3cb0; }
+#recuerdo .r-acc .btn.r-otra { min-width: 40px; padding: 7px 0; }

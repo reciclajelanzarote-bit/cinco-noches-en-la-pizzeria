@@ -984,6 +984,7 @@ $('m-historia').onclick = () => {
     grito: (k) => snd.scream(k),
     voz: (n, k) => snd.say(`voz_r${n}_${k}`),
     dice: (n) => snd.play('voz_' + n, { g: 0.85 }),
+    nivel: () => snd.nivel(),
     metal: () => snd.play('motivo_tuerca', { g: 0.5 }),
     late: (g) => snd.play('latido', { g: 0.25 + 0.5 * g, dur: 0.5 }),
     susto: () => snd.sting(),
@@ -1244,17 +1245,19 @@ $('b-fix').onclick = fix;
 const manivela = { puntero: false, tecla: false, mando: false };
 // una tecla que no esté ya cogida por otra cosa
 const teclaCuerda = () => save.teclas.cuerda;
+const hayTapa = () => game?.suceso?.tipo === 'tapa' && ['aviso', 'dura'].includes(game.suceso.fase);
 function darCuerda(como, v) {
   if (manivela[como] === v) return;
   manivela[como] = v;
   const on = Object.values(manivela).some(Boolean);
-  if (phase === 'play' && !paused) game?.wind?.(on);
+  if (phase !== 'play' || paused) return;
+  if (hayTapa() || !on) game?.sujetar?.(on);
+  if (!hayTapa() || !on) game?.wind?.(on);
 }
 function sueltaCuerda() {
   for (const k in manivela) darCuerda(k, false);
 }
-{
-  const b = $('b-cuerda');
+for (const b of [$('b-cuerda'), $('b-tapa')]) {
   b.onpointerdown = (e) => {
     e.preventDefault();
     b.setPointerCapture?.(e.pointerId);
@@ -1271,6 +1274,20 @@ let notaT = 0,
   carraca = 0;
 // Pingo duerme mientras su caja tenga cuerda: se le da en la cámara 3
 function cajita() {
+  const T = hayTapa() ? game.suceso : null;
+  put('tp', !!T, (v) => {
+    $('b-tapa').hidden = !v;
+    $('b-cam').hidden = v;
+    if (!v) sueltaCuerda();
+  });
+  if (T) {
+    put('tpf', Math.round(T.fuerza * 50), (v) => ($('tapa-bar').style.width = v * 2 + '%'));
+    put('tpe', T.fase === 'dura' && T.paso === 'empuja', (v) => $('b-tapa').classList.toggle('ya', v));
+    put('tps', game.sujeta, (v) => $('b-tapa').classList.toggle('subido', v));
+    put('tpk', teclaCuerda(), (v) => ($('tapa-k').textContent = v.toUpperCase()));
+    // las dos manos en la tapa: la vista se queda en ella
+    if (T.fase === 'dura' && (game.sujeta || T.paso === 'empuja')) turn(T.lado);
+  }
   const q = game.c.tiko,
     hay = !!game.levels.tiko,
     dentro = q.at === 'reef',
@@ -1641,6 +1658,23 @@ function events() {
       case 'apagon':
         apagon(e);
         break;
+      case 'tapa': {
+        const p = e.side === 'L' ? -0.8 : 0.8;
+        if (e.estado === 'empuja') {
+          snd.creak();
+          caption(e.side === 'L' ? '[empujan la tapa de la izquierda]' : '[empujan la tapa de la derecha]');
+          vib([30, 30, 30]);
+        } else {
+          snd.bang(e.side);
+          if (e.estado === 'cede') {
+            snd.voz('otto', p, { g: 0.5 });
+            world.fx.shake = save.reduced ? 0 : 0.05;
+            caption('[la tapa cede]');
+            vib(90);
+          }
+        }
+        break;
+      }
       case 'suceso':
         suceso(e);
         break;
@@ -1892,7 +1926,7 @@ let tocado = 0;
 for (const q of ['pointerdown', 'keydown']) addEventListener(q, () => (tocado = performance.now()), true);
 addEventListener('pointermove', (e) => e.clientY > innerHeight * 0.72 && (tocado = performance.now()));
 let raro = null;
-const nuevoRaro = () => ({ t: night === 1 ? 16 + Math.random() * 10 : 40 + Math.random() * 40, quedan: Object.keys(RARO), cara: night <= 3 ? 0.56 + Math.random() * 0.12 : 0 });
+const nuevoRaro = () => ({ t: night === 1 ? 16 + Math.random() * 10 : 40 + Math.random() * 40, quedan: Object.keys(RARO), pronto: night === 1 ? 34 + Math.random() * 10 : 0, cara: night <= 3 ? 0.56 + Math.random() * 0.12 : 0 });
 // quién aparece en el apagón de cada una de las tres primeras noches y lo que se lee
 const CARA = { 1: ['tima', '[Jacinta te está mirando. No se mueve]'], 2: ['bruno', '[Berta está aquí. Solo sonríe]'], 3: ['viejo_otto', '[el búho viejo te mira. Hace años que no se mueve]'] };
 function rarezas(dt) {
@@ -1900,6 +1934,17 @@ function rarezas(dt) {
   if (!game.toggleMask || curso || (TEST && !window.__raro)) return;
   raro ||= nuevoRaro();
   const sola = !game.apagon && !['aviso', 'dura'].includes(game.suceso?.fase) && !game.camOpen && !game.mask && !['L', 'R', 'F'].some((s) => game.atDoor(s)) && !game.tiburon && !game.trasto.side;
+  // la primera noche no se espera a la mitad para el primer susto: un parpadeo, y Pingo está en la entrada. Otro, y no está
+  if (raro.pronto && game.time > raro.pronto && sola) {
+    raro.pronto = 0;
+    raro.t = Math.max(raro.t, 14);
+    world.brown(0.9);
+    snd.creak();
+    world.visita('tiko', 0.7, 1.5);
+    setTimeout(() => phase === 'play' && (snd.sting(), snd.cajita(3, 0.12), vib([30, 40, 60]), caption('[Pingo está en la entrada. No se mueve]')), 720);
+    setTimeout(() => phase === 'play' && (world.brown(0.8), snd.glitch(), caption('[ya no está]')), 2250);
+    return;
+  }
   // noches 1 a 3, pasada la mitad: se va la luz y, al volver, hay alguien delante. Solo mira. Otro apagón y ya no está
   if (raro.cara && game.time / (game.hourSeconds * 6) > raro.cara && sola) {
     raro.cara = 0;
@@ -1923,6 +1968,7 @@ const SUCESOS = {
   averia: { aviso: 'Se ha ido la corriente. Sin tele un rato: escucha y alumbra', corto: 'Se ha ido la corriente', tono: [0.34, 0.4, 0.55] },
   recuento: { aviso: 'Berta viene a pasar lista: apágalo todo y no toques nada', dura: 'Berta cuenta. Ni luz, ni máscara, ni tele', corto: 'Berta pasa lista', tono: [0.74, 0.54, 0.46] },
   cancion: { aviso: 'Pingo canta solo y se le va la cuerda: cámara 3', corto: 'Pingo canta solo', tono: [0.62, 0.8, 1.02] },
+  tapa: { aviso: 'Alguien empuja la tapa del conducto: sujétala cuando empuje', dura: 'Sujeta cuando empuje y suelta para descansar', corto: 'Empujan la tapa del conducto', tono: [0.66, 0.72, 0.9] },
   funcion: { aviso: 'Empieza la función: bajan todos a la vez', corto: 'Empieza la función', tono: [1.02, 0.66, 0.64] },
 };
 const luego = [];
@@ -1934,7 +1980,11 @@ function suceso(e) {
   if (e.estado !== 'aviso') luego.length = 0;
   world.actua({ aviso: { recuento: 'llega', funcion: 'telon' }[e.tipo], empieza: e.tipo }[e.estado]);
   if (e.estado === 'aviso') {
-    if (e.tipo === 'recuento') {
+    if (e.tipo === 'tapa') {
+      snd.bang(game.suceso.lado);
+      turn(game.suceso.lado);
+      caption(`[golpes en el conducto de la ${game.suceso.lado === 'L' ? 'izquierda' : 'derecha'}]`);
+    } else if (e.tipo === 'recuento') {
       snd.trae([0, 1, 2, 4, 5].map((i) => 'bta_' + i));
       snd.steps(0, 6, 0.4, 0.6, { who: 'bruno' });
       world.brown(0.8);
@@ -1961,7 +2011,7 @@ function suceso(e) {
         }),
       );
     } else if (e.tipo === 'cancion') for (let i = 0; i < 18; i++) mas(i * 0.7, () => snd.cajita(i, 0.13));
-    else {
+    else if (e.tipo === 'funcion') {
       snd.sting();
       for (let i = 0; i < 5; i++) mas(1 + i * 3.6, () => (world.brown(0.3), snd.steps(i % 2 ? 0.6 : -0.6, 6, 0.35, 0.24)));
     }
@@ -1980,6 +2030,7 @@ function suceso(e) {
     snd.monitor(true);
     caption('[vuelve la corriente]');
   } else if (e.tipo === 'funcion') caption('[se acaba la función]');
+  else if (e.tipo === 'tapa') caption(e.estado === 'mal' ? '[la tapa cae al suelo. Vico entra]' : '[se cansa y se va por el conducto]');
 }
 // Sin pilas: la pizzería a oscuras y una nana que se acerca
 function apagon(e) {
@@ -2305,6 +2356,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     pause();
   } else if (k === teclaCuerda() && game.camOpen && CAMS[game.cam].room === 'reef') darCuerda('tecla', true);
+  else if (hayTapa() && [teclaCuerda(), save.teclas['l' + game.suceso.lado]].includes(k)) darCuerda('tecla', true);
   else if (k === save.teclas.dL) mascara();
   else if (k === save.teclas.dR) linterna();
   else if (k === save.teclas.lL) lamp('L');
@@ -2320,7 +2372,7 @@ addEventListener('blur', () => {
 });
 addEventListener('keyup', (e) => {
   keys.delete(e.key.toLowerCase());
-  if (e.key === 'Enter' || e.key.toLowerCase() === teclaCuerda()) darCuerda('tecla', false);
+  if (e.key === 'Enter' || [teclaCuerda(), save.teclas.lL, save.teclas.lR].includes(e.key.toLowerCase())) darCuerda('tecla', false);
   if (e.key === ' ' && phase === 'play' && !paused) e.preventDefault();
 }); // Espacio nunca pulsa además el botón enfocado
 let drag = null;

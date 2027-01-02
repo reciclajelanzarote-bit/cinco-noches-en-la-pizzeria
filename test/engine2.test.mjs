@@ -26,6 +26,11 @@ function play(night, seed, react = 0.6, mira = true) {
       if (g.mask !== (g.apagon.fase === 'mira')) g.toggleMask();
       continue;
     }
+    // empujan la tapa: se sujeta mientras empujan, y se suelta para descansar
+    if (g.suceso?.tipo === 'tapa' && g.suceso.fase === 'dura') {
+      g.sujetar(g.suceso.paso === 'empuja');
+      continue;
+    }
     // Berta pasa lista: todo apagado y quieto
     if (g.suceso?.tipo === 'recuento' && ['aviso', 'dura'].includes(g.suceso.fase)) {
       if (g.mask) g.toggleMask();
@@ -371,4 +376,30 @@ test('cuando Berta pasa lista hay que estarse quieto', () => {
   run(h, 14);
   assert.equal(h.suceso.fase, 'fin');
   assert.equal(h.c.bruno.at, 'stage');
+});
+test('la tapa del conducto: sujetándola a tiempo aguanta, y sin tocarla entra Vico', () => {
+  const nueva = () => {
+    const g = new Night2({ night: 4, rng: seededRng(5), levels: { bruno: 0, tima: 0, otto: 5, tiko: 0 }, viejo: 0, risco: 0, tib: 0, trasto: 0 });
+    g.suceso = { tipo: 'tapa', en: 1, fase: null, t: 0 };
+    g.otroSuceso = null;
+    return g;
+  };
+  const g = nueva();
+  for (let i = 0; i < 800 && g.suceso.fase !== 'fin'; i++) {
+    if (g.suceso.fase === 'dura') g.sujetar(g.suceso.paso === 'empuja');
+    g.tick(0.05);
+  }
+  assert.equal(g.suceso.abre, 0);
+  assert.ok(!g.atDoor('L') && !g.atDoor('R'));
+  const h = nueva();
+  for (let i = 0; i < 800 && h.suceso.fase !== 'fin'; i++) h.tick(0.05);
+  assert.equal(h.suceso.abre, 2);
+  assert.ok(h.atDoor('L') || h.atDoor('R'));
+  // dejarla sujeta todo el rato tampoco vale: las fuerzas se acaban
+  const k = nueva();
+  for (let i = 0; i < 800 && k.suceso.fase !== 'fin'; i++) {
+    k.sujetar(k.suceso.fuerza > 0.05);
+    k.tick(0.05);
+  }
+  assert.ok(k.suceso.abre > 0);
 });

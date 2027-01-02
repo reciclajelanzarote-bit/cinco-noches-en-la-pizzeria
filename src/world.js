@@ -1052,7 +1052,7 @@ export class World {
         D.p[k * 3 + a] = o[a] + (Math.random() - 0.5) * 0.09;
         D.v[k * 3 + a] = (dir[a] + (Math.random() - 0.5) * 0.95) * v;
       }
-      D.r[k] = 0.0009 + Math.random() ** 5 * 0.0085;
+      D.r[k] = 0.0009 + Math.random() ** 6 * 0.0052;
       D.s[k] = 1;
     }
   }
@@ -1098,7 +1098,7 @@ export class World {
         W.set(D.v[i], D.v[i + 1], D.v[i + 2]);
         const sp = W.length();
         Q.setFromUnitVectors(U, W.normalize());
-        const st = 1 + Math.min(3.5, sp * 0.45);
+        const st = 1 + Math.min(9, sp * 1.5); // a esa velocidad una gota es un hilo, no una lenteja
         S.set(r / Math.sqrt(st), r / Math.sqrt(st), r * st);
       } else if (D.s[k] === 2) {
         Q.identity();
@@ -2393,7 +2393,61 @@ if (who && this.lights[S] > 0.02) {
     this.acto = tipo && { tipo, t0: this.t };
     this.luzActo = 0;
   }
+  // la tapa del conducto: lamas de chapa con bisagras arriba. Alguien la empuja desde dentro y solo la paras tú
+  rejilla() {
+    const g = new THREE.Group(),
+      chapa = new THREE.MeshStandardMaterial({ color: '#6d7472', metalness: 0.8, roughness: 0.42 }),
+      oscuro = new THREE.MeshStandardMaterial({ color: '#2a2e2d', metalness: 0.7, roughness: 0.6 }),
+      pon = (w, h, d, x, y, z, m, rx = 0) => {
+        const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+        q.position.set(x, y, z);
+        q.rotation.x = rx;
+        q.castShadow = true;
+        g.add(q);
+      };
+    // cuelga del origen: la bisagra está arriba
+    for (const x of [-0.56, 0.56]) pon(0.09, 1, 0.05, x, -0.5, 0, chapa);
+    for (const y of [-0.045, -0.955]) pon(1.21, 0.09, 0.05, 0, y, 0, chapa);
+    for (let i = 0; i < 8; i++) pon(1.04, 0.085, 0.014, 0, -0.15 - i * 0.1, 0, i % 3 ? chapa : oscuro, 0.62);
+    for (const x of [-0.56, 0.56]) for (const y of [-0.06, -0.94]) pon(0.034, 0.034, 0.066, x, y, 0, oscuro);
+    return g;
+  }
+  pintaTapa(game) {
+    const q = game.suceso?.tipo === 'tapa' && ['aviso', 'dura'].includes(game.suceso.fase) ? game.suceso : null;
+    if (!q) {
+      if (this.tapaM?.visible) {
+        this.tapaM.visible = false;
+        if (this.chars.otto) this.chars.otto.ojos = undefined;
+      }
+      return;
+    }
+    if (!this.tapaM) this.scene.add((this.tapaM = this.rejilla()));
+    const M = this.tapaM,
+      s = q.lado === 'L' ? -1 : 1,
+      emp = q.fase === 'dura' && q.paso === 'empuja' ? 1 - q.pt / 1.15 : 0,
+      // sin nadie que la sujete se abre; sujeta, solo tiembla. Y cada vez que cede se queda más torcida
+      quiere = q.abre * 0.12 + (emp ? (game.sujeta ? 0.07 : 0.2 + 0.75 * emp) : game.sujeta ? 0 : 0.05);
+    this.tapaA = damp(this.tapaA ?? 0, quiere, 12, 1 / 60);
+    M.visible = true;
+    const tb = emp && !this.reduced ? Math.sin(this.t * 47) * 0.02 : 0;
+    M.position.set(s * 2.12, 1.27, -2.05);
+    M.rotation.order = 'YXZ';
+    M.rotation.set(-this.tapaA + tb, -s * Math.PI * 0.5, s * 0.05 * q.abre + tb * 0.4);
+    // detrás de las lamas, los ojos del que empuja
+    if (!game.atDoor(q.lado) && this.chars.otto) {
+      this.tumbado('otto', s, emp ? 0.34 + (game.sujeta ? 0 : 0.14 * emp) : 0.16, 0.92);
+      const c = this.chars.otto,
+        atras = 0.62 - (game.sujeta ? 0 : 0.14 * emp);
+      c.root.position.x += s * atras;
+      c.ojos = 3.2;
+      // las garras, por debajo del borde de la tapa
+      const yb = 1.27 - Math.cos(this.tapaA) - 0.02,
+        xb = s * (2.16 - Math.sin(this.tapaA));
+      c.agarre = { L: [xb, yb, -2.05 - s * 0.3, 1], R: [xb, yb, -2.05 + s * 0.3, 1] };
+    }
+  }
   representa(game) {
+    this.pintaTapa(game);
     const A = this.acto;
     this.luzActo = 0;
     if (!A || game.atDoor('F') || game.tiburon || game.mask) return;
@@ -2842,6 +2896,13 @@ if (who && this.lights[S] > 0.02) {
       ven = ve * ve * (3 - 2 * ve),
       ca = clamp((T - ult + 0.1) / 0.55, 0, 1),
       cae = this.reduced ? 0 : ca * ca * (3 - 2 * ca);
+    if (J.kind === 'bruno' && T > 1.5) {
+      // Berta acaba tragándote: la boca llena la pantalla y se cierra
+      const q = clamp((T - 1.5) / 0.38, 0, 1) ** 2;
+      r.position.z += (this.reduced ? 0.2 : 0.62) * q;
+      r.position.y += 0.1 * q;
+      if (T > 1.86) this.fx.fade = this.fx.fadeT = 0;
+    }
     r.position.x += lado * 1.25 * ven;
     r.position.y += 0.35 * ven;
     r.rotation.z += lado * 0.55 * ven;

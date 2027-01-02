@@ -340,6 +340,7 @@ export class Sound {
     b.buffer = pista;
     b.playbackRate.value = rate;
     v.gain.value = g;
+    if (/^voz_/.test(n)) this.boca = { n, d: pista, t0: c.currentTime + t };
     let x = b;
     const nodos = [b, v];
     suelta(b, nodos);
@@ -1368,6 +1369,19 @@ export class Sound {
         })
         .catch(() => {});
     }
+  }
+  // cuánto suena ahora mismo la voz que se oye, de 0 a 1, para mover la boca de quien habla
+  nivel() {
+    const q = this.boca;
+    if (!q || !this.ctx) return null;
+    const s = this.ctx.currentTime - q.t0;
+    if (s < 0 || s > q.d.duration) return null;
+    const D = q.d.getChannelData(0),
+      i0 = Math.floor(s * q.d.sampleRate),
+      n = Math.min(1100, D.length - i0);
+    let e = 0;
+    for (let i = 0; i < n; i += 3) e += D[i0 + i] * D[i0 + i];
+    return { n: q.n, v: Math.min(1, Math.sqrt((3 * e) / Math.max(3, n)) * 6) };
   }
   say(n) {
     this.hangUp();

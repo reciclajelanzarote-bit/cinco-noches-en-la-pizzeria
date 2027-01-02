@@ -44,6 +44,7 @@ Escrito el 1 de enero de 2027 para seguir en otra cuenta de Claude. Léelo enter
 | 14 | 7,1 y 7,3 |
 | 15 | 6,9 y 7,1 |
 | 16 | 7,4 y 7,1 |
+| 17 | 7,3 y 7,3 |
 
 Meta pedida: 8 (o 8,5). En una tarjeta eligió «Seguir hasta el 8» antes de publicar. Después de la ronda 6 se arregló la hiena en la entrada y otras quejas; **esos cambios no están puntuados**.
 
@@ -185,3 +186,10 @@ Reglas de la oficina: `src/engine2.js`. Historia: `src/recuerdos.js`. Textos: `s
 - **Cuerpos que se doblan** (`LEGS`/`carne` y `blando()` en `world.js`): la espalda se dobla desde la cadera sin mover los pies, la tripa bota al pisar y las orejas llegan tarde. Sin modelos nuevos.
 - **Personas**: miran al muñeco más cercano (`gente.mira`), cejas con vida, cabeza algo menor y postura de miedo.
 - Para probar: `__noche.hist.final()` abre el último capítulo jugable.
+
+## Hecho después de la ronda 17 (los jueces aún no lo han visto)
+
+- Suceso nuevo en las noches 4 a 6, `tapa` (`TAPA`, `sujetar`, `stepTapa` en `engine2.js`; `rejilla`, `pintaTapa` en `world.js`; botón `b-tapa`, teclas W o la del conducto): alguien empuja la tapa de un conducto y hay que sujetarla solo cuando empuja, porque cansa. Si cede dos veces, entra Vico.
+- Primera noche: Pingo aparece un momento en la entrada a los 34-44 segundos (`raro.pronto` en `main.js`).
+- Boca con el volumen de la voz que suena (`nivel` en `audio.js`, `gente.voz`). Botón «?» en los juegos de la historia. Posturas `alumbra` y `reloj`. Gotas de sangre más finas. Berta acaba tragándote.
+- Pendiente de la ronda 17: voces de los niños menos forzadas, garras de Risco menos lisas, algo propio de cada noche en el pasillo, piel y ropa de las personas.
