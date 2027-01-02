@@ -187,11 +187,11 @@ Reglas de la oficina: `src/engine2.js`. Historia: `src/recuerdos.js`. Textos: `s
 - **Personas**: miran al muñeco más cercano (`gente.mira`), cejas con vida, cabeza algo menor y postura de miedo.
 - Para probar: `__noche.hist.final()` abre el último capítulo jugable.
 
-## PARADO el 2 de enero de 2027
-La persona decidió abandonar el proyecto. Nada publicado. Si algún día se retoma, esto es lo que hay:
-- **Terminado:** pilas, finales de ataque, pasillo de cada noche, voces de los niños, manos en la historia, salón y obrador nuevos, caja de música de Pingo.
-- **A medias:** la cueva de Pingo está en el juego en calidad de prueba. Escenario, túnel (`hallL`), parque de bolas (`hallR`), almacén (`cornerL`), cuarto de Risco y taller ya están modelados en `blender/local.py`, pero falta dibujarlos a tamaño real: en el juego siguen las salas viejas, aunque los nombres de las cámaras ya son los nuevos. Solo el salón y el obrador tienen miniatura nueva.
-- **Sin hacer:** ronda 18 de jueces (última nota, ronda 17: 7,3 y 7,3). La prueba entera (`npm test`) no se ha dado por buena después de estos cambios. La copia privada es anterior al restaurante nuevo y a la caja.
+## Estado (2 de enero de 2027, tarde)
+La persona paró el proyecto a las 11:30 y lo retomó a las 16:25. Nada publicado: espera al 10 de los jueces o a que ella diga otra cosa.
+- **Ronda 18:** 7,35 y 7,1. Las nueve salas nuevas ya están a tamaño real, con miniaturas, portada y dibujos de capítulos.
+- **Arreglado después:** en la historia las opciones se tocan sobre las cosas (`situa` en `recuerdos.js`, `.r-cosa`); cada visita a la puerta tiene otra postura (`planta` en `world.js`); las noches 1 y 2 tienen suceso (`SUCESO` en `engine2.js`); cámaras a oscuras con visión nocturna (`uNoc`); sangre sin gotas redondas (`lensBlood`); gritos con capas propias (`scream`); a Trasto se le espanta a golpes en la mesa (`golpear`, botón `b-golpe`): tres a oscuras, uno con la luz encima.
+- **No se toca:** la oficina y el pasillo que se ve desde ella, aunque los jueces lo critiquen.
 
 ## El local nuevo (2 de enero)
 - La persona pidió un restaurante nuevo: el de antes repetía la planta del primer juego. **La oficina y el pasillo que se ve desde ella no se tocan.** Le gusta de referencia el ambiente de la segunda parte de Five Nights at Freddy's (fiesta, regalos, caja de música), sin copiar nada.

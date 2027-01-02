@@ -45,6 +45,7 @@ function play(night, seed, react = 0.6, mira = true) {
       if (g.mask) g.toggleMask();
       else if (g.camOpen) g.setCam(false);
       else if (!g.light[urgente]) g.toggleLight(urgente);
+      else if (urgente === g.trasto.side) g.golpear();
       continue;
     }
     if (g.usage && !(dentro && g.light[dentro]) && !(g.light.C && g.camOpen && (g.chispa?.cam === g.cam || g.c.risco.at === CAMS[g.cam].room))) {
@@ -236,7 +237,7 @@ test('al tiburón no le engaña la máscara: hay que enfocarle', () => {
   assert.equal(g.result, null);
   assert.equal(new Night2({ night: 1 }).tib, null);
 });
-test('Trasto roba pilas si no le enfocas y huye si le enfocas', () => {
+test('Trasto roba pilas si no le espantas: tres golpes a oscuras, o uno con la luz encima', () => {
   const make = () => {
     const g = new Night2({ night: 2, levels: off, rng: seededRng(1) });
     g.tib = null;
@@ -249,8 +250,18 @@ test('Trasto roba pilas si no le enfocas y huye si le enfocas', () => {
   assert.equal(g.stats.robos, 1);
   assert.equal(g.power, 100 - ROBO[2]);
   g = make();
+  for (let i = 0; i < 3; i++) {
+    assert.ok(g.trasto.side);
+    g.golpear();
+    run(g, 0.4);
+  }
+  assert.equal(g.trasto.side, null);
+  assert.equal(g.stats.robos, 0);
+  g = make();
   g.toggleLight(g.trasto.side);
-  run(g, 1);
+  run(g, 10);
+  assert.ok(g.trasto.side); // alumbrado, ni roba ni se va
+  g.golpear();
   assert.equal(g.trasto.side, null);
   assert.equal(g.stats.robos, 0);
 });

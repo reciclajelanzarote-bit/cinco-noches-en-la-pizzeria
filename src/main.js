@@ -687,7 +687,7 @@ function extras(k = xk, sec = xs) {
 }
 const OTROS = {
   risco: { n: 'Risco', r: 'La hiena rota', b: 'Los niños la desmontaron en un cumpleaños para ver por dónde le salía la risa. Nadie la volvió a montar bien.', h: 'Desde la noche 4. Búscala en las cámaras y alúmbrala un momento: se vuelve a su cuarto. En la entrada la máscara la engaña, pero te muerde las pilas.' },
-  trasto: { n: 'Trasto', r: 'El mapache de las pilas', b: 'Recogía las fichas que se caían bajo las mesas. Ahora recoge otra cosa.', h: 'Entra por un conducto: alúmbralo antes de que te robe pilas.' },
+  trasto: { n: 'Trasto', r: 'El mapache de las pilas', b: 'Recogía las fichas que se caían bajo las mesas. Ahora recoge otra cosa.', h: 'Entra por un conducto: golpea la mesa antes de que te robe pilas. Con la luz encima se queda tieso.' },
   viejos: { n: 'Los viejos', r: 'La primera función', b: 'Los cuatro de antes. Tomás no quiso tirarlos y siguen en Partes y Servicio.', h: 'Desde la noche 3. Si llega uno, máscara.' },
   tiburon: { n: 'El tiburón viejo', r: 'El del pasillo', b: 'De todos, el único que aprendió que debajo de la máscara hay alguien.', h: 'Desde la noche 2. La máscara no sirve: enfócale en la entrada hasta que se vaya.' },
 };
@@ -1252,18 +1252,20 @@ const manivela = { puntero: false, tecla: false, mando: false };
 // una tecla que no esté ya cogida por otra cosa
 const teclaCuerda = () => save.teclas.cuerda;
 const hayTapa = () => game?.suceso?.tipo === 'tapa' && ['aviso', 'dura'].includes(game.suceso.fase);
+const hayTrasto = () => !!game?.trasto?.side && !game.camOpen && !hayTapa() && !game.result;
 function darCuerda(como, v) {
   if (manivela[como] === v) return;
   manivela[como] = v;
   const on = Object.values(manivela).some(Boolean);
   if (phase !== 'play' || paused) return;
+  if (on && hayTrasto()) return void (game.golpear() && events());
   if (hayTapa() || !on) game?.sujetar?.(on);
   if (!hayTapa() || !on) game?.wind?.(on);
 }
 function sueltaCuerda() {
   for (const k in manivela) darCuerda(k, false);
 }
-for (const b of [$('b-cuerda'), $('b-tapa')]) {
+for (const b of [$('b-cuerda'), $('b-tapa'), $('b-golpe')]) {
   b.onpointerdown = (e) => {
     e.preventDefault();
     b.setPointerCapture?.(e.pointerId);
@@ -1285,6 +1287,11 @@ function cajita() {
     $('b-tapa').hidden = !v;
     $('b-cam').hidden = v;
     if (!v) sueltaCuerda();
+  });
+  put('tg', hayTrasto(), (v) => {
+    $('b-golpe').hidden = !v;
+    if (!hayTapa()) $('b-cam').hidden = v;
+    if (!v) manivela.puntero = manivela.tecla = manivela.mando = false;
   });
   if (T) {
     put('tpf', Math.round(T.fuerza * 50), (v) => ($('tapa-bar').style.width = v * 2 + '%'));
@@ -1316,7 +1323,7 @@ function cajita() {
     b.querySelector('span').textContent = v < 0 ? 'Pingo no está' : 'Dar cuerda';
     b.setAttribute('aria-label', v < 0 ? 'Pingo no está' : `Dar cuerda, mantén pulsado. Queda ${v} %`);
   });
-  put('ck', teclaCuerda(), (v) => ($('cuerda-k').textContent = v.toUpperCase()));
+  put('ck', teclaCuerda(), (v) => ($('cuerda-k').textContent = $('golpe-k').textContent = v.toUpperCase()));
   put('pm', hay && night >= 2 && dentro && !game.result ? Math.ceil(q.cuerda * 10) : -1, (v) => {
     $('pingo-mini').hidden = v < 0;
     $('pingo-mini').classList.toggle('poca', v < 4);
@@ -1403,7 +1410,7 @@ const LECCIONES = {
   entrada: ['Hay alguien en la entrada. Ponte la máscara y espera a que se vaya.', (g) => !g.atDoor('F') || g.mask],
   conducto: ['Alguien viene por un conducto. Máscara.', (g) => !(g.atDoor('L') || g.atDoor('R')) || g.mask],
   tiburon: ['El tiburón viejo no se cree la máscara. Alumbra la entrada hasta que se vaya.', (g) => !g.tiburon],
-  trasto: ['Trasto viene a por tus pilas. Alumbra el conducto donde rasca.', (g) => !g.trasto.side],
+  trasto: ['Trasto viene a por tus pilas. Da tres golpes en la mesa: se asusta, pero los demás lo oyen. Con la luz encima le basta uno.', (g) => !g.trasto.side],
   cuerda: ['A Pingo se le acaba la cuerda. Tele, cámara 3, y mantén «Dar cuerda».', (g) => g.c.tiko.cuerda > 0.6 || g.c.tiko.at !== 'reef'],
   pingo: ['Pingo está despierto y la máscara no le engaña. Alúmbrale sin parar.', (g) => g.atDoor('F') !== 'tiko'],
   risco: ['Risco ha salido. Búscala en la tele y alúmbrala hasta que vuelva a su cuarto.', (g) => g.c.risco.at === 'guarida' || g.c.risco.at[0] === 'D'],
@@ -1600,6 +1607,12 @@ function events() {
         snd.voz('tiko', 0, { g: 0.35, t: 1.9, lpf: 900 });
         caption('[algo grande se arrastra por el pasillo de delante]');
         vib([60, 80, 60]);
+        break;
+      case 'manotazo':
+        snd.golpeMesa();
+        world.manotazo();
+        vib([35]);
+        caption('[un manotazo en la mesa]');
         break;
       case 'trasto':
         if (e.estado === 'llega') {
@@ -2366,6 +2379,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     pause();
   } else if (k === teclaCuerda() && game.camOpen && CAMS[game.cam].room === 'reef') darCuerda('tecla', true);
+  else if (k === teclaCuerda() && hayTrasto()) darCuerda('tecla', true);
   else if (hayTapa() && [teclaCuerda(), save.teclas['l' + game.suceso.lado]].includes(k)) darCuerda('tecla', true);
   else if (k === save.teclas.dL) mascara();
   else if (k === save.teclas.dR) linterna();

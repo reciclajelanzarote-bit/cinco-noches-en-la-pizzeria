@@ -1448,6 +1448,12 @@ export class Sound {
   drip(pan) {
     this.play('goteo', { g: 0.7, at: this.spot(pan, 1.8) });
   }
+  golpeMesa() {
+    // la palma en la madera, la mesa entera y lo que hay encima, que salta
+    this.tone({ f: 120 + Math.random() * 20, to: 46, d: 0.22, a: 0.001, g: 0.9 });
+    this.hiss({ d: 0.07, a: 0.001, g: 0.9, f: 900, to: 260, q: 0.7 });
+    for (let i = 0; i < 4; i++) this.hiss({ t: 0.05 + i * 0.045 + Math.random() * 0.02, d: 0.025, a: 0.001, g: 0.16, f: 2400 + Math.random() * 1800, q: 8, pan: Math.random() - 0.5 });
+  }
   knock(pan) {
     this.play('toctoc', { g: 1.4, at: this.spot(pan, 1.6) });
   }

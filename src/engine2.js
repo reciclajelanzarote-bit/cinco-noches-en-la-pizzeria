@@ -14,7 +14,7 @@ export const DAR_CUERDA_PINGO = 4;
 export const DORMIR_PINGO = 2; // segundos de luz en la entrada para mandarlo a su rincón
 export const COSTE_PINGO = 5; // % de pilas que cuesta, además de la luz
 export const ESPANTAR = 0.6; // segundos de luz para echar al tiburón
-export const ESPANTAR_TRASTO = 0.5;
+export const GOLPES_TRASTO = 3; // manotazos en la mesa para echarlo a oscuras; con la luz encima le basta uno
 export const MORDISCO = 7; // % de pilas que se lleva Risco si llega hasta la máscara
 const NIVEL_RISCO = [0, 0, 0, 0, 3, 4, 5, 5]; // la hiena, desde la noche 4: en la 3 ya hay bastante que aprender
 export const HAMBRE = 3.2; // lo que aguanta de más Berta delante de la máscara si no se le apagó el horno
@@ -698,7 +698,27 @@ export class Night2 extends Night {
     if ((t.wait -= dt) <= 0) this.attack('viejo_tiko');
   }
 
-  // Trasto, el mapache: entra por un conducto y, si no le enfocas, se lleva pilas.
+  trastoFuera() {
+    this.trasto.side = null;
+    this.trasto.next = (this.between(32, 52) - Math.min(6, this.night) * 2) * this.ritmoTrasto;
+  }
+  // Un manotazo en la mesa: espanta a Trasto, pero los demás también lo oyen
+  golpear() {
+    const t = this.trasto;
+    if (this.result || !t.side || this.camOpen || this.time - (t.golpe ?? -9) < 0.28) return false;
+    if (this.mask) this.toggleMask();
+    t.golpe = this.time;
+    t.sustos += this.light[t.side] ? GOLPES_TRASTO : 1;
+    for (const k of ['bruno', 'tima', 'otto']) if (this.levels[k] && !DENTRO.has(this.c[k].at)) this.c[k].next -= 0.5;
+    const side = t.side;
+    this.emit('manotazo', { side });
+    if (t.sustos >= GOLPES_TRASTO) {
+      this.trastoFuera();
+      this.emit('trasto', { estado: 'huye', side });
+    }
+    return true;
+  }
+  // Trasto, el mapache: entra por un conducto y se lleva pilas si no lo espantas a golpes.
   stepTrasto(dt) {
     const t = this.trasto;
     if (this.trastoOff) return;
@@ -708,23 +728,18 @@ export class Night2 extends Night {
       if (!libres.length) return;
       t.side = libres[Math.floor(this.rng() * libres.length)];
       t.wait = 8 - Math.min(6, this.night) * 0.3 + this.margen;
-      t.luz = 0;
+      t.sustos = 0;
+      t.golpe = -9;
       this.emit('trasto', { estado: 'llega', side: t.side });
       return;
     }
     const side = t.side;
-    const fuera = () => {
-      t.side = null;
-      t.next = (this.between(32, 52) - Math.min(6, this.night) * 2) * this.ritmoTrasto;
-    };
-    if (this.light[side] && (t.luz += dt) >= ESPANTAR_TRASTO) {
-      fuera();
-      this.emit('trasto', { estado: 'huye', side });
-    } else if ((t.wait -= dt) <= 0) {
+    if (this.light[side]) return; // alumbrado se queda tieso: ni roba ni se va
+    if ((t.wait -= dt) <= 0) {
       const robo = ROBO[Math.min(7, this.night)];
       this.power = Math.max(0, this.power - robo);
       this.stats.robos += 1;
-      fuera();
+      this.trastoFuera();
       if (this.power === 0) this.apagar();
       this.emit('trasto', { estado: 'roba', side, robo });
     }

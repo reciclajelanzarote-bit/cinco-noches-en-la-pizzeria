@@ -2161,6 +2161,14 @@ export class World {
     } else anda(-6.4, CERCA, n, 0, 0, n > 0.62 ? ante : n > 0.3 ? 'loom' : 'show');
   }
   // Se marcha y se le ve: de pie se da la vuelta y se pierde en lo oscuro; por el conducto, recula
+  // la palma contra la mesa: la vista da un bote, la luz tiembla y el que asoma se encoge
+  manotazo() {
+    this.palma = this.t;
+    if (this.reduced) return;
+    this.fx.shake = 0.012;
+    this.look.pitch -= 0.05;
+    this.flick = 0.07;
+  }
   huir(who, side, prisa) {
     const c = this.chars[who];
     if (!c || this.view !== 'office') return;
@@ -2456,7 +2464,7 @@ if (who && this.lights[S] > 0.02) {
     }
     const t = game.trasto;
     if (t.side && (this.lights[t.side] > 0.02 || game.mask) && this.chars.trasto)
-      this.tumbado('trasto', t.side === 'L' ? -1 : 1, clamp(1 - t.wait / 7, 0, 1), 1.02);
+      this.tumbado('trasto', t.side === 'L' ? -1 : 1, clamp(1 - t.wait / 7, 0, 1) * (1 - 0.3 * Math.max(0, 1 - (this.t - (this.palma ?? -9)) * 2.2)), 1.02);
     if (game.tiburon && (this.lights.F > 0.02 || game.mask) && this.chars.viejo_tiko) {
       const n = clamp(1 - game.tib.wait / 9, 0, 1);
       const c = this.chars.viejo_tiko;

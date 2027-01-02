@@ -123,7 +123,7 @@ export const HOW = {
 };
 // los que no van en la personalizada uno a uno, también para «Cómo se juega»
 export const HOW_OTROS = [
-  ['Trasto', 'El mapache. Asoma por un conducto: enfócale medio segundo o te roba pilas.'],
+  ['Trasto', 'El mapache. Asoma por un conducto a robarte pilas. Da golpes en la mesa: tres a oscuras, uno si lo tienes alumbrado. Los demás también los oyen.'],
   ['Tiburón viejo', 'Noche 2 en adelante. Sale del fondo del pasillo. La máscara no le engaña: luz a la entrada.'],
   ['Risco', 'Noche 4 en adelante. Se arrastra por las salas. Enfócalo por la cámara un segundo largo y vuelve a su cuarto. Si llega, máscara: pierdes pocas pilas.'],
   ['Toro, cabra y búho viejos', 'Noche 3 en adelante. Entran por delante. Máscara enseguida.'],
