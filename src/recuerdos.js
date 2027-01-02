@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { final } from './juegos.js';
 import { DOBLES } from './juegos2.js';
 const JUEGOS = { ...DOBLES, final };
+import { brazos } from './brazos.js';
 import { elenco, luzucha, suelta } from './gente.js';
 
 // c: cosas que se pueden tocar [x, y, z, nombre, lo que cuenta]; pon: muñecos [nombre, [x, z, giro, postura, altura]]
@@ -494,6 +495,7 @@ export function historia(d) {
     ant = 0,
     quieta = false;
   const gente = elenco(world.scene, world.loader, world.base + 'gente.glb');
+  const mano = brazos(world.scene, world.cam, gente, capa);
   // la boca va con la voz que suena, si es la suya
   gente.voz = (id) => {
     const q = d.nivel?.();
@@ -513,7 +515,7 @@ export function historia(d) {
     }
     return mejor ? aQuien.set(mejor.root.position.x, mejor.root.position.y + 1.55, mejor.root.position.z) : null;
   };
-  if (window.__noche) window.__noche.hist = { gente, ESCENAS, FINALES, i: 0, anda: (dt) => cada?.(dt), final: () => (epilogo(), juego(-1, EPI)), juega: (i, parte) => (abrir(i), para(), (RECUERDOS[i].parte = parte), juego(i, RECUERDOS[i])) }; // para las fotos de prueba
+  if (window.__noche) window.__noche.hist = { gente, mano, luz: (x, y) => ((lx = x), (ly = y)), ESCENAS, FINALES, i: 0, anda: (dt) => cada?.(dt), final: () => (epilogo(), juego(-1, EPI)), juega: (i, parte) => (abrir(i), para(), (RECUERDOS[i].parte = parte), juego(i, RECUERDOS[i])) }; // para las fotos de prueba
   // todo el tiempo de la historia pasa por aquí: así la pausa lo para entero
   const pasa = (ahora) => {
     raf = requestAnimationFrame(pasa);
@@ -526,6 +528,7 @@ export function historia(d) {
       q.f();
     }
     cada?.(dt);
+    mano.anda(dt, lx || capa.clientWidth / 2, ly || capa.clientHeight / 3);
   };
   const luego = (f, ms) => tareas.push({ f, t: ms / 1000 });
   const bucle = (f) => (cada = f);
@@ -602,6 +605,7 @@ export function historia(d) {
   let asustando = false,
     ofrece = null;
   const para = () => {
+    mano.enciende(false);
     asustando = false;
     ofrece = null;
     cada = null;
@@ -617,6 +621,7 @@ export function historia(d) {
   const salir = () => {
     para();
     cancelAnimationFrame(raf);
+    mano.fin();
     gente.fin();
     capa.querySelector('.r-pausa')?.remove();
     capa.querySelector('.r-para')?.remove();
@@ -699,6 +704,7 @@ export function historia(d) {
     world.fx.stat = 1;
     capa.classList.add('busca');
     enLuz();
+    mano.enciende(true);
     const dice = r.busca || 'Está a oscuras. Alumbra con el dedo, el ratón o las flechas y toca lo que encuentres.';
     q('p').textContent = dice;
     q('.r-acc').replaceChildren(boton('Salir', lista));
@@ -959,10 +965,12 @@ export function historia(d) {
     capa.classList.remove('busca');
     q('.r-puntos').replaceChildren();
     enLuz();
+    mano.enciende(true);
     let vivo = true,
       encargo = '';
     const acaba = () => {
       vivo = false;
+      mano.enciende(false);
       cada = null;
       J?.fin();
       limpia = null;

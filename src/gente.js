@@ -403,6 +403,23 @@ export function elenco(escena, cargador, url) {
       p.mueve(modo, t, p.f, cara, this.mira?.(x, z), this.voz?.(id));
       return p.g;
     },
+    // los brazos de quien mira: los mismos que los de Tomás, con otra camisa
+    brazos(ropa = { camisa: '#39424f', zapatos: '#1b1f26' }) {
+      if (!P) return null;
+      return [1, -1].map((s) => {
+        const M = tela({ ...ROPA, ...ropa });
+        M.side = THREE.DoubleSide;
+        const geo = P.a_brazo.clone();
+        geo.morphAttributes = {};
+        const brazo = new THREE.Mesh(geo, M),
+          agarre = new THREE.Group();
+        brazo.scale.x = -s;
+        brazo.frustumCulled = false;
+        agarre.position.set(0.02, -0.5, 0);
+        brazo.add(agarre);
+        return { brazo, agarre, rueda: s * 1.3 };
+      });
+    },
     fin() {
       todo.removeFromParent();
       suelta(todo);

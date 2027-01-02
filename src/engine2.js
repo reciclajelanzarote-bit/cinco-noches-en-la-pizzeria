@@ -21,8 +21,11 @@ export const HAMBRE = 3.2; // lo que aguanta de más Berta delante de la máscar
 export const HORNO = 1.1; // segundos de luz en el obrador para quitarle el hambre
 export const VIEJOS = ['bruno', 'tima', 'otto'];
 const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
-export const ROBO = [0, 20, 14, 14, 12, 12, 12, 18];
-const AHORRO = [1, 4.2, 2.3, 0.65, 0.65, 0.32, 0.23, 0.5]; // las últimas noches piden más luz: las pilas son mejores
+export const ROBO = [0, 8, 10, 12, 12, 12, 12, 18];
+// Con la luz encendida sin parar, las pilas llenas duran unos dos minutos en las primeras noches y más en las últimas, que piden más luz.
+// Antes la 1 y la 2 gastaban 4,2 y 2,3 veces más: se vaciaban en 21 y 38 segundos.
+export const AHORRO = [1, 0.7, 0.7, 0.65, 0.6, 0.32, 0.23, 0.5];
+export const OLVIDO = 7; // segundos de luz sin nadie delante: la linterna se apaga sola, que se olvida encendida
 const AIRE = [0, 0.4, 0, 5, 5.4, 7.4, 9, 4]; // margen extra al empezar
 // Al que se ha visto venir por la tele se le engaña pronto. El que llega sin que nadie lo haya mirado desconfía de la máscara
 export const VISTO = 0.35; // segundos mirándolo en cualquier sala que no sea la suya
@@ -170,6 +173,12 @@ export class Night2 extends Night {
     this.light = { L: false, R: false, F: false, C: false };
     if (on) this.emit('light', { side: on, on: false });
   }
+  // con la tele: alumbrar cuenta si cambias de sala o si hay alguien en la que miras
+  miraAlgo() {
+    const cambia = this.sala !== this.room;
+    this.sala = this.room;
+    return cambia || Object.values(this.c).some((c) => c.at === this.room) || this.chispa?.cam != null || this.winding;
+  }
   // 'L' y 'R' conductos, 'F' la entrada; 'C' alumbra la sala que se mira por la cámara (todo gasta las mismas pilas)
   toggleLight(side) {
     const cam = side === 'C';
@@ -291,7 +300,15 @@ export class Night2 extends Night {
         this.apagar();
         this.emit('sinpilas');
       }
-    }
+      const s = ['L', 'R', 'F'].find((q) => this.light[q]);
+      const util = s ? this.atDoor(s) || this.trasto.side === s || (s === 'F' && this.tiburon) || (this.suceso?.fase && this.suceso.fase !== 'fin') : this.miraAlgo();
+      this.sobra = util ? 0 : (this.sobra || 0) + dt;
+      if (this.sobra > OLVIDO) {
+        this.sobra = 0;
+        this.apagar();
+        this.emit('olvido');
+      }
+    } else this.sobra = 0;
     if (this.power <= 0 && !this.apagon) this.seApaga();
     if (this.apagon) return this.stepApagon(dt);
     this.stepTricks(dt);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seededRng, HOUR_SECONDS, CAMS } from '../src/engine.js';
-import { Night2, MORDISCO, ROBO } from '../src/engine2.js';
+import { Night2, MORDISCO, ROBO, AHORRO, GASTO_LUZ } from '../src/engine2.js';
 
 const off = { bruno: 0, tima: 0, otto: 0, tiko: 0 };
 const run = (g, s) => {
@@ -257,8 +257,9 @@ test('Trasto roba pilas si no le enfocas y huye si le enfocas', () => {
 test('las pilas no se recargan y sin pilas no hay luz', () => {
   const g = new Night2({ night: 1, levels: off, rng: seededRng(1) });
   g.trasto.next = 999;
+  g.power = 3;
   g.toggleLight('F');
-  run(g, 100);
+  run(g, 6);
   assert.equal(g.power, 0);
   assert.equal(g.light.F, false);
   assert.equal(g.toggleLight('F'), false);
@@ -289,7 +290,7 @@ test('la linterna también alumbra las cámaras y gasta pilas', () => {
   assert.equal(g.toggleLight('F'), false);
   assert.equal(g.toggleLight('C'), true);
   run(g, 4);
-  assert.ok(g.power < 96);
+  assert.ok(g.power < 98 && g.power > 90);
   g.setCam(false);
   assert.equal(g.light.C, false);
 });
@@ -402,4 +403,23 @@ test('la tapa del conducto: sujetándola a tiempo aguanta, y sin tocarla entra V
     k.tick(0.05);
   }
   assert.ok(k.suceso.abre > 0);
+});
+
+test('las pilas no se acaban al instante: con la luz puesta sin parar duran más de minuto y medio en todas las noches', () => {
+  for (let n = 1; n <= 6; n++) {
+    const seg = 100 / (GASTO_LUZ * AHORRO[n]);
+    assert.ok(seg > 90, `noche ${n}: ${seg.toFixed(0)} s`);
+  }
+});
+
+test('la linterna olvidada se apaga sola y casi no gasta', () => {
+  for (let n = 1; n <= 6; n++) {
+    const g = new Night2({ night: n, rng: seededRng(4) });
+    for (const c of Object.values(g.c)) c.next = 999;
+    g.trasto.next = 999;
+    g.toggleLight('F');
+    for (let t = 0; t < 12; t += 0.05) g.step(0.05);
+    assert.equal(g.light.F, false);
+    assert.ok(g.power > 92, `noche ${n}: ${g.power}`);
+  }
 });

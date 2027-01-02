@@ -1585,6 +1585,10 @@ function events() {
         snd.denied();
         caption('[la máscara sigue empañada]');
         break;
+      case 'olvido':
+        snd.click?.();
+        caption('[la linterna se apaga sola para no gastar pilas]');
+        break;
       case 'sinpilas':
         snd.denied();
         caption('[la linterna no enciende: no quedan pilas]');
