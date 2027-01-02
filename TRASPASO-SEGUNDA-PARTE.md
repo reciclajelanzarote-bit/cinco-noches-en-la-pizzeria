@@ -187,6 +187,15 @@ Reglas de la oficina: `src/engine2.js`. Historia: `src/recuerdos.js`. Textos: `s
 - **Personas**: miran al muñeco más cercano (`gente.mira`), cejas con vida, cabeza algo menor y postura de miedo.
 - Para probar: `__noche.hist.final()` abre el último capítulo jugable.
 
+## El local nuevo (2 de enero)
+- La persona pidió un restaurante nuevo: el de antes repetía la planta del primer juego. **La oficina y el pasillo que se ve desde ella no se tocan.** Le gusta de referencia el ambiente de la segunda parte de Five Nights at Freddy's (fiesta, regalos, caja de música), sin copiar nada.
+- Idea: Pizza Cometa está en un antiguo planetario. Salas en `blender/local.py` (lo lee `salas2.py` y manda sobre las viejas): salón con ventanal y columna de seta, obrador con horno de cinta y cámara fría, túnel redondo, parque de bolas, almacén con el proyector de estrellas y trajes vacíos, cueva de hielo de Pingo, escenario de luna bajo la cúpula.
+- Se dibujan con `K=.9 M=34 python blender/salas2.py carpeta sala` (carpeta con `fonts` y `posters`), luego `comprime.py` y meshopt. Con `--prev` sale una prueba en un par de minutos. Los letreros no alumbran (`emission_sampling = 'NONE'`): alumbran las lámparas.
+- `src/caja.js`: la caja de música de Pingo. La tapa se abre según baja la cuerda y él sube sobre su plato; sin cuerda, sale. Se coloca en `pingoEnCaja` y `cajaAnda` de `src/world.js`. En los recuerdos está abierta a un lado.
+- Pilas: el fallo de que se vaciaban en segundos estaba en `AHORRO` de `src/engine2.js`. La linterna se apaga sola a los 7 s sin nadie delante (`OLVIDO`).
+- Finales de ataque propios (`REMATE` en `src/clips.js`), pasillo distinto cada noche (`PASILLO` en `src/noches.js`), voces de los niños rehechas (`blender/voces3.py`), manos propias en la historia (`src/brazos.js`, `blender/manos.py`).
+- Copia privada para probar: `herramientas/privado.py`. Nada se publica hasta que los jueces den un 10, salvo que la persona diga otra cosa; a los jueces no se les dice la nota que se busca.
+
 ## Hecho después de la ronda 17 (los jueces aún no lo han visto)
 
 - Suceso nuevo en las noches 4 a 6, `tapa` (`TAPA`, `sujetar`, `stepTapa` en `engine2.js`; `rejilla`, `pintaTapa` en `world.js`; botón `b-tapa`, teclas W o la del conducto): alguien empuja la tapa de un conducto y hay que sujetarla solo cuando empuja, porque cansa. Si cede dos veces, entra Vico.

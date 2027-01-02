@@ -4,6 +4,7 @@ import { Rayos, cuerpo, CORRIENTE } from './rayos.js';
 import { esNavidad } from './fecha.js';
 import { viste, sala as salaNavidad } from './navidad.js';
 import * as THREE from 'three';
+import { cajaPingo, cajaMueve, pingoSube } from './caja.js';
 import { LuzFina } from './luzfina.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -136,6 +137,7 @@ const REEF = [
   [0.18, -4.12, 0.12, 'tilt', 0.3],
   [0.05, -2.75, -0.05, 'reach', 0],
 ];
+const CAJA = [0, -4.72, 0.3]; // la caja de Pingo: x, z y altura de la meseta
 const FOTO = {
   hall: { tima: [-0.62, -3.3, 0.12, 'loom'], bruno: [0.05, -5.0, 0, 'loom'], otto: [0.72, -3.7, -0.12, 'loom'] },
   dining: { tima: [-1.35, -3.5, 0.3, 'loom'], bruno: [0.05, -3.9, 0, 'loom'], otto: [1.45, -3.7, -0.3, 'loom'] },
@@ -365,6 +367,7 @@ const POSE = {
   ante_bruno: { lean: 0.3, head: [-0.22, 0, 0.08], jaw: 0.95, armL: [-0.85, 0.1, 0.2], armR: [-0.55, -0.1, -0.3], foreL: [-1.25, 0, 0], foreR: [-1.45, 0, 0] },
   ante_tima: { lean: 0.42, head: [-0.1, 0, -0.62], jaw: 0.35, armL: [0.25, 0, 0.04], armR: [0.15, 0, -0.04], foreL: [-0.1, 0, 0], foreR: [-0.1, 0, 0] },
   ante_otto: { lean: 0.2, head: [-0.05, 0.2, 0.3], jaw: 0.6, armL: [-2.3, 0, 0.5], armR: [-2.3, 0, -0.5], foreL: [-0.9, 0, 0], foreR: [-0.9, 0, 0] },
+  encajado: { lean: -0.06, head: [-0.05, 0, 0.1], jaw: 0.02, armL: [-0.1, 0, -0.12], armR: [-0.1, 0, 0.12], foreL: [-0.5, 0, 0], foreR: [-0.5, 0, 0] },
   ante_tiko: { lean: 0.04, head: [0.12, 0, 0.55], jaw: 0.12, armL: [0.05, 0, 0.5], armR: [0.05, 0, -0.12], foreL: [-0.1, 0, 0], foreR: [-0.1, 0, 0] },
   ante_risco: { lean: 0.3, head: [0.05, 0.15, -0.8], jaw: 0.8, armL: [-1.3, 0, 0.35], armR: [0.3, 0, -0.1], foreL: [-1.1, 0, 0], foreR: [0, 0, 0] },
   ante_viejo_bruno: { lean: 0.26, head: [0.22, 0, 0.3], jaw: 0.7, armL: [-1.5, 0, 0.05], armR: [0.12, 0, -0.06], foreL: [-0.25, 0, 0], foreR: [0, 0, 0] },
@@ -2244,7 +2247,7 @@ if (who && this.lights[S] > 0.02) {
       this.walkIn(this.chars.risco);
     }
     const t = game.c.tiko;
-    if (this.view === 'reef' && t.at === 'reef') this.place('tiko', t.stage ? REEF[Math.min(2, t.stage)] : this.encuadre('tiko', REEF[0], game));
+    if (this.view === 'reef') this.pingoEnCaja(t, game);
     if (this.view === 'hallL' && t.at === 'hallL') {
       const k = clamp(1 - t.run / 3.6, 0, 1);
       this.place('tiko', [0.1 * Math.sin(k * 40), lerp(-8.6, -0.4, k), 0, 'lunge']);
@@ -2254,6 +2257,34 @@ if (who && this.lights[S] > 0.02) {
         this.spider(c, false, true, clamp(k * 3 - 1, 0, 1));
       } else c.running = true;
     } else if (this.chars.tiko) this.chars.tiko.running = false;
+  }
+  // Pingo vive en su caja de música: cuanta menos cuerda, más se abre y más asoma. Parada del todo, sale
+  pingoEnCaja(t, game) {
+    const dentro = t.at === 'reef',
+      p = t.cuenta == null ? 0 : clamp(1 - t.cuenta / 7, 0, 1); // ya sin cuerda: cuánto le falta para irse
+    this.cajaG = { a: dentro ? 1 - t.cuerda : 1, vel: game.winding && dentro ? 1 : 0, t: this.t };
+    if (!dentro || !this.caja) return;
+    if (p > 0.35) return void this.place('tiko', REEF[p > 0.7 ? 2 : 1]);
+    const u = this.caja.userData,
+      a = u.a;
+    if (a < 0.05) return;
+    this.place('tiko', [CAJA[0], CAJA[1] - 0.24 + 0.1 * clamp((a - 0.7) * 4, 0, 1), lerp(Math.sin(u.giro) * 0.7, 0, clamp(a * 1.6, 0, 1)), a > 0.8 ? 'ante_tiko' : 'encajado', CAJA[2] + 0.07 + 0.86 * pingoSube(a)]);
+    this.chars.tiko.root.scale.multiplyScalar(0.84);
+  }
+  // en la partida la caja está en medio de la cueva; en los recuerdos, abierta a un lado, porque él está fuera
+  cajaAnda(dt) {
+    const v = this.view === 'reef';
+    if (!v && !this.caja) return;
+    if (!this.caja) this.scene.add((this.caja = cajaPingo()));
+    const c = this.caja,
+      G = this.cajaG && this.t - this.cajaG.t < 0.5 ? this.cajaG : null;
+    c.visible = v;
+    if (!v) return;
+    if (!this.cajaYa) c.userData.a = G ? G.a : 1; // al cambiar de cámara no se la pilla a medio camino
+    this.cajaYa = true;
+    if (G) c.position.set(CAJA[0], CAJA[2], CAJA[1]), c.rotation.set(0, 0, 0), c.scale.setScalar(0.86);
+    else c.position.set(1.12, 0.3, -4.75), c.rotation.set(0, -0.4, 0), c.scale.setScalar(0.56);
+    cajaMueve(c, G ? G.a : 1, dt, G ? G.vel : 0);
   }
   // Sin puertas: se ve a quien está en un conducto o en la entrada si le enfocas, o desde dentro de la máscara.
   // El tiburón viejo se acerca por el pasillo de delante.
@@ -3369,6 +3400,8 @@ if (who && this.lights[S] > 0.02) {
       this.r.clear();
       return;
     }
+    this.cajaAnda(dt);
+    if (this.view !== 'reef') this.cajaYa = false;
     const v = room.v,
       u = room.uni,
       office = this.view === 'office';

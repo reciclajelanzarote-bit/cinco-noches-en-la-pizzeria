@@ -33,7 +33,7 @@ export const RECUERDOS = [
     nuevos: true,
     pon: [['tiko', [0, -4.4, 0, 'show', 0.3]]],
     c: [
-      [1.78, 0.85, -2.7, 'La manivela', 'Cada noche, a las nueve, yo le daba cuerda. Si paraba la música, Lucía decía que Pingo se sentía solo.', 2],
+      [1.15, 0.75, -4.4, 'La caja de música', 'Cada noche, a las nueve, yo le daba cuerda. Si paraba la música, Lucía decía que Pingo se sentía solo.', 2],
       [-2.1, 0.7, -3.3, 'El rincón', 'Puse su rincón lejos del escenario. No le gustaba el ruido.', 3],
       [0, 1.25, -4.4, 'Pingo', 'Pingo fue para mi hija Lucía. Ella eligió el color de la pajarita.', 1],
     ],
@@ -65,8 +65,8 @@ export const RECUERDOS = [
     oscuro: 0.5,
     pon: [],
     c: [
-      [-1.1, 0.9, -3.2, 'Una mesa', 'Quedaban niños en el salón. Era una fiesta que se alargó.'],
-      [0.9, 2.0, -4.2, 'El reloj', 'Las nueve y cuarto. Yo estaba al teléfono. No había dado cuerda a Pingo.'],
+      [-1.85, 0.85, -3.1, 'Una mesa', 'Quedaban niños en el salón. Era una fiesta que se alargó.'],
+      [0.15, 2.02, -4.95, 'El reloj', 'Las nueve y cuarto. Yo estaba al teléfono. No había dado cuerda a Pingo.'],
       [0.2, 0.25, -2.6, 'El suelo', 'Saltaron los plomos. Los animales siguieron andando a oscuras, buscando a quién cuidar.'],
     ],
     acc: 'Buscar los plomos', juego: 'salon', fin: 'Los niños salieron. Los animales no han dejado de buscarlos.',

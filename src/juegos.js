@@ -1199,11 +1199,11 @@ export function final(c) {
         if (q.a > 0 && Math.floor(q.a * 5) > antes) c.d.paso(x);
       }
       if (q.a >= 1) {
-        // la coge de la mano y la devuelve al telón
+        // la coge de la mano y la devuelve a la cueva
         sustos++;
         W.fx.stat = 1.3;
         c.d.susto();
-        if (sustos >= 3) return c.pierde(q.k, 'Lucía ha vuelto detrás del telón. Mañana a las nueve, otra vez.');
+        if (sustos >= 3) return c.pierde(q.k, 'Lucía se ha vuelto a esconder en la cueva. Mañana a las nueve, otra vez.');
         c.texto(`${q.nombre} la ha cogido de la mano y la ha llevado atrás. Alúmbralo a él antes de que llegue.`);
         lx = Math.max(FINAL.de, lx - 1.3);
         parada = 1.2;
@@ -1265,7 +1265,7 @@ export function final(c) {
       W.hideAll();
       for (const q of Q) {
         const D = 1.1,
-          e = Math.max(0, 1 - Math.max(0, q.a) / 0.16), // entra desde el lado, sin atravesar la cortina
+          e = Math.max(0, 1 - Math.max(0, q.a) / 0.16), // entra desde el lado, sin atravesar el hielo
           x = CALLES[q.calle] * (1 - 0.45 * Math.max(0, q.a)) + (q.calle ? 1.1 : -1.1) * e * e,
           z = Z0 + Math.max(0, q.a) * D;
         if (!fin && (q.espera -= dt) <= 0) {

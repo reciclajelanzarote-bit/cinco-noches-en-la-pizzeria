@@ -6,7 +6,7 @@ const PASOS = [
   ['Si vieras a alguien, cerrarías esa puerta. Cierra la izquierda.', 'b-dL', (e) => e.type === 'door' && e.side === 'L' && e.closed],
   ['Cerrada gasta energía. Ábrela otra vez.', 'b-dL', (e) => e.type === 'door' && e.side === 'L' && !e.closed],
   ['Abre las cámaras para saber dónde están.', 'b-cam', (e) => e.type === 'monitor' && e.open],
-  ['Pulsa la cámara 4, el pasillo izquierdo.', 3, (e) => e.type === 'cam' && e.i === 3],
+  ['Pulsa la cámara 4, el túnel.', 3, (e) => e.type === 'cam' && e.i === 3],
   ['El señuelo atrae a quien esté al lado. Úsalo.', 'b-lure', (e) => e.type === 'lure'],
   ['Baja el monitor.', 'b-close', (e) => e.type === 'monitor' && !e.open],
 ];

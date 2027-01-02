@@ -1331,7 +1331,7 @@ function cajita() {
 $('map').append(
   ...CAMS.map((c, i) => {
     const b = document.createElement('button');
-    b.innerHTML = `<img src="assets/mini_${c.room}.webp" alt=""><b>${i + 1}</b><small>${['Escenario', 'Comedor', 'Pingo', 'Pasillo I', 'Almacén', 'Pasillo D', 'Obrador', 'Taller', 'Risco'][i]}</small>`;
+    b.innerHTML = `<img src="assets/mini_${c.room}.webp" alt=""><b>${i + 1}</b><small>${['Escenario', 'Salón', 'Pingo', 'Túnel', 'Almacén', 'Bolas', 'Obrador', 'Taller', 'Risco'][i]}</small>`;
     b.setAttribute('aria-label', `Cámara ${i + 1}, ${c.name}`);
     b.setAttribute('aria-pressed', 'false');
     b.onclick = () => pick(i);
@@ -1481,7 +1481,7 @@ $('guia2').querySelector('button').onclick = () => {
   pintaGuia();
 };
 // plano de la pizzería: se ve qué sala toca con cuál (por ahí atrae el señuelo)
-const SITIOS = { taller: [12, 10], stage: [50, 10], guarida: [88, 10], reef: [20, 32], dining: [50, 32], kitchen: [80, 32], cornerL: [10, 60], hallL: [32, 56], hallR: [68, 56], DL: [20, 84], DF: [50, 76], DR: [80, 84] };
+const SITIOS = { taller: [25, 11], stage: [50, 7], guarida: [75, 11], reef: [12, 28], dining: [50, 33], kitchen: [88, 28], cornerL: [10, 60], hallL: [31, 54], hallR: [70, 55], DL: [20, 84], DF: [50, 76], DR: [80, 84] };
 function planoPinta(g) {
   [...$('plano').querySelectorAll('button')].forEach((b) => {
     const i = Number(b.dataset.i);
@@ -2637,7 +2637,7 @@ const di = (t) => caption(t),
           0,
           () => {
             snd.musicBox();
-            di('[suena una nana en el comedor]');
+            di('[suena una nana en el salón]');
           },
         ],
         [

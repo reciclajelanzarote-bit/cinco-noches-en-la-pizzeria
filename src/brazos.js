@@ -47,7 +47,7 @@ function piel() {
     const LUZ = 'getSpotLightInfo( spotLight, geometryPosition, directLight );';
     s.fragmentShader = s.fragmentShader
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(LUZ, LUZ + ' directLight.color *= clamp(dot(vViewPosition, vViewPosition) * .05, .012, 1.);'))
-      .replace('#include <opaque_fragment>', 'outgoingLight /= 1. + .9 * max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * .17; outgoingLight /= 1. + .9 * max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));\n#include <opaque_fragment>');
   };
   return m;
 }

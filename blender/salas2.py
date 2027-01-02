@@ -500,14 +500,17 @@ def guarida(B):
     cyl((1.05, 2.5, 2.1), (1.05, 2.5, 2.7), .006, mat=B['dark'], seg=6); ell((1.05, 2.5, 2.05), .05, mat=E_('bombi', '#ffc47a', 50)); point((.7, 2.5, 1.98), 38, '#ffb05c', .05); area((0, 0, 2.6), (0, 3, .5), 6, 1, '#5a78d8'); cam(2.2)
 '''
 NUEVAS += open(os.path.join(os.path.dirname(_base), 'oficina.py'), encoding='utf-8').read()
+NUEVAS += open(os.path.join(os.path.dirname(_base), 'local.py'), encoding='utf-8').read()
 _src = _src.replace("{'tuboL': 'L', 'tuboR': 'R'}", "{'tuboL': 'L', 'tuboR': 'R', 'tuboF': 'F'}").replace("lights('base'); render('office_cerrada', 56)", "lights('F'); render('office_cerrada', 56)")
 _src = _src.replace("for t in ('base', 'L', 'R'):", "for t in os.environ.get('PASES', 'base,L,R').split(','):")
 _src = _src.replace("    else: render(ROOM, 80); ds = []", '''    else:
         ds = []
+        for m_ in bpy.data.materials: m_.cycles.emission_sampling = 'NONE'  # los letreros brillan, pero alumbran las lámparas: tarda mucho menos
         if not os.environ.get('SOLO_VACIA'): render(ROOM, 80)
         if MUEBLES:
             for o in MUEBLES: o.visible_camera = False
             render(ROOM + '_vacia', 80)''')
+_src = _src.replace('s.cycles.max_bounces = 5', "s.cycles.max_bounces = 5 if ROOM == 'office' else 3")
 _src = _src.replace("'office': 1.2}", "'office': 1.2, 'guarida': 1.1, 'taller': 1.2}")
 _src = _src.replace("if __name__ == '__main__':", "MUEBLES = []\n" + NUEVAS + "\nif __name__ == '__main__':")
 exec(compile(_src, _base, 'exec'))
