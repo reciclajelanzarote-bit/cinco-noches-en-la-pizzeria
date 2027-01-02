@@ -1223,7 +1223,7 @@ async function empieza(n, desde) {
 // ---------- modo historia: los recuerdos de Tomás ----------
 let recuerdos = null;
 const saleHistoria = () => {
-  recuerdos?.para();
+  world.plano = null;
   recuerdos = null;
   snd.hangUp();
   toMenu();
@@ -1250,6 +1250,7 @@ $('m-historia').onclick = () => {
     voz: (n, k) => snd.say(`voz_r${n}_${k}`),
     susto: () => snd.sting(),
     salir: saleHistoria,
+    calla: (si) => snd.hold(si),
     terminada: () => medal('memoria'),
     elegir: (n) => {
       const id = 'r' + n;
@@ -1270,7 +1271,7 @@ $('cu-back').onclick = () => {
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || anyDialog()) return;
   if (phase === 'cuentos') $('cu-back').click();
-  else if (phase === 'recuerdo') saleHistoria();
+  else if (phase === 'recuerdo') recuerdos?.pausa();
 });
 function beginNight() {
   clasica = true; // Pizza Cometa aún no tiene noche a pie: se juega desde la oficina
@@ -2403,8 +2404,11 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (M.on) return M.blur();
     if (phase === 'play' || phase === 'turno') pause();
-    else snd.hold(true);
-  } else if (!paused) snd.hold(false);
+    else {
+      if (phase === 'recuerdo' && recuerdos && !recuerdos.quieta() && !$('recuerdo').classList.contains('lista')) recuerdos.pausa();
+      snd.hold(true);
+    }
+  } else if (!paused && !recuerdos?.quieta()) snd.hold(false);
 });
 const fsOk = !!document.documentElement.requestFullscreen;
 $('b-full').hidden = !fsOk;
@@ -3069,7 +3073,7 @@ function frame(now) {
   } else lee(dt);
   if (phase === 'turno') {
     // lo pinta la noche a pie
-  } else if (M.frame(dt) !== 'mundo') aSalvo(() => world.render(paused ? 0 : dt, phase === 'play' ? game : null));
+  } else if (M.frame(dt) !== 'mundo') aSalvo(() => world.render(paused || recuerdos?.quieta() ? 0 : dt, phase === 'play' ? game : null));
   if (phase === 'scare' || phase === 'demo') aSalvo(stepScare);
   cpuT += performance.now() - t0;
   cpuN++;

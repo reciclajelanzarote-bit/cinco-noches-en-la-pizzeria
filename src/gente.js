@@ -1,0 +1,173 @@
+// La gente de los recuerdos: los niños, Lucía y Tomás. No tienen cara: son bultos oscuros con el borde azulado, como se recuerda a alguien.
+import * as THREE from 'three';
+
+// las piezas vienen de blender/gente.py; el color de cada vértice dice qué es (piel, camisa, pantalón, pelo, zapatos o gorro)
+const tela = (C) => {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true });
+  const U = {};
+  ['piel', 'camisa', 'pantalon', 'pelo', 'zapatos', 'tira'].forEach((k) => (U['c_' + k] = { value: new THREE.Color(C[k]) }));
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, U);
+    s.fragmentShader =
+      Object.keys(U)
+        .map((k) => `uniform vec3 ${k};\n`)
+        .join('') +
+      s.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `vec3 w = smoothstep(.25, .65, vColor.rgb), q = 1. - w;
+ float p1 = w.r*q.g*q.b, p2 = q.r*w.g*q.b, p3 = q.r*q.g*w.b, p4 = w.r*w.g*q.b, p5 = q.r*w.g*w.b, p6 = w.r*q.g*w.b;
+ diffuseColor.rgb *= (c_piel*p1 + c_camisa*p2 + c_pantalon*p3 + c_pelo*p4 + c_zapatos*p5 + c_tira*p6) / max(.001, p1+p2+p3+p4+p5+p6);`,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `vec3 nn = normalize(normal);
+ // un filo de luz fría solo por arriba y por detrás, como el del escenario
+ outgoingLight += vec3(.10, .15, .26) * pow(1. - abs(dot(nn, normalize(vViewPosition))), 3.) * smoothstep(-.2, .9, nn.y + .4*nn.x);
+ #include <opaque_fragment>`,
+        );
+  };
+  return m;
+};
+let halo = null;
+export const brillo = () => {
+  if (halo) return halo;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d'),
+    r = g.createRadialGradient(32, 32, 1, 32, 32, 32);
+  for (const [x, a] of [[0, 1], [0.08, 0.6], [0.2, 0.25], [0.45, 0.07], [0.75, 0.015], [1, 0]]) r.addColorStop(x, `rgba(255,255,255,${a})`);
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  return (halo = new THREE.CanvasTexture(c));
+};
+// un resplandor: suelo = tumbado en el suelo; si no, mira siempre a la cámara
+export function luzucha(color, tam, suelo) {
+  const op = { map: brillo(), color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+  if (!suelo) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial(op));
+    s.scale.setScalar(tam);
+    return s;
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(tam, tam), new THREE.MeshBasicMaterial(op));
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
+const ROPA = { piel: '#a97f68', camisa: '#7d4a4a', pantalon: '#2c3348', pelo: '#2a1b14', zapatos: '#15131a', tira: '#a83c44' };
+// alto en metros; peinado: 'pelo' o 'coletas'; gorro: de fiesta; los mayores (1,6 o más) llevan gorra
+function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = false, ...color }) {
+  const g = new THREE.Group(),
+    mayor = alto >= 1.6,
+    q = mayor ? 'a_' : 'n_',
+    M = tela({ ...ROPA, ...color });
+  const pon = (n, padre, x, y, z) => {
+    const o = new THREE.Mesh(P[n], M);
+    o.position.set(x, y, z);
+    padre.add(o);
+    return o;
+  };
+  const [pierna, tronco, hombro] = mayor ? [0.84, 0.56, 0.21] : [0.46, 0.4, 0.15];
+  const cuerpo = new THREE.Group();
+  g.add(cuerpo);
+  pon(q + 'tronco', cuerpo, 0, pierna, 0);
+  const cabeza = pon(q + 'cabeza', cuerpo, 0, pierna + tronco * 1.06, 0);
+  pon(mayor ? 'a_gorra' : 'n_' + peinado, cabeza, 0, 0, 0);
+  if (mayor) pon('a_pelo', cabeza, 0, -0.012, 0.004).scale.setScalar(0.97);
+  if (gorro) pon('n_gorro', cabeza, 0, -0.03, 0);
+  const B = [1, -1].map((s) => {
+      const b = pon(q + 'brazo', cuerpo, s * hombro * 0.95, pierna + tronco * 0.86, 0);
+      b.scale.x = -s;
+      return b;
+    }),
+    Q = [1, -1].map((s) => pon(q + 'pierna', cuerpo, s * (mayor ? 0.085 : 0.066), pierna, 0));
+  if (farol) {
+    const mano = new THREE.Group();
+    mano.position.set(0, -0.53, 0.04);
+    B[1].add(mano);
+    pon('farol', mano, 0, 0, 0);
+    const h = luzucha('#ffc27a', 1.1);
+    h.position.y = -0.2;
+    mano.add(h);
+    g.userData.farol = mano;
+  }
+  g.scale.setScalar(alto / (mayor ? 1.74 : 1.17));
+  M.side = THREE.DoubleSide;
+  // modos: quieto, salta (con los brazos en alto), anda, corre, tira (de algo), telefono, mira (hacia arriba)
+  const mueve = (modo, t, f) => {
+    const s = Math.sin(t * 7 + f);
+    cuerpo.position.y = 0;
+    cuerpo.rotation.set(0, 0, Math.sin(t * 1.4 + f) * 0.03);
+    cabeza.rotation.set(0, Math.sin(t * 0.9 + f) * 0.25, 0);
+    B[0].rotation.set(0, 0, 0.1);
+    B[1].rotation.set(farol ? -0.75 : 0, 0, -0.1);
+    if (farol) g.userData.farol.rotation.x = 0.75 + Math.sin(t * 2.2) * 0.08;
+    for (const p of Q) p.rotation.set(0, 0, 0);
+    if (modo === 'salta') {
+      cuerpo.position.y = Math.max(0, s) * 0.14;
+      for (const [i, b] of B.entries()) b.rotation.set(0, 0, (i ? -1 : 1) * (2.6 + s * 0.25));
+      cabeza.rotation.x = -0.3;
+    } else if (modo === 'anda' || modo === 'corre') {
+      const v = modo === 'corre' ? 1.5 : 1,
+        w = Math.sin(t * 7 * v + f);
+      Q[0].rotation.x = w * 0.6 * v;
+      Q[1].rotation.x = -w * 0.6 * v;
+      B[0].rotation.x = -w * 0.5 * v;
+      if (!farol) B[1].rotation.x = w * 0.5 * v;
+      cuerpo.position.y = Math.abs(w) * 0.025;
+      cuerpo.rotation.x = modo === 'corre' ? 0.2 : 0.04;
+    } else if (modo === 'tira') {
+      for (const b of B) b.rotation.x = -1.45 + s * 0.12;
+      cuerpo.rotation.x = -0.28 + s * 0.06;
+      Q[0].rotation.x = -0.35;
+    } else if (modo === 'telefono') {
+      B[0].rotation.set(-2.2, 0, -0.35);
+      cabeza.rotation.set(0.25, -0.2, 0.15);
+    } else if (modo === 'mira') cabeza.rotation.x = -0.35;
+  };
+  return { g, mueve };
+}
+
+// quién sale: crea a cada uno la primera vez y luego solo lo coloca
+export function elenco(escena, cargador, url) {
+  let P = null;
+  cargador.loadAsync(url).then((g) => {
+    P = {};
+    g.scene.updateMatrixWorld(true);
+    g.scene.traverse((o) => {
+      if (o.isMesh) P[o.name] = o.geometry.clone().applyMatrix4(o.matrixWorld);
+    });
+  });
+  const todo = new THREE.Group(),
+    L = new Map();
+  escena.add(todo);
+  return {
+    todo,
+    limpia: () => [...L.values()].forEach((p) => (p.g.visible = false)),
+    pon(id, op, x, z, giro = 0, modo = 'quieto', t = 0, y = 0) {
+      if (!P) return null;
+      if (!L.has(id)) {
+        const p = persona(P, op);
+        p.f = L.size * 1.7;
+        L.set(id, p);
+        todo.add(p.g);
+      }
+      const p = L.get(id);
+      p.g.visible = true;
+      p.g.position.set(x, y, z);
+      p.g.rotation.y = giro;
+      p.mueve(modo, t, p.f);
+      return p.g;
+    },
+    fin() {
+      todo.removeFromParent();
+      suelta(todo);
+      L.clear();
+    },
+  };
+}
+export const suelta = (o) =>
+  o.traverse((m) => {
+    m.geometry?.dispose();
+    if (m.material) for (const q of [m.material].flat()) q.dispose();
+  });

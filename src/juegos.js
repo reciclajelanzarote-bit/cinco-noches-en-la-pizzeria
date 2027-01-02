@@ -1,6 +1,8 @@
 // Los cinco juegos de la historia. Cada uno se juega de otra manera y todos se pueden perder.
 // c: { world, d, r, caja(texto, ...cosas), capa, proy(x, y, z), luz(), gana(), pierde(quien, texto), cosa(clase) }
 // Devuelven { frame(dt), fin() }. Con teclado: tabulador y Enter; la luz se mueve con las flechas.
+import * as THREE from 'three';
+import { luzucha, suelta } from './gente.js';
 const el = (tag, clase, texto) => {
   const e = document.createElement(tag);
   if (clase) e.className = clase;
@@ -105,7 +107,7 @@ export function ensayo(c) {
         q.near = canta === n ? 0.25 : 0;
         const p = c.proy(x * (1 - 0.3 * baja), 1.0 + 0.45 * (1 - baja), z + baja * 1.1);
         bs[n].style.left = p.x + 'px';
-        bs[n].style.top = Math.min(p.y, c.capa.querySelector('.r-caja').offsetTop - 30) + 'px';
+        bs[n].style.top = Math.min(p.y, c.suelo()) + 'px';
         bs[n].style.opacity = turno ? 1 : 0.55;
       });
     },
@@ -126,6 +128,7 @@ export function quieto(c) {
     zT = -4.4,
     avisos = 0,
     nota = 0,
+    desde = 0,
     n = 0;
   const b = el('button', 'btn main r-hacer', 'Dar cuerda (mantén)');
   const on = (v) => () => (hago = v);
@@ -147,19 +150,21 @@ export function quieto(c) {
           c.d.crujido();
         } else if (est === 'aviso') {
           est = 'mira';
+          desde = 0;
           t = entre(1, 2);
         } else {
           est = 'espalda';
           t = entre(1.3, 3.1 - k);
         }
       }
+      desde += dt;
       if (hago) {
         k = Math.min(1, k + dt / 9);
         if ((nota -= dt) <= 0) {
           nota = est === 'aviso' ? 0.5 : 0.24;
           c.d.nota(n++ % 8, est === 'aviso' ? 0.8 : 1);
         }
-        if (est === 'mira' && t < 1.9 - 0.1) {
+        if (est === 'mira' && desde > 0.22) {
           // te ha visto
           hago = false;
           avisos++;
@@ -185,159 +190,158 @@ export function quieto(c) {
   };
 }
 
-// 3. Risco abierto: cada cable con su pareja, arrastrando o tocando los dos extremos. Se va levantando mientras tanto.
-const CABLES = [
-  ['●', '#ff5a4a', 'rojo'],
-  ['▲', '#ffd23a', 'amarillo'],
-  ['■', '#4ac8ff', 'azul'],
-  ['◆', '#8fe07a', 'verde'],
-  ['✚', '#ff8ae0', 'rosa'],
+// 3. Risco abierto: del pecho le salen cinco cables enredados. Uno suelta chispas: hay que seguirlo con la vista hasta su punta y tocarla.
+const PUNTAS = [
+  [-1.2, 1.72, -2.75],
+  [-1.5, 1.2, -2.5],
+  [-0.95, 0.72, -2.15],
+  [1.15, 0.72, -2.15],
+  [1.55, 1.2, -2.5],
 ];
 export function cables(c) {
-  const PLAZO = 30;
+  const PLAZO = 48;
   let t = PLAZO,
-    sel = null,
-    hechos = 0,
-    px = 0,
-    py = 0,
-    tira = false;
-  const orden = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
-  const caja = el('div', 'r-cables'),
-    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'),
-    reloj = el('div', 'r-reloj');
+    vivo = 0,
+    chispa = 0,
+    quedan = [0, 1, 2, 3, 4],
+    fase = 0,
+    tiembla = 0;
+  const baraja = (L) => L.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((q) => q[1]);
+  const grupo = new THREE.Group();
+  c.world.scene.add(grupo);
+  const pu = baraja(PUNTAS),
+    na = baraja([0, 1, 2, 3, 4]),
+    nb = baraja([0, 1, 2, 3, 4]);
+  const C0 = [0.1, 1.02, -2.5];
+  const hilos = pu.map((fin, i) => {
+    // sale del pecho, da dos vueltas por delante cruzándose con los demás y acaba lejos
+    const a = (na[i] / 5) * Math.PI * 2,
+      b = (nb[i] / 5) * Math.PI * 2 + 0.6;
+    const P = [
+      [C0[0] + (i - 2) * 0.05, C0[1] + (i % 2) * 0.09, C0[2]],
+      [C0[0] + Math.cos(a) * 0.42, C0[1] - 0.02 + Math.sin(a) * 0.34, -2.28 + 0.02 * i],
+      [C0[0] + Math.cos(b) * 0.72, C0[1] + 0.06 + Math.sin(b) * 0.46, -2.22 + 0.03 * nb[i]],
+      [fin[0] * 0.8, fin[1] - 0.1, fin[2] + 0.1],
+      fin,
+    ].map((p) => new THREE.Vector3(...p));
+    const curva = new THREE.CatmullRomCurve3(P, false, 'centripetal');
+    const mat = new THREE.MeshStandardMaterial({ color: ['#6b1f22', '#5a2a1c', '#632430', '#55251f', '#70261c'][i], roughness: 0.45 });
+    const tubo = new THREE.Mesh(new THREE.TubeGeometry(curva, 90, 0.017, 8), mat);
+    const clavija = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.1, 14), new THREE.MeshStandardMaterial({ color: '#c8a04a', metalness: 0.8, roughness: 0.35 }));
+    clavija.position.copy(P[4]);
+    const luz = luzucha('#ffb45a', 0.34);
+    luz.position.copy(P[4]);
+    luz.material.opacity = 0.35;
+    grupo.add(tubo, clavija, luz);
+    const b2 = el('button', 'r-borne');
+    b2.setAttribute('aria-label', `Punta ${i + 1}`);
+    b2.onclick = () => toca(i);
+    return { curva, tubo, mat, clavija, luz, fin, b: b2, ok: false };
+  });
+  const cabeza = luzucha('#bfe4ff', 0.3),
+    cola = Array.from({ length: 5 }, () => luzucha('#5aa8ff', 0.16));
+  grupo.add(cabeza, ...cola);
+  const reloj = el('div', 'r-reloj');
   reloj.append(el('i'));
-  const linea = (col) => {
-    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    p.setAttribute('stroke', col);
-    svg.append(p);
-    return p;
+  c.capa.append(reloj);
+  c.capa.querySelector('.r-puntos').replaceChildren(...hilos.map((h) => h.b));
+  const pide = () => {
+    vivo = quedan[Math.floor(Math.random() * quedan.length)];
+    chispa = -0.4;
+    c.texto(['Un cable suelta chispas. Síguelo desde el pecho y toca la punta donde acaba.', 'Otro. No pierdas la chispa.', 'Ya mueve la cabeza. Sigue.', 'Quedan dos.', 'El último.'][5 - quedan.length]);
   };
-  const extremos = [];
-  const mk = (k, lado, fila) => {
-    const [s, col, nombre] = CABLES[k],
-      b = el('button', 'r-cable ' + lado, s);
-    b.style.setProperty('--c', col);
-    b.style.top = 10 + fila * 18 + '%';
-    b.setAttribute('aria-label', `Cable ${nombre}, lado ${lado === 'i' ? 'izquierdo' : 'derecho'}`);
-    const x = { b, k, lado, puesto: false };
-    b.onpointerdown = (e) => {
-      e.preventDefault();
-      b.releasePointerCapture?.(e.pointerId);
-      tira = true;
-      coge(x);
-    };
-    b.onpointerup = () => {
-      if (tira && sel && sel !== x) coge(x);
-      tira = false;
-    };
-    b.onclick = (e) => e.detail === 0 && coge(x); // teclado y mando
-    extremos.push(x);
-    caja.append(b);
-  };
-  caja.append(svg);
-  for (let f = 0; f < 5; f++) {
-    mk(f, 'i', f);
-    mk(orden[f], 'd', f);
-  }
-  let suelto = null;
-  const centro = (x) => {
-    const a = x.b.getBoundingClientRect(),
-      q = caja.getBoundingClientRect();
-    return [a.left + a.width / 2 - q.left, a.top + a.height / 2 - q.top];
-  };
-  const curva = (p, [x1, y1], [x2, y2]) => p.setAttribute('d', `M${x1} ${y1}C${x1 + (x2 - x1) * 0.4} ${y1 + 34} ${x1 + (x2 - x1) * 0.6} ${y2 + 34} ${x2} ${y2}`);
-  const coge = (x) => {
-    if (x.puesto) return;
-    if (!sel || sel.lado === x.lado) {
-      sel?.b.classList.remove('sel');
-      sel = x;
-      x.b.classList.add('sel');
-      suelto ||= linea('#fff');
-      suelto.setAttribute('stroke', CABLES[x.k][1]);
-      [px, py] = centro(x);
-      return;
-    }
-    const a = sel;
-    sel.b.classList.remove('sel');
-    sel = null;
-    suelto?.remove();
-    suelto = null;
-    if (a.k !== x.k) {
-      t -= 5;
+  const toca = (i) => {
+    const h = hilos[i];
+    if (h.ok) return;
+    if (i !== vivo) {
+      t -= 6;
+      tiembla = 0.7;
       c.d.crujido();
       c.world.fx.stat = 0.9;
       c.world.brown(0.5);
-      c.texto('Ese no. Ha notado el calambre.');
+      c.texto('Ese no era. Ha notado el calambre.');
+      chispa = -0.6;
       return;
     }
-    a.puesto = x.puesto = true;
-    a.b.classList.add('ya');
-    x.b.classList.add('ya');
-    curva(linea(CABLES[a.k][1]), centro(a), centro(x));
-    c.d.nota(hechos);
-    if (++hechos === 5) c.gana();
+    h.ok = true;
+    h.b.disabled = true;
+    h.mat.color.set('#1c2a22');
+    h.luz.material.color.set('#7cf0a0');
+    c.d.nota(5 - quedan.length);
+    quedan = quedan.filter((q) => q !== i);
+    if (!quedan.length) return c.gana();
+    pide();
   };
-  const mueve = (e) => {
-    const q = caja.getBoundingClientRect();
-    px = e.clientX - q.left;
-    py = e.clientY - q.top;
-  };
-  const suelta = (e) => {
-    if (!tira) return;
-    tira = false;
-    const y = extremos.find((x) => x.b === document.elementFromPoint(e.clientX, e.clientY));
-    if (y && sel && y !== sel) coge(y);
-  };
-  addEventListener('pointermove', mueve);
-  addEventListener('pointerup', suelta);
-  c.capa.append(caja, reloj);
-  c.caja('Une cada cable con el suyo antes de que se levante.');
-  let fase = 0;
+  c.caja('');
+  pide();
+  c.world.plano = [0, -0.55, -0.1, 0, -0.07];
   return {
     frame(dt) {
       t -= dt;
+      tiembla = Math.max(0, tiembla - dt);
       const k = Math.min(1, 1 - t / PLAZO);
       reloj.firstChild.style.width = Math.max(0, 1 - k) * 100 + '%';
-      if (sel && suelto) curva(suelto, centro(sel), [px, py]);
       if (t <= 0) return c.pierde('risco', 'Risco se ha levantado antes de tiempo.');
+      // la chispa solo se ve hasta pasado el nudo: el resto hay que seguirlo por el cable. Cada vez se ve menos trecho
+      chispa += dt * 0.42;
+      const hasta = 0.5 + quedan.length * 0.07;
+      if (chispa > hasta + 0.35) chispa = -0.1;
+      [cabeza, ...cola].forEach((s, n) => {
+        const u = chispa - n * 0.02;
+        s.visible = u > 0 && u < hasta;
+        if (s.visible) hilos[vivo].curva.getPoint(u, s.position);
+        s.material.opacity = (n ? 0.6 : 1) * (0.7 + 0.3 * Math.random());
+      });
+      for (const h of hilos) {
+        const p = c.proy(...h.fin);
+        h.b.style.left = p.x + 'px';
+        h.b.style.top = p.y + 'px';
+      }
       const f = k > 0.75 ? 3 : k > 0.5 ? 2 : k > 0.25 ? 1 : 0;
       if (f > fase) {
         fase = f;
         c.d.crujido();
         c.world.fx.stat = 0.6;
+        tiembla = 0.5;
       }
       c.world.hideAll();
-      c.world.place('risco', [0.1, -2.9 + [0, 0.12, 0.45, 0.85][f], 0, ['tilt', 'tilt', 'loom', 'ante_risco'][f], [-0.36, 0, 0, 0][f], f ? undefined : 'agacha']);
-      if (c.world.chars.risco) c.world.chars.risco.near = k * 0.5;
+      const s = tiembla > 0 ? Math.sin(t * 60) * 0.03 : 0;
+      c.world.place('risco', [0.1 + s, -2.9, s, f > 2 ? 'ante_risco' : f ? 'loom' : 'tilt', -0.36 + f * 0.05, 'agacha']);
+      const q = c.world.chars.risco;
+      if (q) {
+        q.near = tiembla > 0 ? 0.9 : k * 0.5;
+        q.look = f ? 1 : 0;
+      }
     },
     fin() {
-      removeEventListener('pointermove', mueve);
-      removeEventListener('pointerup', suelta);
-      caja.remove();
+      grupo.removeFromParent();
+      suelta(grupo);
       reloj.remove();
     },
   };
 }
 
-// 4. El comedor a oscuras, por turnos: recoge los tres plomos y vuelve al cuadro. Berta hace su ronda y va a por ti si te
-// tiene cerca; Vico no ve, pero acude donde haya sonado algo.
+// 4. El comedor a oscuras, por turnos y sobre el suelo de verdad: coge los tres plomos y llévalos al cuadro del fondo.
+// Berta hace su ronda y va a por ti si te huele a dos pasos; Vico no ve, pero acude donde haya sonado algo.
 export const SALON = {
-  W: 8,
+  W: 7,
   H: 5,
-  mesas: [[2, 1], [2, 3], [5, 1], [5, 3], [3, 3], [5, 2]].map(([x, y]) => y * 8 + x),
-  cuadro: 2 * 8,
-  plomos: [6, 4 * 8 + 4, 3 * 8 + 7],
-  ronda: [3, 4, 12, 20, 19, 11], // el paseo de Berta, en corro
-  vico: 4 * 8 + 6,
+  mesas: [[1, 1], [5, 1], [3, 2], [1, 4], [5, 4], [0, 4], [6, 4]].map(([x, y]) => y * 7 + x),
+  cuadro: 6, // junto a la puerta del obrador
+  salida: 4 * 7 + 3,
+  sitios: [0, 7, 14, 21, 1, 15, 22, 2, 25, 26, 27, 20], // dónde pueden estar los plomos
+  ronda: [9, 10, 11, 18, 25, 24, 23, 16], // el paseo de Berta, alrededor de la mesa del centro
+  vico: 0,
 };
+// casilla → sitio en la sala
+export const sitio = (p) => [0.15 + ((p % SALON.W) - 3) * 1.2, -7.2 + Math.floor(p / SALON.W)];
 const camino = (de, a) => {
   // primer paso del camino más corto
-  const { W, H, mesas } = SALON,
-    antes = new Map([[de, null]]),
+  const antes = new Map([[de, null]]),
     cola = [de];
   for (const p of cola) {
     if (p === a) break;
-    for (const q of vecinos(p, W, H)) if (!mesas.includes(q) && !antes.has(q)) antes.set(q, p), cola.push(q);
+    for (const q of vecinos(p)) if (!SALON.mesas.includes(q) && !antes.has(q)) antes.set(q, p), cola.push(q);
   }
   if (!antes.has(a) || a === de) return de;
   let p = a;
@@ -355,12 +359,22 @@ const vecinos = (p, W = SALON.W, H = SALON.H) => {
   return L;
 };
 export const lejos = (a, b) => Math.abs((a % SALON.W) - (b % SALON.W)) + Math.abs(Math.floor(a / SALON.W) - Math.floor(b / SALON.W));
-export const salonNuevo = () => ({ yo: SALON.cuadro, berta: SALON.ronda[0], paso: 0, vico: SALON.vico, ruido: -1, turno: 0, quedan: 7, fin: 0 });
+// cada partida esconde los plomos en otro sitio y Berta empieza en otro punto de su ronda
+export const salonNuevo = (azar = Math.random) => {
+  const plomos = [];
+  while (plomos.length < 3) {
+    const p = SALON.sitios[Math.floor(azar() * SALON.sitios.length)];
+    if (plomos.every((q) => lejos(p, q) >= 3)) plomos.push(p);
+    else if (azar() < 0.08) plomos.length = 0;
+  }
+  const paso = Math.floor(azar() * 3);
+  return { yo: SALON.salida, plomos, berta: SALON.ronda[paso], paso, vico: SALON.vico, ruido: -1, turno: 0, quedan: 7, fin: 0 };
+};
 // un turno: s → s nuevo. fin: 1 ganado, -1 cogido
 export function salonTurno(s, a) {
   if (a !== s.yo && (!vecinos(s.yo).includes(a) || SALON.mesas.includes(a))) return s;
   const n = { ...s, yo: a, turno: s.turno + 1 };
-  const i = SALON.plomos.indexOf(a);
+  const i = s.plomos.indexOf(a);
   if (i >= 0 && n.quedan & (1 << i)) {
     n.quedan &= ~(1 << i);
     n.ruido = a; // al cogerlo, tintinea
@@ -387,81 +401,172 @@ export function salonTurno(s, a) {
 }
 export function salon(c) {
   let s = salonNuevo();
-  const g = el('div', 'r-salon');
-  g.style.setProperty('--w', SALON.W);
-  const cs = Array.from({ length: SALON.W * SALON.H }, (_, p) => {
-    const b = el('button');
-    b.onclick = () => ir(p);
-    g.append(b);
-    return b;
-  });
+  const grupo = new THREE.Group();
+  c.world.scene.add(grupo);
+  // en el suelo: los pasos que puedes dar, la luz de tu farol, los plomos y el cuadro
+  const aro = (col, r) => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(r * 0.82, r, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.75, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.02;
+    grupo.add(m);
+    return m;
+  };
+  const pasosL = Array.from({ length: 4 }, () => aro('#8fd8ff', 0.3)),
+    huele = aro('#ff3a2a', 0.62),
+    luz = luzucha('#ffb765', 5, true),
+    plomos = s.plomos.map((p) => {
+      const g = new THREE.Group(),
+        [x, z] = sitio(p);
+      const f = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.24, 16), new THREE.MeshStandardMaterial({ color: '#f4ead2', roughness: 0.35, emissive: '#6a4a18' }));
+      f.rotation.z = 1.3;
+      f.position.y = 0.09;
+      const h = luzucha('#ffe08a', 1.6);
+      h.position.y = 0.16;
+      g.add(f, h, Object.assign(luzucha('#ffcc55', 2, true), { renderOrder: 1 }));
+      g.children[2].position.y = 0.015;
+      g.position.set(x, 0, z);
+      grupo.add(g);
+      return g;
+    });
+  luz.position.y = 0.012;
+  luz.material.opacity = 0.5;
+  const cuadro = luzucha('#4affb0', 2);
+  cuadro.position.set(sitio(SALON.cuadro)[0], 1.5, -7.7);
+  grupo.add(luz, cuadro);
+  // los botones van encima del suelo, donde se ve cada paso
+  const bs = Array.from({ length: 4 }, () => el('button', 'r-paso'));
+  c.capa.querySelector('.r-puntos').replaceChildren(...bs);
   const quedate = el('button', 'btn', 'Quedarse quieto');
   quedate.onclick = () => ir(s.yo);
+  const cuerpo = (p) => ({ de: sitio(p), a: sitio(p), k: 1, giro: 0 });
+  const M = { yo: cuerpo(s.yo), berta: cuerpo(s.berta), vico: cuerpo(s.vico) };
+  M.yo.giro = Math.PI;
   const lado = (p) => {
     const dx = (p % SALON.W) - (s.yo % SALON.W),
       dy = Math.floor(p / SALON.W) - Math.floor(s.yo / SALON.W);
     return Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'a la izquierda' : 'a la derecha') : dy < 0 ? 'al fondo' : 'detrás';
   };
+  let pasos4 = [];
   const pinta = () => {
-    cs.forEach((b, p) => {
-      const l = lejos(p, s.yo),
-        mesa = SALON.mesas.includes(p),
-        i = SALON.plomos.indexOf(p),
-        plomo = i >= 0 && s.quedan & (1 << i);
-      const ve = l <= 2;
-      b.className = [mesa && 'mesa', ve && 've', p === s.yo && 'yo', ve && s.berta === p && 'malo', ve && s.vico === p && 'malo v'].filter(Boolean).join(' ');
-      b.textContent = p === s.yo ? '●' : ve && s.berta === p ? 'B' : ve && s.vico === p ? 'V' : plomo ? '▮' : p === SALON.cuadro ? '⌁' : '';
-      b.disabled = l > 1 || mesa;
-      b.setAttribute('aria-label', p === s.yo ? 'Tú' : `Casilla ${(p % SALON.W) + 1}, ${Math.floor(p / SALON.W) + 1}${plomo ? ', un plomo' : ''}${p === SALON.cuadro ? ', el cuadro' : ''}`);
+    pasos4 = [-1, 1, -SALON.W, SALON.W].map((d) => s.yo + d).map((p) => (vecinos(s.yo).includes(p) && !SALON.mesas.includes(p) ? p : -1));
+    bs.forEach((b, i) => {
+      const p = pasos4[i];
+      b.hidden = p < 0;
+      b.onclick = () => ir(p);
+      b.setAttribute('aria-label', `Ir ${['a la izquierda', 'a la derecha', 'al fondo', 'hacia delante'][i]}${s.plomos.some((q, j) => q === p && s.quedan & (1 << j)) ? ': hay un plomo' : ''}`);
     });
     const faltan = [0, 1, 2].filter((i) => s.quedan & (1 << i)).length,
-      cerca = [
-        [s.berta, 'pasos pesados'],
-        [s.vico, 'un aleteo'],
-      ].filter(([p]) => lejos(p, s.yo) <= 4),
-      oye = cerca.length ? ' Oyes ' + cerca.map(([p, q]) => `${q} ${lado(p)}`).join(' y ') + '.' : '';
-    c.texto((faltan ? `Plomos que faltan: ${faltan}. Al cogerlos suenan.` : 'Vuelve al cuadro ⌁.') + oye);
+      cerca = lejos(s.berta, s.yo) <= 2;
+    // se enseña jugando: cada frase sale cuando hace falta
+    c.texto(
+      cerca
+        ? 'Berta te huele a dos pasos y viene. Aléjate de ella.'
+        : s.ruido >= 0
+          ? 'El plomo ha tintineado. Vico no ve, pero viene al ruido: vete de ahí.'
+          : s.turno === 0
+            ? 'Eres el del farol. Toca un círculo del suelo para dar un paso. Ellos andan cuando tú andas.'
+            : s.turno === 1
+              ? 'Berta da vueltas a la mesa del centro. Que no te pille a menos de tres pasos.'
+              : faltan
+                ? `Te ${faltan > 1 ? 'faltan ' + faltan + ' plomos' : 'falta un plomo'}: son las luces amarillas.`
+                : 'Ya están los tres. Llévalos al cuadro, la luz verde del fondo.',
+    );
+    c.capa.querySelector('.r-oye').textContent = [
+      [s.berta, 'Berta'],
+      [s.vico, 'Vico'],
+    ]
+      .map(([p, q]) => `${q}, a ${lejos(p, s.yo)} pasos ${lado(p)}`)
+      .join('. ');
   };
   const ir = (p) => {
-    if (s.fin) return;
-    const antes = s.quedan;
-    const n = salonTurno(s, p);
+    if (s.fin || p < 0) return;
+    const antes = s,
+      n = salonTurno(s, p);
     if (n === s) return;
     s = n;
-    if (s.quedan !== antes) c.d.nota(5);
+    for (const k of ['yo', 'berta', 'vico']) {
+      const q = M[k],
+        d = sitio(s[k]);
+      q.de = [q.de[0] + (q.a[0] - q.de[0]) * q.k, q.de[1] + (q.a[1] - q.de[1]) * q.k];
+      q.a = d;
+      q.k = antes[k] === s[k] ? 1 : 0;
+      if (!q.k) q.giro = Math.atan2(d[0] - q.de[0], d[1] - q.de[1]);
+    }
+    if (s.quedan !== antes.quedan) c.d.nota(5);
     else c.d.click();
-    const l = Math.min(lejos(s.berta, s.yo), lejos(s.vico, s.yo));
-    if (l <= 2) {
+    if (s.berta !== antes.berta) c.d.paso(sitio(s.berta)[0] / 3);
+    if (Math.min(lejos(s.berta, s.yo), lejos(s.vico, s.yo)) <= 2) {
       c.d.crujido();
-      c.world.fx.stat = 0.5;
+      c.world.fx.stat = 0.4;
     }
     pinta();
-    if (s.fin < 0) return c.pierde(s.berta === s.yo || lejos(s.berta, s.yo) <= lejos(s.vico, s.yo) ? 'bruno' : 'otto', 'Te han encontrado. Solo querían cuidarte.');
-    if (s.fin > 0) c.gana();
+    acaba = s.fin ? 0.45 : 0;
   };
+  let acaba = 0,
+    t = 0;
   const teclas = (e) => {
     const m = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -SALON.W, ArrowDown: SALON.W }[e.key];
-    if (!m) return;
+    if (!m || c.pausado()) return;
     e.preventDefault();
-    ir(s.yo + m);
+    ir(pasos4.includes(s.yo + m) ? s.yo + m : -1);
   };
   addEventListener('keydown', teclas);
-  c.capa.append(g);
+  c.world.plano = [0, 0.35, 0.3, 0, -0.1];
   c.caja('', quedate);
+  c.capa.querySelector('.r-puntos').append(el('span', 'sr r-oye'));
   pinta();
-  let t = 0;
   return {
     frame(dt) {
-      // detrás, en la sala de verdad, el que tengas más cerca se va viendo
       t += dt;
-      const b = lejos(s.berta, s.yo) <= lejos(s.vico, s.yo),
-        l = Math.min(lejos(s.berta, s.yo), lejos(s.vico, s.yo));
-      c.world.hideAll();
-      if (l <= 4) c.world.place(b ? 'bruno' : 'otto', [b ? 0.9 : -0.9, -5.2 + (4 - l) * 0.7, b ? -0.2 : 0.2, l <= 2 ? 'reach' : 'loom']);
+      const en = {};
+      for (const k in M) {
+        const q = M[k];
+        q.k = Math.min(1, q.k + dt / 0.42);
+        en[k] = [q.de[0] + (q.a[0] - q.de[0]) * q.k, q.de[1] + (q.a[1] - q.de[1]) * q.k];
+      }
+      const W = c.world;
+      W.hideAll();
+      const pon = (id, k) => {
+        const q = M[k],
+          cerca = lejos(s[k], s.yo) <= 2;
+        W.place(id, [en[k][0], en[k][1], cerca ? Math.atan2(en.yo[0] - en[k][0], en.yo[1] - en[k][1]) : q.giro, cerca ? 'reach' : 'loom']);
+        const ch = W.chars[id];
+        if (ch && q.k < 1) W.pasos(ch, q.k * 1.1, 1.1);
+        if (ch) ch.near = cerca ? 0.5 : 0.1;
+      };
+      pon('bruno', 'berta');
+      pon('otto', 'vico');
+      c.gente.limpia();
+      c.gente.pon('farolero', { alto: 1.7, camisa: '#2f4468', pantalon: '#22283a', pelo: '#4a4038', tira: '#6a2228', farol: true }, en.yo[0], en.yo[1], M.yo.giro, M.yo.k < 1 ? 'anda' : 'quieto', t);
+      luz.position.set(en.yo[0], 0.012, en.yo[1]);
+      luz.material.opacity = 0.45 + 0.07 * Math.sin(t * 9);
+      huele.position.set(en.berta[0], 0.02, en.berta[1]);
+      huele.scale.setScalar(1 + 0.08 * Math.sin(t * 5));
+      huele.material.opacity = lejos(s.berta, s.yo) <= 2 ? 0.9 : 0.3;
+      s.plomos.forEach((_, i) => {
+        plomos[i].visible = !!(s.quedan & (1 << i));
+        plomos[i].children[1].material.opacity = 0.6 + 0.3 * Math.sin(t * 4 + i);
+      });
+      cuadro.material.opacity = s.quedan ? 0.2 : 0.75 + 0.25 * Math.sin(t * 6);
+      pasosL.forEach((m, i) => {
+        m.visible = pasos4[i] >= 0 && M.yo.k >= 1;
+        if (!m.visible) return;
+        const [x, z] = sitio(pasos4[i]),
+          q = c.proy(x, 0, z);
+        m.position.set(x, 0.02, z);
+        bs[i].style.left = q.x + 'px';
+        bs[i].style.top = Math.min(q.y, c.suelo()) + 'px';
+      });
+      if (acaba && (acaba -= dt) <= 0) {
+        if (s.fin > 0) return c.gana();
+        c.pierde(lejos(s.berta, s.yo) <= lejos(s.vico, s.yo) ? 'bruno' : 'otto', 'Te han encontrado. Solo querían cuidarte.');
+      }
     },
     fin() {
       removeEventListener('keydown', teclas);
-      g.remove();
+      grupo.removeFromParent();
+      suelta(grupo);
+      c.gente.limpia();
     },
   };
 }

@@ -35,6 +35,7 @@ Escrito el 1 de enero de 2027 para seguir en otra cuenta de Claude. Léelo enter
 | 5 | 6,85 y 6,3 |
 | 6 | 7,2 y 6,4 (uno la daba por publicable, el otro no hasta arreglar la hiena) |
 | 7 | 6,3 y 5,9 (el juego tal como llegó de la otra cuenta) |
+| 8 | 6,6 y 6,9 |
 
 Meta pedida: 8 (o 8,5). En una tarjeta eligió «Seguir hasta el 8» antes de publicar. Después de la ronda 6 se arregló la hiena en la entrada y otras quejas; **esos cambios no están puntuados**.
 

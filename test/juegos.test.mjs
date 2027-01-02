@@ -1,18 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SALON, salonNuevo, salonTurno, lejos, ritmoViejo, TURNO, RECULA } from '../src/juegos.js';
+import { seededRng } from '../src/engine.js';
 import { CLIPS, PASO } from '../src/clips.js';
 
 const clave = (s) => [s.yo, s.berta, s.paso, s.vico, s.ruido, s.quedan, s.turno % 2].join();
-test('el comedor a oscuras se puede ganar', () => {
+const azar = (n) => seededRng(n * 977 + 3);
+// la partida más corta que gana, o -1 si no hay ninguna
+const gana = (s0) => {
   const vistos = new Set(),
-    cola = [[salonNuevo(), 0]];
-  let gana = 0;
+    cola = [[s0, 0]];
   for (const [s, n] of cola) {
-    if (s.fin > 0) {
-      gana = n;
-      break;
-    }
+    if (s.fin > 0) return n;
     if (s.fin) continue;
     for (const d of [0, 1, -1, SALON.W, -SALON.W]) {
       const q = salonTurno(s, s.yo + d);
@@ -21,31 +20,44 @@ test('el comedor a oscuras se puede ganar', () => {
       cola.push([q, n + 1]);
     }
   }
-  assert.ok(gana >= 18 && gana <= 60, `turnos: ${gana}`);
-});
-test('ir derecho a los plomos sin mirar acaba mal', () => {
-  let s = salonNuevo();
-  for (let i = 0; i < 200 && !s.fin; i++) {
-    const a = s.quedan ? SALON.plomos.filter((_, k) => s.quedan & (1 << k)).sort((x, y) => lejos(x, s.yo) - lejos(y, s.yo))[0] : SALON.cuadro;
-    // BFS de un paso
-    const cola = [[s.yo, null]],
-      v = new Set([s.yo]);
-    let paso = s.yo;
-    for (const [p, pr] of cola) {
-      if (p === a) {
-        paso = pr ?? p;
-        break;
-      }
-      for (const d of [1, -1, SALON.W, -SALON.W]) {
-        const q = p + d;
-        if (q < 0 || q >= SALON.W * SALON.H || lejos(p, q) !== 1 || SALON.mesas.includes(q) || v.has(q)) continue;
-        v.add(q);
-        cola.push([q, pr ?? q]);
-      }
-    }
-    s = salonTurno(s, paso);
+  return -1;
+};
+test('el comedor a oscuras se puede ganar, caigan donde caigan los plomos', () => {
+  const sitios = new Set();
+  for (let i = 0; i < 40; i++) {
+    const s = salonNuevo(azar(i)),
+      n = gana(s);
+    sitios.add([...s.plomos].sort().join());
+    assert.ok(n >= 8 && n <= 60, `partida ${i}: ${n} (${s.plomos})`);
   }
-  assert.equal(s.fin, -1);
+  assert.ok(sitios.size > 15);
+});
+test('ir derecho a los plomos sin mirar suele acabar mal', () => {
+  let mal = 0;
+  for (let j = 0; j < 40; j++) {
+    let s = salonNuevo(azar(j));
+    for (let i = 0; i < 80 && !s.fin; i++) {
+      const a = s.quedan ? s.plomos.filter((_, k) => s.quedan & (1 << k)).sort((x, y) => lejos(x, s.yo) - lejos(y, s.yo))[0] : SALON.cuadro;
+      const cola = [[s.yo, null]],
+        v = new Set([s.yo]);
+      let paso = s.yo;
+      for (const [p, pr] of cola) {
+        if (p === a) {
+          paso = pr ?? p;
+          break;
+        }
+        for (const d of [1, -1, SALON.W, -SALON.W]) {
+          const q = p + d;
+          if (q < 0 || q >= SALON.W * SALON.H || lejos(p, q) !== 1 || SALON.mesas.includes(q) || v.has(q)) continue;
+          v.add(q);
+          cola.push([q, pr ?? q]);
+        }
+      }
+      s = salonTurno(s, paso);
+    }
+    mal += s.fin < 0;
+  }
+  assert.ok(mal >= 20, `mal: ${mal} de 40`);
 });
 test('los tres viejos se pueden frenar turnando la luz, pero no dejándola quieta', () => {
   const prueba = (elige) => {

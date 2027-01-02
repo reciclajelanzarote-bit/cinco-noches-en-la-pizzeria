@@ -2825,6 +2825,14 @@ export class World {
       this.cam.position.y += Math.sin(t * 1.15) * 0.004;
     } else
       this.cam.rotation.set(pit + L.pitch * 0.5, (this.isMenu ? (asp > 1.1 ? 0.2 : 0) : sway - (asp > 1.1 ? 0.15 : 0)) - L.yaw * 0.25, 0);
+    // la historia mueve la cámara: [x, y, z, giro, cabeceo] sumados a los de la sala
+    if (this.plano && !office) {
+      const q = this.plano;
+      this.cam.position.x += q[0];
+      this.cam.position.y += q[1];
+      this.cam.position.z += q[2];
+      this.cam.rotation.set(pit + q[4], sway * 0.3 + q[3], 0);
+    }
     // iluminación de sala: parpadeos y apagón
     let k = 1;
     if (!office && this.view === 'hallL' && !this.reduced) k = Math.sin(t * 1.7) + Math.sin(t * 4.3) > 1.55 ? 0.35 : 1;
