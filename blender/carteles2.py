@@ -1,6 +1,6 @@
 """Carteles de Pizza Cometa a partir de las fotos de los muñecos. Uso: python carteles2.py carpeta_hornos salida"""
 import sys, os, random
-from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 BAKE, OUT = sys.argv[1:3]
 os.makedirs(f'{OUT}/posters', exist_ok=True)
 F = lambda n, z: ImageFont.truetype(f'{OUT}/fonts/{n}.ttf', z)
@@ -21,9 +21,11 @@ def estrella(d, x, y, r, col):
 for nm, bg, lema in (('berta', '#5a1830', '¡PASTEL RECIÉN HECHO!'), ('jacinta', '#6a4510', '¡CANTA CONTIGO!'), ('vico', '#241a55', '¡NO SE DUERME!'), ('pingo', '#0d4356', '¡DAME CUERDA!')):
     im = Image.new('RGB', (W, H), bg); d = ImageDraw.Draw(im)
     for _ in range(60): estrella(d, random.uniform(20, W - 20), random.uniform(90, 680), random.uniform(3, 11), '#e9c46a')
-    r = Image.open(f'{BAKE}/{nm}_cara.png').convert('RGBA'); fondo = Image.new('RGBA', r.size, '#f2b63c'); fondo.alpha_composite(r); r = fondo.convert('RGB'); r = ImageEnhance.Brightness(r).enhance(1.35).resize((460, int(460 * r.height / r.width)))
-    r = r.crop((0, 0, 460, 560)); m = Image.new('L', r.size, 0); ImageDraw.Draw(m).ellipse((6, 6, 454, 554), fill=255)
-    d.ellipse((60, 105, 540, 685), fill='#f2b63c'); im.paste(r, (70, 115), m)
+    # rayos de feria detrás y el muñeco asomando por delante del círculo
+    d.ellipse((50, 105, 550, 680), fill='#f2b63c'); ra = Image.new('L', (W, H), 0); q = ImageDraw.Draw(ra)
+    for k in range(18): a = k * 20; q.pieslice((-300, -210, 900, 990), a, a + 10, fill=70)
+    m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).ellipse((50, 105, 550, 680), fill=255); im.paste(Image.new('RGB', (W, H), '#fff0b8'), (0, 0), ImageChops.multiply(ra, m)); d.ellipse((50, 105, 550, 680), outline='#fff0c8', width=7)
+    r = Image.open(f'{BAKE}/{nm}_cara.png').convert('RGBA').resize((486, 596)); col = ImageEnhance.Contrast(ImageEnhance.Brightness(ImageEnhance.Color(r.convert('RGB')).enhance(1.25)).enhance(1.12)).enhance(1.08); al = r.getchannel('A'); som = Image.new('RGB', r.size, '#7a4a10'); im.paste(som, (70, 106), al.filter(ImageFilter.GaussianBlur(7)).point(lambda v: v * .6)); im.paste(col, (57, 94), al)
     d.rectangle((0, 690, W, H), fill='#0b0d14'); d.rectangle((0, 690, W, 700), fill='#c9772a')
     d.text((W / 2, 748), nm.upper(), font=F('bungee', 80), fill=C, anchor='mm'); d.text((W / 2, 808), lema, font=F('bungee', 30), fill='#f2b63c', anchor='mm')
     d.text((W / 2, 52), 'PIZZA COMETA', font=F('bungee', 52), fill='#7fe9ff', anchor='mm'); d.rectangle((8, 8, W - 9, H - 9), outline=C, width=5)
@@ -39,7 +41,7 @@ for _ in range(26000):
 def pega(hoja, x, y, a):
     h = hoja.convert('RGBA').rotate(a, expand=True, resample=Image.BICUBIC); som = Image.new('RGBA', h.size, (0, 0, 0, 0)); som.putalpha(h.getchannel('A').point(lambda v: v * .5)); im.paste(som, (x + 7, y + 9), som.filter(ImageFilter.GaussianBlur(4))); im.paste(h, (x, y), h)
 def foto(nm, pie, x, y, a):
-    f = Image.new('RGB', (190, 235), '#e4dcc4'); r = Image.open(f'{BAKE}/{nm}_cara.png').convert('RGBA'); g = Image.new('RGBA', r.size, '#10151c'); g.alpha_composite(r); g = ImageEnhance.Color(g.convert('RGB').crop((40, 0, 420, 380)).resize((166, 166))).enhance(.45); f.paste(g, (12, 12)); ImageDraw.Draw(f).text((95, 206), pie, font=F('caveat', 40 if len(pie) < 15 and not pie.isupper() else 31), fill='#1b1512', anchor='mm'); pega(f, x, y, a)
+    f = Image.new('RGB', (190, 235), '#e4dcc4'); r = Image.open(f'{BAKE}/{nm}_cara.png').convert('RGBA'); g = Image.new('RGBA', r.size, '#10151c'); g.alpha_composite(r); g = ImageEnhance.Color(g.convert('RGB').crop((70, 90, 550, 570)).resize((166, 166))).enhance(.45); f.paste(g, (12, 12)); ImageDraw.Draw(f).text((95, 206), pie, font=F('caveat', 40 if len(pie) < 15 and not pie.isupper() else 31), fill='#1b1512', anchor='mm'); pega(f, x, y, a)
 def nota(t, x, y, a, col='#e9dfae', z=38):
     L = t.split('\n'); f = Image.new('RGB', (225, 34 + 36 * len(L)), col); q = ImageDraw.Draw(f); [q.text((14, 12 + i * 36), l, font=F('caveat', z), fill='#7a1410' if l.isupper() else '#1b2440') for i, l in enumerate(L)]; pega(f, x, y, a)
 foto('berta', 'huele el horno', 40, 40, 5); foto('jacinta', 'canta bajito', 340, 30, -6); foto('vico', 'por el techo', 50, 400, -4); foto('pingo', 'DALE CUERDA', 350, 420, 7)

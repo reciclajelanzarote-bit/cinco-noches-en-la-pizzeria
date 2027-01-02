@@ -1,11 +1,11 @@
-// La gente de los recuerdos: los niños, Lucía y Tomás. No tienen cara: son bultos oscuros con el borde azulado, como se recuerda a alguien.
+// La gente de los recuerdos: los niños, Lucía y Tomás. Muñecos con cara: parpadean y cambian de gesto según lo que les pasa.
 import * as THREE from 'three';
 
 // las piezas vienen de blender/gente.py; el color de cada vértice dice qué es (piel, camisa, pantalón, pelo, zapatos o gorro)
 const tela = (C) => {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true });
   const U = {};
-  ['piel', 'camisa', 'pantalon', 'pelo', 'zapatos', 'tira'].forEach((k) => (U['c_' + k] = { value: new THREE.Color(C[k]) }));
+  ['piel', 'camisa', 'pantalon', 'pelo', 'zapatos', 'tira', 'ojo', 'iris'].forEach((k) => (U['c_' + k] = { value: new THREE.Color(C[k]) }));
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.fragmentShader =
@@ -16,12 +16,14 @@ const tela = (C) => {
         .replace(
           '#include <color_fragment>',
           `vec3 w = smoothstep(.25, .65, vColor.rgb), q = 1. - w;
- float p1 = w.r*q.g*q.b, p2 = q.r*w.g*q.b, p3 = q.r*q.g*w.b, p4 = w.r*w.g*q.b, p5 = q.r*w.g*w.b, p6 = w.r*q.g*w.b;
- diffuseColor.rgb *= (c_piel*p1 + c_camisa*p2 + c_pantalon*p3 + c_pelo*p4 + c_zapatos*p5 + c_tira*p6) / max(.001, p1+p2+p3+p4+p5+p6);`,
+ float p1 = w.r*q.g*q.b, p2 = q.r*w.g*q.b, p3 = q.r*q.g*w.b, p4 = w.r*w.g*q.b, p5 = q.r*w.g*w.b, p6 = w.r*q.g*w.b, p7 = q.r*q.g*q.b, p8 = w.r*w.g*w.b;
+ diffuseColor.rgb *= (c_piel*p1 + c_camisa*p2 + c_pantalon*p3 + c_pelo*p4 + c_zapatos*p5 + c_tira*p6 + c_ojo*p7 + c_iris*p8) / max(.001, p1+p2+p3+p4+p5+p6+p7+p8);`,
         )
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .16, p8 + p7*.35 + p5*.25); roughnessFactor = mix(roughnessFactor, .55, p1); roughnessFactor = mix(roughnessFactor, .5, p4);')
         .replace(
           '#include <opaque_fragment>',
           `vec3 nn = normalize(normal);
+ outgoingLight += c_piel * vec3(1., .42, .3) * p1 * .10 * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse); // la piel deja pasar algo de luz
  // un filo de luz fría solo por arriba y por detrás, como el del escenario
  outgoingLight += vec3(.10, .15, .26) * pow(1. - abs(dot(nn, normalize(vViewPosition))), 3.) * smoothstep(-.2, .9, nn.y + .4*nn.x);
  #include <opaque_fragment>`,
@@ -54,8 +56,8 @@ export function luzucha(color, tam, suelo) {
   return m;
 }
 
-const ROPA = { piel: '#a97f68', camisa: '#7d4a4a', pantalon: '#2c3348', pelo: '#2a1b14', zapatos: '#15131a', tira: '#a83c44' };
-// alto en metros; peinado: 'pelo' o 'coletas'; gorro: de fiesta; los mayores (1,6 o más) llevan gorra
+const ROPA = { piel: '#a97f68', camisa: '#7d4a4a', pantalon: '#2c3348', pelo: '#2a1b14', zapatos: '#15131a', tira: '#a83c44', ojo: '#e9e4d8', iris: '#4a2c16' };
+// alto en metros; peinado: 'pelo', 'rizos', 'melena' o 'coletas'; gorro: de fiesta; los mayores (1,6 o más) llevan gorra y bigote
 function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = false, ...color }) {
   const g = new THREE.Group(),
     mayor = alto >= 1.6,
@@ -72,9 +74,13 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
   g.add(cuerpo);
   pon(q + 'tronco', cuerpo, 0, pierna, 0);
   const cabeza = pon(q + 'cabeza', cuerpo, 0, pierna + tronco * 1.06, 0);
+  cabeza.scale.setScalar(mayor ? 1.06 : 1.2);
+  pon(q + 'ojos', cabeza, 0, 0, 0);
+  const lid = pon(q + 'parpados', cabeza, 0, 0, 0),
+    gestos = Object.fromEntries(['alegre', 'miedo', 'serio', 'triste'].map((n) => [n, pon(q + n, cabeza, 0, 0, 0)]));
   pon(mayor ? 'a_gorra' : 'n_' + peinado, cabeza, 0, 0, 0);
-  if (mayor) pon('a_pelo', cabeza, 0, -0.012, 0.004).scale.setScalar(0.97);
-  if (gorro) pon('n_gorro', cabeza, 0, -0.03, 0);
+  if (mayor) pon('a_pelo', cabeza, 0, 0, 0), pon('a_bigote', cabeza, 0, 0, 0);
+  if (gorro) pon('n_gorro', cabeza, 0, 0, 0);
   const B = [1, -1].map((s) => {
       const b = pon(q + 'brazo', cuerpo, s * hombro * 0.95, pierna + tronco * 0.86, 0);
       b.scale.x = -s;
@@ -93,8 +99,12 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
   }
   g.scale.setScalar(alto / (mayor ? 1.74 : 1.17));
   M.side = THREE.DoubleSide;
-  // modos: quieto, salta (con los brazos en alto), anda, corre, tira (de algo), telefono, mira (hacia arriba)
-  const mueve = (modo, t, f) => {
+  // modos: quieto, salta (con los brazos en alto), anda, corre, tira (de algo), telefono, mira (hacia arriba), tapa (se tapa la cara), encoge, senala, llora, aplaude, saluda
+  const GESTO = { salta: 'alegre', aplaude: 'alegre', saluda: 'alegre', corre: 'miedo', encoge: 'miedo', mira: 'miedo', tapa: 'miedo', telefono: 'triste', llora: 'triste', tira: mayor ? 'serio' : 'alegre' };
+  const mueve = (modo, t, f, cara) => {
+    const ge = cara || GESTO[modo] || 'serio';
+    for (const n in gestos) gestos[n].visible = n === ge;
+    lid.visible = modo === 'llora' || (t * 0.9 + f * 1.3) % 3.1 < 0.11;
     const s = Math.sin(t * 7 + f);
     cuerpo.position.y = 0;
     cuerpo.rotation.set(0, 0, Math.sin(t * 1.4 + f) * 0.03);
@@ -124,8 +134,24 @@ function persona(P, { alto = 1.15, peinado = 'pelo', gorro = false, farol = fals
       B[0].rotation.set(-2.2, 0, -0.35);
       cabeza.rotation.set(0.25, -0.2, 0.15);
     } else if (modo === 'mira') cabeza.rotation.x = -0.35;
+    else if (modo === 'tapa' || modo === 'encoge' || modo === 'llora') {
+      // los codos hacia fuera y las manos a la cara
+      for (const [i, b] of B.entries()) b.rotation.set(-2.25, 0, (i ? 1 : -1) * 0.42);
+      cabeza.rotation.set(modo === 'encoge' ? 0.1 : 0.4, 0, Math.sin(t * 23) * 0.015);
+      cuerpo.rotation.x = 0.16;
+      if (modo === 'encoge') {
+        cuerpo.position.y = -pierna * 0.42;
+        for (const p of Q) p.rotation.x = -1.35;
+      }
+    } else if (modo === 'senala') {
+      B[1].rotation.set(-1.5, 0, 0.05);
+      cabeza.rotation.y = 0;
+    } else if (modo === 'aplaude') {
+      for (const [i, b] of B.entries()) b.rotation.set(-1.25, 0, (i ? 1 : -1) * (0.3 + 0.16 * Math.sin(t * 13 + f)));
+      cuerpo.position.y = Math.max(0, s) * 0.03;
+    } else if (modo === 'saluda') B[0].rotation.set(0, 0, 2.5 + 0.3 * Math.sin(t * 8));
   };
-  return { g, mueve };
+  return { g, mueve, cabeza };
 }
 
 // quién sale: crea a cada uno la primera vez y luego solo lo coloca
@@ -144,7 +170,7 @@ export function elenco(escena, cargador, url) {
   return {
     todo,
     limpia: () => [...L.values()].forEach((p) => (p.g.visible = false)),
-    pon(id, op, x, z, giro = 0, modo = 'quieto', t = 0, y = 0) {
+    pon(id, op, x, z, giro = 0, modo = 'quieto', t = 0, y = 0, cara = null) {
       if (!P) return null;
       if (!L.has(id)) {
         const p = persona(P, op);
@@ -156,7 +182,7 @@ export function elenco(escena, cargador, url) {
       p.g.visible = true;
       p.g.position.set(x, y, z);
       p.g.rotation.y = giro;
-      p.mueve(modo, t, p.f);
+      p.mueve(modo, t, p.f, cara);
       return p.g;
     },
     fin() {

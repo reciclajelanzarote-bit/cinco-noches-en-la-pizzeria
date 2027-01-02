@@ -113,14 +113,14 @@ def wallmat(top, bot, line=1.05, tile=False, stripe='#8a6a2a'):
 
 def office(B):
     """Oficina abierta: sin puertas. Dos conductos de ventilación abiertos, sin rejas, a los lados y una gran entrada delante."""
-    W = 2.2; wall = wallmat('#17314a', '#0f1c2e', 1.0, tile=True, stripe='#c9772a'); fl = checker('#0d3b45', '#0b0d14', .46, .16)
+    W = 2.2; wall = pared_of(); fl = suelo_of(); B['ceil'] = techo_of(); B['wood'] = madera_of('mesa', '#7a4a24', '#4a2810'); B['dwood'] = madera_of('pata', '#3c2212', '#22120a', 2); B['wood2'] = madera_of('cajon', '#633a1c', '#3a200e'); B['plastic'] = liso('tele', '#a89c84', .42, 0, .7); B['gold'] = liso('dorado', '#c1913a', .28, 1, .6); B['teal'] = liso('esmalte', '#1f5a52', .36, 0, .6, .3)
     occ(quad_h((0, .45, 0), 8.4, 5.9, fl)); occ(quad_h((0, .45, 2.75), 8.4, 5.9, B['ceil']))  # acaban justo donde empieza el pasillo: si se pisan, sale una franja negra; quad((0, -1.8, 1.375), 2 * W, 2.75, '+Y', wall)
     # pared del fondo con la entrada grande, sin puerta
     for s in (1, -1): occ(box((s * 1.72, 3.44, 1.375), (.96, .08, 2.75), mat=wall), box((s * 1.24, 3.37, 1.2), (.1, .1, 2.4), bevel=.015, mat=B['gold']))
     occ(box((0, 3.44, 2.58), (2.48, .08, .34), mat=wall), box((0, 3.37, 2.42), (2.6, .1, .1), bevel=.015, mat=B['gold']))
     [ell((-1.2 + i * .2, 3.3, 2.42), .025, mat=E_('bombilla', '#ffc46a', 6 if i not in (3, 4, 9) else .05), seg=12) for i in range(13)]
     text('PIZZA COMETA', (0, 3.36, 2.6), .17, E_('neon', '#4af0ff', 5), ext=.008)
-    hw = wallmat('#1d2a3c', '#101826', 1.05, tile=True)
+    hw = pared_of('#223349', '#122c38')
     occ(quad_h((0, 5.5, 0), 2.6, 4.2, fl)); occ(quad_h((0, 5.5, 2.75), 2.6, 4.2, B['ceil'])); occ(quad((-1.3, 5.5, 1.375), 4.2, 2.75, '+X', hw), quad((1.3, 5.5, 1.375), 4.2, 2.75, '-X', hw)); cruce(7.6, 9.4, 2.6, 2.75, hw, fl, B['ceil'], '‹ PASILLO     PASILLO ›', B)
     for y, e in ((4.6, 1.4), (7.4, .5)): box((0, y, 2.7), (.7, .16, .05), bevel=.01, mat=B['white']); box((0, y, 2.665), (.6, .1, .012), mat=E_('fluor', '#9fc4e8', e)); area((0, y, 2.6), (0, y + .3, 0), e * 2.6, .3, '#8fb4e0')
     # la linterna desde la mesa hacia la entrada: pasada aparte (F), se guarda como office_cerrada
@@ -130,7 +130,7 @@ def office(B):
         L = 'L' if s < 0 else 'R'
         for yc, zc, ly, lz in ((-.15, 1.375, 3.3, 2.75), (3.0, 1.375, .8, 2.75), (2.05, 2.02, 1.1, 1.46), (2.05, .09, 1.1, .18)):
             occ(box((s * (W + .07), yc, zc), (.14, ly, lz), mat=wall))
-        mc = M_('conducto', '#6d747c', '#3c434b', .4, .85, .8)
+        mc = liso('conducto', '#7d858d', .36, .9, .8, 0, .3)
         occ(box((s * (W + .75), 2.05, .15), (1.4, 1.1, .03), mat=mc), box((s * (W + .75), 2.05, 1.32), (1.4, 1.1, .03), mat=mc), box((s * (W + .75), 1.48, .73), (1.4, .03, 1.2), mat=mc), box((s * (W + .75), 2.62, .73), (1.4, .03, 1.2), mat=mc), box((s * (W + 1.46), 2.05, .73), (.03, 1.1, 1.2), mat=mc))
         for y in (1.48, 2.62): box((s * (W - .01), y, .73), (.05, .08, 1.28), bevel=.012, mat=B['gold'])
         for z in (.13, 1.33): box((s * (W - .01), 2.05, z), (.05, 1.22, .08), bevel=.012, mat=B['gold'])
@@ -141,7 +141,7 @@ def office(B):
     for x, y, a in ((-.16, 1.4, 20), (-.08, 1.46, -50), (.02, 1.38, 75)):
         d = Vector((math.cos(math.radians(a)) * .04, math.sin(math.radians(a)) * .04, 0)); c_ = Vector((x, y, .802))
         cyl(c_ - d, c_ + d, .016, seg=16, mat=B['gold']); cyl(c_ - d, c_ - d * .35, .0165, seg=16, mat=B['dark']); cyl(c_ + d, c_ + d * 1.18, .006, seg=10, mat=B['steel'])
-    for x, y, rz in ((.3, 1.4, -14), (.36, 1.46, 9), (-1.02, 1.2, 25)): box((x, y, .788 + rz * .00005), (.17, .23, .003), (0, 0, rz), .001, B['paper'])
+    for x, y, rz in ((.95, 1.2, -14), (.98, 1.24, 9)): box((x, y, .788 + rz * .00005), (.17, .23, .003), (0, 0, rz), .001, B['paper'])
     cyl((-.3, 1.62, .785), (-.3, 1.62, .9), .033, seg=28, mat=M_('lata', '#7d1a14', '#a8a29a', .28, .9, .3), bevel=.006); torus((-.3, 1.62, .9), .029, .004, (0, 0, 0), B['steel'])
     for i, x0 in enumerate((-.75, -.2, .55, .85)):
         pts = [Vector((x0, 1.72, .8)), Vector((x0 + .1 * (-1) ** i, 1.8, .6)), Vector((x0 - .12 * (-1) ** i, 1.78, .18)), Vector((x0 + .25, 1.9 + .05 * i, .015)), Vector((x0 + .55, 2.2 + .1 * i, .015))]
@@ -150,10 +150,9 @@ def office(B):
     occ(box((0, 1.35, .76), (2.3, .8, .05), bevel=.015, mat=B['wood'])); [occ(box((s * .92, 1.4, .37), (.4, .64, .74), bevel=.012, mat=B['dwood'])) for s in (1, -1)]
     occ(crt((-.78, 1.55, 1.0), 20, .46, B['plastic'], E_('pantalla', '#2f8f86', .07)), crt((.8, 1.55, .98), -20, .42, B['plastic'], E_('pantalla3', '#7a2320', .07)))
     box((0, 1.13, .8), (.52, .18, .03), (6, 0, 0), .008, B['plastic']); [box((-.22 + i * .049, 1.08 + j * .036, .817 + j * .004), (.04, .028, .014), (6, 0, 0), .004, B['white']) for i in range(10) for j in range(4)]
-    pizza((-.5, 1.18, .79), .15, (B['crust'], B['cheese'], B['pep'])); cone_hat((.5, 1.15, .785), B['teal'], B['gold'])
-    cyl((1.05, 1.15, .785), (1.05, 1.15, .885), .042, seg=24, mat=B['red'], bevel=.006)
+    cone_hat((.5, 1.15, .785), B['teal'], B['gold'])
     # paredes con historia: zócalo de tablas, carteles enmarcados, el corcho del vigilante de antes, baldas y apliques
-    mad = M_('zocalo', '#4a2b1a', '#2a170d', .5, 0, .8, wood=(4, 4, .7)); papel = lambda y, z, s, t=0: box((s * (W - .012), y, z), (.006, .15, .2), (t, 0, 0), mat=B['paper'])
+    mad = madera_of('zocalo', '#5a3419', '#33190b', 2); papel = lambda y, z, s, t=0: box((s * (W - .012), y, z), (.006, .15, .2), (t, 0, 0), mat=B['paper'])
     for s in (1, -1):
         for y0, y1 in ((-1.8, 1.43), (2.67, 3.38)):
             n_ = max(1, round((y1 - y0) / .23)); box((s * (W - .02), (y0 + y1) / 2, 1.0), (.05, y1 - y0, .06), bevel=.012, mat=mad); box((s * (W - .02), (y0 + y1) / 2, .08), (.05, y1 - y0, .16), bevel=.012, mat=mad)
@@ -190,6 +189,7 @@ def office(B):
     cyl((1.65, 2.9, 2.05), (1.65, 2.9, 2.75), .005, mat=B['dark']); ell((1.65, 2.9, 2.0), .16, mat=M_('planeta', '#b9552a', None, .45, 0, .6)); torus((1.65, 2.9, 2.0), .26, .014, (18, 12, 0), B['gold'])
     pipes((2.62, 2.55), -1.8, 3.4, -1.6, B['pipe']); point((0, 3.0, 2.55), 4, '#4af0ff', .1)
     cyl((0, 1.5, 2.4), (0, 1.5, 2.75), .008, mat=B['dark'], seg=8); cyl((0, 1.5, 2.28), (0, 1.5, 2.42), .24, .06, 30, mat=M_('lamp', '#26362f', '#17221d', .35)); ell((0, 1.5, 2.31), .05, mat=E_('btecho', '#ffcf94', 22)); area((0, 1.5, 2.27), (0, 1.5, 0), 40, .1, '#ffbf7a', spot=125); area((0, 1.25, 1.1), (0, .2, .7), 5, .5, '#4fd6c8'); area((0, 0, 2.6), (0, 2, 1), 14, 2, '#5a74d0')
+    detalle_of(B)
     cam(1.5, 0, lon=105, lat=(-50, 46), ppd=16)
 
 def door_mesh(s):
@@ -415,6 +415,7 @@ def guarida(B):
     poster('c_normas', (2.38, 2.7, 1.55), .42, '-X', 7)
     cyl((1.05, 2.5, 2.1), (1.05, 2.5, 2.7), .006, mat=B['dark'], seg=6); ell((1.05, 2.5, 2.05), .05, mat=E_('bombi', '#ffc47a', 50)); point((.7, 2.5, 1.98), 38, '#ffb05c', .05); area((0, 0, 2.6), (0, 3, .5), 6, 1, '#5a78d8'); cam(2.2)
 '''
+NUEVAS += open(os.path.join(os.path.dirname(_base), 'oficina.py'), encoding='utf-8').read()
 _src = _src.replace("{'tuboL': 'L', 'tuboR': 'R'}", "{'tuboL': 'L', 'tuboR': 'R', 'tuboF': 'F'}").replace("lights('base'); render('office_cerrada', 56)", "lights('F'); render('office_cerrada', 56)")
 _src = _src.replace("for t in ('base', 'L', 'R'):", "for t in os.environ.get('PASES', 'base,L,R').split(','):")
 _src = _src.replace("'office': 1.2}", "'office': 1.2, 'guarida': 1.1}")

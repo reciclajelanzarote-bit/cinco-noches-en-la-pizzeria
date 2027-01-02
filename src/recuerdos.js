@@ -10,7 +10,7 @@ export const RECUERDOS = [
   {
     t: 'El día que abrimos',
     modo: 'luz',
-    rotulos: [[0, '1987. El primer ensayo. Cantaban los tres.'], [4.5, 'Los niños se sabían todas las canciones.'], [8.3, 'A las diez se fue la luz. Solo un momento.'], [10.2, 'Al volver, ya no cantaban. Miraban.']],
+    rotulos: [[0, '1987. El primer ensayo. Cantaban los tres.'], [3.6, 'Berta siempre empezaba.'], [6, 'Los niños se sabían todas las canciones.'], [8.4, 'Yo también.'], [10.6, 'A las diez se fue la luz. Solo un momento.'], [13, 'Al volver, ya no cantaban. Miraban.'], [15.4, 'Aquel niño lo vio antes que yo.'], [18.2, 'Les dije que era parte del número.']],
     sala: 'stage',
     nuevos: true,
     pon: [['bruno', [0, -3.75, 0, 'show', 0.45]], ['tima', [-1.45, -3.7, 0.25, 'show', 0.45]], ['otto', [1.32, -3.45, -0.25, 'show', 0.45]]],
@@ -25,7 +25,7 @@ export const RECUERDOS = [
     t: 'La caja de Pingo',
     modo: 'huellas',
     busca: 'Hay pisadas mojadas en el suelo. Síguelas con la luz.',
-    rotulos: [[0, 'Las nueve de la noche. Pingo sale a saludar.'], [4.2, 'Lucía venía todas las noches.'], [7.6, 'Luego, algunas.'], [10.4, 'Luego, ninguna. Pingo siguió saliendo.']],
+    rotulos: [[0, 'Las nueve de la noche. Pingo sale a saludar.'], [3.8, 'Lucía venía todas las noches.'], [6.2, 'Él solo cantaba si estaba ella.'], [8.4, 'Lucía creció.'], [10.4, '«Papá, es un muñeco.»'], [12.2, 'Pingo la siguió con la cabeza hasta la puerta.'], [14.2, 'Siguió saliendo a las nueve. Para nadie.'], [17.6, 'Y yo seguí dándole cuerda. Hasta agosto.']],
     sala: 'reef',
     nuevos: true,
     pon: [['tiko', [0, -4.4, 0, 'show', 0.3]]],
@@ -40,7 +40,7 @@ export const RECUERDOS = [
     t: 'Lo que le hicieron a Risco',
     modo: 'dibujos',
     busca: 'Los niños lo dibujaron. Toca los dibujos en el orden en que pasó.',
-    rotulos: [[0, 'El último cumpleaños de Risco.'], [3.4, 'Primero le tiraron de una oreja.'], [6.4, 'Luego, de lo demás.'], [10, 'Cuando llegué, ya no se reía.']],
+    rotulos: [[0, 'El último cumpleaños de Risco.'], [3.4, 'Le tiraron de una oreja. Se rio.'], [5.8, 'Querían oírlo otra vez.'], [7.6, 'Otra vez. Otra vez.'], [9.9, 'Echaron a correr. Nadie recogió las piezas.'], [12.8, 'Yo había oído las risas. Creí que se lo pasaba bien.'], [15.6, 'Le dije que el sábado lo arreglaba.'], [18.4, 'Me oyó.']],
     sala: 'guarida',
     nuevos: false,
     pon: [['risco', [0.1, -2.9, 0, 'tilt', 0]]],
@@ -56,7 +56,7 @@ export const RECUERDOS = [
     t: 'La noche de agosto',
     modo: 'sigilo',
     busca: 'Berta está buscando niños. Encuentra las tres cosas, pero no la alumbres a ella.',
-    rotulos: [[0, 'Agosto. Una fiesta que se alargó.'], [4.4, 'Saltaron los plomos.'], [6.6, 'Los niños se escondieron.'], [9.2, 'Berta salió a contarlos.']],
+    rotulos: [[0, 'Agosto. Una fiesta que se alargó.'], [3, 'Cinco niños. Me acuerdo de los cinco.'], [5, 'Las nueve y cuarto. Yo seguía al teléfono.'], [7, 'Saltaron los plomos.'], [9, 'Se escondieron debajo de una mesa.'], [12, 'Berta salió a contarlos. Como le enseñamos.'], [15.4, 'Uno.'], [17.2, 'Dos.'], [20, 'Los saqué a todos. Ellos siguen contando.']],
     sala: 'dining',
     nuevos: true,
     oscuro: 0.5,
@@ -71,7 +71,7 @@ export const RECUERDOS = [
   {
     t: 'La sala de atrás',
     modo: 'ojos',
-    rotulos: [[0, 'Cerramos. Alguien tenía que quedarse con ellos.'], [4.2, 'Dije que solo hasta las seis.'], [7.4, 'Los primeros siempre saben cuándo ha entrado alguien.']],
+    rotulos: [[0, 'Cerramos. Alguien tenía que quedarse con ellos.'], [4, 'Dije que solo hasta las seis.'], [7, 'El toro me oyó respirar.'], [9.2, 'La cabra ya me conocía.'], [11.4, 'El búho no había cerrado los ojos.'], [13.6, 'No tuve miedo. Tuve vergüenza.'], [17, 'Nunca dieron las seis.']],
     sala: 'taller',
     nuevos: false,
     pon: [['viejo_bruno', [-1.0, -3.0, 0.4, 'tilt', 0]], ['viejo_tima', [0.1, -3.7, 0, 'tilt', 0]], ['viejo_otto', [1.1, -3.1, -0.4, 'loom', 0]]],
@@ -91,98 +91,173 @@ const suave = (x) => {
 };
 const NINOS = [
   { alto: 1.1, gorro: true, camisa: '#8c2f35', pantalon: '#26344e', pelo: '#3b2415', tira: '#d8a53a' },
-  { alto: 1.25, gorro: true, pelo: '#171213', camisa: '#2f6a66', pantalon: '#3c3a34', tira: '#b04a50' },
-  { alto: 0.98, gorro: true, camisa: '#b98a34', pantalon: '#4a2c2c', pelo: '#6a4522', tira: '#3f8a86' },
-  { alto: 1.18, camisa: '#445a94', pantalon: '#2c2622', pelo: '#20140e', piel: '#7a5340' },
-  { alto: 1.05, gorro: true, camisa: '#6d7c4a', pantalon: '#33384e', pelo: '#8a5a2c', tira: '#7a4a9a' },
+  { alto: 1.25, peinado: 'rizos', pelo: '#171213', camisa: '#2f6a66', pantalon: '#3c3a34', tira: '#b04a50', piel: '#7a5340' },
+  { alto: 1.08, peinado: 'melena', camisa: '#b98a34', pantalon: '#4a2c2c', pelo: '#8a4a22', tira: '#3f8a86' },
+  { alto: 1.18, camisa: '#445a94', pantalon: '#2c2622', pelo: '#20140e', piel: '#c0906f' },
+  { alto: 1.05, peinado: 'rizos', gorro: true, camisa: '#6d7c4a', pantalon: '#33384e', pelo: '#a8753a', tira: '#7a4a9a' },
 ];
 const LUCIA = { alto: 1.02, peinado: 'coletas', camisa: '#b56a2c', pantalon: '#4a2a4a', pelo: '#2a1710', tira: '#d8423a' };
-const TOMAS = { alto: 1.74, camisa: '#2f4468', pantalon: '#22283a', pelo: '#4a4038', tira: '#6a2228' };
-// la cámara va de un sitio a otro: [segundo, x, y, z, giro, cabeceo]
-const plano = (w, t, L) => {
-  let i = 0;
-  while (i < L.length - 2 && t > L[i + 1][0]) i++;
-  const a = L[i],
-    b = L[i + 1],
-    k = suave((t - a[0]) / (b[0] - a[0]));
-  w.plano = [1, 2, 3, 4, 5].map((n) => a[n] + (b[n] - a[n]) * k);
+const TOMAS = { alto: 1.74, camisa: '#4a648c', pantalon: '#22283a', pelo: '#4a4038', tira: '#6a2228' };
+const VIEJO = { ...TOMAS, pelo: '#b9b4ac', camisa: '#3c4c66', piel: '#9c7662' };
+// Tomas de cine: [segundo, desde, hacia, lente, desde al final, hacia al final, lente al final, caída]. Entre una y otra hay corte.
+const tomas = (w, t, L) => {
+  let i = L.length - 1;
+  while (i > 0 && t < L[i][0]) i--;
+  const [t0, de, a, f, de2 = de, a2 = a, f2 = f, cae = 0] = L[i],
+    k = suave((t - t0) / ((L[i + 1]?.[0] ?? t0 + 6) - t0)),
+    m = (p, q) => p.map((v, n) => v + (q[n] - v) * k);
+  w.plano = { de: m(de, de2), a: m(a, a2), fov: f + (f2 - f) * k, cae };
 };
-const DURA = [13.5, 13.5, 13.5, 13, 12];
-// lo que pasó, en unos segundos: (mundo, tiempo, gente)
+const DURA = [21, 22, 21, 24, 22];
+const apaga = (w, t, a, b) => t > a && t < b && w.brown(0.1);
+// lo que pasó, en planos cortos y largos: (mundo, tiempo, gente)
 const ESCENAS = [
   (w, t, g) => {
-    // cantan y los niños saltan; se va la luz y al volver ya no cantan: miran a los niños, que se han quedado quietos
-    const canta = t < 8.3,
-      tras = t > 9.6;
-    if (t > 8.3 && t < 9.6) w.brown(0.1);
-    plano(w, t, [[0, 0, -0.35, -1.5, 0, 0.1], [4, 0, 0, -0.5, 0, -0.06], [9, 0, 0.1, 0.75, 0, -0.1], [13, 0, -0.1, 0.1, 0, -0.08]]);
+    // cantan, los niños saltan y Tomás aplaude; se va la luz y al volver ya no cantan: miran
+    const canta = t < 10.6,
+      tras = t > 12.4,
+      paso = t > 18.2 ? 1 : 0;
+    apaga(w, t, 10.6, 12.4);
+    tomas(w, t, [
+      [0, [0.5, 2.3, -0.1], [0, 1.45, -3.4], 50, [-0.35, 2.1, -0.5], [0, 1.5, -3.4], 44],
+      [3.6, [-0.5, 1.75, -0.6], [0, 2.1, -3.7], 20, [0.1, 1.75, -0.6], [0, 2.14, -3.7], 17],
+      [6, [0.35, 1.2, -0.4], [-0.72, 1.0, -2.1], 24, [0.1, 1.15, -0.4], [-0.72, 1.02, -2.1], 20],
+      [8.4, [0.2, 1.55, -0.3], [1.75, 1.55, -2.35], 22, [0.35, 1.55, -0.35], [1.75, 1.58, -2.35], 19],
+      [10.6, [0.4, 2.25, -0.1], [0, 1.45, -3.4], 48, [0.3, 2.2, -0.2], [0, 1.45, -3.4], 46],
+      [13, [0.35, 1.6, -0.5], [1.14, 2.2, -3.1], 20, [0.5, 1.6, -0.6], [1.14, 2.26, -3.1], 14, 0.05],
+      [15.4, [0.1, 1.15, -0.3], [-0.72, 1.1, -2.3], 26, [-0.05, 1.12, -0.4], [-0.72, 1.14, -2.3], 20],
+      [18.2, [0, 1.95, -0.1], [0, 1.45, -3.2], 52, [0, 1.8, -0.5], [0, 1.45, -3.2], 46, -0.03],
+    ]);
     for (const [k, [x, z, r, , y]] of RECUERDOS[0].pon) {
       const s = canta ? Math.sin(t * 3.6 + x) : 0;
-      w.place(k, [x * (tras ? 0.8 : 1), z + (tras ? 0.4 : 0), r + s * 0.18, tras ? 'loom' : 'show', y + Math.abs(s) * 0.03]);
+      w.place(k, [x * (tras ? 0.85 : 1), z + (tras ? 0.35 : 0) + paso * 0.45, r + s * 0.18, tras ? 'loom' : 'show', y + Math.abs(s) * 0.03]);
       if (w.chars[k]) w.chars[k].singing = canta;
     }
-    NINOS.forEach((n, i) => g.pon('n' + i, n, -1.5 + i * 0.75, -2.05 - (i % 2) * 0.35, Math.PI + (tras && i === 2 ? Math.PI * suave((t - 10.6) / 0.8) : 0), canta ? 'salta' : 'mira', t));
-    g.pon('tomas', TOMAS, 2.35, -2.3, -2.2, canta ? 'quieto' : 'mira', t);
+    const vuelta = (t > 6 && t < 8.4) || (t > 15.4 && t < 18.2); // la niña se gira: primero riendo, luego no
+    NINOS.forEach((n, i) => {
+      const huye = t > 18.6 ? Math.min(1.5, (t - 18.6) * 0.9) : 0;
+      g.pon('n' + i, n, -1.5 + i * 0.78 + huye, -2.05 - (i % 2) * 0.35, i === 2 - 1 && vuelta ? 0.35 : huye ? Math.PI / 2 : Math.PI, i === 1 && vuelta ? (canta ? 'saluda' : 'quieto') : huye ? 'corre' : canta ? (i % 3 ? 'salta' : 'aplaude') : 'mira', t, 0, i === 1 && vuelta ? (canta ? 'alegre' : 'miedo') : null);
+    });
+    g.pon('tomas', TOMAS, 1.95, -2.35, t > 8.4 && t < 10.6 ? -0.75 : -2.4, canta ? 'aplaude' : t > 18 ? 'senala' : 'quieto', t, 0, canta ? 'alegre' : 'serio');
   },
   (w, t, g) => {
-    // Lucía pequeña, luego mayor y de lejos, luego nadie; Pingo sale igual las tres veces
-    const k = Math.min(1, t / 3.6);
-    plano(w, t, [[0, 0, -0.45, -0.5, 0, 0.0], [7, 0, -0.25, -0.1, 0, -0.01], [13, 0, 0, 0.5, 0, -0.03]]);
-    w.place('tiko', [0, -5.05, 0, t > 10.8 ? 'tilt' : k < 1 ? 'show' : 'ante_tiko', 0.3]);
+    // Lucía pequeña, luego mayor, luego nadie; Pingo sale igual todas las noches
+    const k = Math.min(1, t / 3.2),
+      mayor = t > 8.4,
+      seva = t > 11.4 ? t - 11.4 : 0,
+      solo = t > 14.2,
+      fin = t > 17.6;
+    tomas(w, t, [
+      [0, [0.3, 1.9, 0], [0, 1.1, -3.6], 48, [0, 1.6, -0.3], [0, 1.15, -3.6], 40],
+      [3.8, [0.35, 1.0, -0.4], [-0.38, 0.92, -2.55], 23, [0.2, 1.0, -0.4], [-0.38, 0.94, -2.55], 18],
+      [6.2, [-0.5, 1.5, -0.4], [0.05, 1.75, -4.1], 18, [-0.3, 1.5, -0.5], [0.05, 1.78, -4.1], 15],
+      [8.4, [0.5, 1.5, -0.2], [-0.35, 1.25, -3.2], 36, [0.3, 1.4, -0.3], [-0.45, 1.25, -3.2], 30],
+      [10.4, [0.2, 1.35, -0.2], [-0.62, 1.38, -2.45], 20],
+      [12.2, [0, 1.4, -0.4], [-0.25, 1.75, -4.1], 17, [0, 1.4, -0.4], [-0.1, 1.72, -4.1], 15, 0.04],
+      [14.2, [0, 2.1, 0.2], [0, 1.1, -3.8], 34, [0, 2.2, 0.3], [0, 1.1, -3.8], 52],
+      [17.6, [-0.4, 1.35, -0.3], [0.95, 1.25, -2.85], 27, [-0.3, 1.35, -0.4], [0.95, 1.38, -2.85], 19],
+    ]);
+    const triste = solo || seva > 0.8;
+    w.place('tiko', [0, -5.05, seva && !solo ? Math.min(0.55, seva * 0.3) * -1 : 0, triste ? 'tilt' : 'show', 0.3]);
     const c = w.chars.tiko;
-    if (c) c.root.position.z += w.pasos(c, k * 0.95, 0.95);
-    if (t < 7.3) g.pon('lucia', LUCIA, -0.35, -2.75, Math.PI - 0.1, t > 3.4 ? 'salta' : 'mira', t);
-    else if (t < 10.2) g.pon('lucia2', { ...LUCIA, alto: 1.5, peinado: 'pelo', camisa: '#4a5a6a' }, -1.5 - Math.max(0, t - 9) * 1.1, -2.35, t > 9 ? -Math.PI / 2 : Math.PI - 0.5, t > 9 ? 'anda' : 'quieto', t);
-    if ((t > 7.2 && t < 7.4) || (t > 10.1 && t < 10.3)) w.brown(0.1);
-    g.pon('tomas', TOMAS, 1.95, -2.3, 2.9, 'tira', t);
+    if (c) {
+      c.root.position.z += k < 1 ? w.pasos(c, k * 0.95, 0.95) : 0.95;
+      c.singing = t < 8.4;
+    }
+    if (!mayor) g.pon('lucia', LUCIA, -0.38, -2.6, t > 3.8 && t < 6.2 ? 0.3 : Math.PI - 0.1, t < 3.8 ? 'saluda' : 'aplaude', t);
+    else if (seva < 2.6) g.pon('lucia2', { ...LUCIA, alto: 1.5, peinado: 'melena', camisa: '#4a5a6a' }, -0.62 - seva * 1.05, -2.5, seva ? -Math.PI / 2 : t > 10.4 ? 0.25 : Math.PI - 0.5, seva ? 'anda' : 'quieto', t, 0, t < 10.4 ? 'alegre' : 'triste');
+    apaga(w, t, 8.3, 8.5);
+    apaga(w, t, 14.1, 14.4);
+    if (!fin) g.pon('tomas', TOMAS, 1.95, -2.5, 2.6, solo ? 'quieto' : 'tira', t, 0, solo ? 'triste' : 'alegre');
+    else g.pon('tomas', TOMAS, 0.95, -2.85, -0.35, 'quieto', t, 0, 'triste');
   },
   (w, t, g) => {
     // lo rodean y tiran; se ríe a sacudidas hasta que las patas le fallan. Ellos corren y llega Tomás
-    const cae = suave((t - 8) / 0.5),
-      tiron = Math.max(0, Math.sin(t * 2.1)) ** 6 * (t > 3 && t < 8 ? 1 : 0);
-    plano(w, t, [[0, 0, -0.5, -0.7, 0, 0.06], [7.6, 0, -0.35, -0.2, 0, 0.03], [8.4, 0, -0.9, -0.55, 0, 0.16], [13, 0, -0.3, 0.3, 0, 0]]);
-    w.place('risco', [0.1 + Math.sin(t * 2.1) * 0.05 * (1 - cae), -2.9, Math.sin(t * 9) * 0.05 * (1 - cae), cae > 0.5 ? 'tilt' : 'ante_risco', -0.36 * cae, cae > 0.5 ? 'agacha' : undefined]);
-    if (w.chars.risco) w.chars.risco.near = cae > 0.5 ? 0.1 : 0.3 + 0.3 * Math.sin(t * 14) + tiron * 0.3;
-    if (tiron > 0.97 || (t > 8 && t < 8.1)) w.fx.stat = Math.max(w.fx.stat, 0.5);
-    const S = [[-0.85, -2.6, 1.2], [0.95, -2.6, -1.2], [-0.5, -2.05, 2.6], [0.75, -2.0, -2.6]];
+    const cae = suave((t - 9.4) / 0.5),
+      tiron = Math.max(0, Math.sin(t * 2.1)) ** 6 * (t > 3.4 && t < 9.4 ? 1 : 0),
+      ojo = t > 18.4;
+    tomas(w, t, [
+      [0, [-0.4, 1.9, 0], [0.1, 1.05, -2.8], 50, [0, 1.7, -0.2], [0.1, 1.05, -2.8], 42],
+      [3.4, [0.5, 1.45, -0.3], [0.1, 1.55, -2.9], 21, [0.35, 1.45, -0.35], [0.1, 1.58, -2.9], 17],
+      [5.8, [0.5, 1.15, -0.2], [-0.5, 1.0, -2.1], 24, [0.4, 1.1, -0.25], [-0.5, 1.05, -2.1], 20],
+      [7.6, [-0.3, 0.9, -0.3], [0.1, 1.3, -2.85], 34, [-0.2, 0.9, -0.4], [0.1, 1.25, -2.85], 28, -0.06],
+      [9.9, [0, 1.6, 0], [0.1, 0.7, -2.7], 44, [0, 1.3, -0.2], [0.1, 0.75, -2.7], 38],
+      [12.8, [-0.5, 1.5, -0.2], [1.05, 1.25, -2.3], 30, [-0.35, 1.5, -0.25], [1.05, 1.35, -2.3], 24],
+      [15.6, [0.1, 1.5, -0.3], [0.45, 1.0, -2.6], 40, [0.05, 1.35, -0.4], [0.35, 1.0, -2.6], 33],
+      [18.4, [0.2, 0.95, -0.4], [0.05, 1.08, -2.75], 22, [0.1, 0.95, -0.6], [0.05, 1.12, -2.75], 13, 0.07],
+    ]);
+    w.place('risco', [0.1 + Math.sin(t * 2.1) * 0.06 * (1 - cae), -2.9, Math.sin(t * 9) * 0.06 * (1 - cae), cae > 0.5 && !ojo ? 'tilt' : 'ante_risco', -0.36 * cae, cae > 0.5 ? 'agacha' : undefined]);
+    if (w.chars.risco) w.chars.risco.near = cae > 0.5 ? (ojo ? 0.35 + 0.1 * Math.sin(t * 20) : 0.05) : 0.3 + 0.3 * Math.sin(t * 14) + tiron * 0.3;
+    if (tiron > 0.97 || (t > 9.4 && t < 9.5)) w.fx.stat = Math.max(w.fx.stat, 0.5);
+    const S = [[-0.85, -2.55, 1.2], [0.95, -2.55, -1.2], [-0.5, -2.1, 2.6], [0.8, -2.05, -2.6]];
     S.forEach(([x, z, r], i) => {
-      const f = Math.max(0, t - 8.5 - i * 0.18),
-        l = x < 0 ? -1 : 1;
-      if (f < 1.5) g.pon('n' + i, NINOS[i], x + l * f * 1.7, z, f ? (l * Math.PI) / 2 : r, f ? 'corre' : t < 3 ? 'salta' : i < 2 ? 'tira' : 'salta', t);
+      const f = Math.max(0, t - 10 - i * 0.22),
+        l = x < 0 ? -1 : 1,
+        mira = i === 2 && t > 5.8 && t < 7.6; // uno se vuelve a por la risa de los demás
+      if (f < 1.7) g.pon('n' + i, NINOS[i], x + l * f * 1.6, z, f ? (l * Math.PI) / 2 : mira ? 0.35 : r, f ? 'corre' : mira ? 'aplaude' : t < 3.4 ? 'salta' : i < 2 ? 'tira' : 'aplaude', t, 0, t > 9.4 ? 'miedo' : 'alegre');
     });
-    if (t > 10) {
-      const k = suave((t - 10) / 1.6);
-      g.pon('tomas', TOMAS, 1.9 - 0.75 * k, -1.95 - 0.1 * k, -2.5, k < 1 ? 'anda' : 'quieto', t);
+    if (t > 11.6) {
+      const k = suave((t - 11.6) / 1.5),
+        z = suave((t - 15.6) / 1.2);
+      g.pon('tomas', TOMAS, 1.9 - 0.85 * k - 0.15 * z, -2.15 - 0.25 * k, t < 15.6 ? -0.5 : -1.9, k < 1 ? 'anda' : t < 15.6 ? 'tapa' : 'quieto', t, 0, 'triste');
     }
   },
   (w, t, g) => {
-    // la fiesta; se va la luz y se esconden; Berta cruza contando mesas y se para a mirarte
-    const fiesta = t < 4.4;
-    if (t > 4.4 && t < 5.6) w.brown(0.1);
-    plano(w, t, [[0, 0, -0.6, -0.9, 0, 0.1], [4.4, 0, -0.5, -0.5, 0, 0.08], [6.5, 0, -1.25, -0.4, 0, 0.2], [13, 0, -0.9, -0.15, 0, 0.13]]);
-    const S = [[-1.25, -3.9], [-0.55, -4.9], [1.05, -4.7], [1.35, -3.5], [-1.5, -5.6]];
+    // la fiesta; se va la luz y se esconden; Berta cruza contando y uno de ellos no puede callar
+    const fiesta = t < 7;
+    apaga(w, t, 7, 8.6);
+    if (t > 12 && t < 15) w.brownT = Math.max(w.brownT || 0, Math.sin(t * 5) > 0.95 ? 0.12 : 0);
+    tomas(w, t, [
+      [0, [-0.4, 1.9, 0], [0, 1.0, -4.2], 50, [0.2, 1.7, -0.3], [0, 1.0, -4.2], 42],
+      [3, [0.2, 1.1, -0.3], [-0.95, 1.05, -2.6], 23, [0.1, 1.1, -0.35], [-0.95, 1.08, -2.6], 19],
+      [5, [-0.2, 1.5, -0.3], [1.25, 1.5, -2.9], 23, [-0.1, 1.5, -0.35], [1.25, 1.52, -2.9], 18],
+      [7, [0, 1.75, -0.1], [0, 1.0, -4], 48, [0, 1.65, -0.2], [0, 1.0, -4], 46],
+      [9, [0.2, 0.75, -0.2], [-0.55, 0.62, -2.35], 27, [0.05, 0.7, -0.3], [-0.55, 0.64, -2.35], 21],
+      [12, [0.3, 1.15, -0.2], [-0.2, 1.3, -4.2], 32, [0.2, 1.05, -0.3], [0.1, 1.35, -4.2], 26, 0.05],
+      [15.4, [0.05, 0.7, -0.3], [-0.72, 0.66, -2.35], 15, [0.05, 0.7, -0.3], [-0.72, 0.67, -2.35], 12],
+      [17.2, [-0.3, 1.0, -0.3], [0.25, 1.7, -3.4], 24, [-0.25, 0.95, -0.35], [0.25, 1.75, -3.3], 17, -0.07],
+      [20, [0.2, 1.7, 0], [0.1, 1.0, -3.2], 50, [0.1, 1.6, -0.1], [0.1, 1.0, -3.2], 46],
+    ]);
+    const S = [[-1.25, -3.3], [-0.95, -2.6], [1.5, -4.3], [0.6, -4.9], [-1.5, -5.3]],
+      salen = t > 20;
     S.forEach(([x, z], i) => {
-      const k = suave((t - 5 - i * 0.12) / 0.9);
-      if (k < 1) g.pon('n' + i, NINOS[i], x + (x < 0 ? -1.2 : 1.2) * k, z, fiesta ? t * 0.3 + i * 1.3 : x < 0 ? -1.57 : 1.57, fiesta ? 'salta' : k > 0 ? 'corre' : 'quieto', t);
+      const k = suave((t - 7.4 - i * 0.12) / 0.9);
+      if (salen) {
+        const f = Math.min(1, (t - 20 - i * 0.18) / 2.2);
+        if (f > 0 && f < 1) g.pon('n' + i, NINOS[i], -1.3 + f * 3.4, -2.3 - (i % 2) * 0.3, Math.PI / 2, 'corre', t);
+      } else if (i < 2 && t > 8.8) g.pon('n' + i, NINOS[i], -0.38 - i * 0.36, -2.3 - i * 0.08, 0.15 - i * 0.25, 'encoge', t);
+      else if (k < 1) g.pon('n' + i, NINOS[i], x + (x < 0 ? -1.2 : 1.2) * k, z, fiesta ? (i === 1 && t > 3 && t < 5 ? 0.35 : t * 0.3 + i * 1.3) : x < 0 ? -1.57 : 1.57, fiesta ? (i % 2 ? 'aplaude' : 'salta') : 'corre', t);
     });
-    g.pon('tomas', TOMAS, 2.85, -6.9, 0.4, 'telefono', t);
-    if (t > 7.4) {
-      const k = Math.min(1, (t - 7.4) / 3.8),
-        q = suave((t - 11.2) / 0.7);
-      w.place('bruno', [-2.2, -4.1, (Math.PI / 2) * (1 - q), q ? 'loom' : 'show']);
+    if (t < 7) g.pon('tomas', TOMAS, 1.25, -2.95, -0.35, 'telefono', t, 0, 'serio');
+    else if (salen) g.pon('farolero', { ...TOMAS, farol: true }, 1.35, -2.75, -0.9, 'senala', t, 0, 'miedo');
+    if (t > 11.4) {
+      const k = Math.min(1, (t - 11.4) / 4),
+        q = suave((t - 16.6) / 0.6);
+      w.place('bruno', [-2.0, -4.1 + q * 0.5, (Math.PI / 2) * (1 - q), q ? 'loom' : 'show']);
       const c = w.chars.bruno;
-      if (c) c.root.position.x += k < 1 ? w.pasos(c, k * 2.4, 2.4) : 2.4;
+      if (c) {
+        c.root.position.x += k < 1 ? w.pasos(c, k * 2.25, 2.25) : 2.25;
+        c.near = q * 0.6;
+      }
     }
-    if (t > 6 && Math.sin(t * 7) > 0.93) w.brown(0.15);
   },
   (w, t, g) => {
-    // Tomás entra con el farol y se queda delante de ellos; se giran de uno en uno y el farol se apaga
-    const k = Math.min(1, t / 3);
-    plano(w, t, [[0, 0.15, -0.3, 0.35, 0, 0.03], [7, 0, -0.45, -0.25, 0, 0.06], [12, 0, -0.5, -0.9, 0, 0.1]]);
-    if (t < 9.4) g.pon('farolero', { ...TOMAS, farol: true }, 0.75 - 0.5 * k, -1.05 - 0.95 * k, Math.PI + 0.35 * (1 - k), k < 1 ? 'anda' : 'quieto', t);
-    if (t > 9.2 && t < 9.8) w.brown(0.1);
+    // Tomás entra con el farol y se queda delante de ellos; se giran de uno en uno, el farol se apaga y ya no está
+    const k = Math.min(1, t / 3.2),
+      sin = t > 17.4;
+    apaga(w, t, 17, 18.2);
+    tomas(w, t, [
+      [0, [-0.3, 1.8, 0.1], [0, 1.1, -3], 50, [0, 1.65, -0.1], [0, 1.15, -3], 42],
+      [4, [-0.35, 1.5, -0.1], [0.35, 1.5, -2.0], 26, [-0.25, 1.5, -0.1], [0.35, 1.53, -2.0], 20],
+      [7, [0.3, 1.4, -0.3], [-1.0, 1.55, -3.0], 22, [0.2, 1.4, -0.4], [-0.95, 1.6, -3.0], 16],
+      [9.2, [-0.2, 1.4, -0.3], [0.1, 1.75, -3.6], 20, [-0.1, 1.4, -0.4], [0.1, 1.78, -3.6], 15],
+      [11.4, [-0.4, 1.4, -0.3], [1.1, 1.5, -3.1], 22, [-0.3, 1.4, -0.4], [1.05, 1.55, -3.1], 15],
+      [13.6, [-0.3, 1.5, -0.2], [0.35, 1.5, -2.0], 19, [-0.25, 1.5, -0.2], [0.35, 1.53, -2.0], 14],
+      [17, [0, 1.7, 0.1], [0.1, 1.1, -3], 44, [0, 1.55, -0.3], [0.1, 1.15, -3], 34],
+    ]);
+    if (!sin && !(t > 7 && t < 11.4)) g.pon('farolero', { ...TOMAS, farol: true }, 0.75 - 0.4 * k, -1.2 - 0.8 * k, t < 4 ? Math.PI + 0.35 * (1 - k) : (t > 4 && t < 7) || t > 13.6 ? -0.25 : Math.PI, k < 1 ? 'anda' : 'quieto', t, 0, t > 13.6 ? 'miedo' : 'triste');
     RECUERDOS[4].pon.forEach(([n, [x, z, r]], i) => {
-      const a = suave((t - 4.4 - i * 1.5) / 1);
+      const a = suave((t - 7.4 - i * 2.2) / 1);
       w.place(n, [x, z, r + Math.PI * (1 - a), a > 0.9 ? 'loom' : 'tilt']);
       if (a > 0 && a < 1 && w.chars[n]) w.pasos(w.chars[n], a * 0.6, 0.6);
     });
@@ -279,6 +354,7 @@ export function historia(d) {
     ant = 0,
     quieta = false;
   const gente = elenco(world.scene, world.loader, world.base + 'gente.glb');
+  if (window.__noche) window.__noche.hist = { gente, ESCENAS, i: 0 }; // para las fotos de prueba
   // todo el tiempo de la historia pasa por aquí: así la pausa lo para entero
   const pasa = (ahora) => {
     raf = requestAnimationFrame(pasa);
@@ -395,7 +471,8 @@ export function historia(d) {
     const r = RECUERDOS[i],
       vistas = new Set();
     capa.classList.remove('lista');
-    world.setDecay(r.nuevos ? 0 : 0.85);
+    world.setDecay(r.nuevos ? 0 : 0.3);
+    if (window.__noche?.hist) window.__noche.hist.i = i;
     world.hideAll();
     world.setView(r.sala, true);
     for (const [k, s] of r.pon) world.chars[k] && world.place(k, s);

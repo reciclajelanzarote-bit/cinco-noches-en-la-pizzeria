@@ -42,6 +42,9 @@ def surf(name, col, col2=None, kind='fur', rough=0.85, metal=0.0, grime=0.55, we
         rust = n.ramp(n.noise(14, 8, 0.7, pos), 0.5, 0.66); c = n.mix(rust, c, (0.16, 0.055, 0.02, 1))
         metalS = n('MapRange', {'Value': rust, 'To Min': metal, 'To Max': 0.1}).outputs[0]
         roughS = n('MapRange', {'Value': rust, 'To Min': rough, 'To Max': 0.95})
+    elif kind == 'cuero':  # piel gruesa: grietas finas, poros y manchas
+        v = n('TexVoronoi', {'Vector': n('VectorMath', {0: pos, 1: n('TexNoise', {'Vector': pos, 'Scale': 30}).outputs[1]}, operation='ADD') if False else pos, 'Scale': 62}, feature='DISTANCE_TO_EDGE'); gr = n.ramp(v.outputs[0], 0.0, 0.11)
+        hh = n('Math', {0: gr, 1: n.noise(120, 4, 0.6, pos)}, operation='ADD'); dist = 0.0035; c = n.mix(n('Math', {0: n('Math', {0: 1.0, 1: gr}, operation='SUBTRACT'), 1: 0.6}, operation='MULTIPLY'), c, (0.03, 0.014, 0.012, 1))
     else: hh = n.noise(30, 5, 0.6, pos); dist = 0.002
     b = n('Bump', {'Strength': bump, 'Distance': dist, 'Height': hh})
     bs = n('BsdfPrincipled', {'Base Color': c, 'Roughness': roughS, 'Metallic': metalS, 'Normal': b})

@@ -353,8 +353,10 @@ void main(){
       c = luz(tA,uv)*uK + luz(tL,uv)*kL*sL + luz(tR,uv)*kR*sR + luz(tD,uv)*kF; // tD: la entrada con la linterna
       // sin linterna, el hueco de la entrada se queda a oscuras: hay que alumbrar para ver
       float az = atan(d.x,-d.z), el = asin(clamp(d.y/r,-1.,1.));
-      float hueco = (1.-smoothstep(.27,.37,abs(az))) * (1.-smoothstep(.2,.3,abs(el)));
-      c *= mix(1.-.82*hueco, 1.+.35*hueco, clamp(kF,0.,1.));
+      float hueco = (1.-smoothstep(.325,.35,abs(az))) * (1.-smoothstep(.245,.265,el));
+      float haz = exp(-(az*az*9.+(el+.03)*(el+.03)*16.)*1.5); // el círculo de la linterna, con su borde
+      float lum = dot(c,vec3(.33));
+      c *= mix(mix(1.,.05+.3*smoothstep(.25,.9,lum),hueco), mix(1.,.16+1.55*haz,hueco), clamp(kF,0.,1.));
     }
   #else
     vec3 c = luz(tA,uv)*uK;
@@ -455,7 +457,14 @@ function ojoVivo(claro, oscuro, size, raja) {
   };
   return [mk(false), mk(true)];
 }
-const OJO_VIVO = { otto: ['#ff9a1e', '#a81c04', 0.56, true] };
+const OJO_VIVO = {
+  otto: ['#ff9a1e', '#a81c04', 0.56, true],
+  trasto: ['#ffd23a', '#b85a06', 0.56, false],
+  bruno: ['#ff6a4a', '#8e0a12', 0.58, false],
+  tima: ['#a8e04a', '#2c5a0c', 0.56, false],
+  tiko: ['#7fd0ff', '#123f8e', 0.56, false],
+  risco: ['#ffcf3a', '#8a4a06', 0.54, false],
+};
 function eyeTexture(col, size, ciego) {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
@@ -1644,7 +1653,7 @@ export class World {
         uJ: { value: jaw },
         uB: c.uB,
         uW: { value: fore },
-        uS: { value: { bruno: 0, tima: 0, otto: 1, tiko: 2, risco: 0 }[c.kind] },
+        uS: { value: OJO_VIVO[c.id] ? 2 : { bruno: 0, tima: 0, otto: 1, tiko: 2, risco: 0 }[c.kind] },
       });
       s.vertexShader = s.vertexShader
         .replace('#include <common>', '#include <common>' + LEGS)
@@ -2151,9 +2160,13 @@ export class World {
     for (const S of ['L', 'R', 'F']) {
       const who = game.atDoor(S),
         luz = (this.lights[S] || 0) > 0.02;
-      if (!who || !(luz || game.mask) || !this.chars[who]) continue;
+      if (!who || !this.chars[who]) continue;
       const c = game.c[who.startsWith('viejo_') ? 'viejo' : who],
         n = game.mask ? 1 : clamp(1 - c.wait / 7, 0, 1),
+        bulto = S === 'F' && !luz && !game.mask && n > 0.3; // a oscuras, en la entrada solo se ve el bulto y los ojos
+      if (!(luz || game.mask || bulto)) continue;
+      if (bulto) this.bulto = this.t;
+      const
         s = S === 'L' ? -1 : 1;
       const c2 = this.chars[who];
       if (S === 'F') {
@@ -2186,7 +2199,7 @@ export class World {
     const v = this.reduced ? 0 : Math.sin(this.t * 2.3) * 0.02,
       tic = !this.reduced && n > 0.25 && Math.sin(this.t * 3.1) + Math.sin(this.t * 7.7) > 1.5 ? 1 : 0;
     const X = lerp(2.9, raton ? 1.95 : 1.84, e) - v, // dónde queda la cara
-      Y = lerp(0.62, raton ? 0.8 : 0.96, e) + v,
+      Y = lerp(0.62, raton ? 0.88 : 0.96, e) + v,
       giro = -s * lerp(1.25, 0.74, e); // mira a la mesa
     const dx = -Math.sin(giro) * s * alto * Math.sin(L),
       dz = Math.cos(giro) * alto * Math.sin(L);
@@ -2195,7 +2208,7 @@ export class World {
     c.shadow.visible = false;
     c.look = 1;
     c.legs = [-1.5, -1.5, 2.3, 2.3];
-    c.over = { body: [L, 0, 0], head: [-L * 0.95 - 0.08, 0, -s * 0.22 + tic * 0.6 * s], jaw: Math.max(0.15 + 0.6 * e, tic * 0.9), neck: 0.02 };
+    c.over = { body: [L, 0, 0], head: [-L * 0.95 - 0.2, 0, -s * 0.22 + tic * 0.6 * s], jaw: Math.max(0.1 + 0.22 * e, tic * 0.55), neck: 0.02 };
     // una mano en el borde de abajo; la otra sube por el marco cuando ya sale
     const sube = clamp((n - 0.35) / 0.3, 0, 1);
     c.agarre = {};
@@ -2822,7 +2835,7 @@ export class World {
             h[2] + w[2] - idle - ps * 0.1 - Z.lado * 0.8 + Math.cos(gp) * G.sway * 0.9 * gw + Math.sin(t * 0.5) * 0.02 + near * (/^ante/.test(c.pose) ? 0 : 0.55),
           ],
     );
-    set('jaw', [O ? O.jaw : tr.jaw + near * 0.4, 0, 0]);
+    set('jaw', [(O ? O.jaw : tr.jaw + near * 0.4) * (OJO_VIVO[c.id] && c.pose !== "ducto" ? 0.5 : 1), 0, 0]);
     c.bones.head.position.copy(c.headPos);
     c.bones.head.position.y += O ? O.neck : near * 0.07 + (c.crane || 0) * 0.1;
     if (c.mira) this.mirame(c.bones.head);
@@ -2952,6 +2965,7 @@ export class World {
     const hf = 2 * Math.atan(Math.tan(rad(fov) / 2) * asp);
     const minH = rad(office ? 58 : 62);
     if (hf < minH) fov = Math.min(office ? 84 : 78, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(minH / 2) / asp)));
+    if (this.plano?.fov && !office) fov = Math.max(this.plano.fov, THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(rad(this.plano.fov) / 2) * 1.05) / asp)));
     fov /= this.zoom * (1 + (this.punch || 0));
     if (this.jump?.fw) fov = lerp(fov, clamp(this.jump.fov, 20, fov), this.jump.fw);
     if (Math.abs(this.cam.fov - fov) > 0.01 || this.cam.aspect !== asp) {
@@ -2971,10 +2985,22 @@ export class World {
     // la historia mueve la cámara: [x, y, z, giro, cabeceo] sumados a los de la sala
     if (this.plano && !office) {
       const q = this.plano;
+      if (q.fov) {
+        // un plano de cine: dónde está la cámara, a qué mira y con qué lente
+        this.cam.position.set(...q.de);
+        this.cam.up.set(0, 1, 0);
+        this.cam.lookAt(...q.a);
+        this.cam.rotateZ(q.cae || 0);
+        if (!this.reduced) {
+          this.cam.rotateX(Math.sin(t * 1.3) * 0.0016);
+          this.cam.rotateY(Math.sin(t * 0.9) * 0.002);
+        }
+      } else {
       this.cam.position.x += q[0];
       this.cam.position.y += q[1];
       this.cam.position.z += q[2];
       this.cam.rotation.set(pit + q[4], sway * 0.3 + q[3], 0);
+      }
     }
     // iluminación de sala: parpadeos y apagón
     let k = 1;
@@ -3040,18 +3066,18 @@ export class World {
       if (this.corte) this.corte.constant = !this.jump && this.t - Math.max(this.tapado?.L ?? -9, this.tapado?.R ?? -9) < 0.1 ? -0.17 : 100;
       if (li > 0 && !this.jump) {
         const hay = this.t - (this.tapado?.[S] ?? -9) < 0.1;
-        // luz rasante desde abajo y delante: saca las arrugas y proyecta la sombra de las cejas, los dientes y el marco
-        this.fill.position.set(...(hay ? [sx * 1.25, 0.3, -1.15] : [sx * 2.62, 2.35, -1.15]));
+        // la linterna, de frente y algo de lado: se le ve la cara entera, con la sombra de las cejas y los dientes
+        this.fill.position.set(...(hay ? [sx * 1.02, 1.02, -0.75] : [sx * 2.62, 2.35, -1.15]));
         this.fill.color.set(hay ? '#fff0d4' : '#e2edff');
-        this.fill.intensity = (hay ? 3.4 : 13) * li;
+        this.fill.intensity = (hay ? 3.3 : 13) * li;
         // por detrás, el frío del conducto le recorta las orejas y los hombros
         if (hay) this.rim.position.set(sx * 2.75, 1.5, -2.75);
         else this.rim.position.set(sx * 3.4, 2.4, -3.5);
         this.rim.color.set(hay ? '#5f8cff' : '#a9c4ff');
         this.rim.intensity = (hay ? 3.2 : 9) * li;
         this.key.intensity = hay ? 0.15 : 0.4;
-        this.amb.intensity = (hay ? 0.05 : 0.25) * li;
-        if (hay) this.scene.environmentIntensity = 0.1;
+        this.amb.intensity = (hay ? 0.16 : 0.25) * li;
+        if (hay) this.scene.environmentIntensity = 0.3;
       } else if (this.lights.F > 0 && !this.jump) {
         // la linterna hacia la entrada
         // alumbra lo mismo esté cerca o lejos: así no quema las caras
@@ -3065,7 +3091,17 @@ export class World {
         this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * (0.16 + 0.84 * claro * claro) * this.lights.F;
         this.key.intensity = 0.4;
         this.amb.intensity = 0.2 * this.lights.F;
-      } else if (!this.jump) this.fill.intensity = 0;
+      } else if (!this.jump) {
+        this.fill.intensity = 0;
+        if (this.t - (this.bulto ?? -9) < 0.1 && !night?.mask) {
+          this.key.intensity = 0.02;
+          this.amb.intensity = 0.03;
+          this.scene.environmentIntensity = 0.04;
+          this.rim.position.set(0.9, 2.6, -7);
+          this.rim.color.set('#6f9fe0');
+          this.rim.intensity = 26;
+        }
+      }
       if (night && night.hour !== undefined) {
         const h = Math.floor((night.time / (night.length || 270)) * 6 * 12) / 12;
         if (h !== room.clockH) {
@@ -3180,7 +3216,7 @@ export class World {
     const pu = this.post.uniforms,
       cam = !office && !this.isMenu ? 1 : 0;
     pu.uT.value = t % 1000;
-    pu.uCam.value = cam;
+    pu.uCam.value = this.plano && cam ? 0.22 : cam; // los recuerdos no son una cámara de vigilancia: se ven casi limpios
     pu.uStat.value = this.reduced ? Math.min(0.22, f.stat) : f.stat;
     pu.uFlash.value = f.flash;
     pu.uFade.value = f.fade;
