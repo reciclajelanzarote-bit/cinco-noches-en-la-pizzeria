@@ -259,7 +259,7 @@ const ESCENAS = [
     // la fiesta; se va la luz y se esconden; Berta cruza contando y uno de ellos no puede callar
     const fiesta = t < 7;
     apaga(w, t, 7, 8.6);
-    if (t > 6.9 && t < 7.05) (w.fx.flash = w.reduced ? 0.1 : 0.5), (w.fx.shake = w.reduced ? 0 : 0.03);
+    if (t > 6.9 && t < 7.05) (w.fx.stat = Math.max(w.fx.stat, 0.7)), (w.fx.shake = w.reduced ? 0 : 0.03);
     if (t > 12 && t < 15) w.brownT = Math.max(w.brownT || 0, Math.sin(t * 5) > 0.95 ? 0.12 : 0);
     tomas(w, t, [
       [0, [-0.4, 1.9, 0], [0, 1.0, -4.2], 50, [0.2, 1.7, -0.3], [0, 1.0, -4.2], 42],
