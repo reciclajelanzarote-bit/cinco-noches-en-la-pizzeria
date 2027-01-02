@@ -2226,6 +2226,7 @@ if (who && this.lights[S] > 0.02) {
       c.near = n;
     }
     this.pintaHuida(game);
+    this.representa(game);
     // lo que pasa porque sí (main.js, rarezas): alguien cruza al fondo, o está delante un momento y ya no
     const X = this.extra;
     if (X && !game.atDoor('F') && !game.tiburon && !game.mask && this.chars[X.who]) {
@@ -2240,6 +2241,67 @@ if (who && this.lights[S] > 0.02) {
         this.chars[X.who].near = 0.6;
         this.bulto = this.t;
       }
+    }
+  }
+  // Los sucesos se ven: cada uno tiene su escena en el pasillo de delante. tipo, y desde cuándo
+  actua(tipo) {
+    this.acto = tipo && { tipo, t0: this.t };
+    this.luzActo = 0;
+  }
+  representa(game) {
+    const A = this.acto;
+    this.luzActo = 0;
+    if (!A || game.atDoor('F') || game.tiburon || game.mask) return;
+    const t = this.t - A.t0,
+      hay = (k) => !!this.chars[k];
+    // golpe de luz que se apaga: [cada cuánto, lo que dura]
+    const golpe = (cada, dura, desde = 0) => (t < desde ? 0 : Math.max(0, 1 - ((t - desde) % cada) / dura) ** 0.6);
+    if (A.tipo === 'averia') {
+      // la luz de emergencia da un fogonazo cada tres segundos, y en cada uno hay alguien más cerca
+      const n = Math.floor((t - 1.4) / 2.9),
+        quien = ['tima', 'bruno', 'otto', 'bruno', 'viejo_otto'][n];
+      this.luzActo = this.reduced ? (quien ? 0.45 : 0) : golpe(2.9, 0.75, 1.4);
+      this.tinteActo = '#ffb27a';
+      if (!quien || this.luzActo < 0.02 || !this.chars[quien]) return;
+      this.place(quien, [[0.75, -0.55, 0.5, -0.3, 0.1][n], [-7.3, -6.3, -5.4, -4.6, -3.9][n], [-0.3, 0.5, -0.2, 0.15, 0][n], ['tilt', 'loom', 'abrazo', 'loom', 'tilt'][n]], 0);
+      this.chars[quien].near = 0.1 + n * 0.12;
+    } else if (A.tipo === 'llega' || A.tipo === 'recuento') {
+      // Berta entra andando y, al contar, baja la cabeza hacia cada número
+      const n = A.tipo === 'llega' ? clamp(t / 3.5, 0, 1) * 0.86 : 0.86;
+      this.entra('bruno', n, 0);
+      const c = this.chars.bruno;
+      c.near = 0.35 + 0.3 * n;
+      this.bulto = this.t;
+      this.luzActo = A.tipo === 'llega' ? 0.1 * n : 0.2 + 0.28 * Math.max(0, 1 - ((t - 0.8 + 1.35) % 1.35) / 0.5);
+      this.tinteActo = '#ff9a66';
+      if (A.tipo === 'recuento') c.root.rotation.y = Math.sin(Math.floor((t - 0.8) / 1.35) * 2.1) * 0.22;
+    } else if (A.tipo === 'cancion') {
+      // los demás han salido al pasillo a oírlo: de espaldas, meciéndose a la vez. Hacia el final, uno se vuelve
+      this.luzActo = 0.5 * clamp(t / 1.5, 0, 1) * clamp((14 - t) / 1.5, 0, 1);
+      this.tinteActo = '#6fb8ff';
+      [['tima', -0.85, -6.6], ['bruno', 0.05, -6.1], ['otto', 0.9, -6.7]].forEach(([k, x, z], i) => {
+        if (!hay(k)) return;
+        const vuelve = k === 'otto' ? clamp((t - 8.5) / 0.35, 0, 1) : 0;
+        this.place(k, [x, z, Math.PI * (1 - vuelve) + 0.1 * (i - 1), vuelve > 0.5 ? 'tilt' : 'loom'], 0);
+        const c = this.chars[k];
+        c.root.rotation.z = vuelve > 0 ? 0 : Math.sin(t * 2.1) * 0.07;
+        c.look = vuelve;
+        c.near = vuelve * 0.5;
+      });
+    } else if (A.tipo === 'telon' || A.tipo === 'funcion') {
+      // la función: focos de color, uno para cada uno, y a cada cambio han bajado un poco más
+      const fin = A.tipo === 'funcion' ? 20 : 4,
+        paso = A.tipo === 'telon' ? -1 : Math.floor(t / 3.3);
+      if (t > fin) return;
+      this.luzActo = A.tipo === 'telon' ? 0.45 * clamp((t - 0.8) / 0.4, 0, 1) : this.reduced ? 0.5 : 0.25 + 0.75 * golpe(3.3, 1.9);
+      this.tinteActo = paso < 0 ? '#ff5a50' : ['#ff4a5c', '#ffd25a', '#55c8ff'][paso % 3];
+      const avanza = Math.min(5, paso + 1) * 0.42;
+      [['tima', -0.95], ['bruno', 0], ['otto', 0.95]].forEach(([k, x], i) => {
+        if (!hay(k)) return;
+        const suyo = paso >= 0 && paso % 3 === i;
+        this.place(k, [x * (suyo ? 0.6 : 1), -6.9 + avanza + (suyo ? 0.7 : 0), -x * 0.15, suyo ? 'ante_' + k : paso < 0 ? 'saludo' : 'micro'], 0);
+        this.chars[k].near = suyo ? 0.6 : 0.1;
+      });
     }
   }
   cruza(who) {
@@ -3116,7 +3178,9 @@ if (who && this.lights[S] > 0.02) {
         u['k' + S].value = this.lights[S] * (this.t - (this.tapado?.[S] ?? -9) < 0.1 ? 0.014 : 1);
         u.uShut.value[S === 'L' ? 'x' : 'y'] = D;
       }
-      u.kF.value = this.lights.F;
+      const LF = Math.max(this.lights.F, this.luzActo || 0),
+        acto = LF > this.lights.F;
+      u.kF.value = LF;
       // la linterna tiembla en la mano, sigue un poco la mirada y a veces titubea
       const q = this.reduced ? 0 : 1;
       u.uHaz.value.set(
@@ -3147,26 +3211,26 @@ if (who && this.lights[S] > 0.02) {
           this.fill.shadow.intensity = 0.75; // que las orejas no queden como un recorte negro
           this.uSu?.value.set(1, 0.12, 0.68);
         }
-      } else if (this.lights.F > 0 && !this.jump) {
+      } else if (LF > 0 && !this.jump) {
         // la linterna hacia la entrada
         // alumbra lo mismo esté cerca o lejos: así no quema las caras
         let d = 6.2;
         if (!Object.values(this.chars).some((c) => c.root.visible)) d = 3.6;
         for (const c of Object.values(this.chars)) if (c.root.visible) d = Math.min(d, -0.35 - c.root.position.z);
         this.fill.position.set(lerp(1.25, 0.5, clamp((d - 2.6) / 2, 0, 1)), lerp(0.72, 1.3, clamp((d - 2.6) / 1.6, 0, 1)), -0.35); // de cerca, desde abajo: las cuencas quedan negras
-        this.fill.color.set('#fff1d6');
+        this.fill.color.set(acto ? this.tinteActo : '#fff1d6');
         // de lejos se queda corta: primero es un bulto, y solo de cerca se le ve la cara
         const claro = clamp((4.9 - d) / 2.1, 0, 1);
-        this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * (0.34 + 0.66 * claro * claro) * this.lights.F * (Object.values(this.chars).some((c) => c.root.visible && /^viejo_(otto|tima)/.test(c.kind)) ? 2.5 : 1); // los dos viejos de pelo apagado, con más luz
+        this.fill.intensity = 1.15 * Math.max(1.5, d) ** 2 * (0.34 + 0.66 * claro * claro) * LF * (Object.values(this.chars).some((c) => c.root.visible && /^viejo_(otto|tima)/.test(c.kind)) ? 2.5 : 1); // los dos viejos de pelo apagado, con más luz
         this.key.intensity = 0.25;
-        this.amb.intensity = 0.05 * this.lights.F;
+        this.amb.intensity = 0.05 * LF;
         this.scene.environmentIntensity = 0.17;
         // la linterna apunta a la cara: de la barriga para abajo se pierden en lo oscuro, y de cerca la mesa les hace sombra
         this.uSu?.value.set(0.94, lerp(0.95, 0.15, clamp((d - 2.6) / 2, 0, 1)), lerp(1.62, 1.0, clamp((d - 2.6) / 2, 0, 1)));
         // un filo frío por detrás los despega del pasillo negro
         this.rim.position.set(1.7, 2.9, -0.35 - d - 1.6);
-        this.rim.color.set('#7fb0ff');
-        this.rim.intensity = 17 * this.lights.F;
+        this.rim.color.set(acto ? this.tinteActo : '#7fb0ff');
+        this.rim.intensity = 17 * LF;
       } else if (!this.jump) {
         this.fill.intensity = 0;
         if (this.t - (this.bulto ?? -9) < 0.1 && !night?.mask) {

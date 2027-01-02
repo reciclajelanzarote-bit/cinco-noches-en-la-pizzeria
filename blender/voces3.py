@@ -26,6 +26,6 @@ G = {
   'nin_3': sala(di('¿Por qué nos miran?', *NENA), .4),
   'nin_4': sala(di('Calla, que nos oye.', 'ef_dora', .9, 1.36), .3, .7, 300, 4200),
 }
-for i, t in enumerate(['Uno.', 'Dos.', 'Tres.', 'Falta uno.']):  # Berta al contar: voz de mujer grave, doblada y por un altavoz roto
+for i, t in enumerate(['Uno.', 'Dos.', 'Tres.', 'Falta uno.', 'Cuatro.', 'Cinco.']):  # Berta al contar: voz de mujer grave, doblada y por un altavoz roto
     x = di(t, 'ef_dora', .7, .7); d = shift(x, .5); y = np.tanh((x + .8 * d) / np.abs(x).max() * 2.2) * (1 + .3 * np.sin(2 * np.pi * 33 * np.arange(len(x)) / SR)); G[f'bta_{i}'] = sala(band(y, 110, 2600), .35, 1.2, 90, 4000)
 for n, x in G.items(): save('voz_' + n, x, kb=56); print(n, round(len(x) / SR, 2))

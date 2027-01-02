@@ -330,3 +330,6 @@ body.mascara #vaho img { animation: baja .22s ease-out, respira 3.2s ease-in-out
 .r-tuerca i { position: absolute; inset: 4px; border-radius: 50%; border: 4px solid #ffd23a; transform: scale(var(--s, 0)); pointer-events: none; }
 .r-tuerca { border: 3px solid #f6ead2cc; } .r-tuerca:disabled { border-color: #f6ead233; } .r-tuerca.ya { background: #8fd8a055; } .r-tuerca.ya i { border-color: #8fd8a0; } .r-tuerca.hecho { border-color: #7cf0a0; }
 #d-options .grupo { margin: 16px 0 4px; padding-bottom: 4px; border-bottom: 2px solid #ff8a2a; font-size: 1rem; text-align: left; color: inherit; } #d-options h2 + .grupo { margin-top: 4px; }
+/* arriba, todo en una columna: cuerda de Pingo junto a las pilas, luego el aviso y luego la llamada */
+@media (min-width: 601px) { #pingo-mini { top: calc(10px + var(--st, 0px)); transform: translateX(88px); } }
+body:has(#aviso-x:not([hidden])) .phone, body:has(#aviso-x:not([hidden])):has(#cams:not([hidden])) .phone { top: calc(94px + var(--st)); }

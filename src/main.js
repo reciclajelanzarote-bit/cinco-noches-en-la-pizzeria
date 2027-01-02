@@ -1031,6 +1031,8 @@ function beginNight() {
   phase = 'play';
   raro = null;
   world.tono = null;
+  world.actua(null);
+  luego.length = 0;
   world.jump && world.endJump();
   world.isMenu = false;
   world.zoom = 1;
@@ -1879,17 +1881,23 @@ const SUCESOS = {
   cancion: { aviso: 'Pingo canta solo y se le va la cuerda: cámara 3', tono: [0.5, 0.72, 1.05] },
   funcion: { aviso: 'Empieza la función: bajan todos a la vez', tono: [1.1, 0.42, 0.46] },
 };
+const luego = [];
+const pasaLuego = (g) => {
+  for (let i = luego.length; i--; ) if (g.time >= luego[i][0]) luego.splice(i, 1)[0][1]();
+};
 function suceso(e) {
-  const mas = (t, f) => setTimeout(() => phase === 'play' && !paused && game.suceso?.fase === 'dura' && f(), t * 1000);
+  const mas = (t, f) => luego.push([game.time + t, f]); // con el reloj de la partida: en pausa espera
+  if (e.estado !== 'aviso') luego.length = 0;
+  world.actua({ aviso: { recuento: 'llega', funcion: 'telon' }[e.tipo], empieza: e.tipo }[e.estado]);
   if (e.estado === 'aviso') {
     if (e.tipo === 'recuento') {
+      snd.trae([0, 1, 2, 4, 5].map((i) => 'bta_' + i));
       snd.steps(0, 6, 0.4, 0.6, { who: 'bruno' });
       world.brown(0.8);
     } else if (e.tipo === 'funcion') {
       snd.hour();
       world.brown(1);
     }
-    caption(`[${SUCESOS[e.tipo].aviso}]`);
     vib([40, 60, 40]);
     return;
   }
@@ -1901,11 +1909,10 @@ function suceso(e) {
       mas(5, () => snd.steps(-0.7, 5, 0.3, 0.4));
       mas(9, () => snd.steps(0.7, 5, 0.3, 0.4));
     } else if (e.tipo === 'recuento') {
-      world.visita('bruno', 0.1, 7.9);
       ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'].forEach((n, i) =>
         mas(0.8 + i * 1.35, () => {
-          snd.tone({ f: 98 - i * 5, to: 74, type: 'sawtooth', d: 0.5, g: 0.09, lp: 700, wet: 0.5 });
-          snd.cajita(i * 2, 0.05);
+          snd.play('voz_bta_' + (i < 3 ? i : i + 1), { g: 0.8, pan: [0, -0.35, 0.35, -0.2, 0.2][i] });
+          snd.cajita(i * 2, 0.03);
           caption(`«${n}.»`);
         }),
       );
@@ -2325,6 +2332,7 @@ function drawHud() {
       document.body.classList.toggle('mascara', v);
     });
     avisos(g);
+    pasaLuego(g);
     guiado(g);
     lecciona(g);
     put('vaho', Math.round(g.fog * 20), (v) => $('vaho').style.setProperty('--v', v / 20));

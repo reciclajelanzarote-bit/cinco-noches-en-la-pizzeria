@@ -22,16 +22,17 @@ export const HORNO = 1.1; // segundos de luz en el obrador para quitarle el hamb
 export const VIEJOS = ['bruno', 'tima', 'otto'];
 const NIVEL_VIEJO = [0, 0, 0, 3, 4, 5, 6, 5];
 export const ROBO = [0, 20, 14, 14, 12, 12, 12, 18];
-const AHORRO = [1, 4.2, 2.1, 0.68, 0.72, 0.42, 0.31, 0.5]; // las últimas noches piden más luz: las pilas son mejores
-const AIRE = [0, 2.3, 2.2, 2.5, 2.9, 3.4, 4.3, 2.2]; // margen extra al empezar
+const AHORRO = [1, 4.2, 2.3, 0.65, 0.65, 0.32, 0.23, 0.5]; // las últimas noches piden más luz: las pilas son mejores
+const AIRE = [0, 2.3, 0.6, 6, 6, 8, 10, 4]; // margen extra al empezar
 // Al que se ha visto venir por la tele se le engaña pronto. El que llega sin que nadie lo haya mirado desconfía de la máscara
 export const VISTO = 0.35; // segundos mirándolo en cualquier sala que no sea la suya
-export const CAUTO = 5.5; // segundos de más que tarda en atacar el que se ha visto venir
+export const CAUTO = 12; // segundos de más que tarda en atacar el que se ha visto venir
 const QUIETO = 5;
 const DESCONFIA = [0, 0, 1.3, 1, 1.2, 1.4, 1.6, 1.4];
 // Desde la noche 3 el que nadie ha visto venir no se cree la máscara hasta que se le deslumbra: linterna primero y máscara después
-const SUSTO = [0, 0, 0, 1.5, 2.6, 2.6, 2.5, 1.5]; // y ataca antes que los que ya has visto
+const SUSTO = [0, 0, 1, 0, 0, 0, 0, 0.5]; // el primero que se te pasa no castiga de más: castiga la costumbre (osadia)
 export const CEGAR = 0.45;
+const CORTESIA = [0, 0, 0, 3, 3, 4, 5, 3];
 const MAS = { 1: { bruno: 2, tima: 6, otto: 4 }, 2: { bruno: 3, tima: 6, otto: 4 } }; // las dos primeras, más movidas que en el motor de base
 const VIDAS = { otto: 1.6 }; // por los conductos se tarda más en mirar: Vico da un poco más de tiempo
 // lo que pasa seguro en las dos primeras noches, para que nadie las termine sin haberse asustado
@@ -40,7 +41,7 @@ export const SUCESO = { 3: ['averia', 128], 4: ['recuento', 138], 5: ['cancion',
 export const DURA_SUCESO = { averia: 15, recuento: 8, cancion: 14, funcion: 20 };
 const AVISO_SUCESO = { averia: 0.01, recuento: 3.5, cancion: 2, funcion: 4 };
 // Cada uno que llega sin que lo hayan mirado envalentona a los demás: cuesta más luz deslumbrarlos y esperan menos
-export const OSADIA = { max: 4, luz: 0.24, prisa: 0.3 };
+export const OSADIA = { max: 4, luz: 0.55, prisa: 2.8 };
 const GUION = { 1: [24, 96, 172], 2: [40, 128, 205] };
 
 const CAMINOS = {
@@ -218,6 +219,11 @@ export class Night2 extends Night {
         if (d) this.emit('desconfia', { who: k === 'viejo' ? 'viejo_' + c.who : k, side: to[1] });
       } else c.terco = c.sabe = 0;
       c.wait += VIDAS[k] || 0;
+      // si ya tienes a otro encima, el que llega espera su turno: aprieta, pero no castiga dos veces al que va más lento
+      if (k !== 'tiko' && CORTESIA[Math.min(7, this.night)]) {
+        const otros = ['L', 'R', 'F'].filter((s) => this.atDoor(s)).length - 1 + (this.trasto.side ? 1 : 0) + (this.tiburon ? 1 : 0);
+        c.wait += Math.max(0, otros) * CORTESIA[Math.min(7, this.night)];
+      }
       if (c.visto) this.osadia = Math.max(0, this.osadia - 1);
       if (c.visto) c.wait += CAUTO; // se sabe visto: se lo piensa más antes de echarse encima
     } else if (DENTRO.has(from) && c.visto) c.visto--;
