@@ -577,7 +577,7 @@ void decay(inout vec3 c){
   float drip=smoothstep(.66,.74,dn(vec3(vR.x*30.,vR.y*1.6,vR.z*30.)))*smoothstep(.36,.6,dn(vR*3.+4.));
   float mouth=uJ*smoothstep(.42,.6,dn(vR*vec3(18.,6.,18.)));
   // roturas de la funda: asoma el armazón de metal, con el borde deshilachado
-  float q=dn(vR*5.1+2.7)*.86+dn(vR*17.)*.14, th=.735-.05*g, aa=max(fwidth(q)*1.2,.012); torn=smoothstep(th,th+aa,q)*step(uR*2.6,e)*(1.-uJ)*step(.02,g); edge=smoothstep(th-.045,th,q)*(1.-torn)*step(uR*2.6,e)*(1.-uJ);
+  float q=dn(vR*5.1+2.7)*.86+dn(vR*17.)*.14, th=.735-.05*g, aa=max(fwidth(q)*1.2,.012); torn=smoothstep(th,th+aa,q)*step(uR*2.6,e)*(1.-uJ)*step(.6,g); edge=smoothstep(th-.045,th,q)*(1.-torn)*step(uR*2.6,e)*(1.-uJ);
   c=mix(c,c*1.5+.035,edge*g*.8);
   float rib=.5+.5*sin(vR.y*230.+dn(vR*20.)*3.),cab=smoothstep(.35,.5,abs(fract(vR.x*19.+vR.y*4.)-.5)*2.)*smoothstep(.2,.5,dn(vR*40.));
   c=mix(c,mix(vec3(.018,.017,.018),vec3(.16,.15,.15),rib*.7)+vec3(.13,.01,.005)*cab,torn);
@@ -1622,7 +1622,7 @@ export class World {
   decay(o, c, scene) {
     if (!c.uG) {
       scene.updateMatrixWorld(true);
-      c.uG = { value: c.nuevo ? 0 : 0.8 }; // los de Pizza Cometa están recién estrenados
+      c.uG = { value: c.nuevo ? 0 : 0.4 }; // los de Pizza Cometa están recién estrenados
       c.uL = { value: new THREE.Vector4() };
       c.uT = { value: new THREE.Vector3() }; // cintura al andar
       c.uB = { value: 0 }; // sangre: solo en el recinto abierto
@@ -1672,7 +1672,7 @@ export class World {
         .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.85,torn);')
         .replace(
           '#include <normal_fragment_maps>',
-          '#include <normal_fragment_maps>\n{float dd=1.-smoothstep(.0012,.0045,max(length(dFdx(vR)),length(dFdy(vR)))),hh=torn*-1.+edge*.5;if(dd>0.)hh+=dd*(1.-torn)*(uS<.5?dn(vR*vec3(300.,70.,300.)+dn(vR*22.)*6.)*.34+dn(vR*90.)*.16:uS<1.5?(.5+.5*sin(vR.y*120.+sin(atan(vR.x,vR.z+.02)*16.)*2.2))*.42+dn(vR*vec3(240.,60.,240.))*.2:dn(vR*170.)*.1+dn(vR*48.)*.14);vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float dt=dot(dpx,r1);vec3 gr=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2)*.012;normal=normalize(abs(dt)*normal-gr);}',
+          '#include <normal_fragment_maps>\n{float dd=1.-smoothstep(.0012,.0045,max(length(dFdx(vR)),length(dFdy(vR)))),hh=torn*-1.+edge*.5;if(dd>0.)hh+=dd*(1.-torn)*(uS<.5?dn(vR*vec3(300.,70.,300.)+dn(vR*22.)*6.)*.34+dn(vR*90.)*.16:uS<1.5?(.5+.5*sin(vR.y*120.+sin(atan(vR.x,vR.z+.02)*16.)*2.2))*.42+dn(vR*vec3(240.,60.,240.))*.2:dn(vR*170.)*.03+dn(vR*48.)*.04);vec3 dpx=dFdx(-vViewPosition),dpy=dFdy(-vViewPosition);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float dt=dot(dpx,r1);vec3 gr=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2)*.012;normal=normalize(abs(dt)*normal-gr);}',
         )
         .replace(
           '#include <opaque_fragment>',
@@ -1764,7 +1764,7 @@ export class World {
   }
   setDecay(g) {
     this.decayG = g;
-    for (const c of Object.values(this.chars)) c.uG.value = c.nuevo ? 0 : g;
+    for (const c of Object.values(this.chars)) c.uG.value = c.nuevo ? 0 : g * 0.5; // las roturas de los viejos ya están en el modelo
   }
   async warm() {
     // compila shaders y sube texturas antes de jugar para que no haya tirones
@@ -2529,7 +2529,7 @@ export class World {
         this.rim.position.set(-1.1 * J.m, 2.0, -3.0);
         this.rim.color.set('#ff3a24');
         this.rim.intensity = 5;
-        c.uG.value = 1.5;
+        c.uG.value = 0.5;
         this.look.tp = 0.23;
         return;
       }
@@ -2543,7 +2543,7 @@ export class World {
       this.fill.position.set(0.2 * J.m, 0.75, -1.75);
       this.fill.color.set('#8fd8d0');
       this.fill.intensity = 1.15;
-      c.uG.value = 0.95;
+      c.uG.value = 0.4;
       return;
     }
     if (!J.hit) {
@@ -2638,7 +2638,7 @@ export class World {
     this.key.intensity = 1.6 * strobe;
     this.amb.intensity = 0.3;
     this.scene.environmentIntensity = 0.3;
-    c.uG.value = Math.max(c.uG.value, 0.95);
+    c.uG.value = Math.max(c.uG.value, 0.4);
     if (u) u.uK.value.multiplyScalar(0.22 * strobe);
     if (J.elec) {
       // a la segunda, la corriente te atraviesa
@@ -3285,7 +3285,7 @@ export class World {
     pu.uCam.value = pu.uBl.value = pu.uBt.value = pu.uLift.value = 0;
     pu.uCam.value = vigila;
     if (sangre > 0 && this.gore) {
-      pu.uBl.value = Math.min(1, sangre);
+      pu.uBl.value = Math.min(0.6, sangre);
       pu.uBt.value = bt;
     }
     pu.uStat.value = this.reduced ? Math.min(0.15, stat) : stat;
