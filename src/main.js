@@ -1889,7 +1889,7 @@ function suceso(e) {
       snd.hour();
       world.brown(1);
     }
-    caption(`[${SUCESOS[e.tipo].aviso.toLowerCase()}]`);
+    caption(`[${SUCESOS[e.tipo].aviso}]`);
     vib([40, 60, 40]);
     return;
   }

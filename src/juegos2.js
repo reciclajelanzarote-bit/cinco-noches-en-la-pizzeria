@@ -94,7 +94,7 @@ function callados(c) {
           }
         } else q.a = Math.max(0, q.a - dt * 1.6);
         const a = Math.min(1, q.a),
-          x = q.x * (1 - 0.35 * a),
+          x = q.x * (1 - 0.55 * a),
           z = q.z + a * 1.45;
         W.place(q.k, [x, z, q.g * (1 - a), q.calla ? (a > 0.45 ? 'ante_' + q.k : 'tilt') : 'show', 0.45 * (1 - Math.min(1, Math.max(0, a - 0.25) * 2.5))]);
         const ch = W.chars[q.k];
@@ -190,7 +190,7 @@ function compas(c) {
 }
 
 // 3. Cerrarle el pecho: cuatro tornillos, y se aprietan justo cuando el aro encaja. Con la risa se sacude.
-const TORNILLOS = [[-0.08, 1.08], [0.29, 1.08], [-0.03, 0.84], [0.26, 0.84]];
+const TORNILLOS = [[-0.02, 1.01], [0.25, 1.02], [0.03, 0.86], [0.23, 0.86]];
 export const TUERCA = { margen: 0.2, da: 2, fallos: 4 };
 function tornillos(c) {
   let i = 0,
